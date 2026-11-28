@@ -272,7 +272,10 @@ PY
   local before_instruments; before_instruments="$(instruments_state)"
   local -a which=(--session-id "$session")
   [[ -n "$last" ]] && which=(--resume "$session")
-  ( cd "$wt" && claude_launch "${which[@]}" --model opus --effort medium \
+  # With the feature's own database, as a step's session has it
+  # (dev_env_load): the retrospective may fix the product on its branch and
+  # check the fix, and a check run without it reaches another database.
+  ( cd "$wt" && dev_env_load "$wt" && claude_launch "${which[@]}" --model opus --effort medium \
       "${guard[@]}" \
       --permission-mode plan --add-dir "$INSTRUMENTS" \
       -n "$(session_label retro)/$slug" "$prompt" )

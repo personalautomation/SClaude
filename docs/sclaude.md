@@ -1473,7 +1473,9 @@ its file (`db_stale`). A stack that differs is reset and filled again, as by
 `sclaude dev --rebuild-db`, and the line says which migrations it was for.
 
 `.sclaude/local/feature/db.env` points the feature at it, and every process sclaude starts
-there sources it — the dev server, the local regression, the claude session.
+there sources it — the dev server, the local regression, the claude session
+of a step, and the friction review and the retrospective, which may fix the
+product on its branch and check the fix.
 It carries `SUPABASE_WORKDIR`, so the database CLI typed in the session
 reaches this feature's database and no other. A plain `db reset` of it is
 refused (`supabase-own-reset`): it would empty the database for good, since
@@ -2707,7 +2709,17 @@ timer acts on the hand-off's exit code, not on its wording. Telegram reports the
 outcome: the PR is ready, it is still waiting on a named issue, or a step
 failed and will be retried. A hand-off that fails partway records nothing, so
 the next try repeats every step; each step is safe to repeat. This is the one thing the timer changes; everything
-else it only reports.
+else it only reports. An issue that a running sclaude moved to `Done` itself —
+`qa` auto accepts it in the run, which goes on to the hand-off and the merge —
+is told by that run: it records its pid in the watch (`watch_run_mark`), and
+while that sclaude lives the timer does not announce the move — no merge "on
+the next run" the same run makes a minute later. It still records it and tries
+the hand-off on every sweep, which the run, waiting for the merge, does not ask
+for again, and tells what that hand-off comes to — half done at once, ready
+when it finishes on a later sweep — naming the running sclaude, not a
+next run, as the one that takes it from here, and asking nobody to start it. A refused acceptance and a re-armed watch take the mark off. Under `qa` auto the line about arming the watch is printed only where a
+person's wait for QA on the board begins: the automatic acceptance refused, or
+never tried.
 
 Ctrl-C leaves either wait and loses nothing: `sclaude <feature>` comes back to
 the same place, and the QA watch keeps looking in the meantime.

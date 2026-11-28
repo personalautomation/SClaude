@@ -425,7 +425,7 @@ qa_wait() {
   QA_BY=qa QA_HOW="the board"
   local slug="$1" issue="$2" pr="$3" branch="${4:-}" wt="${5:-}"
   local now prev said="" waited=0 logged=0 announced=0 unticked start=$SECONDS
-  local mode set_as author login auto_tried=0 keys=""
+  local mode set_as author login auto_tried=0 keys="" armed_said=0
 
   [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]] || return 0
   now="$(issue_status_now "$issue" 2>/dev/null || true)"
@@ -507,11 +507,13 @@ qa_wait() {
       else
         say "${BOLD}Accepting issue #$issue: \`qa\` is auto, and $(preview_suite_said "$wt").${OFF}"
       fi
+      watch_run_mark "$slug"
       if qa_accept_here "$issue" "$set_as" "$wt"; then
         now="$QA_DONE"
         continue
       fi
       warn "  It is not in '$QA_DONE' — waiting for QA on the board instead."
+      watch_run_mark "$slug" null
     fi
 
     if [[ "$announced" -eq 0 ]]; then
@@ -529,6 +531,13 @@ qa_wait() {
       fi
       echo ""
       say "${BOLD}Waiting for QA on issue #$issue.${OFF}"
+      # Under `qa` auto the arming went unsaid (watch_start): said where a
+      # person's wait begins — the acceptance refused, or never tried — once,
+      # and only for a watch that was written.
+      if [[ "$mode" == auto && "$armed_said" -eq 0 && -s "$(watch_dir)/$slug.json" ]]; then
+        armed_said=1
+        watch_armed_said "$issue"
+      fi
       # Said only here, where a wait begins: an issue already accepted on
       # arrival needs no word on whose QA it would have been.
       if [[ "$set_as" == auto-own ]]; then

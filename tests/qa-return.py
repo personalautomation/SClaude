@@ -205,6 +205,26 @@ try:
     check_true("notes-kept-for-later",
                os.path.exists(os.path.join(watch_dir, "demo.qa.md.seen")))
 
+    # --- arming the watch, said only where somebody waits ---------------------
+    #
+    # Under `qa` auto the run accepts QA a line later: a promise to report the
+    # column's move would be about a move nobody waits for. The watch is armed
+    # all the same, and `watch_run_mark` records the run that accepts.
+    armed = 'HOME=%s; QA_DONE=Done; QA_TO="In QA"; QA_FROM="In progress"; PROGRESS_FROM=""; ' \
+        'issue_status_now() { echo "In QA"; }; gh_repo() { echo o/r; }; ' \
+        'watch_start "%s" demo 7 40 >/dev/null 2>&1; watch_start "%s" demo 7 40' % (os.path.join(tmp, "home"), tmp, tmp)
+    out, _, _ = run_bash(armed, tmp)
+    check_true("watch-armed-said-when-waited", "QA watch armed on issue #7" in out)
+    out, _, _ = run_bash("QA_MODE=auto; " + armed, tmp)
+    check("watch-armed-unsaid-under-auto", "QA watch armed" in out, False)
+    out, _, _ = run_bash('HOME=%s; watch_run_mark demo; echo "run=[$(state_get "$(watch_dir)/demo.json" run)]"; echo "pid=[$$]"'
+                         % os.path.join(tmp, "home"), tmp)
+    lines = dict(line.split("=", 1) for line in out.split())
+    check("watch-run-marked-with-the-run", lines.get("run"), lines.get("pid"))
+    out, _, _ = run_bash('HOME=%s; watch_run_mark demo null; echo "run=[$(state_get "$(watch_dir)/demo.json" run)]"'
+                         % os.path.join(tmp, "home"), tmp)
+    check("watch-run-mark-taken-off", out.strip(), "run=[]")
+
     # --- the shared helper ---------------------------------------------------
     #
     # Three callers wanted the same four lines; they now share one.

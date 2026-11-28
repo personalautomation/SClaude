@@ -94,6 +94,8 @@ watch_start() {
   # well as on the timer's own sight of a move: `sclaude return` records the
   # new column itself, so the timer never sees the move happen.
   state_set "$file" handoff null
+  # Nor is a run that accepted QA before the return the one accepting now.
+  state_set "$file" run null
   # The board's names, for bin/sclaude-watch: it runs from a timer with none of
   # these modules and no project config in reach, so the columns it compares
   # against travel with the file. Absent ones stay absent — the watcher then
@@ -119,11 +121,37 @@ watch_start() {
   # comment this exists to catch: the one QA leaves straight after looking.
   state_set "$file" since "$(date -u +%Y-%m-%dT%H:%M:%S+00:00)"
 
+  # Not said where QA is accepted in this run (`qa` auto): the issue is in
+  # Done a line later, by sclaude's own hand, and a promise to report the
+  # column's move would be about a move nobody waits for. The watch is armed
+  # all the same, for a person's wait, and said where it begins
+  # (watch_armed_said, from qa_wait).
+  [[ "${QA_MODE:-}" == auto ]] || watch_armed_said "$issue"
+  return 0
+}
+
+# What arming the watch means, for the person at the terminal.
+#
+#   watch_armed_said <issue>
+watch_armed_said() {
   echo ""
   # One line: the feed takes no indented line, and a sentence carried on to
   # one reached the phone cut in half.
-  info "QA watch armed on issue #$issue: the timer keeps looking even with this terminal closed, and Telegram will say when the column moves."
-  return 0
+  info "QA watch armed on issue #$1: the timer keeps looking even with this terminal closed, and Telegram will say when the column moves."
+}
+
+# This run accepts QA itself and goes on to the merge: the timer, looking
+# meanwhile, leaves the issue's reaching Done to it — the run says it, and
+# hands the pull request over itself — rather than telling Telegram of a
+# merge "on the next run" this run makes a minute later. Recorded as the
+# run's pid, so a run that died leaves the timer to speak again; `null`
+# takes it off where the run does not accept after all, and a person does.
+#
+#   watch_run_mark <slug> [null]
+watch_run_mark() {
+  local file; file="$(watch_dir)/$1.json"
+  [[ -s "$file" ]] || return 0
+  state_set "$file" run "${2:-$$}" 2>/dev/null || true
 }
 
 # Record a column sclaude saw itself, so the timer does not announce it again.

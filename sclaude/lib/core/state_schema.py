@@ -199,6 +199,7 @@ FIELDS = [
     ("status", (WATCH,), "the issue's column last seen"),
     ("verdict", (WATCH,), "what QA's move meant: accepted, returned"),
     ("handoff", (WATCH,), "the pull request's hand-over to the merger: done, gone, partial"),
+    ("run", (WATCH,), "pid of the run accepting QA itself; while that sclaude lives the timer does not announce its move to Done, still handing over and telling how that goes, the running sclaude named, not a next run; null once refused or re-armed"),
     ("qa_returns", (WATCH, FEATURE), "how many times QA sent the feature back"),
     ("columns.qa", (WATCH,), "the board's In QA column"),
     ("columns.done", (WATCH,), "its Done column"),

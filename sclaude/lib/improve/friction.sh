@@ -491,7 +491,7 @@ sys.stdout.write(sys.stdin.read().replace("<workshop-rules>", os.environ["WORKSH
     info "   resuming the interrupted friction review"
     session_runs "$state" "friction.$key" open "$session"
     session_watch_start "" "$session" "$done_file" "$where"
-    ( cd "$where" && claude_launch --resume "$session" --model opus --effort medium \
+    ( cd "$where" && dev_env_load "$wt" && claude_launch --resume "$session" --model opus --effort medium \
         "${guard[@]}" \
         --permission-mode plan --add-dir "$INSTRUMENTS" \
         -n "$(session_label friction "$key")/$slug" \
@@ -514,7 +514,9 @@ sys.stdout.write(sys.stdin.read().replace("<workshop-rules>", os.environ["WORKSH
     done
     session_runs "$state" "friction.$key" open "$session"
     session_watch_start "" "$session" "$done_file" "$where"
-    ( cd "$where" && claude_launch --session-id "$session" --model opus --effort medium \
+    # The feature's own database, as the step it reviews had it (dev_env_load):
+    # its fix to the product is checked against that database, not another.
+    ( cd "$where" && dev_env_load "$wt" && claude_launch --session-id "$session" --model opus --effort medium \
         "${guard[@]}" \
         --permission-mode plan --add-dir "$INSTRUMENTS" \
         -n "$(session_label friction "$key")/$slug" "$prompt" )

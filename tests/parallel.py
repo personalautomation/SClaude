@@ -561,7 +561,11 @@ for folder in (".sclaude/team/deferred/", ".sclaude/people/*/deferred/"):
 body = open(os.path.join(PROMPTS, "_friction-body.md")).read()
 check("friction-may-fix-the-project", "<worktree>" in body and "<branch>" in body, True)
 # The review runs in the feature's tree, with sclaude's checkout added to read.
-check("friction-runs-in-the-worktree", RUN.count('( cd "$where" && claude_launch'), 2)
+check("friction-runs-in-the-worktree", RUN.count('( cd "$where" && dev_env_load "$wt" && claude_launch'), 2)
+# Both reviews may fix the product and check the fix: with the feature's own
+# database, as the step's session had it, not whatever the shell points at.
+retro_sh = open(os.path.join(LIB, "improve", "retro.sh")).read()
+check("retro-has-the-feature-database", 'dev_env_load "$wt" && claude_launch "${which[@]}"' in retro_sh, True)
 check("friction-reads-sclaude", RUN.count('--add-dir "$INSTRUMENTS" \\'), 2)
 # No review is handed ~/.claude/projects with --add-dir: Claude Code asks at
 # every start whether to trust such a directory. The transcripts are mirrored

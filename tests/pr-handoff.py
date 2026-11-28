@@ -12,7 +12,8 @@
 #     summary — once per head; under `merge` auto it leaves the column and the
 #     assignees alone, sclaude being the one to merge;
 #   * the timer's message after its hand-off says the same, by the `merge`
-#     that hand-off recorded in the watch;
+#     that hand-off recorded in the watch — and nothing at all while the run
+#     that accepted QA itself still lives (watch_run_mark);
 #   * the summary says where the review did not finish, so zero findings is
 #     not read as a clean review;
 #   * remind_prod hands over after QA's yes and puts a merged PR in Done.
@@ -324,6 +325,44 @@ ran, told, w = sweep("Done", dict(BASE, status="In QA", merge="auto"))
 check("timer-auto-stays-with-author", "stays with its author" in told, True)
 check("timer-auto-not-backlog", "unassigned" in told or "Backlog" in told, False)
 check("timer-auto-names-the-run", "sclaude demo" in told, True)
+check("timer-auto-one-line", [line for line in told.splitlines() if "stays with its author" in line][:1] == [
+    line for line in told.splitlines() if "summary for the merge" in line][:1], True)
+# Accepted by a run that is still going (watch_run_mark): it says so and
+# merges itself, so the timer does not announce the move — but still hands
+# over, the run not asking again, and records the move once.
+runner = subprocess.Popen(["bash", "-c", "exec -a sclaude sleep 60"])
+try:
+    ran, told, w = sweep("Done", dict(BASE, status="In QA", merge="auto", run=runner.pid))
+    check("timer-leaves-a-live-run-untold", told, "")
+    check("timer-still-hands-over-for-a-live-run", ran.strip(), "%s _handoff demo" % tmp)
+    check("timer-records-the-live-run's-done", (w.get("status"), w.get("verdict")), ("Done", "done"))
+    ran, told, w = sweep("Done", dict(BASE, status="Done", verdict=None, merge="auto", run=runner.pid), rc=1, says="waits for #5")
+    check("timer-retries-quietly-for-a-live-run", (told, "_handoff" in ran), ("", True))
+    check("timer-leaves-the-verdict-of-a-live-run", w.get("verdict"), None)
+    # A hand-off the timer finishes, or finds half done, on a later sweep is
+    # told: the run does not ask for it again.
+    ran, told, w = sweep("Done", dict(BASE, status="Done", merge="auto", run=runner.pid))
+    check("timer-tells-a-later-hand-off-under-a-live-run", "ready to merge" in told, True)
+    check("timer-names-the-live-run-as-the-merger", ("running for it takes it from here" in told, "next run" in told), (True, False))
+    ran, told, w = sweep("Done", dict(BASE, status="Done", merge="auto", run=runner.pid), rc=4, says="ready failed")
+    check("timer-tells-a-partial-hand-off-under-a-live-run", "incomplete" in told, True)
+    # Half done on the very sweep that sees the run's move: told, and nobody
+    # asked to start the sclaude that is running.
+    ran, told, w = sweep("Done", dict(BASE, status="In QA", merge="auto", run=runner.pid), rc=4, says="ready failed")
+    check("timer-tells-a-partial-move-under-a-live-run", ("ready failed" in told, "Continue with" in told), (True, False))
+finally:
+    runner.kill()
+    runner.wait()
+# A pid that is gone, or that some other process now has, is no run.
+ran, told, w = sweep("Done", dict(BASE, status="In QA", merge="auto", run=99999999))
+check("timer-speaks-once-the-run-is-gone", "stays with its author" in told, True)
+other = subprocess.Popen(["sleep", "60"])
+try:
+    ran, told, w = sweep("Done", dict(BASE, status="In QA", merge="auto", run=other.pid))
+    check("timer-speaks-over-a-pid-reused", "stays with its author" in told, True)
+finally:
+    other.kill()
+    other.wait()
 ran, told, w = sweep("Done", dict(BASE, status="Done"))
 check("timer-retries-while-done", "ready to merge" in told, True)
 # To the feature's topic, through the worktree its watch recorded, the name

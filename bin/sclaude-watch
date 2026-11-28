@@ -32,6 +32,8 @@ NOTIFY="$(dirname "$(readlink -f "$0")")/sclaude-notify"
 SCLAUDE="$(dirname "$(readlink -f "$0")")/sclaude"
 # state_file.py: the record is changed under a lock and written whole.
 CORE="$(dirname "$(readlink -f "$0")")/../sclaude/lib/core"
+# proc_cmdline: another process's command line, the same on Linux and macOS.
+source "$CORE/procinfo.sh"
 
 # The columns are the project's (`board` in its .sclaude/config.json), and this runs
 # from a timer with no project in reach — so watch_start writes the two it
@@ -57,6 +59,15 @@ notify() {
   [[ -x "$NOTIFY" ]] || return 0
   local wt; wt="$(field "${WATCH_FILE:-}" worktree || true)"
   "$NOTIFY" ${wt:+--in "$wt"} --as "$(field "${WATCH_FILE:-}" feature || true)" "$@" 2>/dev/null || true
+}
+
+# Whether the run a watch names (watch_run_mark) still goes: its pid alive and
+# a sclaude, not some later process the pid was handed to.
+run_alive() {
+  [[ "$1" =~ ^[0-9]+$ ]] && kill -0 "$1" 2>/dev/null || return 1
+  # The word as a program, `…/bin/sclaude <feature>`: not any path that merely
+  # passes through a folder named after it.
+  proc_cmdline "$1" | grep -Eq '(^|[/ ])sclaude( |$)'
 }
 
 # One value out of a watch file. Silent and empty on anything unexpected: a
@@ -287,8 +298,19 @@ look() {
   # ignore the channel.
   [[ -n "$now" ]] || return 0
 
+  # Worded after the hand-off, by the `merge` it recorded (cmd_handoff): what
+  # it did, not what the setting was when the watch was armed. Who takes it on
+  # is the run still going, where one lives (watch_run_mark) — not promised to
+  # merge: it may be held or stop — else the next run; and nobody is asked to
+  # start a sclaude that is running (an empty `carry_on`). Asked in Done alone,
+  # the one place these words are read.
   local handed="" said="" ready
+  local next_run="sclaude merges it on its next run — sclaude $slug"
+  local carry_on=$'\nContinue with: sclaude '"$slug"
   if [[ -n "$QA_DONE" && "$(norm "$now")" == "$(norm "$QA_DONE")" ]]; then
+    if run_alive "$(field "$file" run || true)"; then
+      next_run="the sclaude running for it takes it from here — sclaude $slug" carry_on=""
+    fi
     case "$(field "$file" handoff || true)" in
       done|gone) ;;
       *) said="$(handoff "$file" "$slug")"
@@ -296,15 +318,10 @@ look() {
          [[ "$said" == *$'\n'* ]] && said="${said#*$'\n'}" || said="" ;;
     esac
   fi
-  # Worded after the hand-off, by the `merge` it recorded (cmd_handoff): what
-  # it did, not what the setting was when the watch was armed.
   if [[ "$(field "$file" merge || true)" == auto ]]; then
-    ready="PR #$pr is out of draft and stays with its author, and its conversation
-has the summary for the merge. \`merge\` is auto: sclaude merges it on its next
-run — sclaude $slug"
+    ready="PR #$pr is out of draft and stays with its author, and its conversation has the summary for the merge. \`merge\` is auto: $next_run"
   else
-    ready="PR #$pr is out of draft, in ${QA_BACKLOG:-the backlog}, unassigned,
-and its conversation has the summary for the merge."
+    ready="PR #$pr is out of draft, in ${QA_BACKLOG:-the backlog}, unassigned, and its conversation has the summary for the merge."
   fi
 
   if [[ "$(norm "$now")" == "$(norm "$was")" ]]; then
@@ -331,14 +348,17 @@ $said" ;;
   case "$(norm "$now")" in
     "$(norm "$QA_DONE")")
       set_field "$file" verdict done
-      if [[ "$handed" == handed ]]; then
+      # Moved by a run that is still going (an empty `carry_on`): it says so
+      # where it runs and takes it on itself — told here only when this
+      # timer's hand-off came back half done, which the run does not ask about
+      # again; so is one this timer finishes or finds half done on a later sweep.
+      if [[ "$handed" == handed && -n "$carry_on" ]]; then
         notify "Issue #$issue is in $QA_DONE
 QA accepted it. $ready"
-      else
+      elif [[ "$handed" == partial || -n "$carry_on" ]]; then
         notify "Issue #$issue is in $QA_DONE
 QA accepted it — the merge${pr:+ of PR #$pr} is next.${said:+
-$said}
-Continue with: sclaude $slug"
+$said}$carry_on"
       fi
       ;;
     "$(norm "${QA_IN:-$QA_DONE}")")

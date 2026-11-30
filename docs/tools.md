@@ -587,6 +587,14 @@ replace a message, messages for the rest) — for when Telegram brings widgets
 back; while it still refuses them, the bot goes back to messages by itself.
 Widgets work in Telegram for phones and Telegram Web.
 
+With plain messages, a review pass, a session, a regression or a deploy is
+still one message in the feature's topic: when it ends, the end is edited into
+the message that said it started, so "Local review started" and "Local review
+finished · 1 open" are one message — as long as nothing else came to the topic
+in between, such as a warning, a question or your reply; then the end comes as
+a message of its own, below it. An edit makes no sound, so an end that is a
+failure is sent anew, with sound, the start above it.
+
 ### The bot as an app in Telegram, with no Tailscale on the phone
 
 While phone access is on, the bot's menu is a Telegram Mini App: "☰ Menu" by

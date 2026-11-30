@@ -282,11 +282,19 @@ os.remove(os.path.join(channel, "ended"))
 from keepawake import review_keys  # noqa: E402
 
 
-def phase(*args):
-    """A phase line as sclaude prints it (phase_line in steps.sh)."""
-    script = 'source "%s/core/steps.sh"; for _m in ship/regression ship/regression_gate ship/regression_fix; do source "%s/$_m.sh"; done; phase_line "$@"' % (LIB, LIB)
+def phase(*args, plain=True):
+    """A phase line as sclaude prints it (phase_line in steps.sh): as the bot
+    reads it, its tag taken off as ask_feed takes it off; plain=False, as
+    phase_line gives it to ask_feed, tag and all."""
+    script = ('source "%s/core/steps.sh"; for _m in ship/regression ship/regression_gate ship/regression_fix; '
+              'do source "%s/$_m.sh"; done; %s' % (LIB, LIB, 'phase_plain "$(phase_line "$@")"' if plain
+                                                     else 'phase_line "$@"'))
     return subprocess.run(["bash", "-c", script, "_"] + list(args), capture_output=True,
-                          text=True, timeout=20).stdout.strip()
+                          text=True, timeout=20).stdout.rstrip("\n")
+
+
+def tagged(*args):
+    return phase(*args, plain=False)
 
 
 class KeyBot(FakeBot):
@@ -326,7 +334,7 @@ check("started and finished in one message: nothing left to press",
                            ("say", me, phase("finished", "local-review", "7", "2") + " · 0 open")])[0], "")
 
 kbot = KeyBot()
-feed("say", phase("started", "local-review", "7", "2"))
+feed("say", tagged("started", "local-review", "7", "2"))
 notices.check(kbot, [("shop", "feat-a", channel)], topic, log, keys=review_keys)
 check("the start goes with the pass's keys", data_of(kbot.kb[-1]), ["rv:pass", "rv:stop"])
 first = review_keys.load(channel)
@@ -394,7 +402,7 @@ check("the press goes with step 4", (drop(), os.path.exists(said_path)), (0, Fal
 press("rv:now")
 check("a stop takes the buttons off", (kbot.marks[-1], review_keys.load(channel)), ((first["message_id"], None), {}))
 
-feed("say", phase("started", "step", "review", "2"))
+feed("say", tagged("started", "step", "review", "2"))
 notices.check(kbot, [("shop", "feat-a", channel)], topic, log, keys=review_keys)
 check("a fix session's start has the last-round key", data_of(kbot.kb[-1]), ["rv:pass"])
 session = review_keys.load(channel)
@@ -403,18 +411,217 @@ check("whose press says so", review_keys.press(kbot, [channel], session["message
 check("a session has no stop", review_keys.press(kbot, [channel], session["message_id"], "rv:now", alive), "")
 os.remove(said_path)
 marks = len(kbot.marks)
-feed("say", phase("finished", "step", "review", "2"))
+feed("say", tagged("finished", "step", "review", "2"))
 notices.check(kbot, [("shop", "feat-a", channel)], topic, log, keys=review_keys)
 check("its end takes the buttons off", kbot.marks[marks:], [(session["message_id"], None)])
 check("and the end itself has none", (kbot.kb[-1], review_keys.load(channel)), (None, {}))
 
-feed("say", phase("started", "local-review", "7", "3"))
+feed("say", tagged("started", "local-review", "7", "3"))
 notices.check(kbot, [("shop", "feat-a", channel)], topic, log, keys=review_keys)
 gone = review_keys.load(channel)
 check("sclaude gone: the press says so and the buttons go",
       (review_keys.press(kbot, [channel], gone["message_id"], "rv:pass", lambda pid: False),
        kbot.marks[-1], os.path.exists(said_path)),
       (i18n.t("rv.gone"), (gone["message_id"], None), False))
+
+# --- an activity's start and end in one message (activities.py) -----------
+from keepawake import activities  # noqa: E402
+
+
+def tags_written(script):
+    """What ask_feed writes, run as sclaude runs it: [(text, tag)]."""
+    tmp = tempfile.mkdtemp(dir=box)
+    body = ('source "%s/core/io.sh"; source "%s/core/steps.sh"\n'
+            'for _m in ship/regression ship/regression_gate ship/regression_fix; do source "%s/$_m.sh"; done\n'
+            'ASK_DIR="%s"; ASK_SLUG=t\n%s' % (LIB, LIB, LIB, tmp, script))
+    subprocess.run(["bash", "-c", body], check=True, timeout=20)
+    with open(os.path.join(tmp, "ask", "t", "notes", "feed.tsv")) as fh:
+        return [tuple(line.rstrip("\n").split("\t")[3:]) for line in fh]
+
+
+check("sclaude tags an activity's start, its end and the round's tail, nothing else", tags_written(
+    'ask_feed say "$(phase_line started local-review 7 2)"\n'
+    'ask_feed info "  reading"\n'
+    'ask_feed say "$(phase_line finished local-review 7 2) · 1 open"\n'
+    'FEED_TAIL=local-review ask_feed say "Step 4 is not done"\n'
+    'ask_feed say "PR assigned"\n'),
+    [("🔍 Local review started: PR #7, round 2", "o:local-review 7 2"),
+     ("  reading", ""),
+     ("🔍 Local review finished: PR #7, round 2 · 1 open", "c:local-review 7 2"),
+     ("Step 4 is not done", "t:local-review"),
+     ("PR assigned", "")])
+check("an empty argument is left out of the key, at the start and the end alike", tags_written(
+    'ask_feed say "$(phase_line started fix local "")"\nask_feed say "$(phase_line finished fix local "")"\n'),
+    [("🔧 Regression fix started: local", "o:fix local"), ("🔧 Regression fix finished: local", "c:fix local")])
+check("the terminal's copy has no tag", subprocess.run(
+    ["bash", "-c", 'source "%s/core/steps.sh"; for _m in ship/regression ship/regression_gate ship/regression_fix; '
+     'do source "%s/$_m.sh"; done; phase_plain "$(phase_line finished retro) · nothing to act on"' % (LIB, LIB)],
+    capture_output=True, text=True, timeout=20).stdout, "🔁 Step 7/7 finished: retrospective · nothing to act on")
+
+
+os.environ["KEEPAWAKE_TOPICS"] = os.path.join(box, "topics")
+
+
+class ActBot(KeyBot):
+    """Every message it sends to a topic goes into the topic's record, as
+    Bot._post writes it."""
+    def __init__(self):
+        KeyBot.__init__(self)
+        self.edits, self.deletes, self.live = [], [], True
+
+    def send(self, text, keyboard=None, quiet=False, thread=None):
+        msg = KeyBot.send(self, text, keyboard, quiet, thread)
+        feature_topics.remember_in_topic(thread, msg)
+        return msg
+
+    def edit(self, message_id, text, keyboard=None):
+        if not self.live:
+            return False
+        self.edits.append((message_id, text, data_of(keyboard)))
+        return True
+
+    def delete(self, message_id):
+        self.deletes.append(message_id)
+        return True
+
+
+act_box = tempfile.mkdtemp(dir=box)
+act_channel = os.path.join(act_box, "sclaude", "ask", "feat-b")
+
+
+def act_feed(level, text, tail=""):
+    script = ('source "%s/core/io.sh"\nASK_DIR="%s"\nASK_SLUG=feat-b\nASK_ENDED=""\n'
+              '%sask_feed "$1" "$2"' % (LIB, os.path.join(act_box, "sclaude"),
+                                       "FEED_TAIL=%s " % tail if tail else ""))
+    subprocess.run(["bash", "-c", script, "_", level, text], check=True, timeout=20)
+
+
+def act_turn(bot):
+    notices.check(bot, [("shop", "feat-b", act_channel)], topic, log, keys=review_keys, acts=activities)
+
+
+def L(text, tag="", level="say"):
+    return (level, "1", text, 0, tag)
+
+
+def cut(*lines):
+    return [len(g) for g in notices.feed_groups(list(lines))]
+
+
+check("a warning printed while the next step is set up goes with its tagged start",
+      cut(L("✅ Step 1/7 done: planning", "c:step plan"), L("database: migrations did not apply", level="warn"),
+          L("💻 Step 2/7 development: session 1 started", "o:step code 1")), [1, 2])
+check("a group a start leads gives up another activity's end",
+      cut(L("🔍 Local review started: PR #7, round 2", "o:local-review 7 2"), L("noted"),
+          L("🛠 Step 4/7 review: fix session 1 finished", "c:step review 1")), [2, 1])
+check("an end after lines of none leads its own group",
+      cut(L("noted"), L("🔍 Local review finished: PR #7, round 2", "c:local-review 7 2")), [1, 1])
+check("a tail after another kind's end parts from it, after its own end stays, and nothing after it joins",
+      cut(L("🛠 Step 4/7 review: fix session 1 finished", "c:step review 1"), L("Step 4 is not done", "t:local-review"),
+          L("🔍 Local review finished: PR #7, round 3", "c:local-review 7 3"), L("Step 4 is not done", "t:local-review"),
+          L("PR assigned")), [1, 1, 2, 1])
+
+check("a red regression's log tail stays with its failure line",
+      cut(L("🧪 Regression failed: local, on typecheck", "c:regression local", "ring"),
+          L("src/a.ts(3,1): error TS2304", "c:regression local", "ring")), [2])
+
+abot = ActBot()
+act_feed("say", tagged("started", "local-review", "7", "10"))
+act_turn(abot)
+start_id = 100 + len(abot.sent)
+check("the start goes as before, with the pass's keys", (abot.sent[-1][0], data_of(abot.kb[-1])),
+      ("🔍 Local review started: PR #7, round 10", ["rv:pass", "rv:stop"]))
+act_feed("say", tagged("finished", "local-review", "7", "10") + " · 1 open")
+act_turn(abot)
+check("the end is edited into the start rather than sent", len(abot.sent), 1)
+check("the start then says both, and carries no keys", abot.edits[-1],
+      (start_id, "🔍 Local review started: PR #7, round 10\n🔍 Local review finished: PR #7, round 10 · 1 open",
+       None))
+check("the keys came off it", abot.marks[-1], (start_id, None))
+act_feed("say", "Step 4 is not done — 2 fixed, 1 new", tail="local-review")
+act_feed("say", tagged("resumed", "step", "review", "4"))
+act_turn(abot)
+check("the round's verdict joins the round, cut from the next start in the same turn",
+      abot.edits[-1][1].endswith("· 1 open\nStep 4 is not done — 2 fixed, 1 new"), True)
+check("and the next start leads a message of its own",
+      abot.sent[-1][0], "🛠 Step 4/7 review: fix session 4 resumed")
+act_feed("say", "Step 4 is not done — again", tail="local-review")
+act_turn(abot)
+check("a tail after another message is not edited into an older one",
+      abot.sent[-1][0], "🖥 Step 4 is not done — again")
+act_feed("say", tagged("started", "step", "review", "5"))
+act_turn(abot)
+act_feed("say", tagged("finished", "step", "review", "5"))
+act_turn(abot)
+sent_before = len(abot.sent)
+act_feed("say", "Step 4 is not done — on GitHub", tail="local-review")
+act_turn(abot)
+check("a review pass's tail is not edited into a fix session's end",
+      (len(abot.sent) - sent_before, abot.sent[-1][0]), (1, "🖥 Step 4 is not done — on GitHub"))
+act_feed("say", tagged("started", "local-review", "7", "12"))
+act_turn(abot)
+act_feed("say", tagged("finished", "local-review", "7", "12"))
+act_turn(abot)
+subprocess.run(["bash", "-c", 'source "%s/core/io.sh"\nASK_DIR="%s"\nASK_SLUG=feat-b\nask_notice "$1"'
+                % (LIB, os.path.join(act_box, "sclaude")), "_", "Review — PR #7, round 12"], check=True, timeout=20)
+act_turn(abot)
+sent_before = len(abot.sent)
+act_feed("say", "Step 4 is not done — after the report", tail="local-review")
+act_turn(abot)
+check("a tail after a note sent since goes below it, not into the pass above",
+      [t for t, *_ in abot.sent[sent_before:]][-1], "🖥 Step 4 is not done — after the report")
+for between, why in (("a line of no activity", "a line of no activity"),
+                     ("the diff is large", "a warning while it runs")):
+    act_feed("say", tagged("started", "local-review", "7", "13"))
+    act_turn(abot)
+    act_feed("warn" if "warning" in why else "say", between)
+    act_turn(abot)
+    act_feed("say", tagged("finished", "local-review", "7", "13"))
+    act_turn(abot)
+    check("%s below the start breaks it: the end goes on its own" % why,
+          abot.sent[-1][0], "🔍 Local review finished: PR #7, round 13")
+act_feed("say", tagged("started", "step", "code", "2"))
+act_turn(abot)
+abot.send("A question in the topic", thread=31)
+sent_before = len(abot.sent)
+act_feed("say", tagged("finished", "step", "code", "2"))
+act_turn(abot)
+check("so does a question",
+      (len(abot.sent) - sent_before, abot.sent[-1][0]), (1, "💻 Step 2/7 development: session 2 finished"))
+act_feed("say", tagged("finished", "local-review", "7", "11"))
+act_turn(abot)
+check("an end whose start was never sent goes as a message of its own",
+      abot.sent[-1][0], "🔍 Local review finished: PR #7, round 11")
+act_feed("say", tagged("started", "deploy", "preview"))
+act_turn(abot)
+deploy_id = 100 + len(abot.sent)
+act_feed("alarm", tagged("failed", "deploy", "preview") + " · the log is in the terminal")
+act_turn(abot)
+check("an end that sounds is sent anew with its start, and the start goes",
+      (abot.sent[-1][0], abot.sent[-1][2], abot.deletes[-1]),
+      ("🚀 Deploy started: preview\n⚠️ 🚀 Deploy failed: preview · the log is in the terminal", False, deploy_id))
+act_feed("say", tagged("started", "deploy", "preview"))
+act_turn(abot)
+abot.live = False
+sent_before = len(abot.sent)
+act_feed("say", tagged("finished", "deploy", "preview"))
+act_turn(abot)
+check("an edit that fails: the end goes as before, and closes it",
+      (len(abot.sent) - sent_before, abot.sent[-1][0], "deploy preview" in activities.load(act_channel)["open"]),
+      (1, "🚀 Deploy finished: preview", False))
+abot.live = True
+act_feed("say", tagged("started", "deploy", "preview"))
+act_turn(abot)
+os.remove(os.path.join(os.environ["KEEPAWAKE_TOPICS"], "31"))
+sent_before = len(abot.sent)
+act_feed("say", tagged("finished", "deploy", "preview"))
+act_turn(abot)
+check("with no record of the topic, an end is not joined", len(abot.sent) - sent_before, 1)
+with open(os.path.join(act_channel, "notes", activities.RECORD_FILE), "w") as fh:
+    fh.write('{"open": {"a": {"id": 1}, "b": {"id": 2, "text": "x", "at": %d, "sent": "x"}, '
+             '"c": {"id": 4, "text": "z", "at": %d, "sent": NaN}}, "last": {"id": 3, "text": "y", "sent": true}}'
+             % (time.time(), time.time()))
+check("a record written wrong reads as none", activities.load(act_channel), {"open": {}, "last": {}})
 
 # A feature's channel is removed whole when it ends, its notes with it.
 notice("Review — PR #7, session 4")

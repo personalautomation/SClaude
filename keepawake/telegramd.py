@@ -35,7 +35,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from keepawake import notices, review_keys
+from keepawake import activities, notices, review_keys
 from keepawake.i18n import current, set_lang
 from keepawake.state import read
 
@@ -290,7 +290,7 @@ def main():
                           shown=asks.channel_context,
                           lost=lambda name, slug: topics.topic_lost(bot)
                           and topics.feature_topic(bot, name, slug, renew=True),
-                          keys=review_keys, procs=processes)
+                          keys=review_keys, procs=processes, acts=activities)
         except Exception as exc:
             log.exception("sending sclaude's notes: %s", exc)
 

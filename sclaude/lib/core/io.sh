@@ -477,12 +477,28 @@ ask_notice() {
 # or noted while bound to a feature (ASK_SLUG) is appended to
 # notes/feed.tsv, and the bot sends what gathered
 # as one shorter message a turn (keepawake/notices.py, FEED_FILE). One line
-# per call — the time, the level, the printing process, the text — written
-# without a process of its own: sclaude prints hundreds of lines.
+# per call — the time, the level, the printing process, the text, the
+# activity's tag — written without a process of its own: sclaude prints
+# hundreds of lines.
+#
+# The tag is what the bot edits an activity's end into its opening message
+# by (keepawake/activities.py), empty for a line of no activity:
+#   o:<key>  a phase line that opens one (phase_tag, which phase_line ends with)
+#   c:<key>  a phase line that closes one
+#   t:<kind> a line about the activity of that kind that closed just before —
+#            said by its caller (FEED_TAIL=<kind>), never guessed: the review's
+#            verdict on a round, after a local review pass
 #
 #   ask_feed <level> <text>      level: say, info, warn, alarm
 ask_feed() {
-  local level="$1" text="$2" dir
+  local level="$1" text="$2" dir tag=""
+  local re=$'\x1f''([oc]):([^'$'\x1f'']*)'$'\x1f'
+  if [[ "$text" =~ $re ]]; then
+    tag="${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"
+    while [[ "$text" =~ $re ]]; do text="${text/"${BASH_REMATCH[0]}"/}"; done
+  elif [[ -n "${FEED_TAIL:-}" ]]; then
+    tag="t:$FEED_TAIL"
+  fi
   # Unbound, or bound to a feature this process has ended: no forks for it.
   [[ -n "$text" && -n "${ASK_SLUG:-}" && "$ASK_SLUG" != "${ASK_ENDED:-}" ]] || return 0
   # A stretch that ends on one line of its own (ASK_FEED_QUIET, set by the
@@ -498,7 +514,7 @@ ask_feed() {
   [[ -e "$dir/ended" ]] && return 0
   [[ -d "$dir/notes" ]] || mkdir -p "$dir/notes" 2>/dev/null || return 0
   text="${text//$'\t'/ }"
-  printf '%s\t%s\t%s\t%s\n' "${EPOCHSECONDS:-0}" "$level" "$$" "${text//$'\n'/ ⏎ }" \
+  printf '%s\t%s\t%s\t%s\t%s\n' "${EPOCHSECONDS:-0}" "$level" "$$" "${text//$'\n'/ ⏎ }" "$tag" \
     >> "$dir/notes/feed.tsv" 2>/dev/null
   return 0
 }

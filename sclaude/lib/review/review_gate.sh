@@ -642,7 +642,10 @@ review_close_gate() {
     # may follow rings on its own, with these lines in its context.
     # On the topic, the standing in place of the count when there is one:
     # the review's own line ("finished · N open") gave the count just before.
-    ask_feed say "Step 4 is not done — ${standing:-${word#open: }.}"
+    # The round's verdict: edited into the local review pass's message when
+    # that pass closed just before it (FEED_TAIL, ask_feed) — not into a fix
+    # session's end when the review ran on GitHub.
+    FEED_TAIL=local-review ask_feed say "Step 4 is not done — ${standing:-${word#open: }.}"
     ask_note "Step 4 is not done — ${word#open: }."
     [[ -n "$standing" ]] && ask_note "  $standing"
   elif [[ "$polish" -eq 1 ]]; then

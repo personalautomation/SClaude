@@ -86,8 +86,10 @@ STEP_ICONS = PHASE_ICONS[:5]
 
 
 def take_feed(channel, now=None):
-    """The lines gathered since the last turn, [(level, pid, text, time)],
-    the file taken for good."""
+    """The lines gathered since the last turn, [(level, pid, text, time,
+    tag)], the file taken for good. The tag is the activity's (ask_feed in
+    sclaude/lib/core/io.sh, keepawake/activities.py); a line written before
+    sclaude kept one has none."""
     now = time.time() if now is None else now
     path = os.path.join(channel, NOTES_DIR, FEED_FILE)
     taken = "%s.%d" % (path, os.getpid())
@@ -99,14 +101,15 @@ def take_feed(channel, now=None):
     try:
         with open(taken, encoding="utf-8", errors="replace") as fh:
             for line in fh:
-                parts = line.rstrip("\n").split("\t", 3)
-                if len(parts) != 4:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) not in (4, 5):
                     continue
                 at = int(parts[0]) if parts[0].isdigit() else 0
                 # Put back turn after turn and still not sent: let go.
                 if at and now - at > FEED_KEEP:
                     continue
-                out.append((parts[1], parts[2], ANSI.sub("", parts[3]), at or int(now)))
+                out.append((parts[1], parts[2], ANSI.sub("", parts[3]), at or int(now),
+                            parts[4] if len(parts) == 5 else ""))
     finally:
         try:
             os.remove(taken)
@@ -121,8 +124,8 @@ def put_back(channel, lines):
     path = os.path.join(channel, NOTES_DIR, FEED_FILE)
     try:
         with open(path, "a", encoding="utf-8") as fh:
-            for level, pid, text, at in lines:
-                fh.write("%d\t%s\t%s\t%s\n" % (at, level, pid, text))
+            for level, pid, text, at, tag in lines:
+                fh.write("%d\t%s\t%s\t%s\t%s\n" % (at, level, pid, text, tag))
     except OSError:
         pass
 
@@ -131,9 +134,48 @@ def put_back(channel, lines):
 # step ("✅ Step 1/7 done") ends the message, and one opening a session or a
 # run ("... started", "... resumed") begins a new one once the message holds
 # another's phase line already. What stands between — a warning printed while
-# the next step is set up — goes with the start it leads to.
+# the next step is set up — goes with the start it leads to; but not a line
+# sclaude tagged as another activity's (activities.py), which goes to that
+# activity's message, and the start leads its own.
 OPENS = re.compile(r"\b(started|resumed)\b")
 CLOSES = "✅ "
+
+
+def tag_of(line):
+    """(role, key) of a feed line's activity tag (ask_feed in
+    sclaude/lib/core/io.sh): role o (opens), c (closes) or t (a tail, whose
+    key is the kind it follows), or ("", "") for a line of none."""
+    role, _, key = (line[4] if len(line) > 4 else "").partition(":")
+    return (role, key) if role in ("o", "c", "t") else ("", "")
+
+
+def kind(key):
+    """An activity's kind, its key's first word: what a tail names."""
+    return key.split(" ")[0]
+
+
+def _parted(first, line, prev):
+    """Whether line starts a new group after a group that begins with first,
+    by the activity tags (activities.py), so that an activity's end and its
+    tail are a group of their own, to be edited into its start: an end after
+    lines of none or another activity's end; a line of none after an end or
+    a tail; a tail but after another tail or the end of an activity of its
+    kind just before it (prev). Not a start after lines of none — what is
+    printed while the next step is set up goes with it; and a group a start
+    leads keeps its lines of none, as before, giving up only another
+    activity's end."""
+    (role_a, key_a), (role_b, key_b), (role_p, key_p) = tag_of(first), tag_of(line), tag_of(prev)
+    if role_b == "t":
+        return not (role_p == "t" or role_p == "c" and kind(key_p) == key_b)
+    if role_a == "o":
+        return role_b == "c" and key_b != key_a
+    if role_b == "o":
+        return role_a != ""
+    if role_a == "t":
+        return True
+    if role_a == "c" and role_b == "c":
+        return key_a != key_b
+    return bool(role_a) != bool(role_b)
 
 
 def feed_groups(lines):
@@ -147,6 +189,12 @@ def feed_groups(lines):
         # it is not that review's end, and goes on its own.
         if lead and (own and OPENS.search(text)
                      or text.startswith(CLOSES) and lead not in STEP_ICONS):
+            groups.append(current)
+            current, lead = [], None
+        # And where what a line belongs to changes (_parted): each
+        # activity's lines go to its message (activities.py), the others as
+        # before, never edited in with them.
+        elif current and _parted(current[0], line, current[-1]):
             groups.append(current)
             current, lead = [], None
         current.append(line)
@@ -232,7 +280,7 @@ def feed_message(lines, shown=""):
 
 
 def check(bot, channels, topic, log, now=None, at_terminal=None, shown=None, lost=None,
-          keys=None, procs=None):
+          keys=None, procs=None, acts=None):
     """Send every waiting note. channels: [(name, slug, directory)] of the
     features; topic(name, slug): the feature's topic, 0 for the main chat
     (no topics there), None for none yet — the notes then wait.
@@ -242,7 +290,9 @@ def check(bot, channels, topic, log, now=None, at_terminal=None, shown=None, los
     made again there, and what waits goes to the new one. keys: the review's
     buttons (review_keys.py) — a message that a review pass or fix session
     started carries them, and the next phase line takes them off. procs: a
-    running process as a widget (processes.py) — its lines go into it."""
+    running process as a widget (processes.py) — its lines go into it.
+    acts: an activity's end edited into the message that opened it
+    (activities.py), while no widgets take it."""
     now = time.time() if now is None else now
     for name, slug, channel in channels:
         # Only to the feature's topic. The feed mirrors the terminal, and in
@@ -270,10 +320,19 @@ def check(bot, channels, topic, log, now=None, at_terminal=None, shown=None, los
                 keys.drop(bot, channel)
             keyboard = keys.buttons_for(group) if keys else None
             sent = procs.take(bot, channel, group, thread, loud, keyboard, keys, context) if procs else None
+            # Edited into its start (activities.py), or None: sent as before.
+            joined = None
+            if sent is None and acts and not (procs and procs.widgets.enabled()):
+                joined = acts.take(bot, channel, group, text, loud, thread, now)
+                if joined is not None:
+                    sent = joined
             if sent is None:
                 sent = bot.send(text, keyboard=keyboard, quiet=not loud, thread=thread)
+                if acts and sent:
+                    acts.sent(channel, group, text, sent, now)
             # -1: the group had nothing left to say, and nothing carries it.
-            if sent and sent > 0 and keys:
+            # Edited into its start, it is no start of its own to hold keys.
+            if sent and sent > 0 and keys and joined is None:
                 keys.sent(channel, group, sent)
             if not sent:
                 # The network: back to the file, this group and the rest,

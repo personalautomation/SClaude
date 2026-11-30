@@ -755,6 +755,26 @@ try:
                notices.feed_message([tuple(x[1:3]) + (x[3], 0) for x in fed[1:]])[1]
                and "⚠️" not in notices.feed_message([tuple(x[1:3]) + (x[3], 0) for x in fed[1:]])[0])
 
+    # Widgets off, a line with its activity's tag (phase_tag) goes into the
+    # feed all the same, for the bot to edit its end into its start
+    # (activities.py); the tag on each of its lines, and off the text.
+    with state.locked() as st:
+        st["widgets"] = False
+    subprocess.run([notify, "--in", tree, "🧪 Regression failed: local\x1fc:regression local\x1f, on e2e\nspec a failed"],
+                   env=nenv, timeout=30)
+    with open(os.path.join(repo2, ".git", "sclaude", "ask", "feat", "notes", "feed.tsv")) as fh:
+        fed = [line.rstrip("\n").split("\t") for line in fh]
+    check("a tagged line goes into the feed with widgets off, its tag beside it",
+          [(x[3], x[4]) for x in fed],
+          [("🧪 Regression failed: local, on e2e", "c:regression local"), ("spec a failed", "c:regression local")])
+    os.remove(os.path.join(repo2, ".git", "sclaude", "ask", "feat", "notes", "feed.tsv"))
+    subprocess.run([notify, "--in", tree, "🧪 Regression started: local"], env=nenv, timeout=30,
+                   capture_output=True)
+    check("an untagged one with widgets off is sent as before",
+          os.path.exists(os.path.join(repo2, ".git", "sclaude", "ask", "feat", "notes", "feed.tsv")), False)
+    with state.locked() as st:
+        st["widgets"] = True
+
     # An orphaned end refused by the network is given up a day from its
     # first refusal, not from its last line.
     bot = TopicBot()

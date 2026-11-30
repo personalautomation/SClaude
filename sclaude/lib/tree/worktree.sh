@@ -504,7 +504,14 @@ DEV_REGISTRY="${SCLAUDE_DEV_REGISTRY:-$HOME/.claude/sclaude/dev}"
 dev_claim() {
   local wt="$1" avoid="${2:-}" state="$1/.sclaude/local/feature/state.json" main=0
   [[ "$wt" == "${REPO:-}" ]] && main=1
-  mkdir -p "$wt/.sclaude/local/feature" "$DEV_REGISTRY" || return 1
+  # Never for a tree removed or being removed (stop_dev's closing mark, gone
+  # with the tree): a late caller would bring the directory back with a port
+  # and a registry link the proxy lists. So the feature's folder is made here
+  # for the main checkout alone, which is never removed.
+  [[ -e "$wt/.sclaude/local/feature/closing" ]] && return 1
+  if [[ "$main" == 1 ]]; then mkdir -p "$wt/.sclaude/local/feature" || return 1; fi
+  [[ -d "$wt/.sclaude/local/feature" ]] || return 1
+  mkdir -p "$DEV_REGISTRY" || return 1
   [[ -s "$state" ]] || echo '{}' > "$state"
   (
     flock -w 10 9 || exit 1
@@ -653,7 +660,10 @@ proxy_up() {
 dev_address() {
   local wt="$1"
   if [[ -z "$DEV_PORT_PINNED" ]] && ! proxy_up; then
-    echo "http://localhost:$(feature_port "$wt")"
+    # No port — a tree removed or being removed: no address either.
+    local port
+    port="$(feature_port "$wt")" || return 1
+    echo "http://localhost:$port"
     return 0
   fi
   feature_url "$wt"
@@ -853,6 +863,8 @@ ensure_dev() {
   log="$wt/.sclaude/local/feature/dev.log"
 
   # A tree being removed gets no server, and no database either — see stop_dev.
+  # One already removed neither: its closing mark went with it (dev_claim).
+  [[ -d "$wt" ]] || return 0
   [[ -e "$wt/.sclaude/local/feature/closing" ]] && return 0
 
   # The regression's build on the port instead of the dev server, left there by

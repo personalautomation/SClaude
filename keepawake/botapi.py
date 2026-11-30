@@ -442,14 +442,21 @@ class Bot(object):
                       message_id=message_id, text=text, parse_mode="HTML",
                       reply_markup={"inline_keyboard": keyboard} if keyboard else None)
             self.edited(message_id, "text", text, keyboard)
-            return True
         except Exception as exc:
             # The message already shows that text: it is as asked. Telegram's
             # own words are on the error (call), not in its str().
-            if "not modified" in (getattr(exc, "telegram", "") or str(exc)).lower():
-                return True
-            log.warning("did not edit: %s", exc)
-            return False
+            if "not modified" not in (getattr(exc, "telegram", "") or str(exc)).lower():
+                log.warning("did not edit: %s", exc)
+                return False
+        self.unsaid(message_id)
+        return True
+
+    def unsaid(self, message_id):
+        # A message edited or deleted: the same text sent again is no repeat
+        # of it (send's SAID_WINDOW).
+        for thread, last in list(self.said.items()):
+            if last[2] == message_id:
+                del self.said[thread]
 
     # --- topics -------------------------------------------------------------
     #
@@ -514,9 +521,7 @@ class Bot(object):
             return False
         # Gone, it is neither the topic's last message nor one to edit.
         self.shown.pop(message_id, None)
-        for thread, last in list(self.said.items()):
-            if last[2] == message_id:
-                del self.said[thread]
+        self.unsaid(message_id)
         try:
             out = self.call("deleteMessage", chat_id=self.chat_id,
                             message_id=message_id)

@@ -212,6 +212,37 @@ def main():
         check("ensure_dev registers nothing for a closing tree",
               os.path.islink(os.path.join(registry, "c")), False)
 
+        # The tree gone, and its closing mark with it: a caller still holding
+        # the path must not bring the directory back — once one did, with a
+        # port, a link under the folder's name and a dev server that failed.
+        shutil.rmtree(c)
+        bash(root, 'ensure_dev "%s"; feature_url "%s" >/dev/null; dev_address "%s" >/dev/null'
+             % (c, c, c), {"PATH": npm_stub + os.pathsep + os.environ["PATH"]})
+        check("ensure_dev and the address leave a removed tree removed",
+              os.path.exists(c), False)
+        check("ensure_dev starts nothing for a removed tree",
+              os.path.exists(os.path.join(root, "closing-npm-ran")), False)
+        # Mid-removal: git has taken state.json, the closing mark is still
+        # there. Asking the address must not claim the tree a port again.
+        mid = os.path.join(root, "mid")
+        os.makedirs(os.path.join(mid, ".sclaude/local/feature"))
+        open(os.path.join(mid, ".sclaude/local/feature", "closing"), "w").close()
+        bash(root, 'feature_url "%s" >/dev/null' % mid)
+        check("a tree being removed is claimed nothing",
+              (os.path.exists(os.path.join(mid, ".sclaude/local/feature", "state.json")),
+               os.path.islink(os.path.join(registry, "mid"))), (False, False))
+        # Further on: git has taken the feature's folder, mark and all, and
+        # the tree's root is still there.
+        os.remove(os.path.join(mid, ".sclaude/local/feature", "closing"))
+        shutil.rmtree(os.path.join(mid, ".sclaude"))
+        bash(root, 'feature_url "%s" >/dev/null; dev_address "%s" >/dev/null' % (mid, mid))
+        check("nor is a tree whose feature folder git has taken",
+              (os.path.exists(os.path.join(mid, ".sclaude")), os.path.islink(os.path.join(registry, "mid"))),
+              (False, False))
+        check("nothing is registered for a removed tree",
+              sorted(n for n in os.listdir(registry) if not n.startswith(".")
+                     and os.path.realpath(os.path.join(registry, n)) == os.path.realpath(c)), [])
+
         # remove_worktree: a file written after git deleted the tree and
         # dropped it from its list is a leftover, and goes. A tree git still
         # lists — here a locked one, which --force alone will not remove — is

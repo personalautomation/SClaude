@@ -2176,7 +2176,7 @@ notify_fns = "\n".join(re.search(r"^%s\(\) \{.*?^\}" % n, regression, re.S | re.
 
 def notified(call):
     script = ('source "%s/core/steps.sh"\n'
-              'notify_feature() { local slug="$1"; shift; printf "%%s|%%s\\n" "$slug" "$*"; }\n'
+              'notify_feature() { local slug="$1"; shift; printf "%%s|%%s\\n" "$slug" "$(phase_plain "$*")"; }\n'
               % os.path.join(ROOT, "sclaude", "lib")) + notify_fns + "\n" + call
     return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
                           timeout=30).stdout.strip()

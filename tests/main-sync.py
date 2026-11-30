@@ -70,7 +70,7 @@ session_started() { [[ -z "${NO_SESSION:-}" ]]; }
 live_session() { return 1; }
 dev_env_load() { :; }
 render_prompt() { echo "prompt for $1"; }
-ask_feed() { printf '%s\n' "$2" >> "$FEED"; }
+ask_feed() { printf '%s\n' "$(phase_plain "$2")" >> "$FEED"; }
 session_closed() { rm -f "$1"; ask_feed say "$(phase_line finished sync "${7:-}")"; }
 claude_launch() { echo "$*" > "$LAUNCHED"; bash -c "$CLAUDE_DOES"; }
 # The friction review after the sync (run.sh): done, or with FRICTION_FAILS

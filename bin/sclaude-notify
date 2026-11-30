@@ -115,6 +115,7 @@ python3 - "$token" "$chat" "$text" "${quiet:-}" "$feature" "$root" "$name" "$vid
 import html
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -125,6 +126,14 @@ videos = [v for v in sys.argv[8].split("\n") if v] if len(sys.argv) > 8 else []
 print_ids = len(sys.argv) > 9 and sys.argv[9] == "1"
 deletes = [int(d) for d in sys.argv[10].split()] if len(sys.argv) > 10 else []
 caller = sys.argv[11] if len(sys.argv) > 11 else "0"
+
+# A phase line's activity tag (phase_tag in sclaude/lib/core/steps.sh): kept
+# for the feed, which the bot edits an activity's end into its start by, and
+# taken off the text whichever way it goes.
+TAG = re.compile("\x1f([oc]):([^\x1f]*)\x1f")
+found = TAG.search(text)
+tag = "%s:%s" % found.groups() if found else ""
+text = TAG.sub("", text)
 
 # The feature's topic, when it has one: the bot keeps its id in the worktree.
 thread = 0
@@ -348,10 +357,12 @@ def bot_running():
 
 def into_feed():
     """A phase line to a feature's topic ("🧪 Regression started", its end)
-    while the bot's widgets are on: written into the feature's feed
-    (notes/feed.tsv, as ask_feed in sclaude/lib/core/io.sh writes it) rather
-    than sent, so the process's widget takes it (keepawake/processes.py).
-    Whether it went there; anything else is sent as before."""
+    while the bot's widgets are on, or one that carries its activity's tag:
+    written into the feature's feed (notes/feed.tsv, as ask_feed in
+    sclaude/lib/core/io.sh writes it) rather than sent, so the process's
+    widget takes it (keepawake/processes.py), or the bot edits its end into
+    its start (keepawake/activities.py). Whether it went there; anything else
+    is sent as before."""
     if not (feature and thread) or videos or print_ids:
         return False
     try:
@@ -359,7 +370,7 @@ def into_feed():
         from keepawake import notices, widgets
         # The bus last: most lines are not phase lines, and asking systemd
         # costs a process.
-        if not widgets.enabled() or not notices.OWN_ICON.match(text.strip()) or not bot_running():
+        if not (widgets.enabled() or tag) or not notices.OWN_ICON.match(text.strip()) or not bot_running():
             return False
         with open(feature + "/.sclaude/local/feature/state.json") as fh:
             slug = (json.load(fh) or {}).get("feature") or ""
@@ -379,9 +390,12 @@ def into_feed():
         level = "info" if quiet else "ring"
         import time
         with open(os.path.join(channel, notices.NOTES_DIR, notices.FEED_FILE), "a") as fh:
+            # The tag on every line: the lines under the phase line (a red
+            # part's log tail) are its own, and go in its group, its message.
             for line in text.splitlines():
                 if line.strip():
-                    fh.write("%d\t%s\t%s\t%s\n" % (time.time(), level, caller, line.replace("\t", " ")))
+                    fh.write("%d\t%s\t%s\t%s\t%s\n" % (time.time(), level, caller,
+                                                       line.replace("\t", " "), tag))
         return True
     except Exception:
         return False

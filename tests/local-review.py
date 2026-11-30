@@ -892,7 +892,7 @@ try:
         if os.path.exists(feed_file) and "Local review started" in open(feed_file).read():
             break
         time.sleep(0.2)
-    lines = [line.split("\t", 3) for line in open(feed_file).read().splitlines()]
+    lines = [line.split("\t")[:4] for line in open(feed_file).read().splitlines()]
     check("phone-buttons-on-start", review_keys.kind_of([(lv, pid, text) for _, lv, pid, text in lines]),
           ("pass", lines[-1][2]))
     time.sleep(1)

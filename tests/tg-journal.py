@@ -71,6 +71,8 @@ check("buttons are kept by their labels",
 # --- the bot's calls, through Bot.call -------------------------------------------
 _calls = []
 _refuse = set()
+# What a refusal says, the default being an edit of a message gone.
+_refusal = {"text": "message to edit not found"}
 
 
 class _Reply(object):
@@ -93,7 +95,7 @@ def fake_urlopen(req, timeout=None):
     _calls.append((method, dict(parse.parse_qsl(req.data.decode()))))
     if method in _refuse:
         raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {},
-                                     io.BytesIO(b'{"description": "message to edit not found"}'))
+                                     io.BytesIO(json.dumps({"description": _refusal["text"]}).encode()))
     return _Reply(json.dumps({"ok": True, "result": {"message_id": 40 + len(_calls)}}).encode())
 
 
@@ -151,6 +153,22 @@ try:
     bot.send("done", thread=7)
     check("and after the last one was deleted", [m for m, _p in _calls[-3:]],
           ["sendMessage", "deleteMessage", "sendMessage"])
+    last = bot.send("🔍 Local review started", thread=7)
+    bot.edit(last, "🔍 Local review started\n🔍 Local review finished")
+    bot.send("🔍 Local review started", thread=7)
+    check("and after the last one was edited to say more", [m for m, _p in _calls[-3:]],
+          ["sendMessage", "editMessageText", "sendMessage"])
+    last = bot.send("🧪 Regression started", thread=7)
+    _refuse.add("editMessageText")
+    _refusal["text"] = "Bad Request: message is not modified"
+    try:
+        check("an edit Telegram says it already has is done", bot.edit(last, "🧪 Regression started\n✅"), True)
+    finally:
+        _refuse.discard("editMessageText")
+        _refusal["text"] = "message to edit not found"
+    bot.send("🧪 Regression started", thread=7)
+    check("and clears the repeat as an edit does", [m for m, _p in _calls[-3:]],
+          ["sendMessage", "editMessageText", "sendMessage"])
     _calls[:] = []
     bot.send("waiting for checks", thread=9, quiet=True)
     bot.send("waiting for checks", thread=9, quiet=True)

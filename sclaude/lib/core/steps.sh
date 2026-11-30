@@ -1133,8 +1133,46 @@ session_label() {
 #   phase_line <verb> deploy <target>
 #   phase_line <verb> sync [<session number>]
 #   phase_line <verb> epilogue|retro|deferred
+#
+# The line ends with the activity's tag, which ask_feed takes off and keeps
+# beside the line (notes/feed.tsv): what it is about — the kind and its
+# arguments — and whether this verb opens it (started, resumed) or closes it
+# (anything else). The bot edits the end of an activity into the message that
+# opened it by the tag alone, never by reading the words (keepawake/
+# activities.py), so a start and an end with the same arguments are one
+# activity and nothing else is. Anything printing such a line elsewhere takes
+# the tag off first (phase_plain).
 phase_line() {
-  printf '%s %s\n' "$(phase_icon "$2" "${3:-}" "$1")" "$(phase_words "$@")"
+  printf '%s %s%s\n' "$(phase_icon "$2" "${3:-}" "$1")" "$(phase_words "$@")" "$(phase_tag "$@")"
+}
+
+# The tag phase_line ends with: US, o or c, a colon, the kind and its
+# non-empty arguments joined by spaces, US. US (\x1f) and not RS: Python's
+# splitlines takes RS for a line break, and the tag would become a line.
+# An empty argument is left out: a fix's part is passed empty at its start
+# and its end alike.
+#
+#   phase_tag <verb> <kind> [<argument>...]
+PHASE_TAG_RE=$'\x1f''([oc]):([^'$'\x1f'']*)'$'\x1f'
+phase_tag() {
+  local role=c key="" arg
+  [[ "$1" == started || "$1" == resumed ]] && role=o
+  shift
+  for arg in "$@"; do
+    [[ -n "$arg" ]] && key+="${key:+ }$arg"
+  done
+  key="${key//[$'\t\n\x1f']/ }"
+  printf '\x1f%s:%s\x1f' "$role" "$key"
+}
+
+# A phase line's text without its tag, for the terminal and for a message
+# sent past the feed.
+phase_plain() {
+  local text="$1"
+  while [[ "$text" =~ $PHASE_TAG_RE ]]; do
+    text="${text/"${BASH_REMATCH[0]}"/}"
+  done
+  printf '%s' "$text"
 }
 
 # The icon a line opens with in the topic, by what it is about — the one its

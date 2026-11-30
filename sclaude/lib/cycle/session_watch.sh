@@ -400,7 +400,7 @@ session_closed() {
   # The terminal may have been left mid-redraw by the signal.
   stty sane 2>/dev/null || true
   echo ""
-  say_here "${BOLD}$line — sclaude closed it.${OFF}"
+  say_here "${BOLD}$(phase_plain "$line") — sclaude closed it.${OFF}"
   session_report "$cwd" "$session" "$written"
   return 0
 }

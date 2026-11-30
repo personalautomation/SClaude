@@ -121,7 +121,7 @@ for step in ("plan", "code", "pr", "review"):
 # The line that tells a session started or ended: one shape for every kind,
 # numbered over the seven of the cycle as the menu numbers it.
 def phase(*args):
-    script = 'source "%s/core/steps.sh"; for _m in ship/regression ship/regression_gate ship/regression_fix; do source "%s/$_m.sh"; done; phase_line "$@"' % (LIB, LIB)
+    script = 'source "%s/core/steps.sh"; for _m in ship/regression ship/regression_gate ship/regression_fix; do source "%s/$_m.sh"; done; phase_plain "$(phase_line "$@")"' % (LIB, LIB)
     return subprocess.run(["bash", "-c", script, "bash"] + list(args),
                           capture_output=True, text=True, timeout=30).stdout.strip()
 

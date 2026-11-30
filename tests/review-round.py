@@ -665,7 +665,7 @@ echo "watcher=[$SESSION_WATCHER]"
     # closed it on its report, "ended" when a person left it — the work may
     # not be done. The terminal gets the same line, said to be sclaude's close.
     closer = ('source "%s/core/steps.sh"\nfor _m in ship/regression ship/regression_gate ship/regression_fix; do source "%s/$_m.sh"; done\n'
-              'ask_feed() { printf "FEED %%s\\n" "$2"; }\nask_note() { :; }\n'
+              'ask_feed() { printf "FEED %%s\\n" "$(phase_plain "$2")"; }\nask_note() { :; }\n'
               'session_report() { echo "REPORT${3:+ since $3}"; }\nsay_here() { echo "$*"; }\nBOLD=; OFF=\n' % (LIB, LIB)
               + functions(["session_closed"]))
 

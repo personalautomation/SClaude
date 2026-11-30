@@ -36,7 +36,11 @@ their own answer, each paid for in time and tokens. SClaude ships one.
   the feature's card with where it stands in the cycle; and the whole menu,
   which works with phone access off. Telegram has withdrawn widgets from
   bots for now, so plain messages with buttons are the default; Settings →
-  Sending turns widgets back on once Telegram allows them again.
+  Sending turns widgets back on once Telegram allows them again. With plain
+  messages, a review pass, a session, a regression or a deploy is still one
+  message: its end is edited into the one that said it started, unless
+  something else came to the topic in between — sent anew, with sound, when
+  the end is a failure.
 - Answers in the language of your Telegram client.
 
 | the moment | the classic way: VPN + SSH | with the bot |

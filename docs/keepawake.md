@@ -77,6 +77,7 @@ means exactly what it says.
 | `keepawake/holding.py` | the awake screen: extending and releasing the hold |
 | `keepawake/status_report.py` | the status screen: what holds the machine and why |
 | `keepawake/sleep_warning.py` | the warning before sleep, forgotten hard holders, the phone after a boot |
+| `keepawake/activities.py` | an activity's start and end in one message: the end, and the review's verdict on the round, edited into the message that said it started |
 | `keepawake/processes.py` | a process sclaude runs as a widget in its feature's topic: its lines go into it, one message when it ends |
 | `keepawake/widgets.py`, `keepawake/widget_html/` | HTML widgets (Bot API 10.4): the templates, their state within Telegram's 1024 bytes, the switch between them and plain messages |
 | `keepawake/asks.py` | sclaude's questions on the phone and what becomes of their messages |
@@ -341,6 +342,29 @@ phase's line, and a warning printed while the next step is set up goes with
 the start it leads to. A step done that follows a friction review goes on its
 own: that review comes between the step's last session and its end.
 
+**An activity's start and end in one message** (`activities.py`). A review
+pass, a session, a regression, a deploy: its start goes as a message, and its
+end — with the review's verdict on the round after a local pass — is edited
+into that message rather than sent, so "Local review started" and "Local
+review finished · 1 open" are one message. Only by what sclaude says: each
+phase line ends with its activity's tag (`phase_tag` in `steps.sh` — the kind
+and its arguments, and whether the verb opens or closes it), which `ask_feed`
+takes off the text and writes beside it in the feed, and the verdict says it
+is the tail of a local review pass (`FEED_TAIL`). The bot keeps the open
+activities' messages in the channel's `notes/activities.json`, and edits an
+end in only while its start is still the topic's last message (the topic's
+record, `topic_ledger`, which the bot, `sclaude-notify` and the person's
+messages go into): a question, a report, a warning or a reply between, and the
+end goes as a message of its own, as before — never edited out of sight above
+something else. A tail joins only a pass of its kind. A line with no tag, an
+end whose start was never sent, a start no longer to be edited, or a group too
+long for one message goes as its own message, as before. An edit makes no
+sound: an end that should sound (a regression red, a deploy failed) is sent
+anew with its start above it, the start deleted — or on its own, when the
+start is older than Telegram lets a bot delete (`DELETE_AGE`). The review's
+keys come off the start with its end. With widgets on, the widget takes these
+lines instead.
+
 **The review's keys on the phone** (`review_keys.py`). The message that a
 local review pass started ("Local review started: PR #7, round 3") carries the
 two keys its terminal takes: ⏭ the last pass for new findings (`[s]`, which
@@ -565,7 +589,10 @@ is active), `bin/sclaude-notify --in` does not send a phase line
 meant for a feature's topic ("🧪 Regression started", its end): it writes it
 into the feature's feed, as `ask_feed` does, so the regression's widget takes
 it — a regression tells of itself through `sclaude-notify`, not through the
-feed. A line it would have sent with sound is written at the level `ring`,
+feed. So does a line that carries its activity's tag with widgets off, for
+the bot to edit the regression's end into its start; the tag goes on each of
+its lines, so a red part's log tail stays with its line, and comes off the
+text either way. A line it would have sent with sound is written at the level `ring`,
 which sounds (`FEED_SOUND`) without the ⚠️ of a warning, and keeps its
 indented lines (a red part's log tail); the person at the terminal that asked
 keeps it silent, as every feed line.

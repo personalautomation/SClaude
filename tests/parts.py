@@ -323,6 +323,9 @@ esac
     out, rc = run_bash('parts_enter "%s"' % wt, wt, bin_dir)
     check("enter-part-2", (rc, out if rc else ""), (0, ""))
     check("on-part-2", git("branch", "--show-current", cwd=wt), "feat/t-2")
+    # Entered again with the tree on it already, as a part is when gone back to.
+    out, rc = run_bash('parts_enter "%s"' % wt, wt, bin_dir)
+    check("enter-part-2-again", (rc, "on feat/t-2, off feat/t-1." in out, "unbound" in out), (0, True, False))
     check("part-2-off-part-1", git("rev-parse", "HEAD", cwd=wt), git("rev-parse", "feat/t-1", cwd=wt))
     check("common-branch-still-where-it-left-main", git("rev-parse", "feat/t", cwd=wt), base)
     with open(os.path.join(wt, "b.txt"), "w") as fh:

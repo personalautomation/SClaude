@@ -230,6 +230,7 @@ parts_enter() {
   [[ -n "$umbrella" && "$n" =~ ^[0-9]+$ ]] || return 0
   parts_whole "$state" && n="$(parts_last "$state")"
   part="$(parts_branch "$umbrella" "$n")"
+  below="$(parts_below "$state" "$n")"
   here="$(git -C "$wt" branch --show-current 2>/dev/null || true)"
   if [[ "$here" != "$part" ]]; then
     if [[ -n "$(worktree_dirt "$wt")" ]] || merge_under_way "$wt"; then
@@ -239,7 +240,6 @@ parts_enter() {
       return 1
     fi
     GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$wt" fetch origin -q 2>/dev/null || true
-    below="$(parts_below "$state" "$n")"
     if git -C "$wt" rev-parse -q --verify "refs/heads/$part" >/dev/null; then
       git -C "$wt" switch -q "$part" 2>/dev/null || { warn "  Could not switch the tree to $part."; return 1; }
     elif ! parts_building "$state"; then

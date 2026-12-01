@@ -99,8 +99,8 @@ branch_squash_held() {
 #
 # main and the current branch are not considered at all.
 classify_branches() {
-  local current merged_list branch state has_own wt tree st part wt_status
-  local -A parts_of=()
+  local current merged_list branch state has_own wt tree st part wt_status umbrella missing=""
+  local -A parts_of=() umbrellas=()
   # Without --prune the local refs/remotes/origin/* outlive branches that have
   # long been gone from GitHub, and the whole "the remote branch is gone" check
   # lies. A second of network; we skip silently when there is none.
@@ -111,12 +111,26 @@ classify_branches() {
   merged_list="$(git -C "$REPO" branch --merged origin/main --format='%(refname:short)')"
   # The parts' branches of a feature built in parts belong to it while its
   # tree is here: the parts are built on them without a tree of their own,
-  # and `sclaude done` deletes them with the feature (parts_branches).
+  # and `sclaude done` deletes them with the feature (parts_branches). So does
+  # the feature's own branch: the tree is on a part's, and it stands with no
+  # tree and no commits until the parts are joined into it.
+  #
+  # A tree that is missing (deleted by hand, or on a drive not mounted) cannot
+  # say which branches are its feature's, so while one is, an empty branch
+  # without a pull request is not offered: it may be the feature's own, or a
+  # part's. The commands in its row are not joined into one that runs: one
+  # tree may be gone and another only not mounted.
   while IFS= read -r tree; do
+    [[ -d "$tree" ]] || missing+="${missing:+ · }git worktree remove $(printf '%q' "$tree")"
     st="$tree/.sclaude/local/feature/state.json"
     [[ -f "$st" ]] || continue
+    umbrella=""
     while IFS= read -r part; do
-      [[ -n "$part" ]] && parts_of["$part"]="$(state_get "$st" parts.umbrella 2>/dev/null || true)"
+      [[ -n "$part" ]] || continue
+      # Read at the first part: most features are not split.
+      [[ -n "$umbrella" ]] || umbrella="$(state_get "$st" parts.umbrella 2>/dev/null || true)"
+      parts_of["$part"]="$umbrella"
+      [[ -n "$umbrella" ]] && umbrellas["$umbrella"]=1
     done < <(parts_branches "$st" 2>/dev/null)
   done < <(git -C "$REPO" worktree list --porcelain | sed -n 's/^worktree //p')
 
@@ -167,6 +181,10 @@ classify_branches() {
       fi
       continue
     fi
+    if [[ -n "${umbrellas[$branch]+set}" ]]; then
+      printf 'keep\t%s\t%s\n' "$branch" "feature in progress, built in parts"
+      continue
+    fi
 
     # Whether origin/<the same name> exists. We look precisely at the branch of
     # the same name rather than at the upstream: branches here are created from
@@ -202,10 +220,12 @@ classify_branches() {
       # There never was a PR (or gh is silent). No commits of its own means
       # nothing to hold; if there are, they exist only here, and that is for
       # the human.
-      *)      if [[ "$has_own" -eq 0 ]]; then
-                printf 'drop\t%s\t%s\n' "$branch" "no commits, no remote branch"
-              else
+      *)      if [[ "$has_own" -ne 0 ]]; then
                 printf 'keep\t%s\t%s\n' "$branch" "never pushed — the commits live only here"
+              elif [[ -n "$missing" ]]; then
+                printf 'keep\t%s\t%s\n' "$branch" "no commits, but may belong to a missing worktree — for each one that is gone: $missing"
+              else
+                printf 'drop\t%s\t%s\n' "$branch" "no commits, no remote branch"
               fi ;;
     esac
   done < <(git -C "$REPO" for-each-ref refs/heads \

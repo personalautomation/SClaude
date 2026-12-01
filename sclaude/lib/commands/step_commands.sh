@@ -38,6 +38,9 @@ cmd_replan() {
   # its hook settings at launch, so even a repaired orchestrator will not save
   # it.
   state_set "$state" steps.plan.session null
+  # Step 2's conversation is kept, and knows the old plan: run_step tells it.
+  [[ -n "$(state_get "$state" steps.code.session 2>/dev/null || true)" ]] \
+    && state_set "$state" steps.code.replanned true
   # Every step, because planning afresh un-passes all of them. The same four
   # lines the regression's rewind and the QA hand-back want — see
   # step_rewind_to in steps.sh.

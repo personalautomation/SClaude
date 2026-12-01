@@ -826,7 +826,8 @@ echo "watcher=[$SESSION_WATCHER]"
     check("plan-returns", after.count('auto_return "$wt" "$slug" "$step"'), 4)
     check("pr-checks-the-push", 'pr_context.py" --unpushed "$wt" "$number"' in after, True)
     check("code-no-goes-back",
-          'run_step "$wt" "$slug" "$step" "**The person checked the work and it does not work yet:** $wrong"' in after, True)
+          'run_step "$wt" "$slug" "$step" "**$wrong_lead** $wrong"' in after
+          and 'wrong_lead="The person checked the work and it does not work yet:"' in after, True)
     check("code-enter-leaves-for-later",
           'if [[ -z "$wrong" ]]; then\n          info "The step stays current.' in after, True)
     check("returns-reset-on-close", 'state_set "$state" "steps.$step.auto_returns" null' in after, True)

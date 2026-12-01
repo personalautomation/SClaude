@@ -432,9 +432,9 @@ if gate is not None:
     # start comes back to those checks. Only the two stops that need step 4's
     # session (another branch, the reopened pull request still merged) drop it,
     # and step 1's without a plan (a gate marked by [n] in sclaude's tab found
-    # none to close on).
+    # none to close on), and a no or a remark at step 2's question.
     check("gate-mark-cleared-only-where-said",
-          after_body.count('"steps.$step.gate" null'), 7)
+          after_body.count('"steps.$step.gate" null'), 9)
     check("review-gate-mark-off-at-the-session-stops",
           len(re.findall(r'info "  Come back with: \$SELF \$slug"\n(?:\s*#.*\n)*\s*state_set "\$state" "steps\.\$step\.gate" null\n\s*return 0',
                          after_body)), 2)

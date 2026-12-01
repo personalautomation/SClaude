@@ -62,7 +62,7 @@ issue_sync() {
   # how a `deliberate` outcome appears at all: it changed nothing on purpose, so
   # it has no range and `git log` has nothing to say about it — and that is the
   # ordinary outcome of a review, not a rare one.
-  local fixes="" fkey ffrom fto
+  local fixes="" fkey franges range
   for fkey in $(python3 - "$state" <<'PY' 2>/dev/null
 import json, sys
 try:
@@ -73,30 +73,22 @@ except (OSError, ValueError):
 for key, node in reviews.items():
     if not isinstance(node, dict):
         continue
-    if ((node.get("project_from") and node.get("project_to"))
-            or (node.get("from") and node.get("to")) or node.get("verdict")):
+    if node.get("ranges") or node.get("verdict"):
         print(key)
 PY
   ); do
-    # A review commits into the product now, on the feature's branch: that
-    # range, read in the worktree. A state from before then may still carry
-    # an orchestrator range, read where it was made.
-    local fgit="$wt"
-    ffrom="$(state_get "$state" "friction.$fkey.project_from" || true)"
-    fto="$(state_get "$state" "friction.$fkey.project_to" || true)"
-    if [[ -z "$ffrom" || -z "$fto" ]]; then
-      fgit="$INSTRUMENTS"
-      ffrom="$(state_get "$state" "friction.$fkey.from" || true)"
-      fto="$(state_get "$state" "friction.$fkey.to" || true)"
-    fi
-    if [[ -n "$ffrom" && -n "$fto" ]]; then
-      while IFS= read -r line; do
-        [[ -n "$line" ]] || continue
-        fixes+="$fkey"$'\t'"$line"$'\t'"$(git -C "$fgit" diff-tree \
-          --no-commit-id --name-only -r "${line%%$'\t'*}" 2>/dev/null \
-          | tr '\n' ' ')"$'\n'
-      done < <(git -C "$fgit" log --no-merges --format='%h%x09%s' \
-                 "$ffrom..$fto" 2>/dev/null || true)
+    # A review commits into the product, on the feature's branch: its ranges
+    # are read in the worktree.
+    franges="$(state_get "$state" "friction.$fkey.ranges" || true)"
+    if [[ -n "$franges" ]]; then
+      for range in $franges; do
+        while IFS= read -r line; do
+          [[ -n "$line" ]] || continue
+          fixes+="$fkey"$'\t'"$line"$'\t'"$(git -C "$wt" diff-tree \
+            --no-commit-id --name-only -r "${line%%$'\t'*}" 2>/dev/null \
+            | tr '\n' ' ')"$'\n'
+        done < <(git -C "$wt" log --no-merges --format='%h%x09%s' "$range" 2>/dev/null || true)
+      done
     else
       # No commits: one row carrying the verdict alone, with empty sha and
       # subject. The renderer fills the Change cell from the verdict's note.

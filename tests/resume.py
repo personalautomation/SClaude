@@ -765,6 +765,23 @@ def case_l():
                "No marker closes this session now** (`.sclaude/local/feature/session-done`)" in w.prompts)
 
 
+def case_m():
+    # --- step 2's conversation kept through a replan is told of it, once ------
+    w = World(os.path.join(tmp, "m"), merged=False)
+    steps = dict(DONE_STATE["steps"],
+                 code={"done": False, "session": "code-session", "replanned": True},
+                 pr={"done": False}, review={"done": False})
+    w.set_state(dict(DONE_STATE, step="code", steps=steps, pr=None, regression={}, worktree=w.wt))
+    tdir = os.path.join(w.home, ".claude", "projects", encoded(w.wt))
+    os.makedirs(tdir, exist_ok=True)
+    with open(os.path.join(tdir, "code-session.jsonl"), "w") as fh:
+        fh.write('{"type":"assistant","message":{"content":[]}}\n')
+    w.resume(until=(CONFIRM, 1))
+    check("replanned-session-told",
+          ("code-session" in w.sessions, "was planned again" in w.prompts, w.state("steps.code.replanned")),
+          (True, True, ""))
+
+
 # What a run is stopped at (`until` of World.resume): the merge wait, which
 # under the stubs never ends, and step 2's closing question.
 MERGE_WAIT = "waiting for the merge"
@@ -772,7 +789,7 @@ CONFIRM = "Do you confirm that everything works"
 
 
 CASES = [case_a, case_a2, case_b, case_c, case_d, case_e, case_f, case_g, case_h,
-         case_i, case_j, case_k, case_l]
+         case_i, case_j, case_k, case_l, case_m]
 
 try:
     # Each case builds its own world under tmp — repository, HOME, stubs, ask

@@ -123,7 +123,7 @@ render_prompt() {
       SCLAUDE_V_PART_TITLE="$(state_get "$pstate" "parts.$SCLAUDE_V_PART.title" 2>/dev/null || true)"
       SCLAUDE_V_PART_BASE="$(parts_below "$pstate" "$SCLAUDE_V_PART")"
       SCLAUDE_V_BASE="$SCLAUDE_V_UMBRELLA"
-      if [[ "$(project_part_accept "$wt")" != each ]]; then
+      if parts_unasked "$wt"; then
         SCLAUDE_V_ASKS_ACCEPT="" SCLAUDE_V_DEMO="" SCLAUDE_V_PART_ALONE=1
       fi
     else

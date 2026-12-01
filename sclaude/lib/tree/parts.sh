@@ -89,6 +89,27 @@ parts_below() {
   if [[ "$2" -le 1 ]]; then parts_umbrella "$1"; else parts_branch "$(parts_umbrella "$1")" $(($2 - 1)); fi
 }
 
+# Whether a part is being built that the person is not asked about: their
+# word is for the whole feature, unless the project asks for a look at each
+# part (`partAccept: each`).
+#
+#   parts_unasked <wt>
+parts_unasked() {
+  parts_building "$1/.sclaude/local/feature/state.json" && [[ "$(project_part_accept "$1")" != each ]]
+}
+
+# Whether the part at work has a commit of its own past the part before it
+# (sclaude's own are not its, no_change_own). What is not committed does not
+# count: the next part is made off the commits. Git not answering — the
+# branch below gone — is a no, and the person is asked.
+#
+#   parts_committed <wt>
+parts_committed() {
+  local wt="$1" state="$1/.sclaude/local/feature/state.json" base
+  base="$(git -C "$wt" merge-base HEAD "$(parts_below "$state" "$(parts_now "$state")")" 2>/dev/null)" || return 1
+  [[ -n "$(no_change_own "$wt" "$base")" ]]
+}
+
 # The plan's parts, into the state, as step 2 starts: once, when the plan
 # first says it is split, or again while part 1 is still being built (a
 # replan) — and undone when such a replan no longer splits it. Only a feature
@@ -134,12 +155,30 @@ parts_capture() {
 # A replan that no longer splits the feature, before part 1 had a pull
 # request: part 1's work goes back onto the feature's branch (a fast-forward:
 # the part was made off it) and the parts leave the state. Over uncommitted
-# work the tree stays where it is and the person is told.
+# work, or under step 2's session open elsewhere, the tree stays where it is
+# and the person is told.
+#
+# A conversation opened for part 1 (parts_opened) was told to build it alone
+# and to ask for no Accept, so step 2 starts afresh for the whole feature. One
+# that was the whole feature's before the split, its work adopted as part 1 or
+# the part never entered, carries on. Either way a gate set by the part's
+# marker is no word on the whole.
+#
+# A conversation recorded but never begun, a run cut off before its launch,
+# keeps its row in `runs` through the reset: rare, and only a line in the
+# issue's table (the person's decision).
 #
 #   parts_uncapture <wt>
 parts_uncapture() {
-  local wt="$1" state="$1/.sclaude/local/feature/state.json" umbrella part here
+  local wt="$1" state="$1/.sclaude/local/feature/state.json" umbrella part here session holder
   umbrella="$(parts_umbrella "$state")"; part="$(parts_branch "$umbrella" 1)"
+  session="$(state_get "$state" steps.code.session 2>/dev/null || true)"
+  # run_step looks for it too, but only after the branches here have moved.
+  holder="$(session_holder "$session" "$wt")"
+  if [[ -n "$holder" ]]; then
+    warn "  The plan is no longer split, and step 2's session is open elsewhere ($holder): close it there, then run $SELF again."
+    return 1
+  fi
   here="$(git -C "$wt" branch --show-current 2>/dev/null || true)"
   if git -C "$wt" rev-parse -q --verify "refs/heads/$part" >/dev/null; then
     if [[ "$here" != "$part" && "$here" != "$umbrella" ]]; then
@@ -156,6 +195,11 @@ parts_uncapture() {
       || { warn "  Could not bring $part back onto $umbrella: do it by hand, then run $SELF again."; return 1; }
   fi
   state_set "$state" branch "$umbrella"
+  if [[ -n "$session" && "$session" == "$(state_get "$state" parts.1.session 2>/dev/null || true)" ]]; then
+    parts_reset_steps "$state" 1 code
+  else
+    state_set "$state" steps.code.gate null
+  fi
   state_set "$state" parts null
   history_add "$state" parts uncapture
   info "  The plan is no longer split: the feature is one pull request again, on $umbrella."
@@ -305,6 +349,19 @@ parts_merge_in() {
   return 1
 }
 
+# The conversation run_step opens with a part's prompt, kept under the part
+# before it becomes the step's, so that a run cut off in between does not
+# leave it unknown. One resumed into a part is not recorded: it has no such
+# prompt. parts_uncapture reads it.
+#
+#   parts_opened <state> <session>
+parts_opened() {
+  local state="$1" n
+  parts_building "$state" || return 0
+  n="$(parts_now "$state")"
+  state_set "$state" "parts.$n.session" "$2"
+}
+
 # The state follows the tree onto a part's branch.
 parts_on() {
   local state="$1" n="$2" part="$3"
@@ -425,7 +482,8 @@ parts_built() {
 # conversation for each step, a review's rounds counted again. The list of
 # conversations stays (`runs`) — the issue's summary and the costs read it —
 # and what the part's steps held is kept under the part. Only the steps
-# named: `code` after a part is built.
+# named: `code` after a part is built, or when the split is undone
+# (parts_uncapture, where what is kept goes with the parts).
 #
 #   parts_reset_steps <state> <n> <step>...
 parts_reset_steps() {

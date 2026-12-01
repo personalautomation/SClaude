@@ -51,7 +51,10 @@ the ones with nothing left to hold — their pull request merged. A worktree you
 opened yourself, beside sclaude's, is among them once main holds its merged
 pull request and nothing in it is uncommitted; deleting it takes its ignored
 files (build caches, a copied `.env`) with it. One answer covers the whole
-list: `n` keeps every branch on it.
+list: `n` keeps every branch on it. While a worktree is missing — deleted by
+hand, or on a drive not mounted — empty branches with no pull request are not
+offered, since one may belong to its feature; once the worktree is gone for
+good, `git worktree remove <path>` clears its record.
 
 ## A feature, start to finish
 
@@ -116,7 +119,9 @@ while a part is built and the session decides where it goes: now, when it
 touches what is built; into a later part of the plan, when that part covers
 it. Nobody is asked whether a part works — unless the project sets
 `partAccept` to `each` (`sclaude config`), and then each part ends on its demo
-and your Accept too.
+and your Accept too. You are asked as well when you leave a part's session
+with `/exit` before it says the part is built, or when the part has no
+commit of its own: the next part starts only on your yes.
 
 You still see each part as soon as it is built. Between two parts, before the
 next one starts, sclaude records a demo of what the part just added — only

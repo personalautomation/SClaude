@@ -29,7 +29,9 @@ ASKED_HOW=""
 # is y, yes, n or no (see is_yes). An empty line is not an answer — it is what a
 # stale Enter, left in the terminal during a long wait, looks like. Only the end
 # of input stops the asking, with nobody left to answer: the reply is then empty
-# and the exit code non-zero, and every caller reads that as "no".
+# and the exit code non-zero. That is never a yes, and nobody said no either:
+# a caller for which a no changes something asks is_no, or looks at the exit
+# code.
 # ASKED_HOW says afterwards where the answer came from.
 ask() {
   local __ask_form="${3:-}" __ask_rc=0 __ask_ctx="${ASK_CONTEXT:-}"

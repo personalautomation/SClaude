@@ -592,8 +592,10 @@ sys.stdout.write(sys.stdin.read().replace("<workshop-rules>", os.environ["WORKSH
   # feature's branch, and never into sclaude (write-guard.py --readonly), so
   # the product's range is the whole of it.
   if [[ -n "$changed" ]]; then
-    state_set "$state" "friction.$key.project_from" "$project_before"
-    state_set "$state" "friction.$key.project_to" "$project_after"
+    # Added to the key's earlier ones: a step's session resumed is reviewed
+    # again under the same key.
+    local ranges; ranges="$(state_get "$state" "friction.$key.ranges" 2>/dev/null || true)"
+    state_set "$state" "friction.$key.ranges" "${ranges:+$ranges }$project_before..$project_after"
   fi
   # And what the review decided, in its own words.
   #

@@ -24,6 +24,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402 — shell functions found by name
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 END = os.path.join(LIB, "cycle", "session_end.py")
@@ -158,14 +161,15 @@ ended = RUN[RUN.index("\nsession_ended() {"):]
 ended = ended[:ended.index("\n}\n")]
 check("session_ended records the answer", 'code_accepted "$wt" "$session"' in ended, True)
 check("the answer sets the gate",
-      bool(re.search(r'code_accepted "\$wt" "\$session"; then\n\s*state_set "\$state" "steps\.\$step\.gate" true\n\s*fi', ended)), True)
+      bool(re.search(r'code_accepted "\$wt" "\$session"; then\n\s*code_taken "\$state" person ', ended))
+      and "steps.code.gate true" in (benchlib.function("code_taken") or ""), True)
 after = RUN[RUN.index("\nafter_step() {"):]
 after = after[:after.index("\n}\n")]
-read_at = after.find('elif [[ "$(state_get "$state" "steps.$step.gate"')
+read_at = after.find('if [[ "$gate" == "true" ]] && {')
 asked_at = after.find("Do you confirm that everything works")
 check("after_step reads the answer before its question", 0 <= read_at < asked_at, True)
 code_at = after.find("no_change_feature")
-early_at = after.find('[[ "$gate_only" == "gate" ]] || extend_acceptance "$wt"\n')
+early_at = after.find('[[ "$gate_only" == "gate" && -z "$accept_how" ]] || extend_acceptance "$wt"\n')
 late_at = after.find('      extend_acceptance "$wt" reworded\n      ;;')
 check("the criteria are written as the session ends, before the yes is read",
       0 < early_at < read_at, True)

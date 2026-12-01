@@ -1538,7 +1538,10 @@ nothing.
 has nothing left to hold: a branch with a merged PR and a branch whose remote
 copy is gone (GitHub removes it after the merge). Everything else is shown as a
 list with no offer — unpushed commits, a PR closed without a merge, a feature
-with a live worktree. A worktree opened by hand (no `.sclaude/local` in it)
+with a live worktree, and every branch of one built in parts, its own included
+while the worktree is on a part's. While any worktree is missing (deleted, or
+on a drive not mounted), an empty branch with no pull request is kept too: its
+feature's state, which would say whose it is, cannot be read. A worktree opened by hand (no `.sclaude/local` in it)
 is the exception: once main holds everything its branch carries through a
 merged PR, a clean one is offered for deletion with its branch, the worktree
 removed first, its ignored files (build caches, copied `.env` files) with it;
@@ -1573,7 +1576,11 @@ enters step 2 of a feature with no pull request yet — so a plan split after
 step 2 began is taken up too, and a feature further on is never split under
 it — and again on a replan while part 1 is being built. Such a replan that no
 longer splits the feature undoes it (`parts_uncapture`): part 1's branch is
-fast-forwarded back into the feature's branch.
+fast-forwarded back into the feature's branch. A conversation opened for part
+1 (`parts.1.session`, `parts_opened`) gives way to a new one for the whole
+feature; one that was the whole feature's before the split carries on. The
+gate comes off either way: a part's marker is no word on the whole. While
+step 2's session is open elsewhere, nothing is undone.
 
 **Three phases, told apart by the state.** `parts_building` — `parts.built`
 not yet true: step 2, one part at a time (`parts.current`). `parts_whole` —
@@ -1600,7 +1607,12 @@ with, up to three rounds; a request the person makes goes where the session
 puts it, now or into a later part of the plan. It asks nobody whether it
 works and ends on its marker (`<if:part-alone>`), unless `partAccept` is
 `each` (`project_part_accept`): then its demo and the Accept question, as any
-step 2 (`<if:asks-accept>`). Its no-change end is skipped. When its
+step 2 (`<if:asks-accept>`). The marker sets `steps.code.gate` as the session
+ends, with who took the work in `accept_by` (`code_taken`), once the part has a commit of its own (`parts_committed`); without it —
+`/exit`, or nothing committed — `after_step` asks whether to take the part as
+built. A marker is no Accept: a gate it set is asked about too once
+`partAccept` has become `each`, and a no, or a remark typed after no answer,
+takes the gate off. Its no-change end is skipped. When its
 regression is green, `after_step` hands over to `parts_built`: the step's
 record kept under `parts.<n>.steps`, step 2 afresh for the next part — or,
 after the last, `parts.built` and step 2 on the last part's branch.
@@ -2645,7 +2657,8 @@ The four lines that put a step back — clear its `done`, clear its `finished`,
 name the new current step — are now `step_rewind_to` in `steps.sh`, shared by
 this, by the regression's rewind after a red deployed stage, and by
 `sclaude replan`. They differ only in which steps they name: one, one, and all
-four.
+four. A replan keeps step 2's conversation, and `run_step` tells it to read the
+new plan as it next opens (`steps.code.replanned`).
 
 ## The end of the cycle
 
@@ -2931,12 +2944,10 @@ and no friction review.
 The column above says *that* a review changed something; it cannot say what,
 and a reader was left to work out which commits fell between two steps of a
 feature. So `run_friction` keeps the feature tree's `HEAD` from either side of
-a review that committed (`project_from`, `project_to`) — it already compares
+a review that committed (`ranges`, one for each review of the key) — it already compares
 the two to decide whether to push — and the summary turns that range into
 commit subjects with `git log`. A review no longer commits to sclaude itself:
 what it would change there goes through the workshop (see "The workshop").
-A state from before that change may still carry an orchestrator range
-(`from`, `to`), which is read in sclaude's checkout.
 
 A row is one commit, and the step is named once per review, so a review with
 four commits reads as one piece of work rather than four unrelated ones.

@@ -482,6 +482,10 @@ run_step() {
     # What sclaude itself has to tell it goes first.
     local opening="$news"
     [[ -n "$told" ]] && opening="$(printf '%s%s' "$told" "${news:+$'\n\n'$news}")"
+    if [[ "$step" == code && "$(state_get "$state" steps.code.replanned 2>/dev/null || true)" == true ]]; then
+      local part; part="$(parts_label "$state")"
+      opening="**The feature was planned again since you last worked on it.** Read \`.sclaude/local/feature/plan.md\` again in full: it replaces the plan you remember. Check with \`git status\` which branch you are on, then bring what is built in line with the plan.${part:+ Build only $part.}${opening:+$'\n\n'$opening}"
+    fi
     # No marker_gone for step 1, which writes no marker: the plan's approval
     # closes it.
     if [[ -n "$opening" && "$step" != "plan" ]]; then
@@ -524,6 +528,7 @@ run_step() {
     session_watch_stop
   else
     session="$(new_session_id)"
+    [[ "$step" == code ]] && parts_opened "$state" "$session"
     state_set "$state" "steps.$step.session" "$session"
     # The step's start, for the summary in the issue. We write it only for a new
     # session: for a resumed one the step began then, not now.
@@ -581,6 +586,9 @@ run_step() {
         --permission-mode "$mode" "${extra[@]}" -n "$(session_label step "$state" "$step" "$session")/$slug" "$prompt" )
     session_watch_stop
   fi
+
+  # Told above, or a new conversation, which read the new plan.
+  [[ "$step" == code ]] && state_set "$state" steps.code.replanned null
 
   # The session may have run for hours, and sclaude may have changed under it:
   # what follows is then done by the new code rather than by what this process
@@ -687,8 +695,16 @@ session_ended() {
   # Ctrl-C — goes to the regression rather than back into this session.
   # after_step writes the criteria: before reading the yes on a pass that is
   # not back at the gate, and on every pass before the step closes.
-  if [[ "$step" == "code" && -n "$SESSION_AUTO_CLOSED" ]] && code_accepted "$wt" "$session"; then
-    state_set "$state" "steps.$step.gate" true
+  #
+  # A part nobody is asked about is finished by its own marker the same way,
+  # once it holds commits: the marker is gone by now, and a finished session
+  # reopened after an interruption has nothing to write it again for.
+  if [[ "$step" == "code" && -n "$SESSION_AUTO_CLOSED" ]]; then
+    if code_accepted "$wt" "$session"; then
+      code_taken "$state" person "Accept in the session's dialog"
+    elif [[ -z "$said_key" ]] && parts_unasked "$wt" && parts_committed "$wt"; then
+      code_taken "$state" sclaude "part $(parts_now "$state"): asked once the parts are in"
+    fi
   fi
   # [n] or [N] in sclaude's tab is the same yes, and for step 1 the approval
   # of the plan on screen: after_step then goes on without asking.
@@ -819,11 +835,26 @@ session_take_as_done() {
         return 1
       fi ;;
     code)
-      state_set "$state" "steps.$step.gate" true
+      code_taken "$state" person "$SESSION_HOW"
       # Written as the session ends, as on a yes in the session (after_step).
       extend_acceptance "$wt" ;;
   esac
   return 0
+}
+
+# Step 2's session is finished, and who took its work as done: the person, or
+# sclaude on a part's own marker. Kept with the gate, not worked out from
+# `partAccept` when the gate is read: the setting may have changed since.
+# `accept_by` holds for as long as the gate does — a part's marker is no
+# Accept once the project asks for one. `accept_how` only until after_step
+# has written the history's row, so that a run cut off before it still
+# writes it, and one cut off after it does not write it twice.
+#
+#   code_taken <state> person|sclaude <how>
+code_taken() {
+  state_set "$1" steps.code.accept_by "$2"
+  state_set "$1" steps.code.accept_how "$3"
+  state_set "$1" steps.code.gate true
 }
 
 # Leaving a session means nothing in itself — a step is closed by its result
@@ -1087,57 +1118,83 @@ after_step() {
       # and criteria a fixing session added. It writes only what the issue
       # lacks, and leaves rewordings to the first write and to step 4. Never a hold: a write GitHub
       # refuses is warned about, and the plan keeps the list (sync_acceptance).
-      # Once the person has said yes about this session's work there is
-      # nothing to ask again: back at the gate (run_step, `steps.code.gate`),
-      # or straight from session_ended when they accepted it in the session
-      # itself, through the question code.md ends on (code_accepted, which
-      # sets the same gate). Without it — the session left with /exit, a
-      # proposal still open — the question is asked here, as before.
-      [[ "$gate_only" == "gate" ]] || extend_acceptance "$wt"
-      local accept_by=person accept_how=""
-      # A part of a split feature is not asked about: the person's word that
-      # everything works is for the whole feature, once every part is built
-      # (parts.sh). The part's session ends on its own marker, and the next
-      # part follows. Unless the project asks for a look at each part
-      # (`partAccept: each`): then a part is asked like any step 2.
-      local in_part=""
-      parts_building "$state" && [[ "$(project_part_accept "$wt")" != each ]] && in_part=1
-      if [[ "$gate_only" == "gate" ]]; then
-        answer=y
-      elif [[ -n "$in_part" ]]; then
-        answer=y accept_by=sclaude accept_how="part $(parts_now "$state"): asked once the parts are in"
-      elif [[ "$(state_get "$state" "steps.$step.gate" 2>/dev/null || true)" == "true" ]]; then
+      #
+      # Once the work is taken as done (code_taken) there is nothing to ask
+      # again: back at the gate (run_step, `steps.code.gate`), or straight
+      # from session_ended — accepted in the session itself, through the
+      # question code.md ends on, with a key of sclaude's tab, or, for a part
+      # nobody is asked about (parts_unasked), by its own marker. Otherwise it
+      # is asked here: the session left with /exit, a proposal still open, a
+      # part with no commit of its own, or a gate a part's marker set where
+      # the project now asks for an Accept of each part. An empty part must
+      # not pass unasked: no_deploy_feature would skip its regression, and
+      # the next part would start on top of it.
+      local accept_by accept_how gate asked=""
+      gate="$(state_get "$state" "steps.$step.gate" 2>/dev/null || true)"
+      accept_by="$(state_get "$state" steps.code.accept_by 2>/dev/null || true)"
+      accept_how="$(state_get "$state" steps.code.accept_how 2>/dev/null || true)"
+      [[ "$gate_only" == "gate" && -z "$accept_how" ]] || extend_acceptance "$wt"
+      if [[ "$gate" == "true" ]] && { [[ "$accept_by" != sclaude ]] || parts_unasked "$wt"; }; then
         answer=y
         # Said only for a key in this terminal: an Accept in the session's
         # dialog is in the session's last message, printed just above, and the
         # line naming both ways told nobody which one it had been.
-        if [[ "${SESSION_HOW:-}" == "tab ["* ]]; then
-          accept_how="$SESSION_HOW"
-          info "  You accepted the work with ${SESSION_HOW#tab } in this terminal."
-        else
-          accept_how="Accept in the session's dialog"
-        fi
+        [[ "$gate_only" != "gate" && "$accept_how" == "tab ["* ]] \
+          && info "  You accepted the work with ${accept_how#tab } in this terminal."
       else
-        ask "${BOLD}Please check everything yourself after AI. Do you confirm that everything works as it should? [y/n] ${OFF}" answer yn \
-          || accept_by=none
+        # What a no is followed by is chosen with the question: `partAccept`
+        # may change while it waits.
+        local question wrong_ask wrong_lead
+        if parts_unasked "$wt"; then
+          local part_now part_next="the next part starts on top of it"
+          part_now="$(parts_now "$state")"
+          (( part_now < $(parts_last "$state") )) || part_next="the whole feature is checked next"
+          if ! parts_committed "$wt"; then
+            warn "  No commit of part $part_now's own was found on its branch."
+          else
+            info "  Part $part_now was not taken as built when its session ended."
+          fi
+          [[ -z "$(worktree_dirt "$wt")" ]] \
+            || warn "  The tree has uncommitted work, which is not in the part until it is committed."
+          question="Take part $part_now as built? On a yes $part_next."
+          wrong_ask="What should the session do?"
+          wrong_lead="Part $part_now is not finished. The person says:"
+        else
+          [[ "$gate" == "true" ]] \
+            && info "  The part ended on its own marker; the project now asks for your Accept of each part."
+          question="Please check everything yourself after AI. Do you confirm that everything works as it should?"
+          wrong_ask="What is not working?"
+          wrong_lead="The person checked the work and it does not work yet:"
+        fi
+        asked=1 accept_by=person
+        ask "${BOLD}$question [y/n] ${OFF}" answer yn || true
         accept_how="$ASKED_HOW"
       fi
-      # Accepted at the gate before (`steps.code.gate`): written then.
-      [[ "$gate_only" != "gate" ]] && is_yes "$answer" && cycle_edge "$wt" works pr "$accept_by" "$accept_how"
       if ! is_yes "$answer"; then
+        # Not taken after all: a part's marker, where one had set the gate,
+        # does not stand against a no. No answer is not one: the gate stays,
+        # and the next start asks again.
+        is_no "$answer" && state_set "$state" "steps.$step.gate" null
         # Back to the same session, which knows what it built: a person is in
         # the loop, so there is no limit on how often. What they say is wrong
         # becomes its first message, rather than opening on an empty prompt.
         local wrong=""
-        ask "${BOLD}What is not working? It goes back to the session as your message (Enter to leave the step for later): ${OFF}" wrong || true
+        ask "${BOLD}$wrong_ask It goes back to the session as your message (Enter to leave the step for later): ${OFF}" wrong || true
         if [[ -z "$wrong" ]]; then
           info "The step stays current. Come back with: $SELF $slug"
           return 0
         fi
+        # A remark is a no, whatever the answer before it was.
+        state_set "$state" "steps.$step.gate" null
         info "  Back to the development session."
         cycle_edge "$wt" works code person "$ASKED_HOW" note="${wrong:0:200}"
-        run_step "$wt" "$slug" "$step" "**The person checked the work and it does not work yet:** $wrong"
+        run_step "$wt" "$slug" "$step" "**$wrong_lead** $wrong"
         return 0
+      fi
+      if [[ -n "$asked" || -n "$accept_how" ]]; then
+        cycle_edge "$wt" works pr "$accept_by" "$accept_how"
+        state_set "$state" steps.code.accept_by "$accept_by"
+        state_set "$state" steps.code.accept_how null
       fi
       # The human's word says the work is done; the regression says whether it
       # works. This is the trace in the world that `code` was missing — the
@@ -1161,7 +1218,11 @@ after_step() {
         return 0
       fi
       if no_deploy_feature "$wt"; then
-        no_deploy_say "No local regression: the pull request and its review come next."
+        if parts_building "$state"; then
+          no_deploy_say "No local regression for this part."
+        else
+          no_deploy_say "No local regression: the pull request and its review come next."
+        fi
       else
         # The session is finished and the person has confirmed it: from here
         # the step waits on the regression alone. Marked before the run, so

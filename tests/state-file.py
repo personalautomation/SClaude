@@ -143,17 +143,21 @@ import glob  # noqa: E402
 import state_schema  # noqa: E402
 SHELL = sorted(glob.glob(os.path.join(ROOT, "sclaude", "lib", "*", "*.sh"))) + [
     os.path.join(ROOT, "bin", "sclaude"), os.path.join(ROOT, "bin", "sclaude-watch")]
-CALL = re.compile(r'state_(?:get|set) +"[^"]*" +["\']?([A-Za-z_.${}-]+)'
+# The field may be on the line after its file, past a backslash.
+CALL = re.compile(r'state_(?:get|set) +"[^"\n]*"(?: +| *\\\n *)["\']?([A-Za-z0-9_.${}-]+)'
                   # and a field read from a snapshot (state_snapshot)
-                  r'|\$\{snap\[([A-Za-z_.$-]+)\]')
+                  r'|\$\{snap\[([A-Za-z0-9_.$-]+)\]')
 paths = {}
 for name in SHELL:
     with open(name) as fh:
-        for n, line in enumerate(fh, 1):
-            for m in CALL.finditer(line):
-                path = re.sub(r"\$\{?[A-Za-z_]+\}?", state_schema.WILD, m.group(1) or m.group(2))
-                paths.setdefault(path, "%s:%d" % (os.path.relpath(name, ROOT), n))
+        text = fh.read()
+    for m in CALL.finditer(text):
+        path = re.sub(r"\$\{?[A-Za-z_]+\}?", state_schema.WILD, m.group(1) or m.group(2))
+        paths.setdefault(path, "%s:%d" % (os.path.relpath(name, ROOT), text.count("\n", 0, m.start()) + 1))
 check("the shell names many state fields (the scan works)", len(paths) > 100)
+check("a misspelt field is unknown, a variable is known",
+      (state_schema.known("regression.<*>.misspelt"), state_schema.known("friction.<*>.<*>")) == (False, True))
+check("the scan reads a field on the line after its file", "regression.<*>.failed_tests" in paths)
 check("the scan reads snapshots too", "rollback.prod.code" in paths and "friction.<*>.session" in paths)
 unknown = sorted("%s (%s)" % (p, w) for p, w in paths.items() if not state_schema.known(p))
 check("every state field the shell names is in state_schema.py: %s" % unknown, not unknown)

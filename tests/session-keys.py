@@ -203,7 +203,7 @@ try:
         return benchlib.functions(names, missing=lambda name: failures.append(("function-present-" + name, True, False)))
 
 
-    BODY = functions(["session_ended", "session_take_as_done", "session_closed",
+    BODY = functions(["session_ended", "session_take_as_done", "code_taken", "session_closed",
                       "done_marker", "stop_file", "stop_asked",
                       "procinfo_darwin", "proc_start"])
     log = os.path.join(tmp, "calls")
@@ -225,9 +225,11 @@ try:
         script = ('source "%s/core/pane.sh"\n'
                   'command_not_found_handle() { echo "$*" >> "%s"; return 0; }\n'
                   'capture_plan() { echo "capture_plan" >> "%s"; return %d; }\n'
+                  # For [R], a session with an Accept in its dialog: not taken either.
+                  'code_accepted() { [[ "%s" == later ]]; }\n'
                   'SELF=sclaude\n%s\n'
                   'session_ended "%s" demo %s "%s"\n') % (
-            LIB, log, log, 0 if plan_ok else 1, BODY, wt, step, session)
+            LIB, log, log, 0 if plan_ok else 1, said, BODY, wt, step, session)
         out = subprocess.run(["bash", "-c", script], env=dict(os.environ, TMPDIR=tmp),
                              capture_output=True, text=True).stdout
         calls = []
@@ -243,6 +245,12 @@ try:
     check("R-said", any("Closed at your word ([R])" in c for c in calls), True)
     check("R-takes-nothing-as-done",
           any("steps.code.gate true" in c for c in calls), False)
+
+    out, calls = ended("code", "next", marker=True)
+    check("n-takes-step-2-as-the-persons",
+          [c.split(" ", 2)[2] for c in calls if "steps.code." in c and c.startswith("state_set")
+           and not c.endswith("null")],
+          ["steps.code.accept_by person", "steps.code.accept_how tab [n]", "steps.code.gate true"])
 
     out, calls = ended("plan", "next", marker=True)
     check("n-approves-the-plan", any(c.endswith("steps.plan.gate true") for c in calls), True)

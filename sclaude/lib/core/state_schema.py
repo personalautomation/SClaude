@@ -18,7 +18,6 @@
 #   <stage>  local, preview, prod
 #   <key>    a friction review's key (the step or stage it reviewed, `unread-N`,
 #            `fix-<stage>-<n>`)
-#   <field>  any field of the node, for code that walks them
 #   <n>      a part's number, from 1 (parts.sh)
 #
 # tests/state-file.py reads every state_get and state_set in the code and fails
@@ -54,6 +53,9 @@ FIELDS = [
     ("steps.<step>.rounds", (FEATURE,), "review rounds the step's session closed (counted per session)"),
     ("steps.<step>.auto_returns", (FEATURE,), "automatic returns to the session used since the step last closed"),
     ("steps.<step>.runs", (FEATURE,), "one entry per conversation the step ran in (session_runs)"),
+    ("steps.code.replanned", (FEATURE,), "the feature was planned again, and step 2's kept conversation is told so as it opens"),
+    ("steps.code.accept_by", (FEATURE,), "who took step 2's work as done when its gate was set: person, or sclaude on a part's own marker (code_taken)"),
+    ("steps.code.accept_how", (FEATURE,), "and how, until the history has its row"),
     ("steps.code.head", (FEATURE,), "where step 4's polish round starts from (review_polish_base): the head a step 2 session left after its own /simplify, when it may be trusted (review_polish_mark says when)"),
     ("steps.review.enough", (FEATURE,), "the person said \"enough\" in this round"),
     ("steps.review.go_on", (FEATURE,), "[g]: the review goes on by itself while the person is away"),
@@ -88,6 +90,7 @@ FIELDS = [
     ("parts.dropped", (FEATURE,), "the first part the person left out (`sclaude parts <name> stop`); it and the ones after are not built"),
     ("parts.<n>.title", (FEATURE,), "a part's title, from the plan"),
     ("parts.<n>.branch", (FEATURE,), "its branch, <umbrella>-<n>"),
+    ("parts.<n>.session", (FEATURE,), "the conversation opened with the part's prompt (parts_opened); none when one was resumed into the part"),
     ("parts.<n>.range", (FEATURE,), "its commits, <from>..<tip>, recorded as the parts were joined, for the review's cut"),
     ("parts.<n>.steps", (FEATURE,), "what its steps held, kept when the next part began"),
     ("blocks.total", (FEATURE,), "the review blocks and the seams after them; 0 when the pull request is read whole, none until step 4 decided"),
@@ -127,7 +130,6 @@ FIELDS = [
     ("deploy.prod.pr", (FEATURE,), "the pull request production shipped"),
     ("deploy.prod.url", (FEATURE,), "production's address"),
     ("deploy.prod.migrations", (FEATURE,), "the migrations production applied"),
-    ("regression.<stage>.<field>", (FEATURE,), "any of the above, for code that appends to one"),
     ("prod_pass.shipping", (FEATURE,), "the ship question is pending (marked by the pass that asked it)"),
     ("prod_pass.epilogue", (FEATURE,), "the pass is on its way into the epilogue: the issue's demo recorded again, then its status"),
     ("prod_pass.ended", (FEATURE,), "what a pass through the epilogue left at the clean-up: the pull request and production, or nodeploy"),
@@ -159,13 +161,9 @@ FIELDS = [
     ("friction.<key>.unread", (FEATURE,), "closed by hand with its entries unread"),
     ("friction.<key>.stalled", (FEATURE,), "its conversation stalled at the start"),
     ("friction.<key>.apply_now", (FEATURE,), "the person asked for its change to go in now"),
-    ("friction.<key>.from", (FEATURE,), "sclaude's head before the review"),
-    ("friction.<key>.to", (FEATURE,), "and after it"),
     ("friction.<key>.project_base", (FEATURE,), "the project's head the review started from"),
-    ("friction.<key>.project_from", (FEATURE,), "the project's head before the review's changes"),
-    ("friction.<key>.project_to", (FEATURE,), "and after them"),
+    ("friction.<key>.ranges", (FEATURE,), "the commits of the key's reviews, <from>..<to> for each that committed, separated by spaces"),
     ("friction.<key>.runs", (FEATURE,), "one entry per conversation (session_runs)"),
-    ("friction.<key>.<field>", (FEATURE,), "any of the above, for code that clears several"),
     ("friction_owed", (FEATURE,), "a friction review still owed before the next step"),
     ("friction_owed_told", (FEATURE,), "the person was told it is owed"),
 
@@ -221,7 +219,8 @@ def _parts(path):
 
 
 # The names a placeholder stands for, where they are a closed list: a step or
-# a stage misspelt is then caught too. <key> and <field> take any name.
+# a stage misspelt is then caught too. <key> takes any name. A whole variable
+# in the code fits any entry, so code that walks a node's fields needs none.
 VALUES = {
     "<step>": {"plan", "code", "pr", "review"},
     "<stage>": {"local", "preview", "prod"},

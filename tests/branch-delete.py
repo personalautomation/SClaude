@@ -170,20 +170,31 @@ try:
     git(repo, "worktree", "add", "-q", wt, "feat/p")
     os.makedirs(os.path.join(wt, ".sclaude", "local", "feature"))
     open(os.path.join(wt, ".sclaude", "local", "feature", "state.json"), "w").write("{}")
+    # Another whose tree is on its part's branch, so the feature's own branch
+    # has no tree and no commits: it was offered as having nothing to hold.
+    git(repo, "branch", "feat/u", "main")
+    git(repo, "branch", "feat/idle", "main")
+    wtu = os.path.join(tmp, "wtu")
+    git(repo, "worktree", "add", "-q", "-b", "feat/u-1", wtu, "main")
+    os.makedirs(os.path.join(wtu, ".sclaude", "local", "feature"))
+    open(os.path.join(wtu, ".sclaude", "local", "feature", "state.json"), "w").write("{}")
     for name in ("pushed", "open"):
         git(repo, "switch", "-q", "-c", "feat/" + name, "main")
         commit(repo, name)
         git(repo, "update-ref", "refs/remotes/origin/feat/" + name, "HEAD")
     git(repo, "switch", "-q", "main")
     script = ('REPO=%s; source "%s/tree/branches.sh"\n'
-              'state_get() { echo feat/p; }\n'
-              'parts_branches() { printf "feat/p-1\\nfeat/p-2\\n"; }\n'
+              'state_get() { [[ "$1" == */wtu/* ]] && echo feat/u || echo feat/p; }\n'
+              'parts_branches() { local u; u="$(state_get "$1")"; printf "%%s-1\\n%%s-2\\n" "$u" "$u"; }\n'
               'branch_pr_state() { [[ "$1" == feat/open ]] && echo OPEN; true; }\n'
               'classify_branches' % (repo, LIB))
     rows = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=ENV).stdout
     said = {r.split("\t")[1]: (r.split("\t")[0], r.split("\t")[2]) for r in rows.splitlines() if r.count("\t") == 2}
     check("a part with commits is the feature's", said.get("feat/p-1"), ("keep", "a part of feat/p, deleted with it"))
     check("a part with none yet is the feature's", said.get("feat/p-2"), ("keep", "a part of feat/p, deleted with it"))
+    check("the feature's branch, its tree on a part, is kept", said.get("feat/u"),
+          ("keep", "feature in progress, built in parts"))
+    check("an empty branch of nobody's: offered", said.get("feat/idle"), ("drop", "no commits, no remote branch"))
     check("pushed, said without asking", (said.get("feat/pushed"), said.get("feat/open")),
           (("keep", "has commits, pushed"), ("keep", "has commits, pushed")))
 
@@ -232,8 +243,11 @@ try:
     heads["fix/hand"] = git(repo, "rev-parse", "fix/hand")
     # A process at work in a clean tree (a session going on after the merge).
     busy = subprocess.Popen(["sleep", "60"], cwd=os.path.join(tmp, "busy tree"))
-    # A tree deleted by hand and never pruned: git still names it.
+    # A tree deleted by hand and never pruned: git still names it. So is a
+    # detached one, which no branch's row speaks of.
     shutil.rmtree(os.path.join(tmp, "gone"))
+    git(repo, "worktree", "add", "-q", "--detach", os.path.join(tmp, "away"), "main")
+    shutil.rmtree(os.path.join(tmp, "away"))
     script = ('REPO=%s; source "%s/tree/branches.sh"\n'
               'state_get() { echo feat/p; }\n'
               'parts_branches() { printf "feat/p-1\\nfeat/p-2\\n"; }\n'
@@ -247,6 +261,9 @@ try:
     check("a tree that is not there: said, not offered", said.get("fix/gone"),
           ("keep", "its worktree is missing (deleted, or not mounted) — if it is gone: "
            "git worktree remove %s" % os.path.join(tmp, "gone")))
+    check("an empty branch while a tree is missing: kept", said.get("feat/idle"),
+          ("keep", "no commits, but may belong to a missing worktree — for each one that is gone: "
+           "git worktree remove %s · git worktree remove %s" % (os.path.join(tmp, "away"), os.path.join(tmp, "gone"))))
     # Offered, then gone before the yes: kept.
     script = ('REPO=%s; source "%s/tree/branches.sh"\n'
               'classify_branches() { printf "drop\\tfix/gone\\tx\\n"; }\n'

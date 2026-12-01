@@ -103,9 +103,19 @@ with tempfile.TemporaryDirectory() as tmp:
     commit(wt, ".sclaude/team/policy.json", '{"a": 2}\n', "chore(sclaude): policy")
     frm = git(wt, "rev-parse", "HEAD")
     to = commit(wt, "docs/a.md", "one\ntwo\n", "docs: a friction fix")
-    state(wt, friction={"plan-1": {"project_from": frm, "project_to": to}})
+    state(wt, friction={"plan-1": {"ranges": frm + ".." + to}})
     out = run(wt, 'no_change_feature "%s" >/dev/null' % wt)
     check("only sclaude's commits is no change", "RC 0" in out, True)
+
+    # Reviewed again under the same key: both reviews' commits are sclaude's,
+    # the one between them is not.
+    own = commit(wt, "docs/b.md", "between\n", "docs: between the reviews")
+    to2 = commit(wt, "docs/c.md", "second\n", "docs: a second friction fix")
+    state(wt, friction={"plan-1": {"ranges": "%s..%s %s..%s" % (frm, to, own, to2)}})
+    out = run(wt, 'no_change_own "%s" "%s"' % (wt, frm))
+    check("both reviews of a key are sclaude's", [c for c in out.split() if c in (to, own, to2)], [own])
+    git(wt, "reset", "-q", "--hard", to)
+    state(wt, friction={"plan-1": {"ranges": frm + ".." + to}})
 
     # Main moves under another file meanwhile.
     side = os.path.join(tmp, "side")
@@ -139,7 +149,7 @@ with tempfile.TemporaryDirectory() as tmp:
     origin, wt = setup(tmp, "send")
     frm = git(wt, "rev-parse", "HEAD")
     to = commit(wt, "docs/a.md", "one\ntwo\n", "docs: a friction fix")
-    state(wt, friction={"plan-1": {"project_from": frm, "project_to": to}})
+    state(wt, friction={"plan-1": {"ranges": frm + ".." + to}})
     out = run(wt, 'no_change_settle "%s"' % wt, answer="y")
     check("settle with send succeeds", "RC 0" in out, True)
     check("a sent doc reaches main", main_show(origin, "docs/a.md"), "one\ntwo")
@@ -156,7 +166,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git(wt, "config", "core.hooksPath", ".githooks")
     frm = git(wt, "rev-parse", "HEAD")
     to = commit(wt, "docs/a.md", "one\ntwo\n", "docs: a friction fix")
-    state(wt, friction={"plan-1": {"project_from": frm, "project_to": to}})
+    state(wt, friction={"plan-1": {"ranges": frm + ".." + to}})
     main_repo = os.path.join(tmp, "main-repo")
     os.makedirs(os.path.join(main_repo, "node_modules/pkg"))
     write(os.path.join(main_repo, ".env.dev"), "APP_ENV=dev\n")

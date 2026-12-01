@@ -16,6 +16,8 @@
 #     becomes part 1, the common branch put back where it left main; never
 #     over uncommitted work;
 #   * parts_built goes on to the next part, and after the last to the whole;
+#   * a part is taken as built unasked only when its session ended on its own
+#     marker and the part has a commit of its own: after_step asks otherwise;
 #   * parts_join moves the feature's branch to the last part and keeps each
 #     part's range; where that branch took commits of its own (main synced
 #     there) it is merged into the last part first, a conflict to the sync
@@ -35,6 +37,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402 — shell functions found by name
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
@@ -70,6 +75,7 @@ def run_bash(script, cwd, bin_dir, extra=""):
     body += ('info() { echo "INFO $*"; }; warn() { echo "WARN $*"; }\n'
              'ask_feed() { :; }; issue_sync() { echo SYNC; }\n'
              'run_step() { echo "RUN_STEP $3"; }\n'
+             'session_holder() { [[ -z "$1" ]] || echo "${HOLDER:-}"; }\n'
              'sync_branch() { echo SYNC_BRANCH; return 0; }\n'
              'merge_method() { echo --squash; }\n'
              'worktree_dirt() { git -C "$1" status --porcelain; }\n'
@@ -252,7 +258,34 @@ esac
     git("switch", "-q", "feat/t", cwd=wt)
     with open(os.path.join(fdir, "plan.md"), "w") as fh:
         fh.write("# Plan\n")
+    st = read_state()
+    st.setdefault("steps", {})["code"] = {"session": "p1", "gate": True, "runs": [{"session": "p1"}]}
+    write_state(st)
+    # Under step 2's session open elsewhere, nothing moves, whatever is
+    # recorded of the part: its branch can be there before the state names it.
+    del st["parts"]["1"]["branch"]
+    write_state(st)
+    out, rc = run_bash('HOLDER="pid 7"; parts_capture "%s"' % wt, wt, bin_dir)
+    check("uncapture-waits-for-an-open-session",
+          (rc, "open elsewhere (pid 7)" in out, read_state() == st, bool(git("branch", "--list", "feat/t-1", cwd=wt))),
+          (1, True, True, True))
+    # The feature's own conversation, whose work was adopted as part 1 above:
+    # it carries on, without the gate, though the part's branch is recorded.
+    st["parts"]["1"]["branch"] = "feat/t-1"
+    write_state(st)
     out, rc = run_bash('parts_capture "%s"' % wt, wt, bin_dir)
+    check("uncapture-keeps-the-wholes-conversation",
+          (read_state()["steps"]["code"].get("session"), read_state()["steps"]["code"].get("gate")), ("p1", None))
+    unsplit = read_state()
+    # One opened with the part's prompt gives way to a new one.
+    st = read_state()
+    st["steps"]["code"] = {"session": "old", "gate": True, "runs": [{"session": "p2"}]}
+    st["parts"] = {"umbrella": "feat/t", "current": 1, "total": 2, "done": False, "1": {"title": "A"}}
+    write_state(st)
+    run_bash('parts_opened "%s" p2; state_set "%s" steps.code.session p2; parts_capture "%s"' % (spath, spath, wt), wt, bin_dir)
+    check("uncapture-starts-afresh-after-a-parts-own",
+          (read_state()["parts"], read_state()["steps"]["code"]), (None, {"runs": [{"session": "p2"}]}))
+    write_state(unsplit)
     check("uncapture-from-the-common-branch",
           (rc, git("rev-parse", "feat/t", cwd=wt), "parts" in read_state() and read_state()["parts"] is not None,
            bool(git("branch", "--list", "feat/t-1", cwd=wt))), (0, work, False, False))
@@ -605,6 +638,124 @@ with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
     run_src = fh.read()
 check("the-accepted-parts-are-joined", 'parts.accepted true\n    parts_join "$wt" "$slug"' in run_src, True)
 check("a-part-built-goes-on", 'parts_building "$state"; then\n    parts_built' in run_src, True)
+# A part's answer: session_ended's lines that say who took the work and
+# after_step's that read it, run over each way a part's session can end. One
+# stopped on a usage limit at its first turn and was left with /exit: the part
+# was taken as built, with nothing in it, and the next began.
+def run_lines(first, last):
+    start = run_src.index(first)
+    return run_src[start:run_src.index(last, start)]
+
+
+PART_GATE = run_lines('  if [[ "$step" == "code" && -n "$SESSION_AUTO_CLOSED" ]]; then\n    if code_accepted',
+                      "  # [n] or [N] in sclaude's tab is the same yes")
+PART_ANSWER = run_lines('      local accept_by accept_how gate asked=""\n',
+                        "      # The human's word says the work is done")
+CODE_TAKEN = benchlib.functions(["code_taken"])
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = os.path.realpath(tmp)
+    git("init", "-q", tmp)
+    git("commit", "-q", "--allow-empty", "-m", "base", cwd=tmp)
+    git("switch", "-q", "-c", "feat/t", cwd=tmp)
+    git("switch", "-q", "-c", "feat/t-1", cwd=tmp)
+    with open(os.path.join(tmp, ".git", "info", "exclude"), "a") as fh:
+        fh.write(".sclaude/local/\n")
+    fdir = os.path.join(tmp, ".sclaude", "local", "feature")
+    os.makedirs(fdir)
+
+    # -> ((what was asked, the answer, the gate, the history's rows), the output)
+    # <say>: the answer; "" is nobody answering, which fails as ask does.
+    # <remark>: what the second question is told; the session it opens prints
+    # the gate it finds.
+    #
+    # <closed>: on a marker; <key>: [n]; <dialog>: Accept in the dialog;
+    # <accept>, <then>: partAccept as the session ends and as after_step
+    # reads; <passes>: after_step's, "" from session_ended and "gate" from
+    # run_step's way back — a run cut off in between has the second alone.
+    def part_answer(closed="", key="", dialog="", accept="whole", then="", part=1, passes=("",), say="n", remark=""):
+        with open(os.path.join(fdir, "state.json"), "w") as fh:
+            json.dump({"branch": "feat/t-1", "step": "code", "steps": {"code": {}},
+                       "parts": {"umbrella": "feat/t", "total": 2, "current": part}}, fh)
+        script = ('source "%s/cycle/no_change.sh"\nREMARK="%s"\n' % (LIB, remark) + CODE_TAKEN +
+                  'PART_ACCEPT=%s\nproject_part_accept() { echo "$PART_ACCEPT"; }\n' % accept +
+                  'code_accepted() { [[ -n "%s" ]]; }\n' % dialog +
+                  'extend_acceptance() { echo CRITERIA; }\n'
+                  'cycle_edge() { echo "ROW $4: $5"; }\n'
+                  'run_step() { echo "SESSION gate=$(state_get "$state" steps.code.gate 2>/dev/null || true) $4"; }\n'
+                  'ask() { echo "ASKED $1"; ASKED_HOW=terminal; [[ "$2" == wrong ]] && { wrong="$REMARK"; return 0; }; [[ "$2" == answer && -n "%s" ]] && printf -v "$2" %%s "%s"; }\n' % (say, say) +
+                  'session_end_lines() {\n'
+                  'local wt="%s" session=s step=code state="%s/state.json" SESSION_AUTO_CLOSED="%s" said_key="%s"\n'
+                  % (tmp, fdir, closed, key) + PART_GATE +
+                  '\n[[ -z "$said_key" ]] || code_taken "$state" person "tab [n]"\n}\n'
+                  'answer_lines() {\n'
+                  'local wt="%s" step=code state="%s/state.json" gate_only="$1" answer="" slug=t\n'
+                  'trap \'echo "ANSWER $answer"; trap - RETURN\' RETURN\n' % (tmp, fdir) + PART_ANSWER +
+                  '\n}\n'
+                  'session_end_lines\nPART_ACCEPT=%s\n' % (then or accept) +
+                  "".join('answer_lines "%s"\n' % p for p in passes))
+        out, _ = run_bash(script, tmp, "/nonexistent")
+        lines = out.splitlines()
+        asked = [l for l in lines if l.startswith("ASKED ")]
+        kind = "" if not asked else "part" if "Take part" in asked[0] else "whole"
+        with open(os.path.join(fdir, "state.json")) as fh:
+            gate = json.load(fh)["steps"]["code"].get("gate") is True
+        answer = [l[7:] for l in lines if l.startswith("ANSWER ")][-1:]
+        return (kind, "".join(answer), gate, [l[4:] for l in lines if l.startswith("ROW ")]), out
+
+    ASKED = ("part", "n", False, [])
+    OWN = "sclaude: part 1: asked once the parts are in"
+    check("part-left-with-exit-and-empty-is-asked", part_answer()[0], ASKED)
+    check("part-on-its-marker-but-empty-is-asked", part_answer("1")[0], ASKED)
+    check("part-empty-taken-with-n-is-the-persons", part_answer("1", key="next")[0],
+          ("", "y", True, ["person: tab [n]"]))
+    with open(os.path.join(tmp, "work.txt"), "w") as fh:
+        fh.write("work\n")
+    got = part_answer("1")
+    check("part-with-nothing-committed-is-asked-and-told", (got[0], "uncommitted work" in got[1]), (ASKED, True))
+    git("add", "work.txt", cwd=tmp)
+    git("commit", "-q", "-m", "work", cwd=tmp)
+    check("part-on-its-marker-goes-on", part_answer("1")[0], ("", "y", True, [OWN]))
+    check("part-left-with-exit-is-asked", part_answer()[0], ASKED)
+    check("part-left-with-exit-taken-by-the-person", part_answer(say="y")[0],
+          ("part", "y", False, ["person: terminal"]))
+    check("part-taken-with-n-is-the-persons", part_answer("1", key="next")[0],
+          ("", "y", True, ["person: tab [n]"]))
+    check("part-accept-each-is-asked-as-any-step-2", part_answer("1", accept="each")[0], ("whole", "n", False, []))
+    check("part-question-says-what-a-yes-does",
+          ("the next part starts" in part_answer()[1], "whole feature is checked" in part_answer(part=2)[1]), (True, True))
+    # Cut off before after_step, the way back writes the row and the
+    # criteria; cut off after it, it writes neither a second time.
+    got = part_answer("1", passes=("gate",))
+    check("cut-off-before-the-row-writes-it", (got[0], got[1].count("CRITERIA")), (("", "y", True, [OWN]), 1))
+    got = part_answer("1", passes=("", "gate"))
+    check("the-row-is-written-once", (got[0], got[1].count("CRITERIA")), (("", "y", True, [OWN]), 1))
+    check("a-dialog-accept-cut-off-writes-its-row", part_answer("1", dialog="1", accept="each", passes=("gate",))[0],
+          ("", "y", True, ["person: Accept in the session's dialog"]))
+    # partAccept changed on the way: what set the gate decides, not the
+    # setting of the moment — and a marker is no Accept.
+    check("a-marker-is-no-accept-once-asked-for", part_answer("1", then="each")[0], ("whole", "n", False, []))
+    got = part_answer("1", then="each", passes=("gate",))
+    check("nor-back-at-the-gate-the-no-takes-it-off", (got[0], "now asks for your Accept" in got[1]),
+          (("whole", "n", False, []), True))
+    check("no-answer-is-not-a-no", part_answer("1", then="each", say="")[0], ("whole", "", True, []))
+    got = part_answer("1", then="each", say="", remark="the table is empty")
+    check("a-remark-takes-the-gate-off-before-its-session",
+          (got[0][2], [l for l in got[1].splitlines() if l.startswith("SESSION")]),
+          (False, ["SESSION gate= **The person checked the work and it does not work yet:** the table is empty"]))
+    check("the-accept-then-given-is-the-persons", part_answer("1", then="each", passes=("gate", "gate"), say="y")[0],
+          ("whole", "y", True, ["person: terminal"]))
+    check("a-dialog-accept-stays-the-persons", part_answer("1", dialog="1", accept="each", then="whole")[0],
+          ("", "y", True, ["person: Accept in the session's dialog"]))
+    # The branch below is gone: git cannot say the part has commits.
+    git("branch", "-q", "-m", "feat/t", "feat/away", cwd=tmp)
+    check("part-git-cannot-tell-is-asked", part_answer("1")[0], ASKED)
+    git("branch", "-q", "-m", "feat/away", "feat/t", cwd=tmp)
+# Before the friction review, which a run can be cut off in.
+check("part-gate-set-before-the-friction-review",
+      0 < run_src.index(PART_GATE) < run_src.index('if ! run_friction "$wt" "$slug" "$(step_run_key'), True)
+
+check("a-parts-own-conversation-is-recorded-first",
+      '[[ "$step" == code ]] && parts_opened "$state" "$session"\n    state_set "$state" "steps.$step.session"' in run_src, True)
 check("a-join-cut-off-goes-on", 'parts_joining "$state"; then\n      parts_join' in run_src, True)
 # The next block goes on to its session, and is announced again (STEP_ANNOUNCED).
 # find, not index: a missing line fails the check by its name.

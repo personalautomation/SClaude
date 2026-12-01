@@ -16,7 +16,7 @@
 #
 # What the branch carries is sorted by who wrote it. sclaude commits onto a
 # feature's branch itself: a friction review commits its fix there (its range
-# is `friction.<key>.project_from..project_to` in the state), and the deferred
+# is in `friction.<key>.ranges` in the state), and the deferred
 # entries, the policy and the rest of the orchestrator's files live under
 # `.sclaude/`. Neither is the feature's work. A commit of any other kind is, and
 # so is anything uncommitted — the feature then goes the ordinary way.
@@ -40,13 +40,13 @@ NO_CHANGE_PRODUCT=(. ':(exclude).sclaude')
 #
 #   no_change_own <wt> <base>
 no_change_own() {
-  local wt="$1" base="$2" state="$1/.sclaude/local/feature/state.json" c from to
+  local wt="$1" base="$2" state="$1/.sclaude/local/feature/state.json" c range
   local -A sclaude=()
-  while IFS=$'\t' read -r from to; do
-    [[ -n "$from" && -n "$to" ]] || continue
+  while IFS= read -r range; do
+    [[ -n "$range" ]] || continue
     while IFS= read -r c; do
       [[ -n "$c" ]] && sclaude[$c]=1
-    done < <(git -C "$wt" rev-list "$from..$to" 2>/dev/null)
+    done < <(git -C "$wt" rev-list "$range" 2>/dev/null)
   done < <(python3 - "$state" <<'PY' 2>/dev/null
 import json, sys
 try:
@@ -54,8 +54,8 @@ try:
 except (OSError, ValueError):
     friction = {}
 for node in friction.values():
-    if isinstance(node, dict) and node.get("project_from") and node.get("project_to"):
-        print("%s\t%s" % (node["project_from"], node["project_to"]))
+    if isinstance(node, dict):
+        print("\n".join((node.get("ranges") or "").split()))
 PY
   )
   while IFS= read -r c; do

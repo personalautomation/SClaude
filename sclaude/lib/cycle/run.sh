@@ -494,7 +494,7 @@ run_step() {
     local brief; brief="$(review_brief "$wt" "$step" resumed)"
     # Where this round begins, for the account the session's end gives.
     [[ "$step" == "review" ]] && review_round_begins "$wt"
-    ask_feed say "$(phase_line resumed step "$step" "$(step_session_number "$state" "$step" "$session")")${brief:+ · $brief}${qa:+ · returned by QA}"
+    ask_feed say "$(phase_line resumed step "$step" "$(step_session_number "$state" "$step" "$session")")$(review_block_told "$wt" "$step")${brief:+ · $brief}${qa:+ · returned by QA}"
     # A round review_reopen kept in this session counts here, as on the round
     # marker's path: the session's next row in review-context.log says which
     # of its rounds it ends (segment in review_stats.py), and in Actions the
@@ -570,7 +570,7 @@ run_step() {
           && "$(state_get "$state" reopened_by 2>/dev/null || true)" == "returned" ]]; then
       returned=" · returned by QA"
     fi
-    ask_feed say "$(phase_line started step "$step" "$(step_session_number "$state" "$step" "$session")")${brief:+ · $brief}$returned"
+    ask_feed say "$(phase_line started step "$step" "$(step_session_number "$state" "$step" "$session")")$(review_block_told "$wt" "$step")${brief:+ · $brief}$returned"
     RUN_STEP_LAUNCHED=1
     state_set "$state" "steps.$step.gate" null
     issue_sync "$wt"

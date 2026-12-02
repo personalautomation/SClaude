@@ -322,6 +322,15 @@ for line in (phase("started", "local-review", "7", "2"), phase("finished", "loca
     check("a phase line: %s" % line, bool(notices.OWN_ICON.match(line)), True)
 check("a searching pass takes the keys",
       review_keys.kind_of([("say", me, phase("started", "local-review", "7", "2"))]), ("pass", me))
+check("a pass on a block names it and takes the keys", (
+      phase("started", "local-review", "7", "2", "", "block 3 (4/5)"),
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "2", "", "block 3 (4/5)"))])),
+      ("🔍 Local review started: PR #7, block 3 (4/5), round 2", ("pass", me)))
+check("so does a pass on the seams",
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "1", "", "the seams (5/5)"))]),
+      ("pass", me))
+check("a check of the fixes on a block takes none",
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "3", "1", "block 2/5"))]), ("", ""))
 check("a check of the fixes takes none",
       review_keys.kind_of([("say", me, phase("started", "local-review", "7", "3", "verify"))]), ("", ""))
 check("a fix session takes the last-round key",
@@ -450,6 +459,11 @@ check("sclaude tags an activity's start, its end and the round's tail, nothing e
      ("🔍 Local review finished: PR #7, round 2 · 1 open", "c:local-review 7 2"),
      ("Step 4 is not done", "t:local-review"),
      ("PR assigned", "")])
+check("a pass on a block: the block in the words and the key, the start and the end alike", tags_written(
+    'ask_feed say "$(phase_line started local-review 7 2 "" "block 2/5")"\n'
+    'ask_feed say "$(phase_line finished local-review 7 2 "" "block 2/5") · 1 open"\n'),
+    [("🔍 Local review started: PR #7, block 2/5, round 2", "o:local-review 7 2 block 2/5"),
+     ("🔍 Local review finished: PR #7, block 2/5, round 2 · 1 open", "c:local-review 7 2 block 2/5")])
 check("an empty argument is left out of the key, at the start and the end alike", tags_written(
     'ask_feed say "$(phase_line started fix local "")"\nask_feed say "$(phase_line finished fix local "")"\n'),
     [("🔧 Regression fix started: local", "o:fix local"), ("🔧 Regression fix finished: local", "c:fix local")])

@@ -364,11 +364,15 @@ local_review_run() {
   answer="$(local_review_file "$wt" -answer.md)"
   # The lines above are indented, and the topic leaves those out: it hears
   # of the review by these two, here and at the end.
-  ask_feed say "$(phase_line started local-review "${pr:-?}" "$round" $verify)"
+  # The block read, for the topic: which one the pass is on.
+  local told_block=""
+  [[ -n "$block" ]] && told_block="$(blocks_label "$wt")"
+  # An array: a "?" for a missing PR, split from a string, globbed. The
+  # start and every end take it, so that their tags pair up.
+  LOCAL_REVIEW_TOLD=("${pr:-?}" "$round" "$verify" "$told_block")
+  ask_feed say "$(phase_line started local-review "${LOCAL_REVIEW_TOLD[@]}")"
   history_add "$wt/.sclaude/local/feature/state.json" review.local start
   local_review_mark "$wt" "$(date -Iseconds)"
-  # An array: a "?" for a missing PR, split from a string, globbed.
-  LOCAL_REVIEW_TOLD=("${pr:-?}" "$round" $verify)
   # Ctrl-C between passes too — while a pass's answer is recorded, or the
   # report printed — ends what the topic heard start: exit leaves the subshell
   # local_review runs in before its wrapper could say it.
@@ -546,7 +550,7 @@ local_review_run() {
   done
   # What it leaves open is the report's to say, printed after it
   # (review_close_gate), nothing open included.
-  ask_feed say "$(phase_line finished local-review "${pr:-?}" "$round" $verify) · $count open"
+  ask_feed say "$(phase_line finished local-review "${LOCAL_REVIEW_TOLD[@]}") · $count open"
   history_add "$wt/.sclaude/local/feature/state.json" review.local end open="$count"
   echo "$count"
 }

@@ -52,6 +52,16 @@ review_brief() {
     ${3:+"$(review_last_look "$wt")"} 2>/dev/null || true
 }
 
+# The block a fix session works on, for its line in the topic, when the pull
+# request is read in blocks (review_blocks.sh): " · block 2/5". Nothing for
+# another step or a review read whole.
+#
+#   review_block_told <wt> <step>
+review_block_told() {
+  [[ "$2" == "review" ]] && declare -F blocks_active >/dev/null && blocks_active "$1" || return 0
+  printf ' · %s' "$(blocks_label "$1")"
+}
+
 # When the review step's session last looked at the pull request: its
 # transcript's last entry, the mark review_news counts new comments from.
 # The entry's time is the file's mtime: the transcript is appended to on every

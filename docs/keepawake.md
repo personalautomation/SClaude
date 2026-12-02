@@ -392,7 +392,9 @@ session, since the step goes on after one ends — a review takes several — an
 the step itself is told once, when it closes: "Step 4/7 done: review". The
 review on this machine, which runs inside a step with no session of its own,
 is told the same way ("Local review started: PR #7, round 3", and at its end
-how many findings it leaves open), and so is a plan a session changed, by how
+how many findings it leaves open; a pull request read in review blocks names
+the block, "Local review started: PR #7, block 2/5, round 1", and so does a
+fix session's line, "· block 2/5"), and so is a plan a session changed, by how
 much: "Plan changed · +3 −1 lines" — the lines that changed are printed in the terminal.
 A step 4 session is a fix session: it fixes what the review found. Its line
 says what it is handed — "Step 4/7 review: fix session 1 resumed · findings:

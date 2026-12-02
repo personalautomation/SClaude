@@ -29,7 +29,8 @@ BUTTONS_FILE = "review-buttons.json"
 # The start lines phase_words in sclaude/lib/core/steps.sh prints, as notices.py
 # reads them: a pass that searches (not one that checks the fixes only, which
 # takes no keys) and a fix session of the review step.
-PASS_START = re.compile(r"^🔍 Local review (?:started|resumed): PR #\S+, round \d+$")
+# A pull request read in blocks names the block before the round.
+PASS_START = re.compile(r"^🔍 Local review (?:started|resumed): PR #\S+, (?:[^,]+, )?round \d+$")
 SESSION_START = re.compile(r"^🛠 Step \d+/\d+ [^:]+: fix session \d+(?:, round \d+)? (?:started|resumed)\b")
 
 

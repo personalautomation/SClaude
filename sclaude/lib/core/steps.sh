@@ -1128,7 +1128,7 @@ session_label() {
 #   phase_line <verb> step <step> [<session number> [<round>]]
 #   phase_line <verb> friction <key>          the key run_friction takes
 #   phase_line <verb> fix <stage> [<part>]
-#   phase_line <verb> local-review <pr> <round> [verify]
+#   phase_line <verb> local-review <pr> <round> [verify] [<block>]  verify may be empty
 #   phase_line <verb> regression <stage>
 #   phase_line <verb> deploy <target>
 #   phase_line <verb> sync [<session number>]
@@ -1200,7 +1200,9 @@ phase_words() {
       fi ;;
     friction) echo "Friction review $verb: $(friction_of "$3")" ;;
     fix) echo "Regression fix $verb: $3${4:+, on $4}" ;;
-    local-review) echo "Local review $verb: PR #$3, round $4${5:+, fixes only}" ;;
+    # A pull request read in blocks names the block the pass reads
+    # (blocks_label): "PR #7, block 2/5, round 1" — the round is the block's.
+    local-review) echo "Local review $verb: PR #$3, ${6:+$6, }round $4${5:+, fixes only}" ;;
     regression) echo "Regression $verb: $3" ;;
     deploy) echo "Deploy $verb: $3" ;;
     sync) echo "Step $(cycle_number sync)/$total $verb: sync with main${3:+, session $3}" ;;

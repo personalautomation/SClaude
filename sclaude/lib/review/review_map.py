@@ -500,10 +500,15 @@ def alive(tree, base, first, end, paths, moved=()):
     for k in range(0, len(fields) - 2, 3):
         if fields[k].startswith("R"):
             renamed[fields[k + 1]] = fields[k + 2]
-    out = {}
-    for f in paths:
+    out, seen = {}, set()
+    # A renamed file listed under both its names is blamed once, kept under
+    # the development's name: the old names go first.
+    for f in sorted(paths, key=lambda p: p not in renamed):
         n = [0, 0, 0]
         at = renamed.get(f, f)
+        if at in seen:
+            continue
+        seen.add(at)
         for line in (git(tree, "blame", "--porcelain", "-M", "-w", *(["-C"] if at in moved else []),
                          base + ".." + end if base else end, "--", at) or "").splitlines():
             p = line.split(" ")
@@ -1387,7 +1392,7 @@ def build(tree):
     # its first round, per file, and when its first commit was made.
     dev = {"t": None, "files": {}}
     if base:
-        paths = [p for p in (git(tree, "diff", "--name-only", "--no-renames", base, rounds[0]["head"]) or "").splitlines() if p]
+        paths = [p for p in (git(tree, "diff", "-z", "--name-only", "--no-renames", base, rounds[0]["head"]) or "").split("\0") if p]
         for h in hunks(tree, base, rounds[0]["head"]):
             f = dev["files"].setdefault(h["path"], {"add": 0, "del": 0, "code": 0, "comment": 0, "regions": []})
             f["add"] += h["add"]
@@ -1523,9 +1528,11 @@ def build(tree):
                  "files": b.get("files") or [], "criteria": b.get("criteria") or []}
                 for i, b in enumerate(bs or []) if isinstance(b, dict)]
     blocks = shown(cut.get("blocks"))
-    # What is left of the development's code in every block's file, now.
-    survive = alive(tree, base, rounds[0]["head"], ends[-1], sorted({f for b in blocks for f in b["files"]}),
-                    {h["path"] for h in fixes if h.get("movedFrom")}) if blocks else {}
+    # What is left of the development's code now: in every block's file, or
+    # in every file of the pull request when it is not read in blocks.
+    survive = alive(tree, base, rounds[0]["head"], ends[-1],
+                    sorted({f for b in blocks for f in b["files"]}) if blocks else paths,
+                    {h["path"] for h in fixes if h.get("movedFrom")})
     # Each block's size now, as the split measures it (review_blocks.py
     # outgrown): its files' changed lines, generated ones left out, against
     # reviewBlocks.size.

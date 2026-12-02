@@ -566,7 +566,8 @@ or a jump), and the header counts moved lines apart. A place tied to its
 thread only by nearness (`via: near` on all its threaded hunks) is drawn
 `rv-guess`; a place's tone is its hunks' depth weighted by their `own`
 lines. What is left of the development (`alive`) is a blame of every
-block's file at the end: each line the development's (a commit before the
+block's file at the end (every file of the pull request where it is not
+read in blocks): each line the development's (a commit before the
 first round), the review's time (a branch commit after it, fixes and asks
 alike: the branch's first parents, so not one of main's a sync merged in)
 or main's; blame runs from the

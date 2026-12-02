@@ -305,8 +305,9 @@ systemctl --user enable --now sclaude-proxy.socket   # install.sh does this
   (its header gives the lines the review's fixes added and removed; hovering
   its title gives the pull request's lines now and the development's
   share of them, then the review's fixes beside what you asked for and the
-  code moved between files, and a table, block by block, of what the development
-  wrote, how much of it is still there and how much was written during the
+  code moved between files, and a table — block by block where the pull
+  request is read in blocks, one row for the whole of it where not — of
+  what the development wrote, how much of it is still there and how much was written during the
   review),
   and the step is centred in the half above. On top lies all the code the
   development wrote, as tall as the log of how long it took, a column for

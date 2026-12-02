@@ -158,7 +158,7 @@ const reviewMap = (() => {
     return d.threads.filter((t) => t.r < R && t.outcome === 'fixed' && (by[t.rid] || []).length && by[t.rid].every((x) => x.asked)).length;
   };
   const insideSay = (n) => n + ' thread' + (n === 1 ? '' : 's') + ' fixed inside your commits';
-  // What is left of the development's code in a block's files now (blame,
+  // What is left of the development's code in some files now (blame,
   // review_map.py's `alive`): [wrote, alive, written since, from main].
   function survival(files) {
     const devf = (data.dev && data.dev.files) || {}, al = data.alive || {};
@@ -173,8 +173,9 @@ const reviewMap = (() => {
       + '<div class="t-r">the development wrote ' + kilo(wrote) + ', <b>' + kilo(left) + ' of them still there (' + pct(left, wrote) + ')</b></div>'
       + '<div class="t-r">' + kilo(since) + ' written during the review <span class="muted">(fixes and your asks), ' + kilo(main) + ' from main</span></div>';
   }
-  // The table of every block, under the panel's title: how much of each
-  // block the review rewrote — what the development wrote, what of it is
+  // The table under the panel's title, a row per block (one for the whole
+  // pull request where it is not read in blocks): how much of it the
+  // review rewrote — what the development wrote, what of it is
   // still there, and what was written since.
   function blocksTable() {
     if (!data || !data.rounds.length) return '';
@@ -196,13 +197,16 @@ const reviewMap = (() => {
       + [['what you asked for', asked], ['moved between files', sum((x) => !x.asked && x.outcome === 'moved')]]
         .filter(([, v]) => v[0] || v[1]).map(([k, v]) => '<div class="t-r"><b>' + pm(...v) + '</b> ' + k + '</div>').join('')
       + '<div class="t-r muted">A line rewritten in several rounds counts in each, so these do not add up to the total above.</div>';
-    if (!data.alive || !(data.blocks || []).length) return lines;
-    const rows = data.blocks.map((b) => [b, survival(b.files)]).filter(([, n]) => n[0] || n[2]);
-    if (!rows.length) return lines;
-    const all = rows.reduce((a, [, n]) => a.map((v, i) => v + n[i]), [0, 0, 0, 0]);
+    if (!data.alive) return lines;
+    // Without blocks the pull request is one row: every file it changed.
+    const inBlocks = (data.blocks || []).length;
+    const rows = inBlocks ? data.blocks.map((b) => [b, survival(b.files)]).filter(([, n]) => n[0] || n[2]) : [];
+    const all = inBlocks ? rows.reduce((a, [, n]) => a.map((v, i) => v + n[i]), [0, 0, 0, 0])
+      : survival([...new Set(Object.keys(data.alive).concat(Object.keys(devf)))]);
+    if (!all[0] && !all[2]) return lines;
     const tr = (name, n, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td><td>' + kilo(n[0]) + '</td><td>' + kilo(n[1]) + ' <span class="muted">' + pct(n[1], n[0]) + '</span></td><td>' + kilo(n[2]) + '</td><td>' + kilo(n[3]) + '</td></tr>';
-    return lines + '<div class="t-f" style="margin-top:8px">What is left of the development, block by block</div>'
-      + '<table class="t-tab"><tr><th>block</th><th>the development wrote</th><th>still there now</th><th>written during the review</th><th>from main</th></tr>'
+    return lines + '<div class="t-f" style="margin-top:8px">What is left of the development' + (inBlocks ? ', block by block' : '') + '</div>'
+      + '<table class="t-tab"><tr><th>' + (inBlocks ? 'block' : '') + '</th><th>the development wrote</th><th>still there now</th><th>written during the review</th><th>from main</th></tr>'
       + rows.map(([b, n]) => tr(h(b.id), n, blockState(b) === 'now' ? 'on' : '')).join('') + tr('all', all, 'sum') + '</table>'
       + '<div class="t-r muted">By blame on the code as it is now: a line the review rewrote counts once, where the summed changes count it each round. Written during the review takes the fixes and your asks together.</div>';
   }

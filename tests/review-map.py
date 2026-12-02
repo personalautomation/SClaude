@@ -171,6 +171,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a round read twice adds its time", d["rounds"][0]["seconds"] == 90)
     check("the files are what the PR changed and what its fixes touched",
           [f["path"] for f in d["files"]] == ["app.py", "notes.md"])
+    check("without blocks, what is left of the development is counted over every file of the PR",
+          set(d["alive"]) == {"app.py", "notes.md"} and d["blocks"] == [])
     check("lines per round", d["rounds"][0]["lines"]["app.py"] == 40 and d["final"]["app.py"] == 43)
     check("the development: what the PR wrote by its first round, and since when",
           d["dev"]["files"].get("notes.md", {}).get("add") == 1 and d["dev"]["files"]["notes.md"]["comment"] == 1
@@ -757,6 +759,8 @@ with tempfile.TemporaryDirectory() as tmp4:
     git(t4, "commit", "-qm", "rename")
     check("a block file renamed to a non-ASCII name is blamed under its new name",
           review_map.alive(t4, base, first, git(t4, "rev-parse", "HEAD"), ["f.py"]) == {"f.py": [2, 1, 3]})
+    check("a renamed file listed under both its names is blamed once, under the old name whichever comes first",
+          review_map.alive(t4, base, first, git(t4, "rev-parse", "HEAD"), ["ü.py", "f.py"]) == {"f.py": [2, 1, 3]})
 
 # One removed line accounts for one added line, not for every copy of it.
 line = "return value_from_cache;"

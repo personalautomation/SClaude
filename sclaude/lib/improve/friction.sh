@@ -929,7 +929,8 @@ print(1 + sum(1 for k in (json.load(open(sys.argv[1])).get("friction") or {}) if
   done
 }
 
-# Puts off a friction log that holds only proposed CLAUDE.md rules, without a
+# Puts off a friction log that holds only proposals — rules for the
+# project's CLAUDE.md, changes to sclaude (`sclaude-default`) — without a
 # session: the rows go into the product's deferred file in the worktree
 # (deferred.sh) and are committed on the feature's branch, and the state
 # records the review the way a session's deferral does. Returns 1 to leave the
@@ -943,7 +944,8 @@ print(1 + sum(1 for k in (json.load(open(sys.argv[1])).get("friction") or {}) if
 # a rule the review's own decision rests on — a guard a fix put in, which the
 # next session must not take out — put off for a month is a month of sessions
 # that do not know it. "Now" leaves FRICTION_APPLY_NOW set, and the friction
-# review that takes the log is told to write them in.
+# review that takes the log is told to write them in. Not asked of a log with
+# a change to sclaude in it: that is no rule for the product's CLAUDE.md.
 #
 # Each put-off is a review of the key's own, in its runs: a fix session's key
 # stands for all its rounds, and the state kept only the last one's.
@@ -956,7 +958,7 @@ print(1 + sum(1 for k in (json.load(open(sys.argv[1])).get("friction") or {}) if
 friction_defer_proposals() {
   local wt="$1" slug="$2" key="$3" step="$4"
   local log="$wt/.sclaude/local/feature/friction.log" state="$wt/.sclaude/local/feature/state.json"
-  local rows n now answer text
+  local rows n now answer
   [[ -s "$log" ]] || return 1
   rows="$(python3 "$LIB/improve/friction_proposals.py" "$log" "$(basename "$REPO")" \
             "$slug" "$step" 2>/dev/null)" || return 1
@@ -973,14 +975,25 @@ friction_defer_proposals() {
   # with nothing after it. The classes it names are what the phone keeps.
   local classes
   classes="$(cut -f5 <<< "$rows" | sort -u | paste -sd, - | sed 's/,/, /g')"
-  say "${BOLD}The friction log after '$key' holds only proposed CLAUDE.md rules: $n (${classes}).${OFF}"
-  while IFS=$'\t' read -r _ _ _ _ _ text; do say "  - $text"; done <<< "$rows"
+  say "${BOLD}The friction log after '$key' holds only proposals: $n (${classes}).${OFF}"
+  # Each by its rule alone, shortened: with its context one ran to four
+  # thousand bytes on a line. The whole of each goes into the deferred file,
+  # which the monthly review reads.
+  python3 "$LIB/improve/friction_proposals.py" --brief "$log" 2>/dev/null \
+    | while IFS= read -r text; do say "  - $text"; done
+  # A change to sclaude is no rule for the product's CLAUDE.md: a log with
+  # one is not offered to be written there now — it waits for the monthly
+  # review, which decides sclaude's changes.
+  local about_sclaude=""
+  cut -f5 <<< "$rows" | grep -qx sclaude-default && about_sclaude=1
   # Only a "no" writes them in now. An ask that got no answer — the feature
   # ended elsewhere, no terminal — puts them off, as before the question.
-  if [[ "${SCLAUDE_FRICTION_ASK:-off}" != "on" ]]; then
+  if [[ "${SCLAUDE_FRICTION_ASK:-off}" != "on" || -n "$about_sclaude" ]]; then
     # The switch named once in this process, not under every list.
+    local hint=" (SCLAUDE_FRICTION_ASK=on asks first)"
+    [[ -n "$about_sclaude" ]] && hint=", which decides a change to sclaude"
     if [[ -z "${FRICTION_HINT_SAID:-}" ]]; then
-      info "Put off to the monthly review (SCLAUDE_FRICTION_ASK=on asks first)."
+      info "Put off to the monthly review$hint."
       FRICTION_HINT_SAID=1
     else
       info "Put off to the monthly review."
@@ -991,6 +1004,7 @@ friction_defer_proposals() {
     state_set "$state" "friction.$key.apply_now" true 2>/dev/null || true
     return 1
   fi
+  info "  In full, with what each would have prevented: ${file#"$wt"/}"
   # Matched first against the classes put off already and against CLAUDE.md
   # (friction_classify.py): the same rule in other words takes its class, so
   # it counts as one rule seen again; one CLAUDE.md states goes under a class
@@ -1034,7 +1048,7 @@ friction_defer_proposals() {
   [[ "$nth" =~ ^[1-9][0-9]*$ ]] || nth=1
   local said
   if ! said="$( { git -C "$wt" add -- "$file" 2>/dev/null \
-         && git -C "$wt" commit -q -m "chore(sclaude): put off $n CLAUDE.md proposal(s) from $key, review $nth" \
+         && git -C "$wt" commit -q -m "chore(sclaude): put off $n proposal(s) from $key, review $nth" \
               -m "The friction log after '$key' held nothing but proposals, so sclaude put them off to the monthly review itself, with no session." \
               -- "$file" >/dev/null; } 2>&1)"; then
     said="$(grep -m1 . <<< "$said")"
@@ -1062,7 +1076,7 @@ friction_defer_proposals() {
   state_set "$state" "friction.$key.done" true
   state_set "$state" "friction.$key.verdict" deferred
   state_set "$state" "friction.$key.verdict_note" \
-    "only CLAUDE.md proposals ($n), put off by sclaude without a session"
+    "only proposals ($n), put off by sclaude without a session"
   # Nothing more said: "Put off to the monthly review" above already did.
   return 0
 }

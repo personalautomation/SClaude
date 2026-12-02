@@ -327,7 +327,7 @@ run_step() {
     # The gate may have moved the review here (review_fallback_switch).
     review_mode="$(project_review_mode "$wt")"
   fi
-  if [[ "$review_word" == "clean" || "$review_word" == "unreviewed" || "$review_word" == "unfinished" ]]; then
+  if [[ "$review_word" == "clean" || "$review_word" == unreviewed* || "$review_word" == "unfinished" ]]; then
     state_set "$state" "steps.$step.started" "$(date -Iseconds)"
     if [[ "$review_word" == "clean" ]]; then
       say "${GREEN}✓ The automatic review of PR #$pr passed with no findings, no comments and every check green.${OFF}"
@@ -335,11 +335,8 @@ run_step() {
       warn "  PR #$pr was NOT reviewed: the automatic review did not finish on this head, and you chose to go on."
     elif [[ "$review_mode" == "local" ]]; then
       say "${GREEN}✓ The review on this machine found nothing in PR #$pr; every check is green and nobody commented.${OFF}"
-    elif [[ "$review_mode" == "off" ]]; then
-      warn "  PR #$pr was NOT reviewed: the project config turns the review off ($SELF config)."
-      info "  Every check is green and nobody commented."
     else
-      warn "  PR #$pr was NOT reviewed: the review workflow skipped it (marked not-reviewed)."
+      warn "  PR #$pr was NOT reviewed: $(review_skip_words "$wt")"
       info "  Every check is green and nobody commented."
     fi
     info "  Nothing open on the pull request, so no review session is opened."

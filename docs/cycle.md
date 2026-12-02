@@ -130,11 +130,14 @@ tests again too.
 ## The tool repairs itself, and says what a machine lacks
 
 The friction review fixes the rules that got in the way. When a session's log
-holds only proposed CLAUDE.md rules, sclaude puts them off to the monthly
-review itself, with no session and no question; `SCLAUDE_FRICTION_ASK=on`
-asks first, and `n` then has a review session write them in now. A small model
-first matches each to a class already put off, or to a rule CLAUDE.md already
-states, and sclaude says how many times its class has come back this month. `sclaude doctor` lists
+holds only proposals — rules for CLAUDE.md, or changes to sclaude itself —
+sclaude puts them off to the monthly review itself, with no session and no
+question, and prints each one's first line; the whole of it is in the deferred
+file. `SCLAUDE_FRICTION_ASK=on` asks first, and `n` then has a review session
+write the rules into CLAUDE.md now (a log with a change to sclaude in it is not
+asked: that waits for the monthly review). A small model first matches each
+rule to a class already put off, or to a rule CLAUDE.md already states, and
+sclaude says how many times its class has come back this month. `sclaude doctor` lists
 what a machine is missing and the command that fixes each gap, so onboarding is a
 checklist. The retrospective at the end reads a recording of the whole run — what
 sclaude printed and what you typed — and says what could go better and, when

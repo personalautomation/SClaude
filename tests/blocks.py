@@ -344,6 +344,20 @@ try:
     # the branch's range empty: the migrations noted before still count.
     check_true("migrations-kept-across-a-stop",
                "deploy.prod.migrations" in prod[:notes])
+    # The note outlives the pull request that went out: the next one of the
+    # same feature, adding none, promotes again — said as the earlier run's
+    # record, never as this branch adding them; and the block's own line is
+    # the note of where they came from.
+    record = prod[prod.index("deploy.prod.migrations"):prod.index("\n  fi\n", prod.index("deploy.prod.migrations"))]
+    check_true("record-not-said-as-the-branch",
+               'promote_note="An earlier run' in record and "branch adds migrations" not in record)
+    check_true("block-says-the-note", '"$prod_red${prod_note:-$promote_note}"' in prod)
+    # Nor does the promote's last line claim what it applied: the product's
+    # tool says that; sclaude knows the command went through and where main is.
+    out, _, _ = run_bash('REPO=%s; prod_promote_said' % REPO, tmp)
+    check_true("promote-said-only-what-is-known",
+               out.startswith("✓ the promote command went through; main at ")
+               and "migrations" not in out)
 
     # --- worktree_dirt -------------------------------------------------------
     #

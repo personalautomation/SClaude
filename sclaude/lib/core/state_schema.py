@@ -93,6 +93,7 @@ FIELDS = [
     ("parts.<n>.session", (FEATURE,), "the conversation opened with the part's prompt (parts_opened); none when one was resumed into the part"),
     ("parts.<n>.range", (FEATURE,), "its commits, <from>..<tip>, recorded as the parts were joined, for the review's cut"),
     ("parts.<n>.steps", (FEATURE,), "what its steps held, kept when the next part began"),
+    ("review_label", (FEATURE,), "on or lifted: sclaude put the no-review label on the pull request for a review not GitHub's (or found it on under such a setting), and took it off once the review was GitHub's again; review_label_lift tells a skip by it from the person's own label"),
     ("blocks.total", (FEATURE,), "the review blocks and the seams after them; 0 when the pull request is read whole, none until step 4 decided"),
     ("blocks.current", (FEATURE,), "the review block being read"),
     ("blocks.label_before", (FEATURE,), "yes or no: the pull request carried no-review before the cut, as GitHub said; the seams leave the label on only on yes"),

@@ -515,7 +515,14 @@ def last(path, since=None):
     return without_exit("\n\n".join(carried + texts))
 
 
-def first(path):
+def answer(entry):
+    """Whether an entry is one of the conversation's answers: an assistant
+    record that is not an API error or a usage limit, as retro_answers in
+    retro.sh counts them."""
+    return entry.get("type") == "assistant" and not entry.get("isApiErrorMessage")
+
+
+def first(path, after=0):
     """The text the session wrote at the end of its first turn.
 
     The retrospective gives its report there and then talks it through with the
@@ -524,9 +531,16 @@ def first(path):
     types the first prompt after the session has said anything, or at its
     first plan, which waits on the person too and is then the report — what
     follows the dialog's answer is the conversation.
+
+    With `after`, the first turn after that many answers: a pass that resumed
+    the conversation gives its report in its own first turn, and the
+    conversation's first is an earlier pass's.
     """
-    texts, spoke = [], False
+    texts, spoke, seen = [], False, 0
     for entry in entries(path):
+        if seen < after:
+            seen += answer(entry)
+            continue
         if spoke and typed_by_a_person(entry):
             break
         kind = entry.get("type")
@@ -622,10 +636,11 @@ def main():
             sys.stdout.write("%d\n" % int(moment))
     elif len(args) == 2 and args[0] == "chain":
         sys.stdout.write("\n".join(chain(args[1])) + "\n")
-    elif len(args) in (2, 3) and args[0] in ("last", "first") \
-            and (len(args) == 2 or args[0] == "last"):
-        text = last(args[1], float(args[2])) if len(args) == 3 \
-            else (last if args[0] == "last" else first)(args[1])
+    elif len(args) in (2, 3) and args[0] in ("last", "first"):
+        if args[0] == "first":
+            text = first(args[1], int(args[2]) if len(args) == 3 else 0)
+        else:
+            text = last(args[1], float(args[2])) if len(args) == 3 else last(args[1])
         if text:
             sys.stdout.write(text + "\n")
     return 0

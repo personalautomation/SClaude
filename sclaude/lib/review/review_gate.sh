@@ -115,6 +115,18 @@ review_entry_place() {
   esac
 }
 
+# Why nobody reviewed a head the review in Actions skipped, as the end of a
+# sentence: the config's `review: off`, or a skip of the workflow's own.
+#
+#   review_skip_words <wt>
+review_skip_words() {
+  if [[ "$(project_review_mode "$1")" == off ]]; then
+    echo "the project config turns the review off ($SELF config)."
+  else
+    echo "the review in Actions skipped it (the no-review label on the pull request, or the workflow marked it not-reviewed)."
+  fi
+}
+
 # May step 4 close? Waits out a review still running, then, if anything is
 # left open, goes back to a review session unasked — held instead when the
 # person left the last one with [g] off. Returns 0 to go on closing.
@@ -122,9 +134,11 @@ review_entry_place() {
 #   review_close_gate <wt> <slug> <pr> [entry|quiet]
 #
 # Its answer, as `pr_context.py --close` gives it: `ok`, `pending`,
-# `open: <why>`, `yours: <n>`, `gone: merged|closed` or `unknown`
-# (close_state). Neither of the last two holds the step: it closes saying
-# why, not as a clean review.
+# `open: <why>`, `yours: <n>`, `unreviewed` (`unreviewed: label` when the
+# label skipped the head), `gone: merged|closed` or
+# `unknown` (close_state). None of the last three holds the step: it closes
+# saying why, not as a clean review — `unreviewed` once the skip is known to
+# be somebody's decision (the gate's loop).
 #
 # With `entry` or `quiet`, the same gate opens step 4, before any session.
 # `quiet` writes none of the gate's ways to the history: run_step gives it
@@ -136,7 +150,7 @@ review_entry_place() {
 # step may close with no session at all, 1 when a session is needed, which
 # run_step then opens — the gate asks nothing and opens none itself. It asks
 # the pull request the way in's question, `pr_context.py --state` (clean,
-# unreviewed, dirty, pending, unknown): conservative where the way out is
+# unreviewed or `unreviewed: label`, dirty, pending, unknown): conservative where the way out is
 # lenient — a person's comment anywhere, or a state that cannot be read, is a
 # session — since a wrong "clean" here skips the only look at what people
 # wrote. The word it ended on is left in REVIEW_ENTRY_WORD, and the local
@@ -215,9 +229,15 @@ review_close_gate() {
       word="open: the step's own session"
     else
       word="$(python3 "$LIB/review/pr_context.py" "$question" "$wt" "$pr" "$repo" 2>/dev/null || true)"
-      # The review in Actions has answered this head: out of its block.
-      [[ "$word" != pending && "$edges" -eq 1 && "$local_due" -eq 0 ]] \
-        && review_leave_run "$wt" github "the review workflow"
+      # The review in Actions has answered this head: out of its block — by
+      # the workflow only where it reviewed the head, not where it skipped it.
+      if [[ "$word" != pending && "$edges" -eq 1 && "$local_due" -eq 0 ]]; then
+        if [[ "$word" == unreviewed* ]]; then
+          review_leave_run "$wt" sclaude "the review in Actions skipped the head"
+        else
+          review_leave_run "$wt" github "the review workflow"
+        fi
+      fi
       # The review in Actions could not run — Claude's limit, no minutes, a
       # runner without network:
       # under `github-local` the feature's review moves here and its pass
@@ -243,6 +263,39 @@ review_close_gate() {
         esac
       fi
     fi
+    # Nobody reviewed this head: the review in Actions skipped it. A skip by
+    # sclaude's own `no-review`, left from a review that was not GitHub's
+    # (review_label_lift takes it off, so the next push is reviewed), is
+    # nobody's decision: under `github-local` the head is read here, once;
+    # under `github` the step stops, saying how to have it read. Any other
+    # skip — the person's label, the workflow's own `not-reviewed`, `review:
+    # off` — is a decision, and the step closes saying the head was not
+    # reviewed (below).
+    # Not once the person let the head go unreviewed after that pass failed.
+    if [[ "$word" == "unreviewed: label" && "$local_due" -eq 0 && -z "$REVIEW_UNREVIEWED" ]] \
+        && [[ "$(project_review_mode "$wt")" == github ]] \
+        && ! local_review_done "$wt" && review_label_lift "$wt" "$pr"; then
+      local skip_head; skip_head="$(git -C "$wt" rev-parse --short HEAD 2>/dev/null)"
+      {
+        echo ""
+        warn "  The automatic review skipped PR #$pr at $skip_head: the no-review label was left from a review that was not GitHub's."
+      } >&2
+      if [[ "$(project_review_setting "$wt")" == github-local ]]; then
+        info "  review: github-local — this head is reviewed on this machine." >&2
+        local_due=1
+      else
+        {
+          info "  review: github — step 4 stops here. With the label off, push to the branch, or start the review"
+          info "  on GitHub by hand, then come back with: $SELF $slug"
+        } >&2
+        notify_feature "$slug" --wt "$wt" --quiet \
+          "The automatic review skipped PR #$pr at $skip_head (a no-review label left from a review that was not GitHub's); step 4 stopped (review: github)." \
+          >/dev/null 2>&1 || true
+        [[ -n "$entry" ]] && REVIEW_ENTRY_WORD=stopped
+        [[ "$edges" -eq 0 ]] || review_back_edge "$wt" review_close none "" note="the review in Actions skipped the head"
+        return 1
+      fi
+    fi
     # The review in Actions answered a head, reading a delta it did not open
     # all of: those files are read here first, once a head — unless the
     # person ended the search, which looks for nothing new.
@@ -253,7 +306,7 @@ review_close_gate() {
     # would be read by nobody.
     local word_read=1
     case "$word" in
-      pending|unfinished|unknown|unreviewed|gone:*|*"not pushed"*|*"still names"*) word_read=0 ;;
+      pending|unfinished|unknown|unreviewed*|gone:*|*"not pushed"*|*"still names"*) word_read=0 ;;
     esac
     if [[ "$local_due" -eq 0 && "$word_read" -eq 1 ]] \
         && [[ "$followed_head" != "$(git -C "$wt" rev-parse HEAD 2>/dev/null)" ]] \
@@ -342,6 +395,7 @@ review_close_gate() {
       # `unknown` as `ok`: GitHub not answering is no reason to skip the pass,
       # which says so itself when it cannot post.
       if [[ "$local_due" -eq 1 ]] && [[ -n "$entry" || "$word" == "ok" || "$word" == unknown || "$word" == yours:* \
+            || "$word" == unreviewed* \
             || "$word" =~ ^open:\ [0-9]+\ review\ thread\(s\)\ open$ ]]; then
         local_due=0
         local count
@@ -540,7 +594,7 @@ review_close_gate() {
   # waits for one; else run_step opens the session, which asks nothing here.
   if [[ -n "$entry" ]]; then
     REVIEW_ENTRY_WORD="$word"
-    if [[ "$skippable" -eq 1 && ( "$word" == clean || "$word" == unreviewed ) ]]; then
+    if [[ "$skippable" -eq 1 && ( "$word" == clean || "$word" == unreviewed* ) ]]; then
       REVIEW_CLOSE_NOTE="$word"
       return 0
     fi
@@ -598,9 +652,17 @@ review_close_gate() {
     [[ -n "$REVIEW_POLISH_BASE" ]] && polish_scope="over what changed since step 2's /simplify"
     word="open: a polish round is owed — /simplify $polish_scope"
   fi
-  # A pull request merged or closed, or one GitHub did not answer about:
-  # nothing holds the step, and it closes saying so, not as a clean review.
+  # A pull request merged or closed, one GitHub did not answer about, or a
+  # head the review skipped on purpose: nothing holds the step, and it closes
+  # saying so, not as a clean review.
   case "$word" in
+    unreviewed*)
+      # The person's own "go on unreviewed" (a pass that failed) is the word
+      # the history keeps.
+      [[ -n "$REVIEW_UNREVIEWED" ]] || {
+        REVIEW_CLOSE_HOW="the review was skipped" REVIEW_CLOSE_NOTE="the head unreviewed" REVIEW_UNREVIEWED=1
+        warn "  PR #$pr was NOT reviewed at $(git -C "$wt" rev-parse --short HEAD 2>/dev/null): $(review_skip_words "$wt")"
+      } ;;
     gone:*)
       REVIEW_CLOSE_HOW="the PR is ${word#gone: }"
       info "  PR #$pr is ${word#gone: }: step 4 closes, nothing more to read on it." ;;

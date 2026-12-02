@@ -2214,7 +2214,7 @@ check_true("retried-time-not-remembered",
 # The production block stops at its first failure, so putting the main tree's
 # environment back cannot be one of its commands: a promote that failed halfway
 # left the tree on production.
-prod_block = deploy[deploy.index('"$prod_red${prod_note:-The branch adds migrations'):]
+prod_block = deploy[deploy.index('"$prod_red${prod_note:-$promote_note}"'):]
 check_true("prod-restore-after-the-block",
            re.search(r'^\s+fi\n\s+if \[\[ -n "\$snapshot" \]\]; then\n\s+environment_restore',
                      prod_block, re.M) is not None)

@@ -394,10 +394,55 @@ try:
                           text=True).stdout.strip()
     check("first-is-the-report", first, "## 1. What I may have missed")
     check("last-is-the-conversation-end", last, "Committed on the branch.")
+
+    # A pass that resumed the conversation: its report is the first turn
+    # after the answers the conversation held before it (retro_answers),
+    # then its last message when the conversation went on — never an
+    # earlier pass's report, and not the last message under its heading.
+    def report(es, before):
+        path = os.path.join(tmp, "r.jsonl")
+        with open(path, "w") as fh:
+            for e in es:
+                fh.write(json.dumps(e) + "\n")
+        body = ('source "%s/improve/retro.sh"\nLIB="%s"; BOLD=""; OFF=""\n'
+                'say() { echo "$*"; }\nsession_transcript() { echo %s; }\n'
+                'echo "COUNT=$(retro_answers %s | cut -f1)"\nretro_report wt s %s\n') % (
+                    LIB, LIB, path, path, before)
+        return subprocess.run(["bash", "-c", body], capture_output=True, text=True).stdout
+    pass1 = [entry("user", "the prompt", human=True), entry("assistant", "Reading."),
+             entry("user", "tool result"), entry("assistant", "## Report one"),
+             entry("user", "fix it", human=True), entry("assistant", "Fixed one.")]
+    sub = dict(entry("assistant", "a subagent's answer"), isSidechain=True)
+    out = report(pass1 + [sub], 0)
+    check("first-pass-count", "COUNT=3" in out, True)
+    check("first-pass-report-and-last", ("report is on" in out, "## Report one" in out,
+                                         "Fixed one." in out), (True, True, True))
+    pass2 = [entry("user", "again", human=True), entry("assistant", "## Report two")]
+    out = report(pass1 + pass2, 3)
+    check("resumed-ends-on-its-report", ("report, this pass, is on" in out, "## Report two" in out,
+                                         "Report one" in out, "last message" in out),
+          (True, True, False, False))
+    went_on = pass2 + [entry("user", "do 1 and 2", human=True), entry("assistant", "Both committed.")]
+    out = report(pass1 + went_on, 3)
+    check("resumed-went-on", ("## Report two" in out, "Both committed." in out, "Report one" in out,
+                              out.find("## Report two") < out.find("Both committed.")),
+          (True, True, False, True))
+    plan2 = entry("assistant")
+    plan2["message"]["content"] = [{"type": "tool_use", "name": "ExitPlanMode",
+                                    "input": {"plan": "## Report two, as a plan"}}]
+    out = report(pass1 + [entry("user", "again", human=True), plan2,
+                          entry("user", "approved"), entry("assistant", "Done.")], 3)
+    check("resumed-plan-is-the-report", ("## Report two, as a plan" in out, "Done." in out,
+                                         "Report one" in out), (True, True, False))
+    pass3 = [entry("user", "a third time", human=True), entry("assistant", "## Report three"),
+             entry("user", "thanks", human=True), entry("assistant", "Bye.")]
+    out = report(pass1 + went_on + pass3, 5)
+    check("third-pass-its-own", ("## Report three" in out, "Report two" in out, "Report one" in out,
+                                 "Bye." in out), (True, False, False, True))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 check("report-printed-when-left-open",
-      '&& retro_report "$wt" "$session" "$last"' in retro_src, True)
+      '&& retro_report "$wt" "$session" "$answers_before"' in retro_src, True)
 
 # --- plan mode, and closing on its own word ------------------------------------
 # The retrospective runs in plan mode, so nothing changes — sclaude's workshop

@@ -63,6 +63,9 @@ check("hook-entry-is-not-a-proposal", fp.rows(both + [
     "\tmain moves only by merging a pull request\n"], "s", "f", "review"), None)
 check("free-note-is-not-a-proposal", fp.rows(
     ["subagent (review fixes #160): a scratch push was refused\n"], "s", "f", "r"), None)
+check("brief-short-kept", fp.shortened("a b c"), "a b c")
+check("brief-long-cut-at-a-word", (len(fp.shortened("word " * 100)) <= fp.BRIEF_MAX,
+                                   fp.shortened("word " * 100).endswith("word…")), (True, True))
 check("unindented-tail-is-not-context", fp.rows(
     both[:1] + ["Drawn from nowhere\n"], "s", "f", "r"), None)
 check("empty-is-not-proposals", fp.rows(["\n"], "s", "f", "r"), None)
@@ -93,7 +96,7 @@ try:
     state = os.path.join(wt, ".sclaude/local/feature", "state.json")
     log = os.path.join(wt, ".sclaude/local/feature", "friction.log")
 
-    def defer(answer="y", fresh_state=True, ask=None, start="{}", asking=True, extra=None):
+    def defer(answer="y", fresh_state=True, ask=None, start="{}", asking=True, extra=None, loud=False):
         if fresh_state:
             with open(state, "w") as fh:
                 fh.write(start)
@@ -110,7 +113,12 @@ try:
         env = dict(os.environ, SCLAUDE_FRICTION_ASK="on" if asking else "off",
                    SCLAUDE_FRICTION_CLASSIFY="off")
         env.update(extra or {})
+        if loud:
+            script = script.replace("info() { :; }\nsay() { :; }",
+                                    'info() { echo "$*"; }\nsay() { echo "$*"; }')
         out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env)
+        if loud:
+            return out.stdout
         return out.stdout.strip().splitlines()[-1] if out.stdout.strip() else out.stderr
 
     def commits():
@@ -246,6 +254,41 @@ try:
                                    GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")).stdout
     check("refused-commit-named", "Not put off after all: the commit of the deferred file failed" in said, True)
     os.remove(refuse)
+
+    # A proposal about sclaude itself (`sclaude-default`) is no CLAUDE.md
+    # rule: the heading says proposals, the question that would write it into
+    # the product's CLAUDE.md is not asked, and the terminal shows its rule
+    # alone, shortened — its context, four thousand bytes once, stays in the
+    # deferred file, whole.
+    context = "  " + "what happened in the session, at length. " * 100 + "\n"
+    rule = "The preset for reviews should " + "be the safer one for every product " * 10 + "end."
+    about = ["2026-11-30 proposal (sclaude-default): %s\n" % rule, context]
+    with open(log, "w") as fh:
+        fh.writelines(about)
+    before = rows()
+    out = defer(ask='ask() { echo ASKED; printf -v "$2" n; }', loud=True)
+    lines = out.splitlines()
+    check("sclaude-not-asked", ("ASKED" in out, lines[-1].split()), (False, ["rc=0", "now="]))
+    check("sclaude-heading", any(l.startswith("The friction log after 'review-21' holds only proposals: 1 (sclaude-default).")
+                                 for l in lines), True)
+    shown = [l for l in lines if l.startswith("  - ")]
+    check("sclaude-shown-shortened", (len(shown), shown[0].startswith("  - sclaude-default: The preset"),
+                                      shown[0].endswith("…"), len(shown[0]) <= 230, "at length" in out),
+          (1, True, True, True, False))
+    check("sclaude-names-the-file", "In full, with what each would have prevented: .sclaude/team/deferred/45-x.tsv" in out, True)
+    check("sclaude-says-where-decided", "decides a change to sclaude" in out, True)
+    with open(deferred) as fh:
+        saved = [l for l in fh if "\tsclaude-default\t" in l]
+    check("sclaude-row-whole", (rows() - before, len(saved), rule in saved[-1:][0], "at length" in saved[-1:][0]),
+          (1, 1, True, True))
+    subject = subprocess.run(["git", "-C", wt, "log", "-1", "--format=%s"], capture_output=True, text=True).stdout
+    check("subject-says-proposals", subject.startswith("chore(sclaude): put off 1 proposal(s) from review-21"), True)
+    # With a CLAUDE.md rule beside it: still not asked.
+    with open(log, "w") as fh:
+        fh.writelines(both[-1:] + about)
+    out = defer(ask='ask() { echo ASKED; printf -v "$2" n; }', loud=True)
+    check("mixed-not-asked", ("ASKED" in out, out.splitlines()[-1].split()), (False, ["rc=0", "now="]))
+    check("mixed-heading", "holds only proposals: 2 (claude-md-fix-every-call-site, sclaude-default)." in out, True)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

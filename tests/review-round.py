@@ -1456,6 +1456,68 @@ echo "watcher=[$SESSION_WATCHER]"
     check("polish-not-while-open", "polish round" not in out, True)
     out, left = polish_gate(mode="off")
     check("polish-not-unreviewed", "polish round" not in out, True)
+    out, left = polish_gate(word="unreviewed")
+    check("polish-not-on-a-skipped-head", ("polish round" not in out, "RC=0" in out), (True, True))
+
+    # A head the review in Actions skipped, nothing else open (close_state's
+    # `unreviewed`): never closed as reviewed. A skip by sclaude's own label,
+    # left from a review that was not GitHub's (`review_label`), is nobody's
+    # decision — the label comes off, and the head is read here under
+    # `github-local`, or the step stops under `github`. Any other skip closes
+    # the step saying the head was not reviewed.
+    def skip_gate(word, mode="github", setting="github", label=None, entry=False, mark=False):
+        stubs = ('project_review_setting() { echo %s; }\n'
+                 'gh() { echo "GH $*" >&2; }\nnotify_feature() { echo "NOTIFY $*"; }\nask_feed() { :; }\n%s')
+        stubs %= (setting, functions(["review_skip_words"]))
+        # The label's skip is said so (`unreviewed: label`); the workflow's own is not.
+        if not mark:
+            word = [w.replace("unreviewed", "unreviewed: label") for w in word] \
+                if isinstance(word, list) else word.replace("unreviewed", "unreviewed: label")
+        return enough_gate("", word, 0, mode=mode, stubs=stubs, entry=entry,
+                           top={"review_label": label} if label else None)
+    out, left = skip_gate("unreviewed")
+    check("skip-person-label-closes-unreviewed", ("RC=0" in out, "PR #143 was NOT reviewed at" in out,
+                                                  "skipped it" in out, "REVIEWED" in out, "label is off" in out),
+          (True, True, True, False, False))
+    out, left = skip_gate("unreviewed", mode="off")
+    check("skip-review-off-closes-saying-so", ("RC=0" in out, "turns the review off" in out), (True, True))
+    out, left = skip_gate(["unreviewed", "ok"], setting="github-local", label="on")
+    check("skip-leftover-github-local-reads-here", ("the no-review label is off" in out,
+                                                    "REVIEWED" in out, "RC=0" in out, "NOT reviewed" in out,
+                                                    left.get("review_label")),
+          (True, True, True, False, "lifted"))
+    out, left = skip_gate("unreviewed", label="on")
+    check("skip-leftover-github-stops", ("the no-review label is off" in out, "step 4 stops here" in out,
+                                         "REVIEWED" in out, "RC=1" in out, left.get("review_label")),
+          (True, True, False, True, "lifted"))
+    out, left = skip_gate("unreviewed", label="lifted", entry=True)
+    check("skip-leftover-entry-stopped", ("the no-review label is off" in out, "WORD=stopped" in out), (False, True))
+    # The workflow's own not-reviewed, with sclaude's label once on: no label
+    # skipped it, so it is a decision.
+    out, left = skip_gate("unreviewed", label="lifted", mark=True)
+    check("skip-workflow-mark-not-blamed-on-the-label", ("RC=0" in out, "NOT reviewed" in out,
+                                                         "step 4 stops" in out), (True, True, False))
+    # The pass a leftover label sends the head to did not complete, and the
+    # person goes on unreviewed: closed on their word, not read again.
+    out, left = enough_gate("", "unreviewed: label", "failed", mode="github", answers=("y",),
+                            stubs=('project_review_setting() { echo github-local; }\n'
+                                   'gh() { :; }\nask_feed() { :; }\nnotify_feature() { :; }\n'
+                                   'local_review_file() { echo /nonexistent$2; }\n'
+                                   'review_go_on() { return 1; }\n%s')
+                            % functions(["review_skip_words"]),
+                            top={"review_label": "on"})
+    check("skip-leftover-failed-pass-yes-closes", (out.count("REVIEWED"), "RC=0" in out,
+                                                   out.count("ASKED: Go on with this head unreviewed"),
+                                                   "skipped it" in out), (1, True, 1, False))
+    # Taken off, and put back on since: the person's, a decision.
+    def relabelled(word, label):
+        stubs = ('project_review_setting() { echo github; }\n'
+                 'gh() { [[ "$1 $2" == "pr view" ]] && echo no-review; }\nask_feed() { :; }\n%s')
+        return enough_gate("", word, 0, mode="github", stubs=stubs % functions(["review_skip_words"]),
+                           top={"review_label": label})
+    out, left = relabelled("unreviewed: label", "lifted")
+    check("skip-label-put-back-is-theirs", ("RC=0" in out, "NOT reviewed" in out, left.get("review_label")),
+          (True, True, None))
     for st in ("merged", "closed"):
         out, left = polish_gate(word="gone: " + st)
         check("polish-not-on-a-pr-%s" % st, ("polish round" not in out, "RC=0" in out,

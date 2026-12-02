@@ -232,8 +232,31 @@ try:
     run_bash('REPO=%s; review_label_sync %s 7' % (repo, repo))
     check("github-no-label", gh_log(), "")
     mode("off")
+    os.makedirs(os.path.join(repo, ".sclaude", "local", "feature"), exist_ok=True)
+    write(os.path.join(repo, ".sclaude", "local", "feature", "state.json"), "{}")
     run_bash('REPO=%s; review_label_sync %s 7' % (repo, repo))
     check_true("off-labels", "pr edit 7 --add-label no-review" in gh_log())
+    # The label is sclaude's, kept so: GitHub's review again takes it off
+    # once, and only that one — a label the person put on stays.
+    label_state = os.path.join(repo, ".sclaude", "local", "feature", "state.json")
+
+    def label_record():
+        try:
+            with open(label_state) as fh:
+                return json.load(fh).get("review_label")
+        except (OSError, ValueError):
+            return None
+    check("off-label-recorded", label_record(), "on")
+    mode("github")
+    run_bash('REPO=%s; review_label_sync %s 7' % (repo, repo))
+    check_true("github-lifts-its-label", "pr edit 7 --remove-label no-review" in gh_log())
+    check("github-lifted-recorded", label_record(), "lifted")
+    run_bash('REPO=%s; review_label_sync %s 7' % (repo, repo))
+    check("github-lifts-once", gh_log(), "")
+    write(label_state, "{}")
+    run_bash('REPO=%s; review_label_sync %s 7' % (repo, repo))
+    check("github-leaves-the-persons-label", gh_log(), "")
+    mode("off")
     run_bash('REPO=%s; review_label_sync %s null' % (repo, repo))
     check("no-pr-no-label", gh_log(), "")
 

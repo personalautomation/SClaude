@@ -38,6 +38,8 @@ def git(*args, cwd):
                           text=True, check=False).stdout.strip()
 
 
+# Its imports of its neighbours (local_review), as when it runs as a script.
+sys.path.insert(0, os.path.join(LIB, "review"))
 spec = importlib.util.spec_from_file_location("pr_context",
                                               os.path.join(LIB, "review", "pr_context.py"))
 pr_context = importlib.util.module_from_spec(spec)
@@ -172,7 +174,7 @@ try:
     # Not "pending" — that waited the whole REVIEW_WAIT_MAX for nothing.
     labelled = [green[0], dict(green[1], conclusion="SKIPPED")]
     check("review-skipped-by-label", state(world(findings=[], rollup=labelled)),
-          "unreviewed")
+          "unreviewed: label")
     check("review-skipped-by-label-person-spoke",
           state(world(findings=[], rollup=labelled,
                       comments=[{"user": person, "body": "why?"}])), "dirty")
@@ -281,6 +283,46 @@ try:
     # A thread the person kept waits for their hand first: not hidden behind
     # the question about going on unreviewed.
     check("close-unfinished-yours-first", close(red_rollup, unfinished, mine=[thread]), "yours: 1")
+
+    # A skipped review is green in the rollup, and the way out once read it as
+    # `ok`: the step closed on a head nobody reviewed, the history saying the
+    # review workflow had answered. Skipped by the label (no findings check)
+    # or by the workflow's own green `not-reviewed`, unread here:
+    # `unreviewed`; read by a pass here: the pass's threads decide. A red
+    # `not-reviewed` (capped, unfinished) is no skip, and its red explained
+    # away is `ok`.
+    check("close-skipped-by-label", close(labelled, []), "unreviewed: label")
+    check("close-skipped-not-reviewed-mark", close(green, skipped), "unreviewed")
+    saved_explained = pr_context.findings_explained
+    pr_context.findings_explained = lambda *a, **k: True
+    try:
+        check("close-red-not-reviewed-explained-is-no-skip",
+              close(red_rollup, [dict(skipped[0], conclusion="failure")]), "ok")
+    finally:
+        pr_context.findings_explained = saved_explained
+    check("label-skip", (pr_context.label_skip(labelled), pr_context.label_skip(green)), (True, False))
+    check("close-skipped-thread-open", close(labelled, [], [thread]).startswith("open:"), True)
+    check("close-skipped-yours-first", close(labelled, [], mine=[thread]), "yours: 1")
+    check("close-reviewed", close(green, world()["findings"]), "ok")
+    journal = os.path.join(repo, ".sclaude/local/feature")
+    os.makedirs(journal, exist_ok=True)
+    with open(os.path.join(journal, "review-rounds.jsonl"), "w") as fh:
+        fh.write(json.dumps({"at": "2020-01-01T00:00:00Z", "head": head, "pr": "7"}) + "\n")
+    check("close-skipped-read-here", close(labelled, []), "ok")
+    check("state-skipped-read-here", state(world(findings=[], rollup=labelled)), "clean")
+    # A pass that stopped at its cap, or followed up a run's unread files,
+    # did not read the head whole.
+    for part in ("more", "followup"):
+        with open(os.path.join(journal, "review-rounds.jsonl"), "w") as fh:
+            fh.write(json.dumps({"at": "2020-01-01T00:00:00Z", "head": head, "pr": "7", part: True}) + "\n")
+        check("close-skipped-read-in-part-%s" % part, close(labelled, []), "unreviewed: label")
+        check("state-skipped-read-in-part-%s" % part, state(world(findings=[], rollup=labelled)), "unreviewed: label")
+    # A run of the workflow is not a read here.
+    with open(os.path.join(journal, "review-rounds.jsonl"), "w") as fh:
+        fh.write(json.dumps({"at": "2020-01-01T00:00:00Z", "head": head, "pr": "7",
+                             "source": "github"}) + "\n")
+    check("close-skipped-github-row", close(labelled, []), "unreviewed: label")
+    os.remove(os.path.join(journal, "review-rounds.jsonl"))
     pr_context.open_threads = saved_threads
 
     # --- which check is the review --------------------------------------------
@@ -304,7 +346,7 @@ try:
 
     # --- the local regression is not run twice on one tree --------------------
     wt = repo
-    os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
+    os.makedirs(os.path.join(wt, ".sclaude/local/feature"), exist_ok=True)
     with open(os.path.join(wt, ".git", "info", "exclude"), "a") as fh:
         fh.write(".sclaude/local/feature\n")
 

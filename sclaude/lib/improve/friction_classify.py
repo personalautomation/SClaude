@@ -51,13 +51,18 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
-from friction_proposals import DEFAULT_CLASS  # noqa: E402
+from friction_proposals import DEFAULT_CLASS, SCLAUDE_CLASS  # noqa: E402
 
 MODEL = os.environ.get("SCLAUDE_CLASSIFY_MODEL", "haiku")
 # The call stands between a fix session and the review of its fixes: a minute
 # at most, and then the rows go as they came.
 TIMEOUT = 60
 COVERED = "claude-md-already-stated"
+# The classes that are no one rule: what CLAUDE.md states already, a
+# proposal naming no class, and a change to sclaude itself. Nothing is merged
+# into them as "the same rule", and no count is said over them: their rows
+# are unrelated, and a count would read as one rule coming back.
+NO_RULE = (COVERED, DEFAULT_CLASS, SCLAUDE_CLASS)
 CLAUDE_MD_MAX = 60000
 QUOTE_MIN = 20
 # A "covered" quote shares at least this many words with its proposal
@@ -330,10 +335,10 @@ def main():
             v = item.get("verdict")
             # An existing class, or one an earlier proposal of this batch has.
             earlier = {p[4] for p in proposals[:max(0, item["n"] - 1)]}
-            # Not the two classes that are no rule: the one rules CLAUDE.md
-            # states go under (its quote is the check, and "same" would skip
-            # it), and the one a proposal naming no class gets.
-            if v == "same" and item.get("class") not in (COVERED, DEFAULT_CLASS) \
+            # Not the classes that are no rule (NO_RULE): the one rules
+            # CLAUDE.md states go under (its quote is the check, and "same"
+            # would skip it), and the catch-alls.
+            if v == "same" and item.get("class") not in NO_RULE \
                     and (item.get("class") in classes or item.get("class") in earlier):
                 verdicts[item["n"]] = ("same", item["class"])
             elif v == "covered" and isinstance(item.get("quote"), str):
@@ -353,13 +358,18 @@ def main():
     # the same rule as an earlier one goes where that one went.
     went = {}
     for i, p in enumerate(proposals, start=1):
+        # A change to sclaude is no rule for CLAUDE.md: neither stated there
+        # nor the same as a rule, it goes as it came.
+        if p[4] == SCLAUDE_CLASS:
+            kept.append(p)
+            continue
         verdict = verdicts.get(i)
         if verdict and verdict[0] == "same" and verdict[1] not in classes:
             verdict = went.get(verdict[1], verdict)
         # One with no verdict of its own goes where an earlier one of its
         # class went: the class it came with is the same rule's. Not the
         # class a proposal naming none gets: it holds unrelated rules.
-        if not verdict and p[4] in went and p[4] != DEFAULT_CLASS:
+        if not verdict and p[4] in went and p[4] not in NO_RULE:
             verdict = went[p[4]]
         if verdict and verdict[0] == "covered":
             notes.append("already in CLAUDE.md, put off as %s: %s — \"%s\"" % (
@@ -381,9 +391,8 @@ def main():
         features[p[4]].add(p[2])
         kept.append(p)
     for p in kept:
-        # Not for the two classes that are no rule: their rows are unrelated
-        # rules, and a count over them would read as one rule coming back.
-        if p[4] in (COVERED, DEFAULT_CLASS):
+        # Not for the classes that are no rule (NO_RULE).
+        if p[4] in NO_RULE:
             continue
         n = counted[p[4]]
         line = "%s: %s time since the last monthly review" % (p[4], ordinal(n))

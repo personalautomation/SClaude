@@ -417,7 +417,7 @@ is stopped, database included (data kept), and starts again on the next visit.
 | `SCLAUDE_PANE_WAIT` | how long to wait for a session's new tab to start before running it in place, in seconds (20) |
 | `SCLAUDE_TERM=off` | do not record the terminal (recordings are kept 60 days) |
 | `SCLAUDE_RETRO=off` | skip the retrospective |
-| `SCLAUDE_FRICTION_ASK=on` | ask before putting proposed CLAUDE.md rules off to the monthly review |
+| `SCLAUDE_FRICTION_ASK=on` | ask before putting proposed CLAUDE.md rules off to the monthly review (not asked when a change to sclaude is among them) |
 | `SCLAUDE_FRICTION_CLASSIFY=off` | put proposed rules off as they come, without matching them to the classes already there and to CLAUDE.md |
 | `SCLAUDE_DEV_IDLE` | how long an unused feature keeps running |
 | `SCLAUDE_DOCKER_START=off` | never start Docker |

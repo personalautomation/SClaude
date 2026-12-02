@@ -339,7 +339,7 @@ blocks_next() {
     # held off reads the pull request again (review_label_sync put it on).
     if [[ "$(project_review_mode "$wt")" == github \
           && "$(state_get "$state" blocks.label_before 2>/dev/null || true)" != yes ]]; then
-      (cd "$wt" && gh pr edit "$pr" --remove-label no-review >/dev/null 2>&1) || true
+      review_label_off "$wt" "$pr" || true
     fi
     info "  Every block of PR #${pr:-?} and the seams between them are read."
     # The topic, told of each block's close, is told of the last one too.

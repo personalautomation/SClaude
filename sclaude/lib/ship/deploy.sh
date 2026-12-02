@@ -9,9 +9,11 @@
 
 # One line for how a promote ended: that the project's promote command
 # went through, and the commit main stands at — and whether origin holds it.
-# Not a count of migrations: what the promote applied is the product's
-# tool's to say, and main's own movement across the block missed every
-# migration a pull before it (a failed try, a clean-up) had brought.
+# Not that migrations went to production, nor a count of them: what the
+# promote applied is the product's tool's to say (a promote of what
+# production has already applies nothing), and main's own movement across
+# the block missed every migration a pull before it (a failed try, a
+# clean-up) had brought.
 #
 #   prod_promote_said
 prod_promote_said() {
@@ -19,9 +21,9 @@ prod_promote_said() {
   head="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" || return 0
   up="$(git -C "$REPO" rev-parse '@{upstream}' 2>/dev/null || true)"
   if [[ "$up" == "$head" ]]; then
-    printf '✓ promoted: the migrations went to production; main on origin at %s\n' "${head:0:8}"
+    printf '✓ the promote command went through; main on origin at %s\n' "${head:0:8}"
   else
-    printf '✓ promoted: the migrations went to production; main at %s, not on origin\n' "${head:0:8}"
+    printf '✓ the promote command went through; main at %s, not on origin\n' "${head:0:8}"
   fi
 }
 
@@ -160,16 +162,22 @@ remind_prod() {
       return 0
     fi
   fi
+  # What the production block says of them, by where they were found.
+  local promote_note="The branch adds migrations: promote first, then ship."
   branch_has_migrations "$wt" && migrations=1
   # Or noted by an earlier run (rollback_remember_migrations): one stopped
   # before production and run again once main was brought level finds the
   # range empty, the merge pulled down by then, and would ship without the
   # promote the branch needs. Promoting what is applied already changes
-  # nothing.
-  [[ -z "$migrations" ]] \
+  # nothing. The note is a feature's, kept past a pull request that went
+  # out: the next one of the same feature, adding none, reads it too — so
+  # it is not said as this branch adding them.
+  if [[ -z "$migrations" ]] \
     && [[ -n "$(state_get "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations 2>/dev/null \
-                | grep -v '^null$')" ]] \
-    && migrations=1
+                | grep -v '^null$')" ]]; then
+    migrations=1
+    promote_note="An earlier run of this feature recorded migrations: promote first, then ship (what production has already is not applied again)."
+  fi
   # Named once here: the prod block adds it to a commit, and the rollback reads
   # the same answer from the same place.
   local migrations_dir; migrations_dir="$(project_migrations_dir "$wt" || true)"
@@ -770,7 +778,7 @@ remind_prod() {
     if [[ -z "$migrations" ]] \
        && awk -F'\t' '$1 == "feature" && $5 != "-" { found = 1 } END { exit !found }' <<< "$riders"; then
       migrations=1
-      prod_note="${prod_note:-The branch adds no migrations, but what ships with it does: promote first, then ship.}"
+      promote_note="The branch adds no migrations, but what ships with it does: promote first, then ship."
     fi
   fi
 
@@ -819,7 +827,7 @@ remind_prod() {
       prod_cmds+=("git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'")
       prod_cmds+=("git push")
     else
-      warn "  The branch adds migrations and the project names no promote command."
+      warn "  There are migrations to ship and the project names no promote command."
       info "  They will not be applied to production by this block; .sclaude/config.json"
       info "  describes it under database.promote."
     fi
@@ -837,7 +845,7 @@ remind_prod() {
 
     if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
       "Production" \
-      "$prod_red${prod_note:-The branch adds migrations: promote first, then ship.}" \
+      "$prod_red${prod_note:-$promote_note}" \
       "$prod_ask" \
       "${prod_cmds[@]}"; then
       prod_done=1

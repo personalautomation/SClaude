@@ -1516,7 +1516,9 @@ def review_state(cwd, pr, repo):
              is green, and no person has said anything: no session is needed.
     unreviewed  as clean, except that the workflow skipped the review on
              purpose (marked "not-reviewed"): nothing to answer, and nothing a
-             session could do to have it run.
+             session could do to have it run. `unreviewed: label` when the
+             `no-review` label skipped it, which may be sclaude's own left
+             over (review_close_gate).
     unfinished  the review started on the pushed head and handed back before
              it finished (UNFINISHED_TITLE), with nothing else open: no
              session could answer it; the review is run again (the gate).
@@ -1577,14 +1579,16 @@ def review_state(cwd, pr, repo):
     unfinished = False
     if local:
         mark = "not-reviewed"
-    elif not latest and reviews and all(
-            (c.get("conclusion") or c.get("state") or "").upper() == "SKIPPED" for c in reviews):
+    elif not latest and label_skip(rollup):
         # The workflow skipped the review by its condition — the `no-review`
         # label, which a project whose review is not GitHub's puts on every
         # pull request (local_review.sh). No findings check will come: waiting
         # for one cost the whole REVIEW_WAIT_MAX. What people said is still
-        # read below; nothing else is, so it is "unreviewed" at best.
-        mark = "not-reviewed"
+        # read below; nothing else is, so it is "unreviewed" at best — unless
+        # a pass here read the head (the gate reads one a leftover label had
+        # skipped, review_label_lift). Said as the label's, which the gate
+        # tells from the workflow's own skip.
+        mark = "reviewed" if read_here(cwd, pr, head) else "label"
     elif not latest:
         # The review job may still be about to write it; a project without the
         # workflow never will. A review check in the rollup tells them apart.
@@ -1612,7 +1616,7 @@ def review_state(cwd, pr, repo):
     # without "reviewed" (an older workflow, no mark) stays "unknown".
     if latest:
         mark = latest.get("external_id") or ""
-    if mark not in ("reviewed", "not-reviewed"):
+    if mark not in ("reviewed", "not-reviewed", "label"):
         return "unknown"
 
     # What people said. The bot's own words are covered by the findings check
@@ -1638,6 +1642,8 @@ def review_state(cwd, pr, repo):
             return "dirty"
     if unfinished:
         return "unfinished"
+    if mark == "label":
+        return "unreviewed: label"
     return "clean" if mark == "reviewed" else "unreviewed"
 
 
@@ -1807,6 +1813,8 @@ def behind_head(cwd, head):
 def close_state(cwd, pr, repo):
     """Whether step 4 may close, as one line: `ok`, `pending`, `open: <why>`,
     `yours: <n>` when only threads the person decided to keep are open,
+    `unreviewed` when nothing is open but nobody reviewed the head
+    (skipped_unread; `unreviewed: label` when the label skipped it),
     `gone: merged` or `gone: closed` for a pull request no longer open, and
     `unknown` when GitHub did not answer about it.
 
@@ -1879,7 +1887,56 @@ def close_state(cwd, pr, repo):
         return "open: " + "; ".join(why)
     # Only what the person decided to leave is open: nothing for a session,
     # and the step waits for their hand on GitHub. See YOURS_FILE.
-    return "yours: %d" % len(mine) if mine else "ok"
+    if mine:
+        return "yours: %d" % len(mine)
+    # Nothing open, and nobody read this head: a skipped review is green in
+    # the rollup, and read as `ok` the step closed saying the review workflow
+    # had answered. The gate decides what a skip means (review_close_gate).
+    skip = review_mode(cwd) != "local" and skipped_unread(cwd, pr, repo, head, rollup)
+    if skip:
+        return "unreviewed: label" if skip == "label" else "unreviewed"
+    return "ok"
+
+
+def skipped_unread(cwd, pr, repo, head, rollup):
+    """Whether nobody reviewed `head`, and why: `label` when the review in
+    Actions skipped it by its condition (label_skip, no findings check on
+    it), `workflow` when it marked its own skip `not-reviewed` on a green
+    findings check (its file differs from main's) — the gate tells the two
+    apart — None when it was reviewed, or a pass on this machine read it
+    whole. A red `not-reviewed` is no skip: the workflow writes it for a
+    review capped, unfinished or failed, which close_state answers by its
+    red. What cannot be read is not a skip. No review check on the head, no
+    review to have skipped: GitHub is not asked."""
+    if not any(names_review(c.get("name") or c.get("context")) for c in rollup):
+        return None
+    run = findings_run(cwd, repo, head)
+    if run is None:
+        return None
+    if run:
+        kind = "workflow" if (run.get("external_id") or "") == "not-reviewed" \
+            and (run.get("conclusion") or "") == "success" else None
+    else:
+        kind = "label" if label_skip(rollup) else None
+    return kind if kind and not read_here(cwd, pr, head) else None
+
+
+def label_skip(rollup):
+    """Whether the review in Actions skipped the head by its condition, the
+    `no-review` label: every review check SKIPPED (and, for the caller to
+    ask, no findings check on it)."""
+    states = [(c.get("conclusion") or c.get("state") or "").upper() for c in rollup
+              if names_review(c.get("name") or c.get("context"))]
+    return bool(states) and set(states) == {"SKIPPED"}
+
+
+def read_here(cwd, pr, head):
+    """Whether a pass on this machine read `head` whole (the review's journal):
+    not a pass that stopped at its cap, nor one that followed up the files a
+    run in Actions left unread."""
+    from local_review import JOURNAL, rows
+    return any(r["head"] == head and not r.get("more") and not r.get("followup") for r in
+               rows(os.path.join(cwd or ".", JOURNAL), pr=pr, local_only=True))
 
 
 # How many of the pull request's commits to look through for an earlier review.
@@ -2332,7 +2389,7 @@ def main():
         except Exception:
             sys.stdout.write("\n")
         return 0
-    # `--state <cwd> <pr> <repo>`: one word, see review_state.
+    # `--state <cwd> <pr> <repo>`: one line, see review_state.
     if len(sys.argv) >= 5 and sys.argv[1] == "--state":
         try:
             sys.stdout.write(review_state(sys.argv[2], sys.argv[3], sys.argv[4]) + "\n")

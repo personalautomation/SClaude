@@ -294,7 +294,7 @@ PY
   (( ${answers_after:-0} > answers_before )) && answered=1
   # The close always, for its line in the topic: the start was said.
   session_closed "$done_file" "$wt" "$session" "nothing to act on" "" retro \
-    || { [[ -n "$answered" ]] && retro_report "$wt" "$session" "$last"; } || true
+    || { [[ -n "$answered" ]] && retro_report "$wt" "$session" "$answers_before"; } || true
 
   if [[ -f "$fstate" ]]; then
     if [[ -n "$answered" ]]; then
@@ -419,8 +419,11 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     except ValueError:
         continue
     # An API error or a usage limit is written as an assistant record too.
+    # Counted as session_end.py's answer() counts them, which reads from
+    # here on for the pass's report (retro_report): a subagent's record
+    # in the file is none.
     if isinstance(entry, dict) and entry.get("type") == "assistant" \
-            and not entry.get("isApiErrorMessage"):
+            and not entry.get("isApiErrorMessage") and not entry.get("isSidechain"):
         n += 1
         last = (entry.get("timestamp") or last).replace("Z", "+00:00")
 print("%d\t%s" % (n, last))
@@ -626,33 +629,28 @@ EOF
 
 # What the retrospective said, printed in this terminal once the person has left
 # it: claude's screen goes with the process, and the report is the one record
-# of the retrospective a reader of this terminal has. The report ends the first
-# turn; when the conversation went on after it, its last message follows,
-# since that is where what was decided is. A pass that resumed an earlier
-# conversation (non-empty third argument) has the first pass's report as its
-# first turn, so only the last message is printed, which is this pass's.
+# of the retrospective a reader of this terminal has. The report ends the
+# pass's first turn; when the conversation went on after it, its last message
+# follows, since that is where what was decided is. A pass that resumed an
+# earlier conversation begins after that conversation's answers (the third
+# argument, retro_answers' count before it ran): its first turn is read from
+# there, or the report printed would be the first pass's.
 #
-#   retro_report <wt> <session> [resumed]
+#   retro_report <wt> <session> [answers before]
 retro_report() {
-  local transcript report last
+  local transcript report last before="${3:-0}" pass=""
+  [[ "$before" =~ ^[0-9]+$ ]] || before=0
+  (( before > 0 )) && pass=", this pass,"
   transcript="$(session_transcript "$1" "$2")"
   last="$(python3 "$LIB/cycle/session_end.py" last "$transcript" 2>/dev/null || true)"
-  if [[ -n "${3:-}" ]]; then
-    [[ -n "$last" ]] || return 0
-    echo ""
-    say "${BOLD}The retrospective's report, this pass, is on the terminal, below.${OFF}"
-    echo ""
-    printf '%s\n' "$last" | sed 's/^/  /'
-    echo ""
-    return 0
-  fi
-  report="$(python3 "$LIB/cycle/session_end.py" first "$transcript" 2>/dev/null || true)"
+  report="$(python3 "$LIB/cycle/session_end.py" first "$transcript" "$before" 2>/dev/null || true)"
+  [[ -n "$report" ]] || report="$last"
   [[ -n "$report" ]] || return 0
   echo ""
   # The heading says where the report is: the report itself is printed with
   # an indent, which the feed does not take, and a heading ending in ":"
   # reached the phone with nothing after it.
-  say "${BOLD}The retrospective's report is on the terminal, below.${OFF}"
+  say "${BOLD}The retrospective's report${pass} is on the terminal, below.${OFF}"
   echo ""
   printf '%s\n' "$report" | sed 's/^/  /'
   if [[ -n "$last" && "$last" != "$report" ]]; then

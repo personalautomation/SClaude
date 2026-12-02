@@ -242,7 +242,7 @@ try:
     def sh(script):
         body = ('set -uo pipefail\nBOLD=""; OFF=""; GREEN=""; REPO=%s; LIB=%s; SELF=sclaude\n' % (wt, LIB)
                 + "".join('source "%s/%s.sh"\n' % (LIB, m) for m in ("core/io", "core/ui", "core/state", "core/project",
-                                                                   "review/review_blocks"))
+                                                                   "review/local_review", "review/review_blocks"))
                 + 'info() { echo "INFO $*"; }; warn() { echo "WARN $*"; }; ask_feed() { :; }\n'
                 + 'gh() { echo "GH $*" >> "%s/gh.log"; }\n' % tmp + script)
         out = subprocess.run(["bash", "-c", body], cwd=wt, capture_output=True, text=True, timeout=60)

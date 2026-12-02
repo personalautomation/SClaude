@@ -370,8 +370,24 @@ def upstream_stamp_tree_rows(tmp):
           any(n.startswith("claude-md-a: 2nd time") for n in said), True)
 
 
+def about_sclaude(tmp):
+    # A change to sclaude itself is no CLAUDE.md rule: never "already stated"
+    # there nor merged as one, and its class a catch-all of unrelated
+    # entries, so no count is said over it — it read as one problem coming
+    # back. The rows stay, every one, for the monthly review.
+    earlier = row("2026-11-20", "older", "sclaude-default", "Proposal: another preset")
+    answer = json.dumps([{"n": 1, "verdict": "covered", "quote": "A condition is spelled out once, next to the code that checks it."},
+                         {"n": 2, "verdict": "same", "class": "sclaude-default"}])
+    rc, out, said = run(tmp, [row("2026-11-30", "feat", "sclaude-default", "Proposal: a condition is spelled out once, next to the code that checks it"),
+                              row("2026-11-30", "feat", "claude-md-a", "Proposal: y")],
+                        answer, main_rows=[earlier, earlier])
+    check("sclaude: kept as it came", out[0], row("2026-11-30", "feat", "sclaude-default", "Proposal: a condition is spelled out once, next to the code that checks it").split("\t"))
+    check("sclaude: not merged into it", out[1][4], "claude-md-a")
+    check("sclaude: no count", [n for n in said if n.startswith("sclaude-default")], [])
+
+
 def main():
-    for fn in (same, covered, invented, unrelated, lead_word, unnamed_not_inherited, any_script, broken, counted, no_material, batch, other_person, not_a_rule,
+    for fn in (same, covered, about_sclaude, invented, unrelated, lead_word, unnamed_not_inherited, any_script, broken, counted, no_material, batch, other_person, not_a_rule,
                follows_class, upstream, upstream_no_folder, upstream_stamp,
                upstream_stamp_branch_rows, glob_in_path,
                upstream_stamp_tree_rows):

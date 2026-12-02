@@ -60,24 +60,83 @@ local_review_file() {
 }
 
 # Put the `no-review` label on the pull request when the project's review is
-# not GitHub's. Silent and best-effort: a label that could not be put on costs
-# one review's minutes, not the step.
+# not GitHub's, and take it off when it is GitHub's again. Silent and
+# best-effort: a label that could not be put on costs one review's minutes,
+# not the step.
+#
+# sclaude's own label is the feature's `review_label` in its state: `on` once
+# it put the label on, or found it on under a review not GitHub's (step 3's
+# `/pr no-review`, which the prompt asks for on the config's behalf), and
+# `lifted` once it took it off. Only that label is taken off: one the person
+# put on under GitHub's review is their decision (skills/pr).
 #
 #   review_label_sync <wt> <pr>
 review_label_sync() {
   local wt="$1" pr="$2" mode
   [[ -n "$pr" && "$pr" != "null" ]] || return 0
   mode="$(project_review_mode "$wt")"
-  [[ "$mode" == "github" ]] && return 0
+  if [[ "$mode" == "github" ]]; then
+    [[ "$(state_get "$wt/.sclaude/local/feature/state.json" review_label 2>/dev/null || true)" == on ]] \
+      && { review_label_lift "$wt" "$pr" >/dev/null || true; }
+    return 0
+  fi
   command -v gh >/dev/null 2>&1 || return 0
   ( cd "$wt" || exit 0
-    gh pr view "$pr" --json labels --jq '.labels[].name' 2>/dev/null | grep -qx no-review && exit 0
+    state=".sclaude/local/feature/state.json"
+    if gh pr view "$pr" --json labels --jq '.labels[].name' 2>/dev/null | grep -qx no-review; then
+      # Found on: sclaude's only where the project's own setting is not
+      # GitHub's. Read in blocks, a feature is reviewed here under GitHub's
+      # setting, and a label already on is the person's (blocks.label_before).
+      case "$(project_review_setting "$wt")" in
+        local|off) state_set "$state" review_label on 2>/dev/null ;;
+      esac
+      exit 0
+    fi
     gh label create no-review --color d4c5f9 \
       --description "Skip the automatic Claude code review on this pull request" >/dev/null 2>&1 || true
     if gh pr edit "$pr" --add-label no-review >/dev/null 2>&1; then
+      state_set "$state" review_label on 2>/dev/null
       info "  PR #$pr labelled no-review: this project's review is \`$mode\`, not GitHub's."
     fi
   ) || true
+  return 0
+}
+
+# Under GitHub's review, whether a skip of the review in Actions was
+# sclaude's label left from a review that was not GitHub's (review_label_sync):
+# 0 when it was — the label is taken off now, if it is still on, so that the
+# next push is reviewed — 1 when the feature has no such label, which makes a
+# skip the person's or the workflow's own.
+#
+#   review_label_lift <wt> <pr>
+review_label_lift() {
+  local wt="$1" pr="$2" state was
+  state="$wt/.sclaude/local/feature/state.json"
+  was="$(state_get "$state" review_label 2>/dev/null || true)"
+  [[ "$was" == on || "$was" == lifted ]] || return 1
+  command -v gh >/dev/null 2>&1 || return 0
+  if [[ "$was" == lifted ]]; then
+    # Taken off, and on again since: somebody put it back, and that is theirs.
+    if (cd "$wt" && gh pr view "$pr" --json labels --jq '.labels[].name' 2>/dev/null) | grep -qx no-review; then
+      state_set "$state" review_label null 2>/dev/null
+      return 1
+    fi
+    return 0
+  fi
+  review_label_off "$wt" "$pr" \
+    && info "  PR #$pr: the no-review label is off — this project's review is GitHub's again." >&2
+  return 0
+}
+
+# Take `no-review` off the pull request; sclaude's own label (`review_label`
+# on) is marked lifted. 1 when GitHub refused.
+#
+#   review_label_off <wt> <pr>
+review_label_off() {
+  local state="$1/.sclaude/local/feature/state.json"
+  (cd "$1" && gh pr edit "$2" --remove-label no-review >/dev/null 2>&1) || return 1
+  [[ "$(state_get "$state" review_label 2>/dev/null || true)" == on ]] \
+    && state_set "$state" review_label lifted 2>/dev/null
   return 0
 }
 

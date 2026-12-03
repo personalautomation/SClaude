@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter — SClaude</title>
+<meta name="description" content="Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.">
+<meta property="og:title" content="Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter">
+<meta property="og:description" content="Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/pilot-templates.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/pilot-templates.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/pilot-templates.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/pilot-templates.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter", "description": "Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.", "url": "https://personalautomation.github.io/SClaude/materials/pilot-templates.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-12-02", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Pilot templates", "item": "https://personalautomation.github.io/SClaude/materials/pilot-templates.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can we measure DORA metrics without access to CI?", "acceptedAnswer": {"@type": "Answer", "text": "Partly. The git script gives release frequency, lead time from commit to release and change size from history alone. Change failure rate and recovery time need incident or rollback records, and review time needs your Git host's API."}}, {"@type": "Question", "name": "Is the script safe to run on a working repository?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It only reads: it runs git log and reads diffs, writes nothing to the repository and makes no network calls. It is a single readable file, so you can check that before running it."}}, {"@type": "Question", "name": "How is a spec different from a ticket?", "acceptedAnswer": {"@type": "Answer", "text": "A spec has criteria a test can check, explicit boundaries on what the change may touch, and a list of what is out of scope. Without those, an agent fills the gaps with its own guesses."}}, {"@type": "Question", "name": "What must an AI-use policy include?", "acceptedAnswer": {"@type": "Answer", "text": "The permitted tools, the data that must never go to an external model, who answers for the code, what is expected of people, how metrics are used and whom to ask. The template above covers all six on one page."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Adoption</p>
+<h1>Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter</h1>
+<p class="lede">Everything a first pilot needs on paper, ready to copy: a script that reads your baseline delivery figures from git, a table to track them, and Markdown templates for the policy, the task spec, the weekly review of manual edits and the letter that tells the team what is about to happen.</p>
+<p class="meta"><span>10 min read</span><span>2 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#which-template-when">Which template, when</a></li><li><a href="#the-git-baseline-script">The git baseline script</a></li><li><a href="#the-baseline-table">The baseline table</a></li><li><a href="#ai-use-policy">AI-use policy</a></li><li><a href="#task-spec">Task spec</a></li><li><a href="#manual-edit-review-log">Manual-edit review log</a></li><li><a href="#launch-letter-to-the-team">Launch letter to the team</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="which-template-when">Which template, when</h2>
+<p>The templates follow the stages of the <a href="adoption-plan.html">13-week adoption plan</a>. Each is meant to be edited: replace the bracketed parts, delete what does not apply, keep it short.</p>
+<table>
+  <thead>
+    <tr><th>Stage</th><th>Template</th><th>Who uses it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>The decision to run a pilot</td><td>Launch letter, AI-use policy</td><td>Sponsor, security, legal</td></tr>
+    <tr><td>Weeks 1&ndash;2, diagnosis</td><td>Git baseline script, baseline table (Start column)</td><td>Harness owners, team lead</td></tr>
+    <tr><td>Weeks 3&ndash;4, first harness</td><td>Task spec, <a href="agents-md-templates.html">AGENTS.md templates</a></td><td>Spec author, harness owners</td></tr>
+    <tr><td>Weeks 6&ndash;12, run and adjust</td><td>Manual-edit review log, baseline table (Week 6 column)</td><td>Team lead, harness owners</td></tr>
+    <tr><td>Week 13, review</td><td>Baseline table (Final against Start)</td><td>Sponsor, team</td></tr>
+  </tbody>
+</table>
+
+<h2 id="the-git-baseline-script">The git baseline script</h2>
+<p>A pilot without a "before" cannot show an "after". Most of the before is already in git. <a href="../tools/git-baseline.py">git-baseline.py</a> reads a repository's history and prints the delivery figures for a period. It needs Python 3.8 or later and nothing else: standard library only, read-only (it runs <code>git log</code> and reads diffs; it writes nothing), and no network unless you ask for review times with <code>--github</code>. It also fills the pilot's table for you, and puts the before and the after side by side.</p>
+<pre><code># the last 90 days of the current branch, releases detected automatically
+python3 git-baseline.py --repo ~/src/billing
+
+# releases are tags named v*, over a fixed window, as CSV for the table
+python3 git-baseline.py --repo ~/src/billing --days 90 --end 2026-11-30 \
+    --releases tags --tag-pattern 'v*' --format csv &gt; baseline.csv
+
+# skip generated files in change sizes
+python3 git-baseline.py --exclude 'dist/*' --exclude '*.min.js'
+
+# the pilot's table with its Start column filled; at week 6, the same table
+# with Week 6 added and everything already in it kept
+python3 git-baseline.py --repo ~/src/billing --format sheet &gt; pilot.csv
+python3 git-baseline.py --repo ~/src/billing --format sheet \
+    --column week6 --into pilot.csv &gt; pilot-week6.csv
+
+# before and after the pilot started on 1 September
+python3 git-baseline.py --repo ~/src/billing --compare 2026-09-01</code></pre>
+<h3>Options</h3>
+<table>
+  <thead>
+    <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>--repo PATH</code></td><td><code>.</code></td><td>The repository to read.</td></tr>
+    <tr><td><code>--branch NAME</code></td><td><code>HEAD</code></td><td>The branch whose history counts as delivered.</td></tr>
+    <tr><td><code>--days N</code></td><td>90</td><td>Length of the period.</td></tr>
+    <tr><td><code>--end YYYY-MM-DD</code></td><td>today</td><td>Last day of the period; fix it so a later run measures the same window.</td></tr>
+    <tr><td><code>--releases</code></td><td><code>auto</code></td><td><code>tags</code>, <code>merges</code> or <code>commits</code>. <code>auto</code> takes tags if there are any in the period, else merge commits, else every first-parent commit. With <code>commits</code> there is no lead time to measure.</td></tr>
+    <tr><td><code>--tag-pattern GLOB</code></td><td><code>*</code></td><td>Which tags are releases.</td></tr>
+    <tr><td><code>--hotfix-hours H</code></td><td>24</td><td>A release followed by another within this many hours counts as a likely fix release.</td></tr>
+    <tr><td><code>--exclude GLOB</code></td><td>lock files</td><td>Files left out of change sizes; repeatable.</td></tr>
+    <tr><td><code>--compare YYYY-MM-DD</code></td><td>off</td><td>The day the pilot started: the <code>--days</code> before it against the days from it to <code>--end</code>, with the change for each figure. Releases are counted the same way in both.</td></tr>
+    <tr><td><code>--github</code></td><td>off</td><td>Adds time to first review and pull request open to merge, from GitHub through the <code>gh</code> command line. The only option that uses the network.</td></tr>
+    <tr><td><code>--format</code></td><td><code>text</code></td><td><code>text</code>, <code>json</code>, <code>csv</code>, or <code>sheet</code>: the pilot's table below, with these numbers in it.</td></tr>
+    <tr><td><code>--column</code></td><td><code>start</code></td><td>With <code>sheet</code>: <code>start</code>, <code>week6</code> or <code>final</code>. With <code>--compare</code>, Start takes the before and this column the after (<code>final</code> unless set).</td></tr>
+    <tr><td><code>--into FILE</code></td><td>none</td><td>With <code>sheet</code>: a table you already started; its other cells are kept. The result goes to the screen, so redirect it to a new file.</td></tr>
+  </tbody>
+</table>
+<h3>What it prints</h3>
+<ul>
+  <li><strong>Releases per week</strong> and the <strong>median days between releases</strong>.</li>
+  <li><strong>Lead time</strong> from commit to the release that carried it, median and 85th percentile.</li>
+  <li><strong>Change size</strong> in lines added plus removed, median and 85th percentile, and <strong>files per change</strong> (median).</li>
+  <li><strong>Changes on the main branch</strong> in the period.</li>
+  <li><strong>Revert share</strong>: commits that revert an earlier one.</li>
+  <li><strong>Releases followed by another</strong> within <code>--hotfix-hours</code>, with tag releases only: a rough stand-in for failed changes.</li>
+</ul>
+<h3>What it cannot see</h3>
+<p>Git knows when code was committed and tagged, not when it reached users. So the script cannot give deploy time, the real change failure rate or recovery time: those need incident or rollback records. Review time comes from GitHub with <code>--github</code>; on GitLab, from its API by hand. Fill those rows of the table yourself, or leave them empty and say so: an honest gap is better than a guessed number.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude's metrics page builds DORA and AI figures from real cycles, with nobody filling anything in &mdash; but its record starts with SClaude's own first feature. The git script is how a team gets the "before" numbers to compare against.</p></aside>
+
+<h2 id="the-baseline-table">The baseline table</h2>
+<p>The table comes three ways, with the same rows: <a href="../tools/pilot-baseline.html">in the browser</a>, where the change and its direction are worked out as you type and nothing leaves the page; <a href="../tools/pilot-baseline.xlsx">as a workbook</a> for Excel or Google Sheets, with the changes as formulas, coloured green or red by which way is better; and as <a href="../tools/pilot-baseline.csv">pilot-baseline.csv</a>, which opens in any spreadsheet. Its columns are Group, Metric, Source, How to get it, Start, Week 6, Final (week 13) and Comment. Fill Start in weeks 1&ndash;2 and do not change it afterwards. Every number goes in as a number &mdash; hours, a count, a percentage &mdash; so the spreadsheet can compare the columns. <code>git-baseline.py --format sheet</code> writes this table with the rows it can measure already filled.</p>
+<table>
+  <thead>
+    <tr><th>Group</th><th>Metric</th><th>Source</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Speed</td><td>Lead time, median</td><td>git script</td></tr>
+    <tr><td>Speed</td><td>Lead time, 85th percentile</td><td>git script</td></tr>
+    <tr><td>Speed</td><td>Releases per week</td><td>git script, or the CI deploy log</td></tr>
+    <tr><td>Speed</td><td>Time to first review, median</td><td>git script with <code>--github</code>, or the GitLab API</td></tr>
+    <tr><td>Speed</td><td>Pull request open to merge, median</td><td>git script with <code>--github</code>, or the GitLab API</td></tr>
+    <tr><td>Stability</td><td>Change failure rate</td><td>Incident records, rollbacks</td></tr>
+    <tr><td>Stability</td><td>Time to restore, median</td><td>Incident records</td></tr>
+    <tr><td>Stability</td><td>Unplanned fix releases, share</td><td>Release notes, or the script's hotfix figure</td></tr>
+    <tr><td>Process</td><td>Change size, median</td><td>git script</td></tr>
+    <tr><td>Process</td><td>Revert share</td><td>git script</td></tr>
+    <tr><td>AI</td><td>Agent changes merged without manual rework</td><td>The weekly edit review</td></tr>
+    <tr><td>AI</td><td>Defects traced to agent changes</td><td>Bug tracker, linked to the change</td></tr>
+    <tr><td>AI</td><td>Model spend per task</td><td>Gateway logs or provider bills</td></tr>
+    <tr><td>Team</td><td>Short survey: where time goes, what gets in the way</td><td>Survey at start and end</td></tr>
+  </tbody>
+</table>
+<h3>What a finished sheet looks like</h3>
+<aside class="note"><p><strong>Invented numbers.</strong> The rows below belong to an imaginary team, made up to show the shape of a finished sheet. They are not a client's result and not a forecast.</p></aside>
+<table>
+  <thead>
+    <tr><th>Metric</th><th>Start</th><th>Week 6</th><th>Final</th><th>Final vs start</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Lead time commit → release, median (hours)</td><td>92</td><td>61</td><td>41</td><td>-55%</td></tr>
+    <tr><td>Releases per week</td><td>1.5</td><td>2.4</td><td>3.2</td><td>+113%</td></tr>
+    <tr><td>Time to first review, median (hours)</td><td>20</td><td>9</td><td>6</td><td>-70%</td></tr>
+    <tr><td>Change failure rate (%)</td><td>12</td><td>14</td><td>9</td><td>-3.0 pp</td></tr>
+    <tr><td>Change size in lines, median</td><td>240</td><td>150</td><td>118</td><td>-51%</td></tr>
+    <tr><td>Agent changes merged without a manual fix (%)</td><td>—</td><td>38</td><td>61</td><td>—</td></tr>
+    <tr><td>Model spend per task</td><td>—</td><td>1.9</td><td>1.4</td><td>—</td></tr>
+  </tbody>
+</table>
+<p>Two things to read in it. Change failure rate went up at week 6 before it came down: the sheet keeps that, because a pilot that only shows the good weeks is not believed. And the AI rows have no Start, since there were no agents before the pilot; their story runs from week 6 to the final column. The whole example is on the workbook's second sheet and behind <em>Show an example</em> on the <a href="../tools/pilot-baseline.html">page</a>.</p>
+<p>Pull request counts and lines of code are left out on purpose: they rise whether or not anything gets better. <a href="ai-impact-metrics.html">Measuring the effect of AI</a> explains why.</p>
+
+<h2 id="ai-use-policy">AI-use policy</h2>
+<p>One page. Have security and legal read the data section: what may leave your network depends on your contracts and on data-protection law in your jurisdiction (for example GDPR).</p>
+<pre><code># Using AI agents in development
+
+Owner: [name, role] · Last reviewed: [date]
+
+## Why this document
+We are piloting AI agents in [team]. This page says which tools may be used,
+what must never be sent to them, and who answers for the result.
+
+## Permitted tools
+- [Tool 1]: available to every developer; request access from [who].
+- [Tool 2]: through [the company gateway / a self-hosted model] only.
+- No other AI tools are used with company code or data.
+
+## Never send to an external model
+- Personal data of customers or employees.
+- Code or documents covered by an NDA or a client contract that forbids it.
+- Secrets: keys, tokens, passwords, certificates.
+- Other confidential business information: [examples].
+Work that touches these goes to [the self-hosted model] or is done without AI.
+
+## Responsibility for code
+- The author of a pull request owns its code, whoever or whatever wrote it.
+- Agent code gets the same review and the same CI checks as any other.
+- Tests are not weakened or deleted to make a change pass.
+
+## What we expect
+- Try agents on your own tasks; time for this is planned in the sprint.
+- Share what works and what fails in [channel].
+- When an agent gets something wrong, look for the cause and propose
+  a change to the rules, the checks or the spec template.
+
+## How metrics are used
+Metrics describe the process and the team. They are not used to compare
+or evaluate individual people.
+
+## Questions
+[Name], [channel]. This page is reviewed every quarter and whenever
+a tool changes.</code></pre>
+
+<h2 id="task-spec">Task spec</h2>
+<p>A spec is a ticket an agent can work from without guessing. The two sections tickets usually lack, <em>Boundaries</em> and <em>Out of scope</em>, are the ones that stop an agent from widening the change. See <a href="spec-driven-development.html">spec-driven development</a> for how to write the criteria.</p>
+<pre><code># [Short title]
+
+Ticket: [link] · Author: [name] · Status: draft | agreed | in progress | done
+
+## Goal
+What changes for the user, in one or two sentences.
+Example: customers are billed for a renewal on their own local renewal date.
+
+## Context
+- Where the code lives: [module, files]
+- How it works today: [two or three lines]
+- Related documents: [links]
+- A similar implementation to follow: [file or pull request]
+
+## Acceptance criteria
+Each criterion is checked by a test, or says why it is checked by hand.
+1. Given a customer in UTC+10 whose renewal date is the 1st,
+   when the renewal job runs, then the charge is dated the 1st.
+2. Given a customer in UTC-8, ... then ...
+3. Errors and edge cases: [a missing time zone, a renewal on the 29th
+   of February, a retry after a failed charge]
+
+## Boundaries
+Scope: one module | changes a public API | affects other teams
+Do not touch: [database migrations, shared packages, configuration]
+If the change needs any of these, stop and describe the plan
+in the pull request before going on.
+
+## Out of scope
+- [What a reader might expect but this task does not do]
+
+## Plan
+Filled in before the work starts: the steps and the files.
+
+## Verification
+- Commands: [as in AGENTS.md: tests, lint, type check]
+- Manual check: [the scenario a person walks through]
+
+## Open questions
+- [Question] (owner: [name])</code></pre>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Step 1 plays this role. The planning session cannot write code; it closes only on a plan you approved, with acceptance criteria. The criteria go into the issue, every later step works against them, and at QA a person ticks them off there.</p></aside>
+
+<h2 id="manual-edit-review-log">Manual-edit review log</h2>
+<p>Once a week, for thirty minutes, the team lead and a harness owner go through every pull request where a person changed what an agent wrote. Each edit gets a cause and a change to the harness, so the same edit is not needed next week.</p>
+<pre><code># Manual edits, week of [date]
+
+| Pull request | What the person changed | Why the agent got it wrong | Harness change | Owner |
+|---|---|---|---|---|
+| [link] | Renewal date computed in UTC | No rule on time zones for billing | Rule added to AGENTS.md; test helper for local dates | [name] |
+| [link] | | | | |
+
+Causes, one per row:
+- missing rule
+- missing knowledge of the system
+- missing CI check
+- missing requirement in the spec
+- other (describe)
+
+## Totals
+- Pull requests with agent changes: [n]
+- Accepted without manual rework: [n]
+- Harness changes made: [n] ([links])
+- Causes repeated from last week: [list]</code></pre>
+<p>A cause that repeats usually means one of three things: the rule is too general to act on, the instructions file is too long for the rule to be noticed, or the rule should be an automated check instead.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The same loop runs after every feature. A private retrospective reads the session's recording and proposes what to change, each point quoting a line or naming a file; a friction review after a step hit a limit proposes a rule change. A rule starts as one developer's and moves into the team's rules once it proves itself.</p></aside>
+
+<h2 id="launch-letter-to-the-team">Launch letter to the team</h2>
+<p>The sponsor sends this before the diagnosis starts. It answers the questions people will otherwise ask each other in private.</p>
+<pre><code>Subject: A three-month pilot of AI agents in [team]
+
+Hi all,
+
+Over the past months many of us started using AI tools, and individual
+tasks get written faster. Our releases have not got faster. We want to
+find out whether changing how we specify, check and accept work lets
+the whole team deliver sooner, without losing quality.
+
+What will happen
+- Weeks 1-2: we measure how work flows today, from git and CI history,
+  and look at where it waits. Nothing changes in how you work yet.
+- Weeks 3-4: we write short rules for agents, a template for task specs
+  and the checks that run on every change.
+- [Date]: a working session where we take two or three real tasks
+  through the new process together.
+- After that: a short weekly review of where agents got things wrong,
+  and what we change so it does not happen again.
+- In about three months: we compare the figures with today's and decide,
+  together, what comes next.
+
+What matters
+- During the pilot, defect-based targets for the team are suspended.
+  Trying things and getting them wrong is part of the work.
+- The figures describe the process and the team, never individual people.
+- The goal is to deliver the same backlog sooner. Any decision about
+  how the team works next is made with you, on the figures.
+- The AI-use policy is attached; [name] answers questions about it.
+
+Questions to me or to [team lead] at any time.
+
+[Name]
+[Role]</code></pre>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Can we measure DORA metrics without access to CI?</summary><p>Partly. The git script gives release frequency, lead time from commit to release and change size from history alone. Change failure rate and recovery time need incident or rollback records, and review time needs your Git host's API.</p></details>
+<details class="faq"><summary>Is the script safe to run on a working repository?</summary><p>Yes. It only reads: it runs <code>git log</code> and reads diffs, writes nothing to the repository and makes no network calls. It is a single readable file, so you can check that before running it.</p></details>
+<details class="faq"><summary>How is a spec different from a ticket?</summary><p>A spec has criteria a test can check, explicit boundaries on what the change may touch, and a list of what is out of scope. Without those, an agent fills the gaps with its own guesses.</p></details>
+<details class="faq"><summary>What must an AI-use policy include?</summary><p>The permitted tools, the data that must never go to an external model, who answers for the code, what is expected of people, how metrics are used and whom to ask. The template above covers all six on one page.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-09-25">25 Sep 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="dora-metrics.html"><small>Metrics · 8 min read · <time datetime="2026-10-28">28 Oct 2026</time></small><h3>DORA metrics</h3><p>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</p></a><a class="mcard" href="ai-impact-metrics.html"><small>Metrics · 7 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3>Measuring AI&#x27;s effect</h3><p>Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI&#x27;s real effect, which AI metrics to add and how to set up a pilot measurement.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

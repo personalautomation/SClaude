@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENTS.md: writing instructions for AI agents — SClaude</title>
+<meta name="description" content="What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.">
+<meta property="og:title" content="AGENTS.md: writing instructions for AI agents">
+<meta property="og:description" content="What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/agents-md.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/agents-md.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/agents-md.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/agents-md.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AGENTS.md: writing instructions for AI agents", "description": "What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.", "url": "https://personalautomation.github.io/SClaude/materials/agents-md.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-02", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AGENTS.md", "item": "https://personalautomation.github.io/SClaude/materials/agents-md.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the difference between AGENTS.md and CLAUDE.md?", "acceptedAnswer": {"@type": "Answer", "text": "They serve the same purpose. AGENTS.md is the shared, vendor-neutral file; CLAUDE.md is Claude Code's own. Recent Claude Code versions read AGENTS.md when there is no CLAUDE.md. If you need both, keep the shared rules in AGENTS.md and put @AGENTS.md at the top of CLAUDE.md, with Claude-only lines below it."}}, {"@type": "Question", "name": "How long should AGENTS.md be?", "acceptedAnswer": {"@type": "Answer", "text": "There is no hard limit in the format. A useful test is whether a person can read it in two or three minutes. Claude Code's docs suggest keeping each CLAUDE.md under 200 lines, and the same reasoning applies: longer files cost context and are followed less reliably."}}, {"@type": "Question", "name": "Where does the file go?", "acceptedAnswer": {"@type": "Answer", "text": "At the repository root, committed to git. In a monorepo, add nested files in packages or services whose commands and rules differ from the root."}}, {"@type": "Question", "name": "We have a good README. Do we still need AGENTS.md?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A README explains the project to people. AGENTS.md gives an agent exact commands, boundaries and rules it would otherwise guess, and it is the file the agent is guaranteed to read."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>AGENTS.md: writing instructions for AI agents</h1>
+<p class="lede">AGENTS.md is the one file every coding agent in your repository reads before it starts. This guide covers what belongs in it, what does not, and how a team keeps it short and true as the code changes.</p>
+<p class="meta"><span>9 min read</span><span>2 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-agents-md-is">What AGENTS.md is</a></li><li><a href="#which-agents-read-it">Which agents read it</a></li><li><a href="#what-to-put-in-it">What to put in it</a></li><li><a href="#an-example-file">An example file</a></li><li><a href="#monorepos-and-nested-files">Monorepos and nested files</a></li><li><a href="#common-mistakes">Common mistakes</a></li><li><a href="#keeping-it-true">Keeping it true</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="what-agents-md-is">What AGENTS.md is</h2>
+<p>AGENTS.md is a plain Markdown file at the root of a repository that tells a coding agent how to work in it: which commands build and test the code, where things live, which rules the team follows, and what the agent must not touch. There is no schema and no required heading. Any agent that supports the format reads it at the start of a session, before it reads a single line of your code.</p>
+<p>The idea is a split of audiences. The README is written for people: what the project is, how to get it running, who to ask. AGENTS.md is written for an agent that has the patience to follow exact instructions but none of the tacit knowledge a new hire picks up in their first week. A sentence like "we never store money as a float" is obvious to everyone on the team and invisible to an agent until somebody writes it down.</p>
+<p>The format appeared in 2025 as a vendor-neutral convention, so that a repository would not need one file per tool. In December 2025 it became one of the founding projects of the <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation">Agentic AI Foundation</a>, a Linux Foundation project, alongside Anthropic's Model Context Protocol and Block's goose. The <a href="https://agents.md/">agents.md</a> site says it is used by over 60,000 open-source projects and is now stewarded by the foundation.</p>
+
+<h2 id="which-agents-read-it">Which agents read it</h2>
+<p>The list on <a href="https://agents.md/">agents.md</a> is long and growing: OpenAI Codex, GitHub Copilot's coding agent, Cursor, Google's Jules and Gemini CLI, Devin and Windsurf, Amp, Factory, Aider, goose, Zed, Warp, JetBrains Junie and others. The practical consequence is that one well-kept file serves every developer on the team, whichever agent they prefer.</p>
+<p>Claude Code has its own file, CLAUDE.md, and recent versions read AGENTS.md as well. According to the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a>, Claude reads AGENTS.md when the repository has no CLAUDE.md, and reads only CLAUDE.md when both exist. A CLAUDE.md that holds the single line <code>@AGENTS.md</code> imports the shared file, so both tools see the same rules and Claude-only lines can sit below the import. <a href="claude-md.html">CLAUDE.md in a team repository</a> covers the combinations in detail.</p>
+
+<h2 id="what-to-put-in-it">What to put in it</h2>
+<p>Write down what an agent cannot work out from the code and what it gets wrong without being told. Seven kinds of content earn their place:</p>
+<table>
+<thead><tr><th>Section</th><th>What it holds</th><th>Example line</th></tr></thead>
+<tbody>
+<tr><td>Commands</td><td>Install, run, test, lint, format, typecheck, with exact flags, including how to run one test</td><td><code>pnpm --filter api test -- -t "renewal"</code></td></tr>
+<tr><td>Structure</td><td>Where each kind of code lives, and which folders are generated</td><td>"HTTP handlers in <code>src/http/</code>; no business logic there"</td></tr>
+<tr><td>Project rules</td><td>Conventions a linter cannot check</td><td>"Money is integer cents; never a float"</td></tr>
+<tr><td>Tests</td><td>What a change must be tested with, and when a task counts as done</td><td>"A bug fix starts with a failing test"</td></tr>
+<tr><td>Boundaries</td><td>Folders not to touch, commands not to run, when to stop and ask</td><td>"Do not edit applied migrations; add a new one"</td></tr>
+<tr><td>Handoff</td><td>Branch and commit names, what the pull request description says, which checks pass first</td><td>"Before handoff: <code>pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm test</code>"</td></tr>
+<tr><td>Links</td><td>Architecture notes, decision records, specs: the details stay there</td><td>"Why queues and not cron: <code>docs/adr/0007.md</code>"</td></tr>
+</tbody>
+</table>
+<p>Commands go first, because they are what an agent uses most and gets wrong most expensively. A test command that runs the whole suite when the agent wanted one file costs minutes and tokens on every attempt. A handoff line that differs from what CI runs teaches the agent to declare work done that CI will reject.</p>
+
+<h2 id="an-example-file">An example file</h2>
+<p>Here is a complete file for a fictional subscriptions service. It is about forty lines, and every line is either a command, a location or a rule that was broken at least once.</p>
+<pre><code># subscriptions: plans, renewals and invoices (TypeScript, PostgreSQL)
+
+## Commands
+- Install: `pnpm install`
+- Run locally: `docker compose up -d db &amp;&amp; pnpm dev`
+- All tests: `pnpm test`
+- One file: `pnpm vitest run src/renewals/schedule.test.ts`
+- One test by name: `pnpm vitest run -t "renews on the last day of a short month"`
+- Before handoff (same as CI): `pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm test`
+
+## Structure
+- `src/http/`: routes and request validation only
+- `src/renewals/`, `src/invoices/`: business logic
+- `src/db/`: queries and repositories; nothing else talks to the database
+- `migrations/`: SQL migrations, applied in order
+- `docs/architecture.md`, `docs/adr/`: read before changing a module boundary
+- `specs/`: one spec per feature; read the one your task names
+
+## Rules
+- Money is integer cents (`bigint`); never `number` with decimals.
+- Renewal dates are computed in the customer's time zone (`customer.tz`),
+  then stored in UTC. A renewal on the 31st falls on the month's last day.
+- Every call to the payment provider carries an idempotency key.
+- Errors are thrown as `DomainError` from `src/errors.ts`, not bare `Error`.
+- A new public endpoint gets a contract test in `tests/contract/`.
+
+## Tests
+- A bug fix starts with a test that fails without the fix.
+- External HTTP is mocked with `msw`; tests never call the real provider.
+- Do not delete, skip or loosen an existing test to make a change pass.
+
+## Boundaries
+- Do not edit files in `migrations/` that are already on `main`.
+- Do not touch `infra/` or `.github/workflows/`.
+- No new dependency without saying why in the pull request.
+- Changing a public API or the database schema: stop and propose a plan first.
+
+## Handoff
+- Branch: `feat/&lt;ticket&gt;-short-name`
+- Pull request: link the spec, list the acceptance criteria covered,
+  say how you verified the change.</code></pre>
+<p>Notice what is missing: no history of the project, no description of the team, no generic advice such as "write readable code". The <a href="agents-md-templates.html">templates for seven stacks</a> follow the same shape.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude does not write your AGENTS.md or CLAUDE.md; it leaves them to the team and reads nothing product-specific into its own prompts. What the orchestrator itself must know about a product, such as the commands behind each test gate, the environments, the manuals and the board, lives in one committed file, <code>.sclaude/config.json</code>. A team's additions to a step's prompt go into <code>.sclaude/team/prompts/&lt;step&gt;.md</code>, and its forbidden commands into <code>.sclaude/team/policy.json</code>, where they are refused rather than merely asked for.</p></aside>
+
+<h2 id="monorepos-and-nested-files">Monorepos and nested files</h2>
+<p>A monorepo with a TypeScript frontend, a Go service and a Python data job cannot share one set of commands. AGENTS.md handles this with nested files: each package or service can have its own AGENTS.md, and the agents.md site says the nearest file in the directory tree to the file being edited takes precedence. An explicit instruction in the chat overrides them all.</p>
+<p>Three habits keep nested files from contradicting each other:</p>
+<ul>
+<li><strong>Put shared rules at the root, and only there.</strong> Branch names, the handoff checklist and cross-package boundaries belong in the root file.</li>
+<li><strong>Keep a nested file about its own folder.</strong> Its commands, its structure, its local rules.</li>
+<li><strong>State an override in words.</strong> If the Go service uses a different branch prefix, write "Differs from the root: branches start with <code>svc/</code>". An agent that sees two silent, conflicting rules may follow either.</li>
+</ul>
+<p>Tools do not all merge files the same way. Claude Code, for example, concatenates the files it loads rather than replacing one with another, so a contradiction between the root and a subfolder stays visible to the model as two rules. Writing overrides explicitly works everywhere.</p>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ol>
+<li><strong>A copy of the README.</strong> The agent already reads the README if it needs to. Duplicated text drifts apart, and the agent gets two versions of the truth.</li>
+<li><strong>Too long.</strong> Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into <code>docs/</code> and link to it. See <a href="context-engineering.html">context engineering</a> for why more is not better.</li>
+<li><strong>Vague.</strong> "Handle dates carefully" changes nothing. "Renewal dates are computed in the customer's time zone, stored in UTC" changes the code an agent writes.</li>
+<li><strong>Rules a tool should enforce.</strong> Indentation, import order and quote style belong to the formatter and the linter, which never forget. A line in AGENTS.md is a request; a failing check is a fact.</li>
+<li><strong>Never updated.</strong> A command renamed six months ago, a folder that no longer exists: the agent follows them faithfully and fails. Stale instructions are worse than none.</li>
+</ol>
+
+<h2 id="keeping-it-true">Keeping it true</h2>
+<p>AGENTS.md is not written once. It grows from real mistakes and shrinks when a tool takes over a rule. A loop that works:</p>
+<ol class="steps">
+<li><b>Notice the mistake</b><span>An agent does something wrong, or a reviewer writes the same remark on a second pull request.</span></li>
+<li><b>Find the missing piece</b><span>Was a rule missing, a command wrong, a piece of knowledge buried in somebody's head?</span></li>
+<li><b>Prefer a check</b><span>If a linter rule, a test or a hook can catch it, add that. Otherwise write one concrete line in AGENTS.md, or a page in the knowledge base with a link.</span></li>
+<li><b>Change it through review</b><span>Edit the file in a pull request like code, so the team sees and agrees with every new rule.</span></li>
+</ol>
+<p>Give the file an owner, one or two people who review changes to it and prune it every month or so. Without one, rules accumulate "just in case" and nobody removes the ones a linter now enforces.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude runs this loop for you. Every session logs what got in its way, and a friction review after it proposes rules; a personal retrospective after each feature reads the whole run. A rule starts in the developer's own <code>.sclaude/people/&lt;name&gt;/</code>, and a maintainer lifts it into <code>.sclaude/team/</code> once it proves itself. A monthly review matches proposals against what CLAUDE.md already states, and finds lines that recent changes have made untrue.</p></aside>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>What is the difference between AGENTS.md and CLAUDE.md?</summary><p>They serve the same purpose. AGENTS.md is the shared, vendor-neutral file; CLAUDE.md is Claude Code's own. Recent Claude Code versions read AGENTS.md when there is no CLAUDE.md. If you need both, keep the shared rules in AGENTS.md and put <code>@AGENTS.md</code> at the top of CLAUDE.md, with Claude-only lines below it.</p></details>
+<details class="faq"><summary>How long should AGENTS.md be?</summary><p>There is no hard limit in the format. A useful test is whether a person can read it in two or three minutes. Claude Code's docs suggest keeping each CLAUDE.md under 200 lines, and the same reasoning applies: longer files cost context and are followed less reliably.</p></details>
+<details class="faq"><summary>Where does the file go?</summary><p>At the repository root, committed to git. In a monorepo, add nested files in packages or services whose commands and rules differ from the root.</p></details>
+<details class="faq"><summary>We have a good README. Do we still need AGENTS.md?</summary><p>Yes. A README explains the project to people. AGENTS.md gives an agent exact commands, boundaries and rules it would otherwise guess, and it is the file the agent is guaranteed to read.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="agents-md-templates.html"><small>Practices · 14 min read · <time datetime="2026-11-11">11 Nov 2026</time></small><h3>AGENTS.md templates</h3><p>Copy-ready AGENTS.md files for Node.js, React, FastAPI, Go, Spring Boot, Laravel and a Turborepo monorepo, with what to change in each.</p></a><a class="mcard" href="claude-md.html"><small>Practices · 9 min read · <time datetime="2026-10-07">7 Oct 2026</time></small><h3>CLAUDE.md</h3><p>Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.</p></a><a class="mcard" href="context-engineering.html"><small>Approach · 10 min read · <time datetime="2026-10-14">14 Oct 2026</time></small><h3>Context engineering</h3><p>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

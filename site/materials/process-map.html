@@ -1,0 +1,25 @@
+<!--{
+  "title": "The process map: SClaude's cycle as BPMN",
+  "short": "The process map",
+  "description": "SClaude's whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.",
+  "group": "Decks",
+  "order": 4,
+  "updated": "2026-10-26",
+  "minutes": 6,
+  "length": "Interactive map",
+  "lede": "The cycle at a glance, then the whole process as BPMN, with every lane and every way back. It is drawn from the same model the tests check against the code, so the map never drifts from what actually runs.",
+  "related": ["ai-sdlc", "multi-agent-development", "sclaude-in-depth"]
+}-->
+<iframe class="deck-frame" src="../presentations/bpmn_diagrams.html" title="SClaude's process map" loading="lazy"></iframe>
+<a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the map full screen →</a>
+
+<h2>What is on it</h2>
+<ul>
+  <li><strong>The cycle at a glance</strong>: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.</li>
+  <li><strong>The whole process as BPMN</strong>, with a lane for each actor and every way back drawn: a remark at acceptance, a red regression, a review that finds something.</li>
+  <li><strong>How a session changes the harness itself</strong> (the blocks marked W) and the friction review after the sessions marked F.</li>
+  <li><strong>Every command</strong>, with the place it leads to.</li>
+  <li><strong>A real feature played back</strong> over the map, step by step.</li>
+</ul>
+<p>It prints on A4: choose the paper and scale on the page itself, and the large map is cut between lanes into sheets that glue together.</p>
+<p>The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review in CI or on the developer's machine, QA on a board or none, who merges — and nothing it does not.</p>

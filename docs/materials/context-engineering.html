@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context engineering: giving an agent the context it needs — SClaude</title>
+<meta name="description" content="Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.">
+<meta property="og:title" content="Context engineering: giving an agent the context it needs">
+<meta property="og:description" content="Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/context-engineering.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/context-engineering.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/context-engineering.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/context-engineering.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Context engineering: giving an agent the context it needs", "description": "Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.", "url": "https://personalautomation.github.io/SClaude/materials/context-engineering.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-14", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Context engineering", "item": "https://personalautomation.github.io/SClaude/materials/context-engineering.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is context engineering different from prompt engineering?", "acceptedAnswer": {"@type": "Answer", "text": "Prompt engineering tunes the wording of one request. Context engineering decides everything the model sees over a long run: rules, files, tool output, history. For agents that work for many turns, the second matters more."}}, {"@type": "Question", "name": "Do we need RAG for a coding agent?", "acceptedAnswer": {"@type": "Answer", "text": "For code, usually not: file search and good names are enough, and the agent reads the actual source rather than a retrieved fragment. Retrieval helps for large bodies of text outside the repository, such as a big wiki."}}, {"@type": "Question", "name": "Why do agents get worse in long sessions?", "acceptedAnswer": {"@type": "Answer", "text": "The window fills with old tool output and abandoned attempts, which dilute the parts that matter; research on context rot shows reliability falling as input grows. Each message also resends that history. Start a fresh session per task and hand off through files."}}, {"@type": "Question", "name": "How many rules should an instruction file hold?", "acceptedAnswer": {"@type": "Answer", "text": "Only what nearly every task needs. Put module rules behind paths, procedures in skills, and everything else in linked docs. If a person cannot read the file in a few minutes, it is too long for the agent too."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
+<h1>Context engineering: giving an agent the context it needs</h1>
+<p class="lede">An agent's results depend less on how a task is worded than on what else sits in its context window while it works. This guide explains why less is usually better, and how a team decides what an agent sees, when, and what it never sees.</p>
+<p class="meta"><span>10 min read</span><span>14 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-context-is">What context is</a></li><li><a href="#why-more-context-makes-an-agent-worse">Why more context makes an agent worse</a></li><li><a href="#the-layers-of-context">The layers of context</a></li><li><a href="#six-techniques-that-keep-context-useful">Six techniques that keep context useful</a></li><li><a href="#tools-are-context-too">Tools are context too</a></li><li><a href="#context-that-lives-outside-the-repository">Context that lives outside the repository</a></li><li><a href="#signs-an-agent-is-missing-context">Signs an agent is missing context</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="what-context-is">What context is</h2>
+<p>Context is everything the model sees when it decides its next step: the system prompt, the project's instruction files, the descriptions of the tools it can call, the task, every file it has opened, the output of every command it has run, and the record of its own earlier steps. In a chat, most of that is the conversation. In an agent working for an hour, most of it is tool output the agent produced itself.</p>
+<p>Prompt engineering was about the wording of one request. Context engineering, the term that took over in 2025, is about curating the whole window across many turns. Anthropic's engineering post <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> puts the goal as finding the smallest possible set of high-signal tokens that maximize the likelihood of the outcome you want. Two words in that sentence carry the weight: <em>smallest</em> and <em>high-signal</em>.</p>
+<p>A running example helps. An agent is asked to fix a bug: a discount code is applied twice when a customer refreshes the checkout page. To fix it well, it needs the checkout spec, the order and discount code, the team's rule that every payment-affecting write is idempotent, and the failing test. It does not need the full output of a 900-test suite, the history of the pricing module, or the twenty files it opened while looking for where discounts are calculated.</p>
+
+<h2 id="why-more-context-makes-an-agent-worse">Why more context makes an agent worse</h2>
+<p>Context windows now hold hundreds of thousands of tokens, and it is tempting to fill them. Research says otherwise. Chroma's 2025 report <a href="https://www.trychroma.com/research/context-rot">Context Rot</a> tested 18 models, including GPT-4.1, Claude 4, Gemini 2.5 and Qwen3, and found that models do not use their context uniformly: their performance grows increasingly unreliable as input length grows, even on simple tasks. Anthropic's post describes the same effect as an attention budget: every token added draws on it, and recall falls as the window fills.</p>
+<p>In practice this means three trade-offs that surprise teams:</p>
+<ul>
+<li>A thousand-line instruction file is followed worse than a hundred-line file with links to the rest.</li>
+<li>Five hundred lines of test output hide the two lines that matter; a summary of the failures does not.</li>
+<li>One long session that handles three tasks does worse on the third than three short sessions, one per task.</li>
+</ul>
+<p>There is a cost side too. A long session sends its whole history with every request. Prompt caching makes re-reading cheaper, but the <a href="https://code.claude.com/docs/en/costs">Claude Code cost docs</a> are clear that stale context is paid for on every message, and that a one-line question in a session open all day still draws usage for the whole conversation.</p>
+
+<h2 id="the-layers-of-context">The layers of context</h2>
+<p>It helps to see the window as layers, each with its own decision: does it go in up front, on request, or never?</p>
+<table>
+<thead><tr><th>Layer</th><th>Examples</th><th>When it enters</th><th>Default decision</th></tr></thead>
+<tbody>
+<tr><td>Project rules</td><td>AGENTS.md, CLAUDE.md, always-on rules</td><td>Session start, every session</td><td>Up front, kept short</td></tr>
+<tr><td>Task and spec</td><td>The issue, acceptance criteria, the plan</td><td>Task start</td><td>Up front, for this task only</td></tr>
+<tr><td>Code</td><td>Source files, tests</td><td>When the agent searches and opens them</td><td>On request; make code easy to find</td></tr>
+<tr><td>Knowledge base</td><td>Architecture notes, decision records, contracts</td><td>When a link is followed</td><td>On request, by link</td></tr>
+<tr><td>Tool output</td><td>Test runs, builds, logs, search results</td><td>After every call</td><td>Compressed before the model reads it</td></tr>
+<tr><td>External systems</td><td>Tracker, wiki, logs, databases</td><td>Through a CLI or an MCP server</td><td>On request, narrow queries</td></tr>
+<tr><td>Path-scoped rules</td><td>Rules for one module or file type</td><td>When a matching file is touched</td><td>Only where relevant</td></tr>
+</tbody>
+</table>
+<p>Anthropic's post describes Claude Code as a hybrid along these lines: CLAUDE.md files are placed in context up front, while tools such as glob and grep let the agent find everything else just in time. That only works if the code is findable: clear names, one concept in one place, no three copies of the discount logic for search to stumble on.</p>
+
+<h2 id="six-techniques-that-keep-context-useful">Six techniques that keep context useful</h2>
+<ol class="steps">
+<li><b>Short rules, details by link</b><span>Instruction files hold what nearly every task needs. Everything else goes into <code>docs/</code> with a one-line pointer. Claude Code's docs suggest keeping each CLAUDE.md under 200 lines. See <a href="agents-md.html">AGENTS.md</a> and <a href="claude-md.html">CLAUDE.md</a>.</span></li>
+<li><b>Load on demand</b><span>Procedures that only some tasks need, such as a release or a migration, become skills the agent loads when it needs them, not paragraphs it reads every session.</span></li>
+<li><b>Scope rules to paths</b><span>Nested AGENTS.md files and Claude Code's <code>.claude/rules/</code> with <code>paths</code> load a module's rules only when the agent works in that module. The discount rules arrive when the agent opens the checkout code, not when it edits the README.</span></li>
+<li><b>Compress noisy output</b><span>Wrap the test runner so it prints the failing tests and their errors, not every passing line. Cut logs to errors. Claude Code's cost docs show a hook that rewrites a test command to keep only the end of its output, and suggest grepping a 10,000-line log for errors so the model reads hundreds of tokens instead of tens of thousands.</span></li>
+<li><b>Short sessions that hand off through files</b><span>End a session when its task ends. Carry forward what matters in files: the plan, what is done, the open questions. Compaction can stretch a session, but it is itself a large request; Anthropic's post calls clearing old tool results one of the safest, lightest forms of it.</span></li>
+<li><b>Sub-agents for noisy searches</b><span>A sub-agent can read twenty files to find where discounts are applied and return one paragraph. Anthropic's post describes sub-agents that use tens of thousands of tokens exploring and return a condensed summary, often 1,000 to 2,000 tokens.</span></li>
+</ol>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude starts a fresh session for each step of the cycle, each with its own model and permissions. Only the approved plan and its acceptance criteria are carried from planning into development, so nothing stale is paid for on every message. A review round stays in the same session while its prompt cache is still warm and moves to a fresh one when that costs less. Noisy work goes to sub-agents, and everything deterministic, such as gathering context, sandboxes, tests, deploys and rollbacks, runs as scripts at zero tokens.</p></aside>
+
+<h2 id="tools-are-context-too">Tools are context too</h2>
+<p>Every tool an agent can call adds its description to the context, and every call adds its result. Anthropic's post names bloated tool sets, with overlapping functions and ambiguous choices, as one of the most common failure modes, and recommends tools that are self-contained, clear in purpose and minimal in overlap.</p>
+<p>Two practical consequences for a team:</p>
+<ul>
+<li><strong>Prefer a CLI when one exists.</strong> The Claude Code cost docs note that tools like <code>gh</code>, <code>aws</code> and <code>gcloud</code> are more context-efficient than MCP servers, because they add no per-tool listing. Claude Code now defers MCP tool definitions by default, which helps, but an unused server is still noise. Disable the ones nobody uses.</li>
+<li><strong>Shape what tools return.</strong> A test script with a <code>--summary</code> flag, a log query that defaults to errors from the last hour, a database helper that returns ten rows rather than ten thousand. Each is a small change that pays off in every session.</li>
+</ul>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>"Lean always-on context" is one of SClaude's six habits for cutting the token bill: CLI tools rather than MCP servers, instructions as skills that load on demand, CLAUDE.md under 200 lines. It is a team habit, not something the orchestrator enforces. Two of its neighbors are built in: deterministic work runs as scripts, and noisy work is delegated. When a test gate fails, the run is retried once by script from the failing part on, and if it fails again a fixing session is pointed at that part's section of the log and told to rerun only what failed.</p></aside>
+
+<h2 id="context-that-lives-outside-the-repository">Context that lives outside the repository</h2>
+<p>In most companies the context an agent lacks is not in the code. Requirements sit in a tracker, design decisions in a wiki and in people's heads, the team's real conventions in years of review comments. An agent cannot follow a rule it has never seen.</p>
+<p>There are two ways to close the gap, and most teams need both:</p>
+<ul>
+<li><strong>Connect the source.</strong> Give the agent read access to the tracker or the wiki through a CLI or an MCP server, so it can fetch the issue and the linked decision when the task names them. This suits material that changes often or belongs to other teams.</li>
+<li><strong>Move the knowledge into the repository.</strong> An architecture map, API contracts and a decision log in Markdown, reviewed with the code they describe. This suits material the agent needs on most tasks, and it has a side benefit: it stays true, because a change to the code and a change to the doc arrive in the same pull request.</li>
+</ul>
+<p>A product's own description belongs in the repository as well: how to build it, test it, deploy it, and which commands are dangerous. That is what <a href="agents-md-templates.html">AGENTS.md templates</a> are for, and what <a href="harness-engineering.html">harness engineering</a> builds on.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>A product describes itself to SClaude in one committed file, <code>.sclaude/config.json</code>: its test commands and gates, its manuals, its environments, its board. SClaude assumes nothing beyond it. What only one team needs, such as extra instructions for a step or its own forbidden commands, lives in the product's <code>.sclaude/team/</code>, as prompt additions and a policy file, so each step's session gets the team's context without SClaude's prompts naming any one product.</p></aside>
+
+<h2 id="signs-an-agent-is-missing-context">Signs an agent is missing context</h2>
+<p>Missing context rarely announces itself. It shows up as patterns in the work:</p>
+<table>
+<thead><tr><th>What you see</th><th>What is usually missing</th></tr></thead>
+<tbody>
+<tr><td>The agent writes a helper that already exists</td><td>Findable code: a clear name, one place for the concept, or a pointer in the rules</td></tr>
+<tr><td>It breaks an agreement "everyone knows"</td><td>The agreement written down, in the rules or as a check</td></tr>
+<tr><td>It asks questions the docs answer</td><td>A link from the instruction file to the doc</td></tr>
+<tr><td>It loops: fixes one test, breaks another</td><td>A clean session with a short summary of the failures, rather than a long history of attempts</td></tr>
+<tr><td>Reviewers repeat the same remark across pull requests</td><td>A rule, a lint check or a test that turns the remark into something the agent sees before review</td></tr>
+</tbody>
+</table>
+<p>Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it.</p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>How is context engineering different from prompt engineering?</summary><p>Prompt engineering tunes the wording of one request. Context engineering decides everything the model sees over a long run: rules, files, tool output, history. For agents that work for many turns, the second matters more.</p></details>
+<details class="faq"><summary>Do we need RAG for a coding agent?</summary><p>For code, usually not: file search and good names are enough, and the agent reads the actual source rather than a retrieved fragment. Retrieval helps for large bodies of text outside the repository, such as a big wiki.</p></details>
+<details class="faq"><summary>Why do agents get worse in long sessions?</summary><p>The window fills with old tool output and abandoned attempts, which dilute the parts that matter; research on context rot shows reliability falling as input grows. Each message also resends that history. Start a fresh session per task and hand off through files.</p></details>
+<details class="faq"><summary>How many rules should an instruction file hold?</summary><p>Only what nearly every task needs. Put module rules behind paths, procedures in skills, and everything else in linked docs. If a person cannot read the file in a few minutes, it is too long for the agent too.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a><a class="mcard" href="claude-md.html"><small>Practices · 9 min read · <time datetime="2026-10-07">7 Oct 2026</time></small><h3>CLAUDE.md</h3><p>Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

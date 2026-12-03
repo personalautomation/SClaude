@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anthropic&#x27;s AI-native SDLC playbook, play by play in practice — SClaude</title>
+<meta name="description" content="Anthropic&#x27;s AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.">
+<meta property="og:title" content="Anthropic&#x27;s AI-native SDLC playbook, play by play in practice">
+<meta property="og:description" content="Anthropic&#x27;s AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/the-playbook-play-by-play.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/the-playbook-play-by-play.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/the-playbook-play-by-play.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/the-playbook-play-by-play.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Anthropic's AI-native SDLC playbook, play by play in practice", "description": "Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.", "url": "https://personalautomation.github.io/SClaude/materials/the-playbook-play-by-play.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-23", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "The playbook, play by play", "item": "https://personalautomation.github.io/SClaude/materials/the-playbook-play-by-play.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>Anthropic&#x27;s AI-native SDLC playbook, play by play in practice</h1>
+<p class="lede">Has anyone ever told you how things should be, but not how to get there? Anthropic's AI-native SDLC playbook can feel like that: a good guide to how a team should work with coding agents, without how to build it. Here is how one open-source tool does each play.</p>
+<p class="meta"><span>3 min read</span><span>23 Nov 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#plan">Plan</a></li><li><a href="#build">Build</a></li><li><a href="#test">Test</a></li><li><a href="#evals">Evals</a></li><li><a href="#deploy">Deploy</a></li><li><a href="#maintain">Maintain</a></li></ol></nav>
+<main class="prose">
+<p>Anthropic's <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">The AI-native SDLC playbook</a> puts it in one line: "Build is no longer the constraint — the human-speed steps around it are." We are all on that road. SClaude is open source, so you can see how others have done it, and not repeat their mistakes while racing for speed. It is built on the same principles; here is each play.</p>
+
+<h2 id="plan">Plan</h2>
+<p>The playbook: "With a solid plan, the implementation is often a single pass." In SClaude a feature starts from a line typed in the terminal or on a phone, or from a GitHub issue the team already has. A person approves the plan, and the build starts fresh from it. Late changes are welcome: SClaude helps update the issue, the plan and the criteria.</p>
+
+<h2 id="build">Build</h2>
+<p>The playbook: "A skill is a control, though an advisory one." So the rules live in hooks, in layers. Each feature gets its own worktree and dev server, and, where the project uses them, its own database and preview, so parallel features never get in each other's way.</p>
+
+<h2 id="test">Test</h2>
+<p>Claude checks its own work. Regression is a script: the same result every time, at zero tokens. A step ends on green tests, not on a model saying "done".</p>
+
+<h2 id="evals">Evals</h2>
+<p>Hooks and prompts are tested on every change, and every real feature is a test too: a friction review after each step and a retrospective after each feature. The playbook: "When Claude makes a mistake twice, the correction goes into CLAUDE.md." In SClaude nobody has to notice the second time; the tool counts it.</p>
+
+<h2 id="deploy">Deploy</h2>
+<p>The playbook: the agent "may act up to the production gate and cannot pass it." Merge, deploy and rollback are done by SClaude, by script, strictly by the rules.</p>
+
+<h2 id="maintain">Maintain</h2>
+<p>Hosting and database platforms already watch production well. SClaude's users are small teams, so it plugs into the best of those tools instead of copying them.</p>
+
+<p>The playbook is the map. SClaude is a road built on it. <a href="ai-review-that-knows-when-to-stop.html">The review recipes</a> are the part of the road that took the longest to build.</p>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7530620145199890432/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-sdlc.html"><small>Approach · 10 min read · <time datetime="2026-09-04">4 Sep 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

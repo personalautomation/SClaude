@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI code review: agents reviewing code inside the team&#x27;s process — SClaude</title>
+<meta name="description" content="Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.">
+<meta property="og:title" content="AI code review: agents reviewing code inside the team&#x27;s process">
+<meta property="og:description" content="Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/ai-code-review.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/ai-code-review.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/ai-code-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/ai-code-review.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review: agents reviewing code inside the team's process", "description": "Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.", "url": "https://personalautomation.github.io/SClaude/materials/ai-code-review.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-21", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI code review", "item": "https://personalautomation.github.io/SClaude/materials/ai-code-review.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can AI review replace human review entirely?", "acceptedAnswer": {"@type": "Answer", "text": "For some changes, nearly: a change in one module, covered by tests, under good rules, can go on the agent's review with a person reading the summary. Architecture, security-sensitive code, data migrations, public APIs and anything that affects other teams stay with a person, with the agent as first reader. The merge itself should stay a person's decision."}}, {"@type": "Question", "name": "Why are the reviewing agent's comments mostly useless?", "acceptedAnswer": {"@type": "Answer", "text": "Usually because it has no project rules. Give it a short file that says what blocks a merge, what it must not comment on (style belongs to the linter), and that it must check the change against the spec and its acceptance criteria. Then remove rules that never produce a useful comment."}}, {"@type": "Question", "name": "Can the same model write and review the code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more."}}, {"@type": "Question", "name": "How do we review with AI without sending code to a vendor?", "acceptedAnswer": {"@type": "Answer", "text": "Run your own agent in your CI and point it at your company's LLM gateway, which routes to a provider account and region your security function has approved. See LLM gateway and on-premise models."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>AI code review: agents reviewing code inside the team&#x27;s process</h1>
+<p class="lede">Agents write code faster than people can read it, so review becomes the queue everything waits in. This guide shows how to split review between tools, a reviewing agent and people, how to write the agent's rules, and how to measure whether the arrangement works.</p>
+<p class="meta"><span>11 min read</span><span>21 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#why-review-becomes-the-bottleneck">Why review becomes the bottleneck</a></li><li><a href="#who-checks-what">Who checks what</a></li><li><a href="#a-reviewer-that-did-not-write-the-code">A reviewer that did not write the code</a></li><li><a href="#writing-the-reviewer-s-rules">Writing the reviewer&#x27;s rules</a></li><li><a href="#where-the-review-runs">Where the review runs</a></li><li><a href="#the-review-fix-loop">The review-fix loop</a></li><li><a href="#how-to-tell-whether-ai-review-works">How to tell whether AI review works</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="why-review-becomes-the-bottleneck">Why review becomes the bottleneck</h2>
+<p>When agents start writing most of a change, the time spent typing code shrinks and the time a pull request waits for a reader grows. Nothing else in the cycle got faster, so the review queue absorbs the difference. Teams notice it as pull requests that sit for days, reviewers who skim, and a growing habit of approving large diffs on trust.</p>
+<p>Agent-written code makes the problem worse in a specific way: it looks finished. It is formatted, named sensibly and commented. The errors it carries are rarely in style. They are in logic and in what was left out: a boundary case nobody listed, a requirement read one way when it meant another, a shortcut around an agreed architecture, an error that is caught and swallowed. A tired human reader is bad at exactly those.</p>
+<p>Size matters too. DORA's 2024 report found that AI adoption went together with lower delivery throughput and stability, and that small batches and robust testing remain important (<a href="https://dora.dev/research/2024/dora-report/">DORA 2024 report</a>). An agent left alone tends to produce large pull requests, and a large pull request is the hardest thing to review well, for a person or a model.</p>
+<p>The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.</p>
+
+<h2 id="who-checks-what">Who checks what</h2>
+<p>Split review into three layers. Each one catches a different class of error, and each is cheap where the others are expensive.</p>
+<table>
+<thead><tr><th>Layer</th><th>What it checks</th><th>Why it belongs there</th></tr></thead>
+<tbody>
+<tr><td>Linters, type checkers, static analysis in CI</td><td>Formatting, style, types, known anti-patterns, dependency and secret scanning</td><td>Deterministic and free per run. A model should never spend tokens or a comment on what a linter can decide.</td></tr>
+<tr><td>Reviewing agent</td><td>Does the change do what the spec and its acceptance criteria say; is each criterion backed by a test; were existing tests weakened; project rules; the usual suspects (boundaries, error handling, time zones, money, concurrency)</td><td>Needs reading and reasoning, but follows written rules. It runs on every push, never gets tired and does not mind a 40-file diff.</td></tr>
+<tr><td>People</td><td>Architecture and impact on other teams; security-sensitive code; data and migrations; public APIs; whether the feature is what the product needed</td><td>These need context outside the repository and someone accountable for the decision. The agent can be the first reader here, but not the last.</td></tr>
+</tbody>
+</table>
+<p>Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Review is an agent's, the merge is a person's. Every pull request is read by an automatic Claude review, round by round, and a session fixes what it found. The merge command is refused to every session at the moment it is tried; the person decides, and before asking SClaude shows the acceptance criteria as QA left them, the checks, and each finding with what was done about it. This follows Anthropic's own split for <a href="https://claude.com/blog/code-review">Claude Code Review</a>, which "won't approve PRs" because that is "still a human call"; Anthropic reports that substantive review comments went from 16% of its pull requests to 54% after introducing it.</p></aside>
+
+<h2 id="a-reviewer-that-did-not-write-the-code">A reviewer that did not write the code</h2>
+<p>A model reviewing code it just wrote, in the same conversation, tends to agree with itself. It remembers why it made each choice, and those reasons read as justification rather than as claims to check. The reviewer should start fresh: a separate session, its own context, given the diff, the spec and the rules, and nothing of the author's reasoning.</p>
+<p>A different model, or the same model at a different effort level, adds more independence, but the bigger gain is the clean context. A reviewer that sees only what a human reviewer would see reads the code the way the next maintainer will.</p>
+<p>The same thinking applies to the reviewer's instructions. If the review reads its rules from the branch under review, a pull request can change the rules it is judged by. Read the rules from the base branch. Anthropic's Code Review does this for its <code>REVIEW.md</code>, taking it from the base or default branch and never from the pull request's own changes (<a href="https://code.claude.com/docs/en/code-review">Code Review docs</a>).</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The review runs as its own job, apart from the session that wrote the code. In SClaude's reference review workflow every file Claude Code reads as instructions or configuration (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.claude/</code> and the like, in every folder) is taken from <code>main</code> before the review starts, so the instructions under review do not govern their own review.</p></aside>
+
+<h2 id="writing-the-reviewer-s-rules">Writing the reviewer's rules</h2>
+<p>A reviewing agent with no project rules writes generic advice: "consider adding error handling", "this could be more readable". Engineers learn to ignore it within a week. Rules turn it into a reviewer that knows what this team cares about. Good rules have four parts: what to read first, what blocks a merge, what not to comment on, and the shape of each comment.</p>
+<p>Here is an example for a subscription-billing service. Write yours from your own incidents; this one is only a starting shape.</p>
+<pre><code># Review rules: billing service
+
+## Read first
+1. The pull request description links the spec. Read it and list its
+   acceptance criteria (AC-1, AC-2, ...).
+2. For each criterion, find the code that implements it and the test that
+   checks it. A criterion with no test is a blocking finding.
+
+## Blocking findings
+- An existing test changed, skipped or deleted without a sentence in the
+  description saying why.
+- Money held in a float. Amounts are integer minor units (cents) plus a
+  currency code.
+- A date compared or stored without a time zone. Renewal and billing dates
+  are computed in the customer's billing time zone, never the server's.
+- A new call to an external service (payment provider, email, tax API)
+  without a timeout and without handling its failure.
+- A retry around a charge without an idempotency key.
+- Any change under migrations/, infra/ or packages/shared/: do not approve;
+  name the owner from CODEOWNERS and stop.
+
+## Do not comment on
+- Formatting, naming style, import order: the linter decides these.
+- "Could be improved" without saying what breaks and when.
+- Code the pull request did not change, unless the change makes it wrong.
+
+## Each finding
+- File and line.
+- What is wrong, in one sentence.
+- Why it matters: the input or sequence of events that breaks it.
+- How to check the fix (a test to add, a command to run).
+- Severity: blocking, or minor (nit / pre-existing bug).
+
+## End of the review
+- Verdict: approve, or request changes.
+- The list of acceptance criteria with the test covering each.</code></pre>
+<p>Three habits keep the file useful. Keep it short, because every line costs attention on every review. Add a rule only after a defect escaped review, and name the class of defect rather than the incident. Remove rules that never fire; a rule that no change has triggered in three months is noise.</p>
+<p>Where the file lives depends on the tool: Claude Code's <code>/code-review</code> reads the project's <code>CLAUDE.md</code> files, Anthropic's Code Review adds <code>REVIEW.md</code> (<a href="https://code.claude.com/docs/en/code-review-customize">customizing Code Review</a>), and the specialist services each have their own configuration. See <a href="claude-md.html">CLAUDE.md</a> and <a href="agents-md.html">AGENTS.md</a> for keeping the always-on instructions lean.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Each finding the review posts is marked important, a nit, or a bug older than the change, and the fixing session weighs it by that mark: a minor one is the readiest to leave with a reason, and an older bug too big for this change is filed as an issue of its own. Once nothing is left open, one polish round runs <code>/simplify</code> over what changed since the code step, so the review hunts bugs and leaves cleaning to a tool made for it.</p></aside>
+
+<h2 id="where-the-review-runs">Where the review runs</h2>
+<table>
+<thead><tr><th>Option</th><th>Examples</th><th>Control</th><th>Fits when</th></tr></thead>
+<tbody>
+<tr><td>Built into the code host</td><td>GitHub Copilot code review</td><td>Low: little say over rules and models</td><td>You want something on every pull request this week</td></tr>
+<tr><td>Specialist review service</td><td>CodeRabbit, Qodo, Greptile; Anthropic's Code Review</td><td>Medium: their rule files, their infrastructure</td><td>You accept the code going to the vendor and want a maintained product</td></tr>
+<tr><td>Your own agent in CI</td><td>Claude Code, Codex or another agent in GitHub Actions or GitLab CI</td><td>High: your prompt, your rules, your runners, your model endpoint</td><td>Security asks where the code goes, or the review has to fit your process exactly</td></tr>
+<tr><td>On the developer's machine</td><td>Claude Code's <code>/code-review</code></td><td>High, but nothing enforces it</td><td>A first pass before the pull request is opened</td></tr>
+</tbody>
+</table>
+<p>For teams whose security function wants to know exactly where source code travels, the third option is usually the one that survives, because the agent can be pointed at the company's own <a href="llm-gateway.html">LLM gateway</a>.</p>
+
+<h2 id="the-review-fix-loop">The review-fix loop</h2>
+<p>Once a reviewing agent posts findings, a fixing agent can take them. The loop is simple to describe and easy to let run away, so give it edges.</p>
+<ol class="steps">
+<li><b>Review posts findings</b><span>Inline comments on the pull request, one thread per finding, each with severity. The thread is the record; nothing lives only in a chat.</span></li>
+<li><b>A fixing session takes them</b><span>It reads every open thread, fixes what it agrees with, and replies with a reason on what it declines. Declining is allowed; silence is not.</span></li>
+<li><b>Tests run before the next review</b><span>The fix is pushed only with the project's tests green, so the next round reviews working code.</span></li>
+<li><b>The review reads the new commits</b><span>It checks that each fixed thread is really fixed, resolves those, and looks for anything new.</span></li>
+<li><b>Stop on a rule, not a feeling</b><span>Stop when nothing important is open. If the fixes keep producing new findings round after round, or a fixed number of rounds pass without converging, hand it to a person.</span></li>
+<li><b>Read every escalation</b><span>A loop that needed a person means a missing rule, a missing test or an unclear spec. Fix that, not just the pull request.</span></li>
+</ol>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>After every round SClaude prints a review report and sends it to the feature's Telegram topic: what each run found, how much of it sat on earlier fixes, what the fix took and cost, and a red verdict when the fixes have fed the review two rounds running. A map of the review shows every file of the pull request and every round: where the fixes went and how each thread ended. A pull request past 5,000 changed lines is read in review blocks, each a group of the plan's criteria with the files that carry them, each read to a clean verdict, then a last pass over the seams between them.</p></aside>
+<figure>
+  <img src="../media/notes/review-map-by-file.jpg" alt="The review map by file: each row a review round, icicles growing down where the review keeps finding things in one place" width="956" height="816" loading="lazy">
+  <figcaption>The map of one review: fourteen rounds, and the few places where it kept finding things. <a href="ai-review-that-knows-when-to-stop.html">How to read it, and the recipes behind it</a></figcaption>
+</figure>
+
+<h2 id="how-to-tell-whether-ai-review-works">How to tell whether AI review works</h2>
+<p>Four numbers, collected from the code host and the defect tracker, are enough to judge it after a month:</p>
+<ul>
+<li><strong>Open-to-merge time</strong> for pull requests, median and 85th percentile. It should fall, or at least stop growing as agent output grows.</li>
+<li><strong>Share of agent comments that led to a change.</strong> Count a comment useful when the code changed because of it. Under half usually means the rules are too general; read the ignored comments and turn them into "do not comment on" lines.</li>
+<li><strong>Defects that review missed</strong>, found later in QA or production. Each one is a candidate for a new rule or a new test.</li>
+<li><strong>Human review load</strong>: hours per week people spend reviewing, and how many pull requests each person has waiting. The point of the agent is that this falls while quality holds.</li>
+</ul>
+<p>Read them as a team trend, never per person. The wider measurement set is in <a href="dora-metrics.html">DORA metrics</a> and <a href="ai-impact-metrics.html">measuring AI's impact</a>.</p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Can AI review replace human review entirely?</summary><p>For some changes, nearly: a change in one module, covered by tests, under good rules, can go on the agent's review with a person reading the summary. Architecture, security-sensitive code, data migrations, public APIs and anything that affects other teams stay with a person, with the agent as first reader. The merge itself should stay a person's decision.</p></details>
+<details class="faq"><summary>Why are the reviewing agent's comments mostly useless?</summary><p>Usually because it has no project rules. Give it a short file that says what blocks a merge, what it must not comment on (style belongs to the linter), and that it must check the change against the spec and its acceptance criteria. Then remove rules that never produce a useful comment.</p></details>
+<details class="faq"><summary>Can the same model write and review the code?</summary><p>Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more.</p></details>
+<details class="faq"><summary>How do we review with AI without sending code to a vendor?</summary><p>Run your own agent in your CI and point it at your company's LLM gateway, which routes to a provider account and region your security function has approved. See <a href="llm-gateway.html">LLM gateway and on-premise models</a>.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-test-generation.html"><small>Practices · 9 min read · <time datetime="2026-11-04">4 Nov 2026</time></small><h3>AI test generation</h3><p>How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="dora-metrics.html"><small>Metrics · 8 min read · <time datetime="2026-10-28">28 Oct 2026</time></small><h3>DORA metrics</h3><p>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

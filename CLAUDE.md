@@ -112,6 +112,16 @@ breaks the other silently — grep before you edit:
   <!-- Added by Claude on 2026-11-12 at the user's request, with review
   blocks. -->
 
+- The site's top navigation is written three times: by hand in
+  `docs/index.html` and `docs/contact.html`, and as `NAV` in `site/build.py`
+  for the roadmap, the materials hub and every material (built from
+  `site/roadmap.html` and `site/materials/`; edit those, never the built
+  pages). `tests/site.py` fails on a built page that is stale, on a broken
+  link or anchor between them, and on a hand-written nav without the two
+  page buttons or the glossary's i button (`data-glossary`), which
+  `docs/glossary.js` — built from `site/glossary.html` and
+  `site/glossary.js` — opens on every page that loads it.
+
 - `KeepAwake.ps1` and `keepawake/hold_loop.py` (the holding side of
   `keepawake-linux` and `keepawake-macos`) write hold-log lines that
   `bin/keepawake` greps for (`hold set|hold released|holding`);

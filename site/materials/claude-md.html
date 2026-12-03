@@ -1,0 +1,116 @@
+<!--{
+  "title": "CLAUDE.md: Claude Code instructions in a team repository",
+  "short": "CLAUDE.md",
+  "description": "Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.",
+  "group": "Practices",
+  "order": 3,
+  "updated": "2026-10-07",
+  "minutes": 9,
+  "lede": "CLAUDE.md is how a team tells Claude Code what it would otherwise explain again in every session. This guide covers where the files go, how they combine with AGENTS.md, and which rules should never rely on a Markdown file at all.",
+  "related": ["agents-md", "context-engineering", "harness-engineering"]
+}-->
+<h2>Where Claude Code looks for instructions</h2>
+<p>Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a> say it plainly: CLAUDE.md is guidance, not enforced configuration.</p>
+<p>Instructions can live at several levels. The docs list them from the broadest scope to the most specific, and load them in that order, so a project's lines come after a user's:</p>
+<table>
+<thead><tr><th>Level</th><th>Location</th><th>Who it is for</th></tr></thead>
+<tbody>
+<tr><td>Managed policy</td><td><code>/etc/claude-code/CLAUDE.md</code> on Linux and WSL, <code>/Library/Application Support/ClaudeCode/CLAUDE.md</code> on macOS, <code>C:\Program Files\ClaudeCode\CLAUDE.md</code> on Windows</td><td>The whole organization, deployed by IT: security and compliance reminders</td></tr>
+<tr><td>User</td><td><code>~/.claude/CLAUDE.md</code></td><td>One person, every project: personal preferences</td></tr>
+<tr><td>Project</td><td><code>./CLAUDE.md</code> or <code>./.claude/CLAUDE.md</code></td><td>The team, committed to git: commands, structure, conventions</td></tr>
+<tr><td>Local</td><td><code>./CLAUDE.local.md</code>, listed in <code>.gitignore</code></td><td>One person, one project: a sandbox URL, preferred test data</td></tr>
+<tr><td>Subdirectory</td><td><code>CLAUDE.md</code> in a folder below where Claude started</td><td>One module; loaded when Claude reads or edits a file in that folder</td></tr>
+</tbody>
+</table>
+<p>Files in the directories above the working directory load at launch; files in subdirectories load on demand. They are concatenated rather than overriding one another, so a contradiction between two levels reaches the model as two rules, and the docs warn that Claude may then pick either. Two details are useful for teams: block-level HTML comments in a CLAUDE.md are stripped before it reaches the model, so maintainers can leave notes for each other at no cost in context; and in a large monorepo, the <code>claudeMdExcludes</code> setting skips other teams' files.</p>
+
+<h2>CLAUDE.md and AGENTS.md in one repository</h2>
+<p>Most teams have more than one agent in use, and <a href="agents-md.html">AGENTS.md</a> is the shared file the others read. Recent Claude Code versions read it too. The docs describe the default this way:</p>
+<table>
+<thead><tr><th>The repository has</th><th>Claude reads</th></tr></thead>
+<tbody>
+<tr><td>AGENTS.md and no CLAUDE.md</td><td>AGENTS.md</td></tr>
+<tr><td>Both AGENTS.md and CLAUDE.md</td><td>CLAUDE.md only</td></tr>
+<tr><td>A CLAUDE.md that imports AGENTS.md</td><td>CLAUDE.md, with AGENTS.md included through the import</td></tr>
+</tbody>
+</table>
+<p>The default can be changed in <code>/config</code> under Project instructions, for example to read both files. A personal <code>CLAUDE.local.md</code> counts as a CLAUDE.md for this check, so adding one quietly stops Claude from reading AGENTS.md for that developer, which is one more reason to prefer the import.</p>
+<p>The setup that works everywhere is one shared file and one short Claude-specific file next to it:</p>
+<pre><code>@AGENTS.md
+
+## Claude Code
+- Search the codebase with the Explore subagent; do not read whole folders yourself.
+- Run tests with `pnpm test:summary`, which prints only the failures.
+- Use plan mode for any change under `src/billing/`.</code></pre>
+<p>The <code>@path</code> syntax imports a file: relative paths resolve from the importing file, imports can nest up to four hops, and a path in backticks stays literal text. An import is not a saving, though. The imported file loads in full alongside the CLAUDE.md that names it, every session. For a long document that only some tasks need, write its path as plain text and let Claude open it when the task calls for it.</p>
+
+<h2>Path-scoped rules in .claude/rules</h2>
+<p>Some rules matter only in one corner of the codebase: how money is rounded, how migrations are written, how the design system is used. Loading them into every session wastes context on tasks that never touch that corner. Claude Code's answer is the <code>.claude/rules/</code> directory: one Markdown file per topic, discovered recursively.</p>
+<p>A rule without frontmatter loads at launch like the project CLAUDE.md. A rule with a <code>paths</code> field loads only when Claude reads, writes or edits a matching file:</p>
+<pre><code>---
+paths:
+  - "services/subscriptions/**"
+  - "packages/money/**/*.ts"
+---
+
+# Money and renewals
+
+- Amounts are integer cents (`bigint`). Never `number` with decimals.
+- Round only once, at the end, with `roundCents()` from `packages/money`.
+- Renewal dates are computed in `customer.tz`, then stored in UTC.
+- A change here adds a test at a month boundary (28th, 30th, 31st).</code></pre>
+<p>The patterns are globs relative to the folder that holds <code>.claude</code>, and brace expansion such as <code>src/**/*.{ts,tsx}</code> works. <code>paths</code> is the only field Claude Code reads from a rule; others are ignored. If the YAML does not parse, the rule loads as if it had no <code>paths</code>, so a broken pattern costs context rather than failing silently in the other direction.</p>
+<p>For instructions that are not facts but procedures, such as how to cut a release or write a migration, the docs point to skills instead: a skill loads only when invoked or when Claude judges it relevant, so a long procedure costs nothing on days it is not used.</p>
+
+<h2>What to write, and how much</h2>
+<p>The content is the same as a good AGENTS.md: exact commands with their flags, how to run one test, where each kind of code lives, conventions a linter cannot check, what not to touch, and where deeper knowledge is kept. The docs suggest adding a line when Claude makes the same mistake twice, when a review catches something Claude should have known, or when you type the same correction you typed last session.</p>
+<p>Three properties decide whether Claude follows a line:</p>
+<ul>
+<li><strong>Concrete.</strong> "Run <code>pnpm test</code> before committing" works; "test your changes" does not. "API handlers live in <code>src/api/handlers/</code>" works; "keep files organized" does not.</li>
+<li><strong>Short.</strong> The docs recommend under 200 lines per CLAUDE.md file: longer files cost more context and are followed less reliably. Move module-specific rules into path-scoped rules and procedures into skills.</li>
+<li><strong>Consistent.</strong> Two contradicting instructions leave Claude to choose. Review CLAUDE.md, nested files and rules together from time to time; recent versions offer <code>/doctor prompt-audit</code> to find outdated or conflicting lines.</li>
+</ul>
+<p><code>/init</code> drafts a CLAUDE.md from the repository. Treat the draft as raw material: keep what Claude could not have worked out by reading the code, and cut the rest.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Keeping CLAUDE.md under 200 lines, using CLI tools rather than MCP servers, and moving workflow instructions into skills that load on demand is one of the six habits SClaude recommends, listed as a team habit rather than something the orchestrator does for you. SClaude's own procedures ship as skills: <code>/sdemo</code> records a feature's demo and <code>/sreview</code> runs review rounds, and neither costs context until a session calls it.</p></aside>
+
+<h2>What CLAUDE.md cannot guarantee</h2>
+<p>A model follows instructions most of the time. For a rule that must hold every time, most of the time is not enough. The docs say so directly: to block an action whatever Claude decides, use a hook; to enforce a rule across an organization, use managed settings such as <code>permissions.deny</code>. Each kind of rule has a better home:</p>
+<table>
+<thead><tr><th>Rule</th><th>Where it belongs</th></tr></thead>
+<tbody>
+<tr><td>Formatting, import order, naming style</td><td>Formatter and linter, in a pre-commit hook and in CI</td></tr>
+<tr><td>Architecture layers ("handlers never query the database")</td><td>An architecture test or a lint rule</td></tr>
+<tr><td>Forbidden commands, folders an agent may not write</td><td>Claude Code permissions and a <code>PreToolUse</code> hook</td></tr>
+<tr><td>"Run the tests before you finish"</td><td>A hook at the end of the turn, and CI on the pull request</td></tr>
+<tr><td>Repeatable procedures: release, migration, review</td><td>Skills and commands</td></tr>
+<tr><td>Judgement a tool cannot check: domain rules, trade-offs, when to ask</td><td>CLAUDE.md</td></tr>
+</tbody>
+</table>
+<p>The last row is what CLAUDE.md is for. Everything above it is a rule you can make true without asking. See <a href="harness-engineering.html">harness engineering</a> for the environment that makes this practical.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude enforces with hooks what an instruction can only ask for. A session that tries to merge a pull request, push to the product's <code>main</code>, force-push, skip the pre-push hook or promote migrations to production is refused at the moment it runs the command, and in the planning step Claude cannot write code at all. A team adds its own bans, each with a reason, in <code>.sclaude/team/policy.json</code>. The docs are honest about the limit: these rules catch mistakes, not a session determined to get round them.</p></aside>
+
+<h2>Other tools' rule files</h2>
+<p>Teams rarely use one agent. The others have their own files:</p>
+<ul>
+<li><strong>GitHub Copilot</strong> reads repository-wide instructions from <code>.github/copilot-instructions.md</code> and path-specific ones from <code>.github/instructions/NAME.instructions.md</code>, scoped with an <code>applyTo</code> glob in the frontmatter. Its <a href="https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions">documentation</a> also describes AGENTS.md files anywhere in the repository, with the nearest one taking precedence.</li>
+<li><strong>Cursor</strong> keeps project rules under <code>.cursor/rules/</code> and is listed among the agents that read AGENTS.md.</li>
+</ul>
+<p>In a mixed team, make AGENTS.md and the knowledge base the source of truth, and keep each tool's own file to what is specific to that tool, pointing back to the shared file rather than copying it. Copies drift, and a rule fixed in one file stays wrong in the other three.</p>
+
+<h2>Keeping CLAUDE.md as a team</h2>
+<ol class="steps">
+<li><b>It lives in git</b><span>The project CLAUDE.md and <code>.claude/rules/</code> change through pull requests, reviewed like code.</span></li>
+<li><b>It has owners</b><span>One or two people review changes and say no to rules added "just in case".</span></li>
+<li><b>Rules come from cases</b><span>Each new line answers a mistake that happened, ideally twice. A line with no story behind it is a guess.</span></li>
+<li><b>It is pruned</b><span>Every month or so, remove lines a linter or hook now enforces, and lines the code no longer matches.</span></li>
+</ol>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Proposed rules arrive from the work itself: every session logs what got in its way, the friction review proposes rules from that log, and the personal retrospective after each feature says what could have gone better. A small model matches each proposal against rules CLAUDE.md already states, and the monthly review weighs a new rule against loosening or dropping one and finds lines in CLAUDE.md that recent changes made untrue.</p></aside>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Where should CLAUDE.md go?</summary><p>The team's file at the repository root, as <code>CLAUDE.md</code> or <code>.claude/CLAUDE.md</code>, committed. Personal preferences go in <code>~/.claude/CLAUDE.md</code>, or <code>CLAUDE.local.md</code> for one project. Module rules go in that module's folder or in <code>.claude/rules/</code> with <code>paths</code>.</p></details>
+<details class="faq"><summary>Does Claude Code read AGENTS.md?</summary><p>Recent versions do, when the repository has no CLAUDE.md. If you have both, put <code>@AGENTS.md</code> at the top of CLAUDE.md so Claude sees the shared rules too.</p></details>
+<details class="faq"><summary>Why does Claude ignore a rule in CLAUDE.md?</summary><p>Usually the file is too long, the rule is vague, or another file says something different. Shorten, make the rule concrete, and check nested files and rules for contradictions. If the rule must hold every time, move it to a hook, a permission or CI.</p></details>
+<details class="faq"><summary>How is CLAUDE.md different from Cursor or Copilot rules?</summary><p>Same purpose, different file formats and scoping syntax. Keep the shared content in AGENTS.md and let each tool's file add only what is specific to it.</p></details>

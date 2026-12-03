@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don&#x27;t vibe-code a huge delta — SClaude</title>
+<meta name="description" content="Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.">
+<meta property="og:title" content="Don&#x27;t vibe-code a huge delta">
+<meta property="og:description" content="Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/dont-vibe-code-a-huge-delta.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/dont-vibe-code-a-huge-delta.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/dont-vibe-code-a-huge-delta.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/dont-vibe-code-a-huge-delta.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Don't vibe-code a huge delta", "description": "Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.", "url": "https://personalautomation.github.io/SClaude/materials/dont-vibe-code-a-huge-delta.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-17", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Don't vibe-code a huge delta", "item": "https://personalautomation.github.io/SClaude/materials/dont-vibe-code-a-huge-delta.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>Don&#x27;t vibe-code a huge delta</h1>
+<p class="lede">Business got excited about what AI can do and decided to build something itself. That is perfectly normal, and it will happen more and more. It is also one more reason why building with AI needs a proper harness.</p>
+<p class="meta"><span>3 min read</span><span>17 Nov 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#encourage-it">Encourage it</a></li><li><a href="#what-went-wrong">What went wrong</a></li><li><a href="#build-in-increments">Build in increments</a></li></ol></nav>
+<main class="prose">
+<h2 id="encourage-it">Encourage it</h2>
+<p>A pre-sales team might build a proof of concept to show a prototype to a potential client. That should be encouraged, not discouraged. When pre-sales starts experimenting and building prototypes, it deserves full support, with a few small restrictions here and there that are really there to help.</p>
+<p>But business teams also need help understanding what is technically realistic, so they do not promise clients something that would be extremely hard, or impossible, to build.</p>
+
+<h2 id="what-went-wrong">What went wrong</h2>
+<p>We watched some very creative business ideas being brought into a real product, round by round. A few things went wrong:</p>
+<ol>
+  <li>The change was simply too big.</li>
+  <li>It took too many rounds to make everything fit.</li>
+  <li>Edge cases and conflicts with the product's existing architecture kept appearing along the way.</li>
+</ol>
+<p>The good news: after many rounds the changes converged. Each round, the parts that did not fit the product shrank, until they disappeared. We got there, but it was not easy.</p>
+
+<h2 id="build-in-increments">Build in increments</h2>
+<p>Do not try to bring in a huge delta in one go: it is hard to make it work. Small steps, each one checked against the product as it is, get there faster. A harness helps here: it asks for a plan and criteria before the code, and it keeps each change small enough to review.</p>
+<p>This discipline sits between management, technology and an understanding of what AI can and cannot do, and that is where interests collide. In our case we settled it through conversations and a better understanding of what people needed. That is a manager's job: to see the whole picture and balance the feedback, the technical reality, the company's interests and people's needs. We work with real people, and the solutions should help them, not get in their way.</p>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7528418122328981504/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-09-25">25 Sep 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="a-harness-needs-a-manager.html"><small>Notes · 3 min read · <time datetime="2026-11-23">23 Nov 2026</time></small><h3>A harness needs a manager</h3><p>An AI harness touches every process in a company, so it is not only a developer&#x27;s tool. Why building one takes management and engineering in one head.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

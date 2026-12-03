@@ -1,0 +1,171 @@
+<!--{
+  "title": "Bringing AI agents into development: a 13-week plan",
+  "short": "A 13-week adoption plan",
+  "description": "A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.",
+  "group": "Adoption",
+  "order": 1,
+  "updated": "2026-11-30",
+  "minutes": 11,
+  "lede": "Licenses alone do not make a team faster. This plan takes one team from a readiness check to a measured result in thirteen weeks: what to decide first, what to do each week, what failure looks like early, and how to decide on the next team.",
+  "related": ["pilot-templates", "ai-sdlc", "ai-impact-metrics", "dora-metrics"]
+}-->
+<h2>What the research says</h2>
+<p>The studies disagree on the size of the effect because they measure different things: completed tasks, time on a task, merged pull requests, or delivery outcomes for the whole team. Read together, they still point the same way.</p>
+<table>
+  <thead>
+    <tr><th>Study</th><th>What was measured</th><th>Finding</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="https://papers.ssrn.com/abstract=4945566">Cui et al., three field experiments</a></td><td>4,867 developers at three companies, GitHub Copilot</td><td>26% more completed tasks (with a wide error); less experienced developers gained most.</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2410.12944">Google, randomized trial</a></td><td>96 Google engineers, one enterprise task</td><td>About 21% less time, with a large confidence interval.</td></tr>
+    <tr><td><a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR, 2025</a></td><td>16 experienced developers, 246 tasks in their own open-source repositories</td><td>19% slower with AI allowed. They expected to be 24% faster and afterwards still believed they had been 20% faster.</td></tr>
+    <tr><td><a href="https://metr.org/blog/2026-02-24-uplift-update/">METR, February 2026 update</a></td><td>A later round with newer tools</td><td>The new data lean toward a speed-up, but the authors call it weak evidence: developers who expect big gains increasingly refuse to work without AI.</td></tr>
+    <tr><td><a href="https://www.faros.ai/blog/ai-productivity-paradox-report-2025">Faros AI, 2025</a></td><td>Telemetry from over 10,000 developers in 1,255 teams</td><td>High-adoption teams completed 21% more tasks and merged 98% more pull requests; review time rose 91% and pull requests grew 154%. No significant link to company-level delivery or quality.</td></tr>
+    <tr><td><a href="https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report">DORA, 2024</a></td><td>Survey of delivery performance</td><td>As AI adoption rose, estimated throughput fell 1.5% and stability fell 7.2%.</td></tr>
+    <tr><td><a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">DORA, 2025</a></td><td>Nearly 5,000 professionals</td><td>90% use AI at work. AI adoption now goes with higher throughput, but still with lower stability.</td></tr>
+    <tr><td><a href="https://survey.stackoverflow.co/2025/ai">Stack Overflow survey, 2025</a></td><td>Developer attitudes</td><td>46% distrust the accuracy of AI tools, 33% trust it; 66% name "almost right, but not quite" as their top frustration.</td></tr>
+  </tbody>
+</table>
+<p>Three conclusions matter for a plan. First, the speed-up in writing code is real, but it does not reach releases unless the process around the code changes. Second, people's sense of their own speed-up is unreliable, so measure from git and CI, not from a survey of how fast it feels. Third, since AI amplifies what is there, check the team's engineering basics before adding agents.</p>
+
+<h2>A goal first, then a readiness check</h2>
+<h3>Set a goal that measures an outcome</h3>
+<p>A goal decides what the pilot optimizes. Usage goals are easy to hit and say nothing about the result.</p>
+<table>
+  <thead>
+    <tr><th>Goal that misleads</th><th>Why</th><th>Goal that works</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Every developer uses AI daily.</td><td>Usage is not effect; it can be hit without any change in delivery.</td><td>The pilot team's lead time for changes falls against its baseline.</td></tr>
+    <tr><td>Agents write half of our code.</td><td>A volume figure; it rises as fast with bad code as with good.</td><td>The share of agent changes accepted without manual edits rises, while the change failure rate does not.</td></tr>
+    <tr><td>We need fewer developers.</td><td>The team hears a threat and protects itself; nobody experiments.</td><td>The same backlog is delivered in less time. Team-size questions wait for the numbers.</td></tr>
+  </tbody>
+</table>
+<h3>Check that the team is ready</h3>
+<p>The checklist below loosely follows the <a href="https://dora.dev/ai/capabilities-model/">DORA AI Capabilities Model</a>. Give one point per item that is true today.</p>
+<ol>
+  <li>The company has a stated position on AI use that people know about.</li>
+  <li>Security has agreed where code and data may be sent.</li>
+  <li>Changes are small: a typical pull request is reviewed within a day.</li>
+  <li>The test suite runs with one command in minutes.</li>
+  <li>CI builds, tests and lints every pull request.</li>
+  <li>A bad release can be rolled back quickly, without half a day of manual work.</li>
+  <li>Requirements are written down somewhere an agent can read them.</li>
+  <li>Two to three months of delivery figures can be pulled from git and CI.</li>
+  <li>A candidate team owns a service it can deploy on its own, and its lead wants to take part.</li>
+  <li>Management agrees to suspend defect-based targets for the pilot team while it runs.</li>
+  <li>One to three engineers have time to own the agent rules and checks, and will stay as owners.</li>
+</ol>
+<p><strong>9&ndash;11 points:</strong> start. <strong>5&ndash;8:</strong> start, but expect the first month to go on the missing basics. <strong>0&ndash;4:</strong> fix CI, tests and change size first; agents added now will amplify the problems.</p>
+
+<h2>Choosing the pilot team and first tasks</h2>
+<p>Pick a team whose result will transfer. That means a service that deploys independently, CI feedback in minutes, a backlog that looks like the other teams' backlogs, a lead who wants to try, and no ongoing emergency. A team on the hardest legacy system teaches you about legacy, not about agents.</p>
+<p>Good first tasks are clear and bounded:</p>
+<ul>
+  <li>a new endpoint or screen modeled on an existing one;</li>
+  <li>an export or report with clear acceptance criteria;</li>
+  <li>tests for a module that has few;</li>
+  <li>a bug with a reliable reproduction;</li>
+  <li>a small change inside one module.</li>
+</ul>
+<p>Leave for the second month: changes to contracts other teams depend on, data migrations, large refactors, and anything without written requirements. They can still go through agents later, with a person reviewing the design.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Step 1 does not close until the plan has acceptance criteria. They are written into the issue, every later step works against them, and at QA a person ticks them off there. A task without a clear definition of done is caught at the start instead of after review.</p></aside>
+
+<h2>The 13 weeks</h2>
+<table>
+  <thead>
+    <tr><th>Weeks</th><th>Stage</th><th>What happens</th><th>Sign it is going wrong</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1&ndash;2</td><td>Diagnosis</td><td>Map how work moves from issue to release. Take the baseline. Agree data rules with security. Select the first tasks.</td><td>No baseline at the end of week 2: the pilot cannot show anything.</td></tr>
+    <tr><td>3&ndash;4</td><td>First harness</td><td>Short agent instructions, a spec template, checks in CI, named owners for each.</td><td>Rules written "just in case" with no new check behind them.</td></tr>
+    <tr><td>5</td><td>Launch</td><td>Two or three real tasks go through the full cycle, spec to release, with the team. From then on, this is how the team works.</td><td>A week later tasks are still done the old way.</td></tr>
+    <tr><td>6&ndash;12</td><td>Run and adjust</td><td>Weekly review of manual edits after agents; each becomes a rule, check or spec change. Mid-point figures at week 6.</td><td>By weeks 8&ndash;9 the share of manual edits is not falling.</td></tr>
+    <tr><td>13</td><td>Review</td><td>Compare with the baseline. Decide about the next team.</td><td>The comparison uses different metrics than the baseline did.</td></tr>
+  </tbody>
+</table>
+<h3>Roles and time</h3>
+<table>
+  <thead>
+    <tr><th>Role</th><th>Who</th><th>Responsible for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Sponsor</td><td>CTO or head of engineering</td><td>The goal and its metrics, suspending defect targets, the week-13 decision.</td></tr>
+    <tr><td>Pilot team lead</td><td>The team's lead</td><td>Choosing tasks, keeping the team on the new process, the weekly edit review.</td></tr>
+    <tr><td>Harness owners</td><td>One to three engineers</td><td>Agent rules, the knowledge the agents read, the checks; later, launching the next teams.</td></tr>
+    <tr><td>Spec author</td><td>Analyst, product owner or developer</td><td>Specifications with testable criteria and explicit boundaries.</td></tr>
+    <tr><td>Security</td><td>Security team</td><td>Where data may go, which tools are permitted.</td></tr>
+    <tr><td>Architect</td><td>Internal or external</td><td>Reviewing changes that cross module or team boundaries.</td></tr>
+  </tbody>
+</table>
+<aside class="note"><p>Harness work done "in spare time" does not get done. Put it in the sprint like any other work. Budget model spend per team too: Anthropic reports that <a href="https://www.anthropic.com/engineering/multi-agent-research-system">multi-agent systems use about 15 times the tokens of a chat</a>.</p></aside>
+
+<h2>Policy, tools and data</h2>
+<h3>What an AI-use policy should say</h3>
+<p>A clear, communicated stance on AI is one of the capabilities in DORA's model: what counts most is that people know what is allowed and what is expected. One page is enough if it covers:</p>
+<ul>
+  <li>the permitted tools and how to get access;</li>
+  <li>data that must never go to an external model: personal data, code and documents under NDA, secrets, other confidential business information;</li>
+  <li>accountability: the author of a pull request owns its code whoever wrote it, and agent code gets the same review and checks;</li>
+  <li>expectations: try agents on your own tasks, with time set aside for it, and share what works and what fails;</li>
+  <li>how metrics are used: to see the process and the team, never to rank individuals;</li>
+  <li>whom to ask.</li>
+</ul>
+<p>A ready template is in <a href="pilot-templates.html">the pilot templates</a>.</p>
+<h3>Choosing tools and where data may go</h3>
+<table>
+  <thead>
+    <tr><th>Option</th><th>When it fits</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Cloud coding agents (Claude Code, Codex, Cursor, GitHub Copilot)</td><td>Sending code to an external provider is allowed under your contracts and data-protection law (e.g. GDPR).</td></tr>
+    <tr><td>A corporate <a href="llm-gateway.html">LLM gateway</a> in front of them</td><td>You need one place for logs, budgets per team, key revocation and model routing.</td></tr>
+    <tr><td>Open models on your own servers</td><td>Some code or data may not leave your network. Expect lower quality on complex agent work and the cost of running GPUs.</td></tr>
+  </tbody>
+</table>
+<p>Combinations are common: a cloud model for most work, a self-hosted one for the sensitive parts. Try candidate models on ten to twenty real backlog tasks before deciding. The choice of agent matters less than it seems: instructions, specifications and checks carry over from one tool to the next.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Part of the policy is enforced rather than written: hooks refuse merging a pull request, pushing to the product's main, promoting migrations to production and deploying without asking, at the moment a session tries. SClaude has no telemetry; what it sends goes to the services you already use, under your own logins: Anthropic, your GitHub, your deploy target and, if you set it up, your own Telegram bot.</p></aside>
+
+<h2>Measuring the result</h2>
+<p>Measure the pilot team against its own baseline, and against a comparison team if you have one:</p>
+<ul>
+  <li><strong>Delivery:</strong> <a href="dora-metrics.html">DORA's metrics</a> &mdash; lead time, deployment frequency, change failure rate, recovery time, rework.</li>
+  <li><strong>Process:</strong> time waiting for review, change size, the share of work redone.</li>
+  <li><strong>AI-specific:</strong> agent changes accepted without manual edits, defects traced to them, model cost per task.</li>
+  <li><strong>Experience:</strong> a short survey at the start and the end about where time goes and what gets in the way &mdash; not as a measure of speed.</li>
+</ul>
+<p>Leave out pull request and line counts; they rise whether or not anything improves. At week 13 the sponsor needs three answers: did tasks reach release sooner, did quality hold, and what did it cost. <a href="ai-impact-metrics.html">Measuring the effect of AI</a> covers each figure.</p>
+
+<h2>Why pilots fail, and what comes after</h2>
+<table>
+  <thead>
+    <tr><th>Symptom</th><th>Fix</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Licenses bought, but few people use agent mode.</td><td>Teach on the team's own tasks, with the project's context, not on toy examples.</td></tr>
+    <tr><td>The pilot runs on the hardest legacy system.</td><td>Start on a typical service; move to the hard one once the process works.</td></tr>
+    <tr><td>No baseline was taken.</td><td>Take it before anything changes; git history gives most of it.</td></tr>
+    <tr><td>Code comes faster, review is unchanged and becomes the queue.</td><td>Move the first review pass to an agent and to CI checks; people keep design and risk.</td></tr>
+    <tr><td>Agents produce huge pull requests.</td><td>Put a size limit and explicit boundaries in the spec.</td></tr>
+    <tr><td>People fix agent code by hand and move on.</td><td>Review manual edits weekly and change a rule or check for each.</td></tr>
+    <tr><td>The agent weakens or deletes tests to get green.</td><td>Forbid it in the rules and catch it in CI.</td></tr>
+    <tr><td>The team fears layoffs.</td><td>State the goal plainly; keep team-size decisions separate and on numbers.</td></tr>
+    <tr><td>Leadership expects full autonomy within a quarter.</td><td>Aim for a stable process with people at checkpoints; extend autonomy step by step.</td></tr>
+  </tbody>
+</table>
+<h3>After the pilot</h3>
+<p>Move the shared rules and checks into a common repository or template. Let the harness owners launch the next team, with the same baseline. Treat changes to shared rules like code: proposed, reviewed, merged. Bring teams in one or two at a time, so each can be supported. If you want help planning the next steps, the <a href="../roadmap.html">roadmap page</a> is a place to start.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The weekly review of manual edits has a built-in counterpart. A private retrospective after each feature names what to do better, quoting the recording; a friction review after a step hit a limit proposes a rule change. A rule starts as one developer's, moves into the team's rules once it proves itself, and can become part of SClaude's core through a pull request.</p></aside>
+<figure>
+  <video controls muted loop playsinline preload="none" poster="../media/cycle-played.jpg">
+    <source src="../media/cycle-played.mp4" type="video/mp4">
+  </video>
+  <figcaption>A finished feature played back: every step, its clock and its cost, and where a person stepped in. A weekly review starts from replays like this one, not from memory.</figcaption>
+</figure>
+
+<h2>Questions</h2>
+<details class="faq"><summary>How long does a rollout take?</summary><p>About three months for the first team: two weeks of diagnosis, two weeks to build a first harness, then two months of real work with weekly adjustments. Later teams go faster because they start from what the first built.</p></details>
+<details class="faq"><summary>Which tool should we start with?</summary><p>One that security permits, that supports an agent mode, that reads project instructions from the repository, and that can go through a gateway if you need one. The rules, specs and checks you build carry over if you switch later.</p></details>
+<details class="faq"><summary>Can we use AI without sending code outside?</summary><p>Yes, with open models on your own servers, ideally behind a gateway. Expect lower quality on complex agent tasks than the best cloud models, and the cost of running the hardware.</p></details>
+<details class="faq"><summary>How do we know it paid off?</summary><p>Compare the pilot team's delivery and quality figures with the baseline taken before it started, and include the model cost per task and the time spent on the harness. Pull request counts do not answer the question.</p></details>
+<details class="faq"><summary>Should we train the whole company at once?</summary><p>No. Train the pilot team on its own tasks. Company-wide training before a process exists teaches tools, not a way of working.</p></details>

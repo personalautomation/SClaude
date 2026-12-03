@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When code got cheap, review became the bottleneck — SClaude</title>
+<meta name="description" content="What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.">
+<meta property="og:title" content="When code got cheap, review became the bottleneck">
+<meta property="og:description" content="What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/review-bottleneck.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/review-bottleneck.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/review-bottleneck.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/review-bottleneck.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "When code got cheap, review became the bottleneck", "description": "What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.", "url": "https://personalautomation.github.io/SClaude/materials/review-bottleneck.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-09-03", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Review became the bottleneck", "item": "https://personalautomation.github.io/SClaude/materials/review-bottleneck.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>When code got cheap, review became the bottleneck</h1>
+<p class="lede">Bringing AI-assisted development into a large company made writing code cheap. It still had to be reviewed and tested, so the bottleneck simply moved. Here is what we tried, what it cost, and the one idea we kept.</p>
+<p class="meta"><span>3 min read</span><span>3 Sep 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#agents-in-a-chat-reviewing-each-other">Agents in a chat, reviewing each other</a></li><li><a href="#the-same-idea-in-a-startup">The same idea in a startup</a></li><li><a href="#what-we-built-instead">What we built instead</a></li><li><a href="#why-it-is-closer-to-project-management">Why it is closer to project management</a></li></ol></nav>
+<main class="prose">
+<h2 id="agents-in-a-chat-reviewing-each-other">Agents in a chat, reviewing each other</h2>
+<p>People trusted AI output because of its volume and speed, and at the same time it got harder and harder to keep the attention a proper review needs. The fix we reached for was the one AI evangelists show on stage: a chat where agents talk to each other and one reviews another. People stepped in only when the agents disagreed. In that setup one vendor's assistant reviewed code that another vendor's model had written.</p>
+<p>What we learned:</p>
+<ol>
+  <li>It works best when the models are genuinely different, so they bring different points of view.</li>
+  <li>Tokens drop when not every agent gets the full context.</li>
+  <li>The main drawback: the agents found corner cases, and fixed them, that would never reach a user. The codebase kept growing and efficiency went down, because past a certain complexity AI struggles (which is why strict frameworks and small services suit it better). Tokens went up enormously, and we did not roll it out across the company.</li>
+</ol>
+
+<h2 id="the-same-idea-in-a-startup">The same idea in a startup</h2>
+<p>Later a startup asked for the same approach. A startup cannot pay for several models, so the chat of agents was even less useful: with one model behind every role, different instructions changed little. The agents shared roles in a chat, and it felt like voices inside one head: interesting, and mostly noise.</p>
+<p>One working idea survived: managing the context and the tokens.</p>
+
+<h2 id="what-we-built-instead">What we built instead</h2>
+<p>A hard-coded orchestrator of Claude Code sessions, with explicit switching of context between them: an input and output protocol from one session to the next, style instructions, a system prompt, and a model chosen per stage. The work is a series of stages, each its own session, each with a strict protocol: what context it gets, what it may not do, which tools it may use.</p>
+<ul>
+  <li><strong>Plan</strong>, in plan mode, with a person approving it.</li>
+  <li><strong>Code and tests</strong>, with a person accepting the result.</li>
+  <li><strong>Documentation and the pull request</strong>, on a cheaper model.</li>
+  <li><strong>Review</strong> on GitHub, integration and regression tests, a person deciding.</li>
+  <li><strong>Fixes.</strong></li>
+  <li><strong>Deployment gates and the deployment</strong>, in a script, with no model involved.</li>
+</ul>
+<p>It needs feedback loops: for example, watching where sessions struggle, weighing the restrictions, and suggesting the tools or permissions to add. Less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.</p>
+
+<h2 id="why-it-is-closer-to-project-management">Why it is closer to project management</h2>
+<p>Building with AI this way is more like managing a project than writing code: you set up a flow with restrictions, so you stay in control, and instructions, and then you build the corrective flows. The orchestrator is where the know-how lives. The more work moves into a scripted orchestrator, the cheaper each feature gets. The less unneeded context each session gets, the fewer tokens it eats. More restrictions mean more control, and the feedback loop that tunes them is know-how of its own.</p>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7501064308408229888/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="why-a-scripted-orchestrator.html"><small>Notes · 3 min read · 7 min video · <time datetime="2026-10-12">12 Oct 2026</time></small><h3>Why a scripted orchestrator</h3><p>A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

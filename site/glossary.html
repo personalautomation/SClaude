@@ -1,0 +1,104 @@
+<!-- The site's glossary: the "In plain words" panel that the nav's i button
+     opens, and the terms whose first mention on a page gets a hint.
+     site/build.py turns this file into docs/glossary.js (site/glossary.js
+     is the code around it). Links are written from the site's root
+     (materials/…, roadmap.html); the script makes them right on every page.
+
+     A term: <dt id="term-<id>" data-match="<regular expression>">, then its
+     <dd>. The expression is matched case-insensitively, as a whole word, on
+     the page's text; the first match on a page gets the hint, and none on
+     the page the term's own article is. -->
+<div data-panel>
+<p class="gl-kicker">In plain words</p>
+<h2 id="gl-title">AI SDLC: agents across the whole development cycle</h2>
+<p class="gl-lede">An AI SDLC is a way of building software in which agents take part in every step, from the requirement to production. People set the boundaries, approve the specification and accept the result at checkpoints. The aim is a shorter path for the whole change, not only a faster hand on the keyboard.</p>
+
+<h3 id="gl-what">What an AI SDLC is</h3>
+<p>SDLC stands for the software development life cycle: setting the task, design, code, review, testing, release and support. In an AI SDLC agents work inside each of these steps, and the steps are joined into one process. One agent turns the task into a specification and a plan, another writes the code, a third reviews it, automated checks decide whether the change may move on, and a person signs off wherever a mistake would be expensive.</p>
+<p>Most teams so far use AI at one step: while writing code. A developer opens Cursor or Claude Code and closes their own tasks faster. That is agentic development, or the start of it. Releases speed up less than anyone expected.</p>
+
+<h3 id="gl-why">Why releases don't follow the code</h3>
+<p>Google's <a href="https://dora.dev/research/2025/dora-report/">2025 DORA report</a> found that 90% of people in software development use AI at work. Its main conclusion is that AI amplifies what an organization already has: strong teams with good processes gain, and teams with weak ones see their problems grow.</p>
+<p>When code arrives faster, the bottleneck moves further down the cycle:</p>
+<ul>
+  <li>the review queue grows, and the reviewers are the same people;</li>
+  <li>pull requests get bigger and harder to check;</li>
+  <li>the agent lacks the context that lives in the tracker, the wiki and people's heads, and gets the requirements wrong;</li>
+  <li>more time goes to fixes, testing and approvals.</li>
+</ul>
+<p>An AI SDLC rebuilds the whole path a change takes, so that the time saved at the code step reaches production.</p>
+
+<h3 id="gl-parts">What it is made of</h3>
+<p><b>The harness.</b> The environment around the agents: rules, a knowledge base, specifications and quality gates, all kept in git beside the code. It decides how many changes an agent finishes without a person fixing them by hand. More in <a href="materials/harness-engineering.html">Harness engineering</a>.</p>
+<p><b>Specifications.</b> The main document of a task. Agents write code to the spec, and its acceptance criteria are tied to tests. More in <a href="materials/spec-driven-development.html">Spec-driven development</a>.</p>
+<p><b>Rules for agents.</b> A file in the repository, AGENTS.md or CLAUDE.md: how the code is built and tested, what the team agreed on, what an agent must not touch. More in <a href="materials/agents-md.html">AGENTS.md</a> and <a href="materials/claude-md.html">CLAUDE.md</a>.</p>
+<p><b>A chain of agents.</b> At a mature level a task passes through several agents, each handing its work to the next. In SClaude, a planning session writes the plan and the acceptance criteria into the issue, a coding session builds the change and shows it, review sessions go through the pull request, and a person decides at the checkpoints between them: the plan, the accepted work, the release. More in <a href="materials/multi-agent-development.html">Multi-agent development</a>.</p>
+<p><b>A closed loop.</b> Where security rules require it, every model is reached through one LLM gateway: it forwards requests to the providers, logs them, keeps a token budget and routes each task by sensitivity and price. Sensitive work goes to a model running on the company's own servers. Changing the model then does not mean rebuilding the agents. More in <a href="materials/llm-gateway.html">LLM gateway</a>.</p>
+
+<h3 id="gl-measure">How to tell it worked</h3>
+<p>Lines generated and pull requests opened go up from the first day. They show activity, not effect. The effect shows in how releases go:</p>
+<ul>
+  <li><b>DORA metrics</b>: lead time for changes, how often you release, the share of changes that fail, the time to restore service;</li>
+  <li><b>rework</b>: how much new code is rewritten in its first weeks;</li>
+  <li><b>AI metrics</b>: the share of changes agents carry through, and what that does to quality.</li>
+</ul>
+<p>The baseline is taken before anything in the process changes, and the numbers are compared with it after the pilot's three months. More in <a href="materials/dora-metrics.html">DORA metrics</a>, <a href="materials/ai-impact-metrics.html">Measuring AI's effect</a> and <a href="tools/pilot-baseline.html">the baseline sheet</a>.</p>
+
+<h3 id="gl-start">Where to start</h3>
+<ol>
+  <li>Pick a pilot team with a clear backlog and a lead who is willing to change how the team works.</li>
+  <li>Take the baseline numbers.</li>
+  <li>Build a minimal harness: AGENTS.md, a spec template, checks that run by themselves.</li>
+  <li>Take two or three real tasks through the whole cycle: spec, code, checks, release.</li>
+  <li>Look at every manual fix after an agent and turn it into a change to the harness.</li>
+  <li>After two or three months, compare with the baseline and decide how to bring the process to other teams.</li>
+</ol>
+<p>Week by week, with a readiness checklist and the usual mistakes: <a href="materials/adoption-plan.html">the adoption plan</a>. With someone who has done it: <a href="roadmap.html">your roadmap</a>. All of it in depth: <a href="materials/ai-sdlc.html">AI SDLC</a>.</p>
+</div>
+
+<dl data-terms>
+<dt id="term-ai-sdlc" data-match="AI SDLC">AI SDLC</dt>
+<dd>A development process in which agents take part in every step, from the requirement to production. People set the boundaries, approve the specification and accept the result at checkpoints. <a href="materials/ai-sdlc.html">AI SDLC</a></dd>
+
+<dt id="term-agentic" data-match="agentic development">Agentic development</dt>
+<dd>A developer directs agents that write most of a change, while review, testing and release work as before. It speeds up writing code, not the release. <a href="materials/agentic-development.html">Agentic development</a></dd>
+
+<dt id="term-harness" data-match="harness(es)?">Harness</dt>
+<dd>Everything around the model that makes agent work repeatable: rules, a knowledge base, specifications, tests and review, kept in git beside the code. A mistake is fixed in the harness, not by hand in the code. <a href="materials/harness-engineering.html">Harness engineering</a></dd>
+
+<dt id="term-spec" data-match="spec(ification)?s?">Specification</dt>
+<dd>The main document of a task: what must be true when it is done, in criteria a test or a person can check, and what is out of scope. Agents write code to it. <a href="materials/spec-driven-development.html">Spec-driven development</a></dd>
+
+<dt id="term-criteria" data-match="acceptance criteria">Acceptance criteria</dt>
+<dd>The statements in a specification that decide whether the work is done, each one checked by a test or ticked by a person, such as "a renewal is billed on the customer's local date". <a href="materials/spec-driven-development.html">Spec-driven development</a></dd>
+
+<dt id="term-agents-md" data-match="AGENTS\.md">AGENTS.md</dt>
+<dd>The rules file an agent reads at the start of every session: how the code is built and tested, the team's agreements, what it must not touch. Most coding agents read it. <a href="materials/agents-md.html">AGENTS.md</a></dd>
+
+<dt id="term-claude-md" data-match="CLAUDE\.md">CLAUDE.md</dt>
+<dd>Claude Code's rules file, read at the start of every session, beside or instead of AGENTS.md: the commands, the team's agreements, what not to touch. <a href="materials/claude-md.html">CLAUDE.md</a></dd>
+
+<dt id="term-context" data-match="context engineering">Context engineering</dt>
+<dd>Deciding what an agent sees at each step: which instructions, files and tool results, and in what amount. What goes into the window matters more than how the task is worded. <a href="materials/context-engineering.html">Context engineering</a></dd>
+
+<dt id="term-gate" data-match="quality gates?">Quality gate</dt>
+<dd>A check a change must pass before it moves on: tests, linters, types, an agent's review, a person's acceptance. A step closes on evidence, never on an agent saying "done". <a href="materials/ai-code-review.html">AI code review</a></dd>
+
+<dt id="term-checkpoint" data-match="checkpoints?">Checkpoint</dt>
+<dd>A place in the cycle where a person decides: approving the plan, accepting the work, letting a release go. Agents carry the work between checkpoints. <a href="materials/ai-sdlc.html">AI SDLC</a></dd>
+
+<dt id="term-gateway" data-match="LLM gateway">LLM gateway</dt>
+<dd>One entry point for every model call: it logs requests, keeps budgets, and routes each task by sensitivity and price, to a provider or to a model on the company's own servers. <a href="materials/llm-gateway.html">LLM gateway</a></dd>
+
+<dt id="term-dora" data-match="DORA">DORA metrics</dt>
+<dd>Five measures of software delivery from Google's DORA research: lead time for changes, deployment frequency, change failure rate, time to restore and rework rate. They show whether releases got faster and steadier. <a href="materials/dora-metrics.html">DORA metrics</a></dd>
+
+<dt id="term-lead-time" data-match="lead time">Lead time for changes</dt>
+<dd>How long a change takes from its commit to production. The DORA measure of speed that the whole cycle, not only the code step, decides. <a href="materials/dora-metrics.html">DORA metrics</a></dd>
+
+<dt id="term-cfr" data-match="change failure rate">Change failure rate</dt>
+<dd>The share of releases that fail in production and need a rollback or a fix. It tells whether speed came at the cost of stability. <a href="materials/dora-metrics.html">DORA metrics</a></dd>
+
+<dt id="term-rework" data-match="rework">Rework</dt>
+<dd>Work spent redoing what was already delivered: unplanned fix releases, or new code rewritten in its first weeks. It rises when agents guess at requirements. <a href="materials/ai-impact-metrics.html">Measuring AI's effect</a></dd>
+</dl>

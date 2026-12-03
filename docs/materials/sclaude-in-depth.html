@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SClaude in depth: manageable, scalable AI coding — SClaude</title>
+<meta name="description" content="A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.">
+<meta property="og:title" content="SClaude in depth: manageable, scalable AI coding">
+<meta property="og:description" content="A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/sclaude-in-depth.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/sclaude-in-depth.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/sclaude-in-depth.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/sclaude-in-depth.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "SClaude in depth: manageable, scalable AI coding", "description": "A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.", "url": "https://personalautomation.github.io/SClaude/materials/sclaude-in-depth.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-20", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "SClaude in depth", "item": "https://personalautomation.github.io/SClaude/materials/sclaude-in-depth.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Decks</p>
+<h1>SClaude in depth: manageable, scalable AI coding</h1>
+<p class="lede">Twenty-one slides on how the harness works and why it is built this way: the model handles judgement and the orchestrator handles the rest.</p>
+<p class="meta"><span>21 slides</span><span>20 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-it-covers">What it covers</a></li></ol></nav>
+<main class="prose">
+<iframe class="deck-frame" src="../presentations/sclaude_in_details.html" title="The deck: SClaude in depth" loading="lazy"></iframe>
+<a class="btn btn-primary deck-open" href="../presentations/sclaude_in_details.html">Open the deck full screen →</a>
+<p>Page through with the arrow keys; on a phone the slides stack into one column.</p>
+
+<h2 id="what-it-covers">What it covers</h2>
+<ul>
+  <li><strong>What we tried first</strong>, with plenty of budget, and the lesson that survived: do not make the model the process engine.</li>
+  <li><strong>One feature, one fixed path</strong>, every feature in a sandbox of its own, and each step with its own model, permissions and way out.</li>
+  <li><strong>Six habits that cut the token bill</strong>, and how the flow holds up on bad days.</li>
+  <li><strong>AI review</strong>: the four ways review goes wrong and how the harness avoids them; the person gets a decision, not a wall of comments.</li>
+  <li><strong>Tools locked down at the start</strong>, on purpose, and loosened on evidence.</li>
+  <li><strong>Three feedback loops on three horizons</strong>, the retrospective as the way a team learns, and where each lesson ends up.</li>
+  <li><strong>One copy for everybody, one record per feature</strong> — doable, controllable, affordable.</li>
+</ul>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 10 min read · <time datetime="2026-09-04">4 Sep 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</p></a><a class="mcard" href="vibe-coding-story.html"><small>Decks · 17 slides · <time datetime="2026-10-30">30 Oct 2026</time></small><h3>How SClaude began</h3><p>A deck for whoever decides: a team split by uneven AI skills, everyone building the same tools, the move to one shared tool, and metrics with no extra work.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

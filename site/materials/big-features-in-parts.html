@@ -1,0 +1,37 @@
+<!--{
+  "title": "Big features, built in parts",
+  "short": "Big features in parts",
+  "description": "When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.",
+  "group": "Notes",
+  "order": 9,
+  "updated": "2026-11-09",
+  "minutes": 2,
+  "length": "2 min read · 3 min video",
+  "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7525581922459230209/",
+  "lede": "Some features are simply big, and ten thousand lines of code is no longer a limit for what a team needs. That is where AI coding starts to hurt, and where SClaude v1.1 builds the feature in parts.",
+  "related": ["context-engineering", "ai-code-review", "sclaude-is-public"]
+}-->
+<figure>
+  <video controls preload="none" playsinline poster="../media/parts.jpg">
+    <source src="https://github.com/user-attachments/assets/05147af1-635f-471e-849c-bf1b25c7391f" type="video/mp4">
+    <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.1">Watch it in the v1.1 release</a>
+  </video>
+  <figcaption>SClaude v1.1: a big feature, built in parts, in three minutes.</figcaption>
+</figure>
+
+<h2>Where it hurts</h2>
+<ul>
+  <li>The context fills up and gets compacted, and earlier decisions get lost.</li>
+  <li>Every step re-reads the whole context, so each step costs more.</li>
+  <li>Nobody really reviews a 10,000-line pull request.</li>
+</ul>
+<p>The usual advice is to split the feature at the business level, and it is still right when it makes sense. But some features are one natural whole. Cut one only so that it fits into a session, and you have to keep that artificial boundary in your head in every review and every test. Today a person's time and focus matter most, and that is exactly where things get missed.</p>
+
+<h2>One feature, several parts</h2>
+<p>SClaude keeps a big feature whole: one issue, one plan, one QA. It only builds it in parts.</p>
+<ul>
+  <li>Each part gets a fresh session with a small context: lower cost, sharper code.</li>
+  <li>You check the whole feature once: one demo, one acceptance.</li>
+  <li>The review reads the change in blocks of its own, so every part gets a real review.</li>
+  <li>Preview, QA and production run once, for the whole feature.</li>
+</ul>

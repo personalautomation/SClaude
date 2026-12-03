@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why we scripted the orchestrator instead of trusting prompts — SClaude</title>
+<meta name="description" content="A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.">
+<meta property="og:title" content="Why we scripted the orchestrator instead of trusting prompts">
+<meta property="og:description" content="A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/why-a-scripted-orchestrator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/why-a-scripted-orchestrator.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/why-a-scripted-orchestrator.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/why-a-scripted-orchestrator.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Why we scripted the orchestrator instead of trusting prompts", "description": "A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.", "url": "https://personalautomation.github.io/SClaude/materials/why-a-scripted-orchestrator.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-12", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Why a scripted orchestrator", "item": "https://personalautomation.github.io/SClaude/materials/why-a-scripted-orchestrator.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>Why we scripted the orchestrator instead of trusting prompts</h1>
+<p class="lede">A walkthrough of one real feature, from the plan to production and the clean-up, and the reason the flow around the agent is a script rather than another prompt.</p>
+<p class="meta"><span>3 min read · 7 min video</span><span>12 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#the-walkthrough">The walkthrough</a></li><li><a href="#why-not-agents-and-skills">Why not agents and skills</a></li><li><a href="#what-you-see-in-the-second-half">What you see in the second half</a></li></ol></nav>
+<main class="prose">
+<h2 id="the-walkthrough">The walkthrough</h2>
+<figure>
+  <video controls preload="none" playsinline poster="../presentations/src/img/flow.webp">
+    <source src="https://github.com/user-attachments/assets/74c2ccd0-c63f-4860-b814-7b8d606e01f9" type="video/mp4">
+    <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.0">Watch it in the v1.0 release</a>
+  </video>
+  <figcaption>A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.</figcaption>
+</figure>
+
+<h2 id="why-not-agents-and-skills">Why not agents and skills</h2>
+<p>Because prompts are not guarantees. Even with explicit instructions and plenty of IMPORTANT warnings, a model can invent a new status, switch languages or ignore the options it was given. For a production workflow I need more than good intentions from an assistant:</p>
+<ol>
+  <li><strong>Controlled context.</strong> Separate sessions for planning, coding, documentation, the pull request, review, testing and deployment. Less irrelevant context means fewer tokens.</li>
+  <li><strong>Controlled models.</strong> A cheaper model for the stages that do not need the strongest one.</li>
+  <li><strong>Hard constraints.</strong> Protocols and allowed actions enforced, not only asked for in a prompt.</li>
+  <li><strong>Feedback loops.</strong> Find the friction, and adjust the flow where AI struggles.</li>
+</ol>
+<p>The result is lower token use and a more consistent process.</p>
+
+<h2 id="what-you-see-in-the-second-half">What you see in the second half</h2>
+<p>On LinkedIn the walkthrough went out in two posts; this half is <a href="https://www.linkedin.com/feed/update/urn:li:activity:7515284574118043649/">part 2</a>.</p>
+<p>People decide at checkpoints, the review runs in sessions of its own, quality gates run by themselves, and the friction log records every time a rule stopped the agent, so the process can be adjusted where it gets in the way. The goal is not to hand development over to AI, but to run, and keep improving, a reliable process around it.</p>
+<p>This is what interests me about AI development: not only using AI to write code, but engineering the tools, constraints and flows that make it useful and predictable at scale. In many ways that is closer to project management than to programming: designing the process, managing the constraints and making the whole system work.</p>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7515194773696208896/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="review-bottleneck.html"><small>Notes · 3 min read · <time datetime="2026-09-03">3 Sep 2026</time></small><h3>Review became the bottleneck</h3><p>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

@@ -1,6 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://personalautomation.github.io/SClaude/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/roadmap.html</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/a-harness-needs-a-manager.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/a-zoo-of-homemade-tools.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/adoption-plan.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/agentic-development.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/agents-md.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/agents-md-templates.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/ai-code-review.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/ai-impact-metrics.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/ai-review-that-knows-when-to-stop.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/ai-sdlc.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/ai-test-generation.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/autonomy-and-standards.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/big-features-in-parts.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/claude-md.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/context-engineering.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/dont-vibe-code-a-huge-delta.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/dora-metrics.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/harness-engineering.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/laptop-to-phone.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/llm-gateway.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/multi-agent-development.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/pilot-templates.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/process-map.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/review-bottleneck.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/sclaude-in-depth.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/sclaude-is-public.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/spec-driven-development.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/the-playbook-play-by-play.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/transformation-without-a-program.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/vibe-coding-story.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/where-sclaude-came-from.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/materials/why-a-scripted-orchestrator.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://personalautomation.github.io/SClaude/tools/pilot-baseline.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://personalautomation.github.io/SClaude/presentations/vibe_coding_story.html</loc><priority>0.7</priority></url>
   <url><loc>https://personalautomation.github.io/SClaude/presentations/sclaude_in_details.html</loc><priority>0.7</priority></url>
   <url><loc>https://personalautomation.github.io/SClaude/presentations/sclaude_instruments.html</loc><priority>0.7</priority></url>

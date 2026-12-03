@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLAUDE.md: Claude Code instructions in a team repository — SClaude</title>
+<meta name="description" content="Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.">
+<meta property="og:title" content="CLAUDE.md: Claude Code instructions in a team repository">
+<meta property="og:description" content="Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/claude-md.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/claude-md.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/claude-md.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/claude-md.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "CLAUDE.md: Claude Code instructions in a team repository", "description": "Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.", "url": "https://personalautomation.github.io/SClaude/materials/claude-md.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-07", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "CLAUDE.md", "item": "https://personalautomation.github.io/SClaude/materials/claude-md.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where should CLAUDE.md go?", "acceptedAnswer": {"@type": "Answer", "text": "The team's file at the repository root, as CLAUDE.md or .claude/CLAUDE.md, committed. Personal preferences go in ~/.claude/CLAUDE.md, or CLAUDE.local.md for one project. Module rules go in that module's folder or in .claude/rules/ with paths."}}, {"@type": "Question", "name": "Does Claude Code read AGENTS.md?", "acceptedAnswer": {"@type": "Answer", "text": "Recent versions do, when the repository has no CLAUDE.md. If you have both, put @AGENTS.md at the top of CLAUDE.md so Claude sees the shared rules too."}}, {"@type": "Question", "name": "Why does Claude ignore a rule in CLAUDE.md?", "acceptedAnswer": {"@type": "Answer", "text": "Usually the file is too long, the rule is vague, or another file says something different. Shorten, make the rule concrete, and check nested files and rules for contradictions. If the rule must hold every time, move it to a hook, a permission or CI."}}, {"@type": "Question", "name": "How is CLAUDE.md different from Cursor or Copilot rules?", "acceptedAnswer": {"@type": "Answer", "text": "Same purpose, different file formats and scoping syntax. Keep the shared content in AGENTS.md and let each tool's file add only what is specific to it."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>CLAUDE.md: Claude Code instructions in a team repository</h1>
+<p class="lede">CLAUDE.md is how a team tells Claude Code what it would otherwise explain again in every session. This guide covers where the files go, how they combine with AGENTS.md, and which rules should never rely on a Markdown file at all.</p>
+<p class="meta"><span>9 min read</span><span>7 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#where-claude-code-looks-for-instructions">Where Claude Code looks for instructions</a></li><li><a href="#claude-md-and-agents-md-in-one-repository">CLAUDE.md and AGENTS.md in one repository</a></li><li><a href="#path-scoped-rules-in-claude-rules">Path-scoped rules in .claude/rules</a></li><li><a href="#what-to-write-and-how-much">What to write, and how much</a></li><li><a href="#what-claude-md-cannot-guarantee">What CLAUDE.md cannot guarantee</a></li><li><a href="#other-tools-rule-files">Other tools&#x27; rule files</a></li><li><a href="#keeping-claude-md-as-a-team">Keeping CLAUDE.md as a team</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="where-claude-code-looks-for-instructions">Where Claude Code looks for instructions</h2>
+<p>Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a> say it plainly: CLAUDE.md is guidance, not enforced configuration.</p>
+<p>Instructions can live at several levels. The docs list them from the broadest scope to the most specific, and load them in that order, so a project's lines come after a user's:</p>
+<table>
+<thead><tr><th>Level</th><th>Location</th><th>Who it is for</th></tr></thead>
+<tbody>
+<tr><td>Managed policy</td><td><code>/etc/claude-code/CLAUDE.md</code> on Linux and WSL, <code>/Library/Application Support/ClaudeCode/CLAUDE.md</code> on macOS, <code>C:\Program Files\ClaudeCode\CLAUDE.md</code> on Windows</td><td>The whole organization, deployed by IT: security and compliance reminders</td></tr>
+<tr><td>User</td><td><code>~/.claude/CLAUDE.md</code></td><td>One person, every project: personal preferences</td></tr>
+<tr><td>Project</td><td><code>./CLAUDE.md</code> or <code>./.claude/CLAUDE.md</code></td><td>The team, committed to git: commands, structure, conventions</td></tr>
+<tr><td>Local</td><td><code>./CLAUDE.local.md</code>, listed in <code>.gitignore</code></td><td>One person, one project: a sandbox URL, preferred test data</td></tr>
+<tr><td>Subdirectory</td><td><code>CLAUDE.md</code> in a folder below where Claude started</td><td>One module; loaded when Claude reads or edits a file in that folder</td></tr>
+</tbody>
+</table>
+<p>Files in the directories above the working directory load at launch; files in subdirectories load on demand. They are concatenated rather than overriding one another, so a contradiction between two levels reaches the model as two rules, and the docs warn that Claude may then pick either. Two details are useful for teams: block-level HTML comments in a CLAUDE.md are stripped before it reaches the model, so maintainers can leave notes for each other at no cost in context; and in a large monorepo, the <code>claudeMdExcludes</code> setting skips other teams' files.</p>
+
+<h2 id="claude-md-and-agents-md-in-one-repository">CLAUDE.md and AGENTS.md in one repository</h2>
+<p>Most teams have more than one agent in use, and <a href="agents-md.html">AGENTS.md</a> is the shared file the others read. Recent Claude Code versions read it too. The docs describe the default this way:</p>
+<table>
+<thead><tr><th>The repository has</th><th>Claude reads</th></tr></thead>
+<tbody>
+<tr><td>AGENTS.md and no CLAUDE.md</td><td>AGENTS.md</td></tr>
+<tr><td>Both AGENTS.md and CLAUDE.md</td><td>CLAUDE.md only</td></tr>
+<tr><td>A CLAUDE.md that imports AGENTS.md</td><td>CLAUDE.md, with AGENTS.md included through the import</td></tr>
+</tbody>
+</table>
+<p>The default can be changed in <code>/config</code> under Project instructions, for example to read both files. A personal <code>CLAUDE.local.md</code> counts as a CLAUDE.md for this check, so adding one quietly stops Claude from reading AGENTS.md for that developer, which is one more reason to prefer the import.</p>
+<p>The setup that works everywhere is one shared file and one short Claude-specific file next to it:</p>
+<pre><code>@AGENTS.md
+
+## Claude Code
+- Search the codebase with the Explore subagent; do not read whole folders yourself.
+- Run tests with `pnpm test:summary`, which prints only the failures.
+- Use plan mode for any change under `src/billing/`.</code></pre>
+<p>The <code>@path</code> syntax imports a file: relative paths resolve from the importing file, imports can nest up to four hops, and a path in backticks stays literal text. An import is not a saving, though. The imported file loads in full alongside the CLAUDE.md that names it, every session. For a long document that only some tasks need, write its path as plain text and let Claude open it when the task calls for it.</p>
+
+<h2 id="path-scoped-rules-in-claude-rules">Path-scoped rules in .claude/rules</h2>
+<p>Some rules matter only in one corner of the codebase: how money is rounded, how migrations are written, how the design system is used. Loading them into every session wastes context on tasks that never touch that corner. Claude Code's answer is the <code>.claude/rules/</code> directory: one Markdown file per topic, discovered recursively.</p>
+<p>A rule without frontmatter loads at launch like the project CLAUDE.md. A rule with a <code>paths</code> field loads only when Claude reads, writes or edits a matching file:</p>
+<pre><code>---
+paths:
+  - "services/subscriptions/**"
+  - "packages/money/**/*.ts"
+---
+
+# Money and renewals
+
+- Amounts are integer cents (`bigint`). Never `number` with decimals.
+- Round only once, at the end, with `roundCents()` from `packages/money`.
+- Renewal dates are computed in `customer.tz`, then stored in UTC.
+- A change here adds a test at a month boundary (28th, 30th, 31st).</code></pre>
+<p>The patterns are globs relative to the folder that holds <code>.claude</code>, and brace expansion such as <code>src/**/*.{ts,tsx}</code> works. <code>paths</code> is the only field Claude Code reads from a rule; others are ignored. If the YAML does not parse, the rule loads as if it had no <code>paths</code>, so a broken pattern costs context rather than failing silently in the other direction.</p>
+<p>For instructions that are not facts but procedures, such as how to cut a release or write a migration, the docs point to skills instead: a skill loads only when invoked or when Claude judges it relevant, so a long procedure costs nothing on days it is not used.</p>
+
+<h2 id="what-to-write-and-how-much">What to write, and how much</h2>
+<p>The content is the same as a good AGENTS.md: exact commands with their flags, how to run one test, where each kind of code lives, conventions a linter cannot check, what not to touch, and where deeper knowledge is kept. The docs suggest adding a line when Claude makes the same mistake twice, when a review catches something Claude should have known, or when you type the same correction you typed last session.</p>
+<p>Three properties decide whether Claude follows a line:</p>
+<ul>
+<li><strong>Concrete.</strong> "Run <code>pnpm test</code> before committing" works; "test your changes" does not. "API handlers live in <code>src/api/handlers/</code>" works; "keep files organized" does not.</li>
+<li><strong>Short.</strong> The docs recommend under 200 lines per CLAUDE.md file: longer files cost more context and are followed less reliably. Move module-specific rules into path-scoped rules and procedures into skills.</li>
+<li><strong>Consistent.</strong> Two contradicting instructions leave Claude to choose. Review CLAUDE.md, nested files and rules together from time to time; recent versions offer <code>/doctor prompt-audit</code> to find outdated or conflicting lines.</li>
+</ul>
+<p><code>/init</code> drafts a CLAUDE.md from the repository. Treat the draft as raw material: keep what Claude could not have worked out by reading the code, and cut the rest.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Keeping CLAUDE.md under 200 lines, using CLI tools rather than MCP servers, and moving workflow instructions into skills that load on demand is one of the six habits SClaude recommends, listed as a team habit rather than something the orchestrator does for you. SClaude's own procedures ship as skills: <code>/sdemo</code> records a feature's demo and <code>/sreview</code> runs review rounds, and neither costs context until a session calls it.</p></aside>
+
+<h2 id="what-claude-md-cannot-guarantee">What CLAUDE.md cannot guarantee</h2>
+<p>A model follows instructions most of the time. For a rule that must hold every time, most of the time is not enough. The docs say so directly: to block an action whatever Claude decides, use a hook; to enforce a rule across an organization, use managed settings such as <code>permissions.deny</code>. Each kind of rule has a better home:</p>
+<table>
+<thead><tr><th>Rule</th><th>Where it belongs</th></tr></thead>
+<tbody>
+<tr><td>Formatting, import order, naming style</td><td>Formatter and linter, in a pre-commit hook and in CI</td></tr>
+<tr><td>Architecture layers ("handlers never query the database")</td><td>An architecture test or a lint rule</td></tr>
+<tr><td>Forbidden commands, folders an agent may not write</td><td>Claude Code permissions and a <code>PreToolUse</code> hook</td></tr>
+<tr><td>"Run the tests before you finish"</td><td>A hook at the end of the turn, and CI on the pull request</td></tr>
+<tr><td>Repeatable procedures: release, migration, review</td><td>Skills and commands</td></tr>
+<tr><td>Judgement a tool cannot check: domain rules, trade-offs, when to ask</td><td>CLAUDE.md</td></tr>
+</tbody>
+</table>
+<p>The last row is what CLAUDE.md is for. Everything above it is a rule you can make true without asking. See <a href="harness-engineering.html">harness engineering</a> for the environment that makes this practical.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude enforces with hooks what an instruction can only ask for. A session that tries to merge a pull request, push to the product's <code>main</code>, force-push, skip the pre-push hook or promote migrations to production is refused at the moment it runs the command, and in the planning step Claude cannot write code at all. A team adds its own bans, each with a reason, in <code>.sclaude/team/policy.json</code>. The docs are honest about the limit: these rules catch mistakes, not a session determined to get round them.</p></aside>
+
+<h2 id="other-tools-rule-files">Other tools' rule files</h2>
+<p>Teams rarely use one agent. The others have their own files:</p>
+<ul>
+<li><strong>GitHub Copilot</strong> reads repository-wide instructions from <code>.github/copilot-instructions.md</code> and path-specific ones from <code>.github/instructions/NAME.instructions.md</code>, scoped with an <code>applyTo</code> glob in the frontmatter. Its <a href="https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions">documentation</a> also describes AGENTS.md files anywhere in the repository, with the nearest one taking precedence.</li>
+<li><strong>Cursor</strong> keeps project rules under <code>.cursor/rules/</code> and is listed among the agents that read AGENTS.md.</li>
+</ul>
+<p>In a mixed team, make AGENTS.md and the knowledge base the source of truth, and keep each tool's own file to what is specific to that tool, pointing back to the shared file rather than copying it. Copies drift, and a rule fixed in one file stays wrong in the other three.</p>
+
+<h2 id="keeping-claude-md-as-a-team">Keeping CLAUDE.md as a team</h2>
+<ol class="steps">
+<li><b>It lives in git</b><span>The project CLAUDE.md and <code>.claude/rules/</code> change through pull requests, reviewed like code.</span></li>
+<li><b>It has owners</b><span>One or two people review changes and say no to rules added "just in case".</span></li>
+<li><b>Rules come from cases</b><span>Each new line answers a mistake that happened, ideally twice. A line with no story behind it is a guess.</span></li>
+<li><b>It is pruned</b><span>Every month or so, remove lines a linter or hook now enforces, and lines the code no longer matches.</span></li>
+</ol>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Proposed rules arrive from the work itself: every session logs what got in its way, the friction review proposes rules from that log, and the personal retrospective after each feature says what could have gone better. A small model matches each proposal against rules CLAUDE.md already states, and the monthly review weighs a new rule against loosening or dropping one and finds lines in CLAUDE.md that recent changes made untrue.</p></aside>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Where should CLAUDE.md go?</summary><p>The team's file at the repository root, as <code>CLAUDE.md</code> or <code>.claude/CLAUDE.md</code>, committed. Personal preferences go in <code>~/.claude/CLAUDE.md</code>, or <code>CLAUDE.local.md</code> for one project. Module rules go in that module's folder or in <code>.claude/rules/</code> with <code>paths</code>.</p></details>
+<details class="faq"><summary>Does Claude Code read AGENTS.md?</summary><p>Recent versions do, when the repository has no CLAUDE.md. If you have both, put <code>@AGENTS.md</code> at the top of CLAUDE.md so Claude sees the shared rules too.</p></details>
+<details class="faq"><summary>Why does Claude ignore a rule in CLAUDE.md?</summary><p>Usually the file is too long, the rule is vague, or another file says something different. Shorten, make the rule concrete, and check nested files and rules for contradictions. If the rule must hold every time, move it to a hook, a permission or CI.</p></details>
+<details class="faq"><summary>How is CLAUDE.md different from Cursor or Copilot rules?</summary><p>Same purpose, different file formats and scoping syntax. Keep the shared content in AGENTS.md and let each tool's file add only what is specific to it.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a><a class="mcard" href="context-engineering.html"><small>Approach · 10 min read · <time datetime="2026-10-14">14 Oct 2026</time></small><h3>Context engineering</h3><p>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

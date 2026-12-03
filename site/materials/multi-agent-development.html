@@ -1,0 +1,81 @@
+<!--{
+  "title": "Multi-agent development: when a chain of agents pays off",
+  "short": "Multi-agent development",
+  "description": "Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.",
+  "group": "Approach",
+  "order": 6,
+  "updated": "2026-11-20",
+  "minutes": 8,
+  "lede": "Splitting a change between several agents sounds like a team; it often behaves like a game of telephone. Two of the best-known engineering posts on the subject disagree, and both are right about something. Here is where a chain of agents pays for its tokens and where one agent does better.",
+  "related": ["agentic-development", "harness-engineering", "context-engineering", "ai-code-review"]
+}-->
+<h2>Roles in an agent chain</h2>
+<p>A multi-agent setup gives separate agents separate jobs. In software development four roles come up again and again:</p>
+<ul>
+<li><strong>Planner</strong>: clarifies the request, writes the spec and the plan, splits the work into tasks.</li>
+<li><strong>Executor</strong>: writes the code and the tests for one task.</li>
+<li><strong>Reviewer</strong>: reads the change against the spec, the team's rules and the tests, and reports findings.</li>
+<li><strong>Researcher</strong>: searches the codebase, the docs or the web and returns a short digest, changing nothing.</li>
+</ul>
+<p>Something has to decide who runs next, with what input, and where the chain stops for a person. That is orchestration. It can be another model, a script, or the pipeline your team already has: branches, pull requests, labels and CI.</p>
+<p>The open question is not whether these roles exist. Every serious workflow has them. It is whether they should be separate agents running at once, or one agent, or a sequence of agents passing work along.</p>
+
+<h2>Two posts that disagree</h2>
+<p>In June 2025 Anthropic described <a href="https://www.anthropic.com/engineering/multi-agent-research-system">how it built its multi-agent research system</a>: a lead agent on Claude Opus 4 that plans a research question and spreads it across Claude Sonnet 4 subagents searching in parallel. On Anthropic's internal research evaluation, that system outperformed single-agent Claude Opus 4 by 90.2%. The cost was tokens: the post reports agents using about four times the tokens of a chat, and multi-agent systems about fifteen times. It also says plainly that most coding tasks involve fewer truly parallelizable tasks than research.</p>
+<p>A day earlier, Walden Yan of Cognition published <a href="https://cognition.com/blog/dont-build-multi-agents">"Don't Build Multi-Agents"</a>. Its two principles: share context, meaning full agent traces rather than single messages; and actions carry implicit decisions. Its example is a Flappy Bird clone split between two subagents, one drawing the background and one the bird. One drifted toward a different game's look, the other produced a bird that matched neither, and the final step was left reconciling two incompatible halves. The recommendation is a single-threaded agent with continuous context by default.</p>
+
+<h2>Where they agree</h2>
+<p>Read side by side, the two posts draw the same line:</p>
+<ul>
+<li><strong>Parallel readers are fine.</strong> Searching, reading and summarizing split cleanly. Each subagent's output is information, and the lead combines information easily.</li>
+<li><strong>Parallel writers of one change are not.</strong> Code is a web of small decisions: a name, an error-handling style, where a check lives. Two agents writing parts of the same change each make those decisions alone, and the parts do not fit.</li>
+<li><strong>One executor with the full context should write a change.</strong> Others can plan before it, research for it and review after it.</li>
+</ul>
+<p>Cost belongs in the same picture. Claude Code's own <a href="https://code.claude.com/docs/en/costs">cost guide</a> says agent teams use approximately seven times more tokens than standard sessions when teammates run in plan mode, because each teammate keeps its own context window. Parallelism has to buy something worth that.</p>
+
+<h2>Four patterns that work</h2>
+<table>
+<thead><tr><th>Pattern</th><th>How it runs</th><th>Why it works</th></tr></thead>
+<tbody>
+<tr><td>Sequential chain with checkpoints</td><td>Planner, then a person approves; executor, then reviewer, back and forth; then a person merges.</td><td>One agent writes at a time. Each hand-off is a document a person can read.</td></tr>
+<tr><td>Independent reviewer</td><td>The agent that reviews is not the one that wrote the change, with a fresh context and, where it helps, a different model.</td><td>It does not inherit the author's assumptions; the author does not approve its own work.</td></tr>
+<tr><td>Research subagents</td><td>The main agent sends subagents to read many files or pages and return one page of findings.</td><td>Long outputs stay out of the main context. See <a href="context-engineering.html">context engineering</a>.</td></tr>
+<tr><td>Parallel independent tasks</td><td>Separate features, each in its own branch and working copy, each reviewed as usual.</td><td>The parallelism is between changes, not inside one, so nothing has to be reconciled.</td></tr>
+</tbody>
+</table>
+<p>The sequential chain is the one most teams can adopt with what they already have. Its state can be the pull request itself: a label says which stage it is in, review comments carry the reviewer's findings back to the executor, and everyone sees progress in the usual interface. Claude Code's <a href="https://code.claude.com/docs/en/sub-agents">subagents</a> cover the research pattern inside one session.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a sequential chain with checkpoints. Each feature goes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue, retrospective. Every step is a fresh Claude Code session with its own model, permissions and exit, and only one session writes at a time. A person approves the plan and its acceptance criteria, accepts the built work, ticks the criteria in QA and makes the merge. The orchestration is code, not another agent: the order of steps, the gates and the ways back are a script that costs no tokens and cannot drift.</p></aside>
+<figure>
+  <img src="../presentations/src/img/flow.webp" alt="SClaude's chain of steps on its process map: plan, code, pull request and review, with the hand-offs and the person's checkpoints" width="1440" height="900" loading="lazy">
+  <figcaption>A sequential chain in practice: each step a session of its own, handing a real artifact to the next, with a person approving the plan and accepting the work. <a href="process-map.html">The whole map</a></figcaption>
+</figure>
+
+<h2>Rules that keep a chain from falling apart</h2>
+<ol class="steps">
+<li><b>Hand off through documents, not summaries</b><span>A free-form "here is what I did" loses decisions. Pass the spec, the plan, the pull request and its review threads: things the next agent and a person can both read.</span></li>
+<li><b>Limit the round trips</b><span>An executor and a reviewer can bounce a change forever. After a small fixed number of failed attempts, stop and ask a person.</span></li>
+<li><b>Put checkpoints by blast radius</b><span>A change inside one well-tested module can run the chain to a merge request on its own. A change to a public API, stored data or another team's system stops for a person earlier.</span></li>
+<li><b>Set a token budget</b><span>A looping chain spends quietly. Cap spend per team or per task, and use cheaper models for simple steps.</span></li>
+<li><b>Log every step</b><span>Which model ran, with what input, which tools it called, what it returned. Without that you cannot tell a bad prompt from a bad hand-off.</span></li>
+</ol>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Each hand-off is a real artifact: the approved plan, the acceptance criteria in the issue, the pull request and its review threads. Review runs in rounds: the automatic review reads the pull request, a separate session fixes what it found, and the step closes only when no thread is unresolved and no check is red. Failures have a bounded way out: red tests are retried once, then a fixing session runs, at most twice, and then a person is asked. Every session gets a row in the issue's summary, and the feature's process map plays back each step with its minutes and cost.</p></aside>
+
+<h2>Parallel work that does not collide</h2>
+<p>The parallelism that pays off in development is between features, not inside one. Three features in flight at once, each with its own agent, branch and review, do not need to agree on anything until they merge. What they need is isolation: their own working copy, their own running app, and data they cannot spoil for each other.</p>
+<p>The practical limit is not the machine, it is the person. Every parallel feature eventually asks a question, needs a plan approved or waits for a merge decision. Take on only as many as you can answer promptly; an agent waiting on you is not working.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Features run in parallel, each in its own git worktree, with its own dev server at its own address and, where the product supports it, its own database, so a migration in one feature cannot reach another. Questions from every feature reach the terminal and the person's own Telegram bot at once, and the first answer counts.</p></aside>
+
+<h2>When one agent is enough</h2>
+<p>For most tasks, it is. A single agent with a good brief, a spec and checks in the repository will finish a well-scoped change faster and cheaper than a chain. A chain earns its cost when:</p>
+<ul>
+<li>the task is large and naturally staged, so planning, building and reviewing are distinct pieces of work;</li>
+<li>you want an independent review before a person reads the change;</li>
+<li>the team already works steadily with single agents and is now limited by review throughput rather than by writing code.</li>
+</ul>
+<p>A team just starting with agents gets more complexity than benefit from a chain. Get one agent working inside a <a href="harness-engineering.html">harness</a> first; see <a href="agentic-development.html">agentic development</a>.</p>
+
+<h2>Questions</h2>
+<details class="faq"><summary>What does orchestration mean in practice?</summary><p>The logic that decides which agent runs next, with what input, and when to stop for a person. It is often built from things a team already has: branches, pull requests, labels, CI jobs and command-line agents started by a script.</p></details>
+<details class="faq"><summary>Are several agents always better than one?</summary><p>No. They cost several times the tokens, and splitting one change between writers breaks the shared context it needs. They pay off for parallel reading and research, for independent review, and for separate features run side by side.</p></details>
+<details class="faq"><summary>Do we need a multi-agent framework?</summary><p>Often not. A git host, CI and a command-line agent are enough for a sequential chain with checkpoints. Reach for a framework when you have a pattern the pipeline cannot express.</p></details>
+<details class="faq"><summary>How do we keep the cost under control?</summary><p>Limit round trips between executor and reviewer, set a budget per team or task, start each step with a fresh context rather than one long conversation, and use cheaper models for simple steps such as writing a description.</p></details>

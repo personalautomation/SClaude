@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DORA metrics: measuring delivery speed and stability — SClaude</title>
+<meta name="description" content="The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.">
+<meta property="og:title" content="DORA metrics: measuring delivery speed and stability">
+<meta property="og:description" content="The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/dora-metrics.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/dora-metrics.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/dora-metrics.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/dora-metrics.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "DORA metrics: measuring delivery speed and stability", "description": "The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.", "url": "https://personalautomation.github.io/SClaude/materials/dora-metrics.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-28", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "DORA metrics", "item": "https://personalautomation.github.io/SClaude/materials/dora-metrics.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which DORA metrics should we track?", "acceptedAnswer": {"@type": "Answer", "text": "All five: change lead time, deployment frequency and failed deployment recovery time for throughput; change fail rate and deployment rework rate for instability. Rework rate was added in 2024; much older material lists only four."}}, {"@type": "Question", "name": "Where does the data come from?", "acceptedAnswer": {"@type": "Answer", "text": "Git for commits and their times, the CI/CD or hosting deploy log for deployments, and the incident or defect tracker for failures. The throughput metrics need only the first two; the instability metrics need deployments linked to incidents."}}, {"@type": "Question", "name": "Can we use DORA metrics to assess individual engineers?", "acceptedAnswer": {"@type": "Answer", "text": "No. They describe a team's delivery system, and turning them into personal targets distorts them quickly: work gets split to inflate deployment counts and incidents get relabeled."}}, {"@type": "Question", "name": "How do we use DORA to judge an AI rollout?", "acceptedAnswer": {"@type": "Answer", "text": "Take a baseline from the months before, track throughput and instability together through the pilot, add a few agent-specific numbers, and compare the team with its own baseline at the end. Rising deployments with rising rework means the agents added repair work, not value."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Metrics</p>
+<h1>DORA metrics: measuring delivery speed and stability</h1>
+<p class="lede">DORA's metrics are the most widely used way to say whether a team delivers faster without breaking more. This guide gives the current five, how to count each one from data you already have, the mistakes that make them lie, and how to use them to judge a move to agents.</p>
+<p class="meta"><span>8 min read</span><span>28 Oct 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-dora-is">What DORA is</a></li><li><a href="#the-five-metrics">The five metrics</a></li><li><a href="#how-to-count-each-one">How to count each one</a></li><li><a href="#benchmarks-and-why-your-own-baseline-matters-more">Benchmarks, and why your own baseline matters more</a></li><li><a href="#what-to-add-beside-dora">What to add beside DORA</a></li><li><a href="#mistakes-that-make-the-numbers-lie">Mistakes that make the numbers lie</a></li><li><a href="#dora-metrics-while-agents-arrive">DORA metrics while agents arrive</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="what-dora-is">What DORA is</h2>
+<p>DORA (DevOps Research and Assessment) is a research program that has surveyed software teams for more than a decade and publishes a report on its findings each year. It started as an independent group, became part of Google Cloud in 2018, and its early work is the basis of the book <em>Accelerate</em> by Nicole Forsgren, Jez Humble and Gene Kim. Its guides and reports are at <a href="https://dora.dev/">dora.dev</a>.</p>
+<p>The finding that made it famous is that speed and stability are not a trade-off in the data: teams that deploy often with short lead times also tend to fail less and recover faster. That is why the metrics come as a set. A team that tracks only speed will find it, and pay for it in incidents; a team that tracks only stability will find that too, by shipping nothing.</p>
+
+<h2 id="the-five-metrics">The five metrics</h2>
+<p>DORA's software delivery performance is now measured by five metrics in two groups (<a href="https://dora.dev/guides/dora-metrics-four-keys/">DORA's metrics guide</a>):</p>
+<table>
+<thead><tr><th>Metric</th><th>Group</th><th>What it measures</th></tr></thead>
+<tbody>
+<tr><td>Change lead time</td><td>Throughput</td><td>Time for a change to go from committed to version control to deployed in production</td></tr>
+<tr><td>Deployment frequency</td><td>Throughput</td><td>Number of deployments over a period, or the time between them</td></tr>
+<tr><td>Failed deployment recovery time</td><td>Throughput</td><td>Time to recover from a deployment that fails and requires immediate intervention</td></tr>
+<tr><td>Change fail rate</td><td>Instability</td><td>Share of deployments that require immediate intervention, often a rollback or a hotfix</td></tr>
+<tr><td>Deployment rework rate</td><td>Instability</td><td>Share of deployments that were unplanned and happened because of an incident in production</td></tr>
+</tbody>
+</table>
+<p>The set has changed over time, which matters when you read older material (<a href="https://dora.dev/insights/dora-metrics-history/">history of DORA's metrics</a>). In 2023 "mean time to recover" became failed deployment recovery time, so that outages unrelated to a change, such as a data center failure, no longer count against delivery. In 2024 deployment rework rate was added as a fifth metric, and the five were grouped into throughput and instability. Many tools and articles still say "the four keys"; they mean the first four.</p>
+
+<h2 id="how-to-count-each-one">How to count each one</h2>
+<p>Git and your deploy log give you the throughput metrics almost for free. The instability metrics need you to know which deployments went wrong, which means some link between deployments and incidents. Count each per service first, then take the team's median.</p>
+<h3>Change lead time</h3>
+<p>For each commit that reached production, the time from the commit to the deployment that first shipped it. Report the median and the 85th or 90th percentile; the tail is where stuck work hides. Then split it into stages: coding, waiting for review, review, waiting for release. The total tells you whether you are getting faster; the stages tell you where the time goes. When agents arrive, coding time usually shrinks and waiting for review usually grows, and the total hides both.</p>
+<h3>Deployment frequency</h3>
+<p>Production deployments per week from the deploy log. Count successful deployments only, and decide once whether a redeploy of the same commit counts (it usually should not).</p>
+<h3>Change fail rate</h3>
+<p>The hardest to count honestly, because it depends on knowing that a deployment failed. The minimum that works: every rollback and every hotfix deployment is tagged in CI and linked to an incident or a defect ticket. Change fail rate is the share of deployments followed by such a rollback or hotfix.</p>
+<h3>Failed deployment recovery time</h3>
+<p>For each failed deployment, the time from the failure starting, as near as your monitoring can tell, to production serving correctly again. Report the median. A one-step rollback is the cheapest way to improve it.</p>
+<h3>Deployment rework rate</h3>
+<p>The share of deployments that were unplanned fixes for something already in production. If deployment frequency climbs and rework rate climbs with it, the extra deployments are repairs, not value. That pattern is the first thing to look for after agents start writing most of the code.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude keeps one record per finished feature (time per step, test attempts, what failed, how far it shipped) and builds a metrics page from it under <code>main</code>: DORA's four keys with rework and hotfix rates and lead time by stage, counted from real cycles with nothing filled in by hand. Production deployments come from the hosting's list, which commits each one shipped from git, and failures from the incident comment SClaude writes on the issue when it rolls production back. Each figure shows on hover why it matters, what to aim for and how it is counted, and a closing list names what the page cannot measure, and why.</p></aside>
+<figure>
+  <img src="../presentations/src/img/dora.webp" alt="SClaude's metrics page: sessions, tokens, spend, lines edited, production deploys, features finished and a health index, counted without anyone filling a field" width="900" height="1000" loading="lazy">
+  <figcaption>SClaude's metrics page for one product: counted from the features themselves, with no field for anyone to fill in.</figcaption>
+</figure>
+
+<h2 id="benchmarks-and-why-your-own-baseline-matters-more">Benchmarks, and why your own baseline matters more</h2>
+<p>DORA's reports have grouped respondents into performance clusters, from low to elite, with ranges for each metric. These are useful for a rough sense of where you stand, but the clusters and their boundaries change from year to year as the survey population changes. The 2025 report went further and described seven team profiles, each with its own mix of performance, stability and well-being, rather than one ladder (<a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">Google Cloud's announcement of the 2025 report</a>).</p>
+<p>For a decision inside your company, compare a team with itself. Take two or three months of history before a change as the baseline, and judge the change by the trend against it. Comparing your payments team with another company's marketing site tells you little; comparing your payments team in March with your payments team in June tells you whether what you did in April worked.</p>
+
+<h2 id="what-to-add-beside-dora">What to add beside DORA</h2>
+<p>DORA tells you the outcome. A few process metrics tell you why it moved, and they come from the same git and code-host data:</p>
+<ul>
+<li><strong>Pull request size</strong>: median lines and files changed. Large changes are slower to review and riskier to deploy, and agents tend to make them larger.</li>
+<li><strong>Time to first review and review time</strong>: where waiting accumulates once coding gets faster.</li>
+<li><strong>Open pull requests per person</strong>: a review queue growing faster than people can read.</li>
+<li><strong>Short-term rework</strong>: the share of new code rewritten or deleted within two or three weeks of merging.</li>
+<li><strong>CI duration</strong>: when agents push more often, a slow pipeline becomes the next bottleneck.</li>
+</ul>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The same page follows a pull request's way (coding, pickup, review, merge and deploy time), delivery (features shipped, cycle time, flow efficiency), and quality figures: escaped defects, reopened issues, work by commit type, regression green first time, review threads and acceptance criteria. Its rework rate counts a production deploy as rework when every change in it fixes what was already out; its hotfix rate counts deploys followed within a day by such a fix.</p></aside>
+
+<h2 id="mistakes-that-make-the-numbers-lie">Mistakes that make the numbers lie</h2>
+<ol class="steps">
+<li><b>Using them as personal targets</b><span>The moment a metric judges a person, people optimize the metric: changes get split to raise deployment frequency, incidents get reclassified to lower the failure rate. DORA metrics describe a team and its system.</span></li>
+<li><b>Using averages</b><span>One change stuck for two months drags an average far from what a typical change experiences. Use the median, and the 85th or 90th percentile for the tail.</span></li>
+<li><b>Starting without a baseline</b><span>Without numbers from before a change, there is nothing to compare after. Take the baseline from history before announcing anything.</span></li>
+<li><b>Comparing unlike teams</b><span>A mobile app with store review and a web service that deploys on merge have different floors. Compare a team with its own past.</span></li>
+<li><b>Watching speed alone</b><span>Throughput without instability rewards shipping broken changes quickly. Read the two groups together, always.</span></li>
+</ol>
+
+<h2 id="dora-metrics-while-agents-arrive">DORA metrics while agents arrive</h2>
+<p>DORA's own research is a warning against assuming agents improve delivery by themselves. Its 2024 report found that AI adoption raised individual productivity, flow and job satisfaction, but went together with lower delivery throughput and stability, and that small batch sizes and robust testing remain important (<a href="https://dora.dev/research/2024/dora-report/">DORA 2024 report</a>). The 2025 report, <em>State of AI-assisted Software Development</em>, describes AI's primary role as an amplifier, magnifying an organization's existing strengths and weaknesses (<a href="https://dora.dev/research/2025/dora-report/">DORA 2025 report</a>).</p>
+<p>In practice that means measuring the move rather than trusting how it feels:</p>
+<ol class="steps">
+<li><b>Baseline first</b><span>Two or three months of DORA metrics and the process metrics above, from history, before the pilot starts.</span></li>
+<li><b>Add the agent's own numbers</b><span>Share of agent changes merged without manual edits, review rounds before acceptance, cost per change. See <a href="ai-impact-metrics.html">measuring AI's impact</a>.</span></li>
+<li><b>Watch weekly trends</b><span>Lead time by stage, rework rate and pull request size, read together. Link each escaped defect to the spec or rule that should have caught it.</span></li>
+<li><b>Compare at the end of the pilot</b><span>The same team against its own baseline, after enough weeks for the first-month dip and novelty to wash out.</span></li>
+</ol>
+<p>The pilot structure this fits into is in the <a href="adoption-plan.html">adoption plan</a>; the measurement sheet is in <a href="pilot-templates.html">pilot templates</a>.</p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Which DORA metrics should we track?</summary><p>All five: change lead time, deployment frequency and failed deployment recovery time for throughput; change fail rate and deployment rework rate for instability. Rework rate was added in 2024; much older material lists only four.</p></details>
+<details class="faq"><summary>Where does the data come from?</summary><p>Git for commits and their times, the CI/CD or hosting deploy log for deployments, and the incident or defect tracker for failures. The throughput metrics need only the first two; the instability metrics need deployments linked to incidents.</p></details>
+<details class="faq"><summary>Can we use DORA metrics to assess individual engineers?</summary><p>No. They describe a team's delivery system, and turning them into personal targets distorts them quickly: work gets split to inflate deployment counts and incidents get relabeled.</p></details>
+<details class="faq"><summary>How do we use DORA to judge an AI rollout?</summary><p>Take a baseline from the months before, track throughput and instability together through the pilot, add a few agent-specific numbers, and compare the team with its own baseline at the end. Rising deployments with rising rework means the agents added repair work, not value.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-impact-metrics.html"><small>Metrics · 7 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3>Measuring AI&#x27;s effect</h3><p>Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI&#x27;s real effect, which AI metrics to add and how to set up a pilot measurement.</p></a><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="pilot-templates.html"><small>Adoption · 10 min read · <time datetime="2026-12-02">2 Dec 2026</time></small><h3>Pilot templates</h3><p>Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

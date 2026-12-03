@@ -1,0 +1,92 @@
+<!--{
+  "title": "AI SDLC: agents across the whole development cycle",
+  "short": "AI SDLC",
+  "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.",
+  "group": "Approach",
+  "order": 1,
+  "updated": "2026-09-04",
+  "minutes": 10,
+  "lede": "Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.",
+  "related": ["adoption-plan", "harness-engineering", "spec-driven-development", "ai-impact-metrics"]
+}-->
+<h2>What an AI SDLC is</h2>
+<p>An AI SDLC is a software development life cycle in which agents work at every step, not only in the editor, and the steps are joined into one process. A requirement becomes a written specification with acceptance criteria. An agent plans the change against it, another writes the code and the tests, another reviews the result, and automated checks decide whether the change may move on. People do not disappear from the loop: they approve the plan, accept the behavior, and make the calls where a mistake is expensive, such as a merge or a production release.</p>
+<p>The difference from "the team uses an AI assistant" is ownership of the path. With an assistant, each developer decides how to use it, and the process around them stays what it was. In an AI SDLC the process itself is designed around agents: what an agent is given at each step, what it may and may not do, what counts as done, and where a person must say yes.</p>
+<p>Take a small but painful bug: a subscription renewal is billed a day early for customers in time zones ahead of UTC. With an assistant, a developer asks the agent to fix it, reviews the diff and merges. In an AI SDLC the same bug enters as an issue, step one turns it into criteria ("a renewal is billed on the customer's local renewal date"; "a customer in UTC+10 renewing on the 1st is billed on the 1st"), the code step must make those criteria pass as tests, the review step checks the change against them, and the person who accepts the work ticks each criterion. When it is over, the lesson ("dates that bill money are computed in the customer's time zone") becomes a rule or a check that the next feature starts with.</p>
+
+<h2>Why releases don't speed up with the code</h2>
+<p>Agents make writing code faster, and almost every team now uses them. The <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 DORA report</a> found that 90% of nearly 5,000 respondents use AI at work, and that AI adoption now goes with higher delivery throughput but still with lower delivery stability. DORA's framing is that AI is an amplifier: it <a href="https://dora.dev/research/2025/dora-report/">magnifies an organization's existing strengths and weaknesses</a>. A team with fast tests, small changes and clear requirements gets faster; a team without them gets more of what it already struggled with.</p>
+<p>The reason is that coding was rarely the slowest step. When it speeds up, the queue moves to the next step. <a href="https://www.faros.ai/blog/ai-productivity-paradox-report-2025">Faros AI's 2025 telemetry</a> of more than 10,000 developers shows the shape: teams with high AI adoption merged 98% more pull requests, while review time grew 91% and the average pull request grew 154%, and no significant link appeared between AI adoption and company-level delivery or quality.</p>
+<p>The common places where the gain gets stuck:</p>
+<ul>
+  <li><strong>Review.</strong> More and larger pull requests arrive for the same number of reviewers, who either slow down or start skimming.</li>
+  <li><strong>Unclear requirements.</strong> An agent fills gaps in a ticket with confident guesses; the guesses come back as rework after review or after release.</li>
+  <li><strong>Missing context.</strong> Architecture agreements live in people's heads and in old review threads, so the agent breaks them and a reviewer has to catch it every time.</li>
+  <li><strong>Private tricks.</strong> Each developer builds their own prompts and workarounds; what one learns does not reach the next.</li>
+  <li><strong>Approvals and release.</strong> Manual gates that took a day were fine when coding took a week. They dominate when coding takes an hour.</li>
+</ul>
+<p>An AI SDLC addresses these by changing the steps around the code, which is also why a stronger model alone does not get a team there.</p>
+
+<h2>Four levels of maturity</h2>
+<p>The levels below describe where the speed-up lands. Each is a change in process, not in tools: a team moves from one to the next by changing how work is specified, checked and accepted.</p>
+<table>
+  <thead>
+    <tr><th>Level</th><th>What it looks like</th><th>What gets faster</th><th>What it takes to move on</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1. AI assistant</td><td>Individuals use an agent for code, tests and one-off tasks, each in their own way.</td><td>The individual developer.</td><td>Shared rules for agents and tasks written so an agent can work from them.</td></tr>
+    <tr><td>2. Agentic development</td><td>A developer directs agents that write most of a change. Review, testing and release work as before.</td><td>Implementation.</td><td>Specifications, quality gates and measurement that hold for the whole team.</td></tr>
+    <tr><td>3. AI SDLC</td><td>Agents carry the cycle from requirement to production inside one process: specs, quality gates, specialized steps. People decide at checkpoints.</td><td>The whole cycle, from issue to release.</td><td>A process packaged so another team can adopt it without rebuilding it.</td></tr>
+    <tr><td>4. AI across the company</td><td>One process for the whole engineering organization. A new team starts on it ready-made.</td><td>The engineering organization.</td><td>&mdash;</td></tr>
+  </tbody>
+</table>
+<p>Most teams today sit at level 1 or 2. Skipping a level rarely works: a team without shared agent rules (the work of level 2) cannot run a gated process (level 3), because every gate will fail for reasons nobody wrote down. See <a href="agentic-development.html">agentic development</a> for level 2 in detail.</p>
+
+<h2>What an AI SDLC consists of</h2>
+<p>The parts are the same whatever tools a team picks. Together they are often called the <a href="harness-engineering.html">harness</a>: the environment that makes agent work repeatable.</p>
+<h3>Specifications with testable criteria</h3>
+<p>The specification is the main document of a task. It says what must be true when the work is done, in criteria that a test or a person can check, and what is out of scope. Agents write code to it; reviewers check against it; acceptance ticks it off. <a href="spec-driven-development.html">Spec-driven development</a> covers how to write one.</p>
+<h3>Rules for agents</h3>
+<p>Project instructions (<a href="agents-md.html">AGENTS.md</a>, <a href="claude-md.html">CLAUDE.md</a>) tell an agent how this codebase builds, tests and is organized. They stay short and point to the rest; long instructions are read worse, not better. <a href="context-engineering.html">Context engineering</a> explains why.</p>
+<h3>Specialized steps</h3>
+<p>Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. <a href="multi-agent-development.html">Multi-agent development</a> discusses when separate agents pay off.</p>
+<h3>Quality gates</h3>
+<p>A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. <a href="ai-code-review.html">AI code review</a> and <a href="ai-test-generation.html">AI test generation</a> cover two of the gates.</p>
+<h3>Boundaries and enforcement</h3>
+<p>What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt. Where data may go is decided once, for the whole team; some organizations route every model call through an <a href="llm-gateway.html">LLM gateway</a> for this.</p>
+<h3>A feedback loop</h3>
+<p>Every manual fix after an agent is a signal: a missing rule, a missing check, or a gap in the spec. A process that turns those signals into changes to its own rules improves week by week. One that lets developers patch the code by hand repeats the same mistake on the next task.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a harness of this kind built on Claude Code. Every feature takes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective. Each step runs in a fresh session with its own model and permissions, and closes on a result: an approved plan with acceptance criteria, your yes and green tests, a real pull request, a review with nothing left open. Hooks refuse merging a pull request, pushing to main and writing code during planning at the moment a session tries them. Each feature gets its own worktree, dev server and, where the product supports it, its own database.</p></aside>
+<figure>
+  <img src="../presentations/src/img/flow.webp" alt="SClaude's process map with a real feature played over it: the plan, the code, the pull request and the review lit in turn, each with its time and cost" width="1440" height="900" loading="lazy">
+  <figcaption>The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. <a href="process-map.html">The process map</a></figcaption>
+</figure>
+
+<h2>How to measure the effect</h2>
+<p>Lines of code, pull request counts and the share of code an agent wrote all rise in the first month, and none of them says whether users get changes sooner. Measure outcomes instead, on the same team, before and after:</p>
+<ul>
+  <li><strong>Delivery:</strong> <a href="dora-metrics.html">DORA's metrics</a> &mdash; lead time for changes, deployment frequency, change failure rate, recovery time and rework rate.</li>
+  <li><strong>Process:</strong> how long a change waits for review, how large changes are, how often work is redone.</li>
+  <li><strong>AI-specific:</strong> the share of agent changes accepted without manual edits, the defects traced to them, and the model cost per task.</li>
+</ul>
+<p>The "before" must be taken before anything changes; reconstructing it later is guesswork. Two to three months of git history give most of it. Compare again after two to three months, not after two weeks: the first weeks mix learning effects with real change. <a href="ai-impact-metrics.html">Measuring the effect of AI on development</a> goes into the details.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Each finished feature leaves a record as it goes, and the metrics page draws it with nobody filling anything in: the four DORA keys from real cycles with rework and hotfix rates and lead time by stage, a pull request's way from coding to deploy, quality figures such as escaped defects and regressions green first time, and Claude's own work &mdash; autonomy, the share of commits it wrote, and what a feature cost. The record starts with SClaude's first feature, so the "before" comes from git history (see the <a href="pilot-templates.html">baseline script</a>).</p></aside>
+
+<h2>Where to start</h2>
+<p>A first AI SDLC does not need the whole organization. It needs one team, a few weeks and an honest baseline.</p>
+<ol class="steps">
+  <li><b>Pick a pilot team</b><span>One team with a service it can deploy on its own, tests that run in minutes, and a lead who wants to try. Not the team in the middle of a fire.</span></li>
+  <li><b>Take the baseline</b><span>Lead time, release frequency, change size and failure figures from the last two to three months, before anyone changes how they work.</span></li>
+  <li><b>Build a minimal harness</b><span>Short agent instructions, a spec template with testable criteria, and checks that run on every change. Small is fine; it grows from use.</span></li>
+  <li><b>Run real tasks through the whole cycle</b><span>Two or three tasks from the live backlog, from spec to release, with the team watching where it stalls. Then the team works this way by default.</span></li>
+  <li><b>Turn every manual fix into a harness change</b><span>Once a week, go through what people changed by hand after an agent, and add the rule, check or spec requirement that would have prevented it.</span></li>
+  <li><b>Compare and decide</b><span>After two to three months, compare against the baseline and decide whether, and how, to bring the next team in.</span></li>
+</ol>
+<p>The <a href="adoption-plan.html">13-week adoption plan</a> lays this out week by week, and the <a href="pilot-templates.html">pilot templates</a> give the documents for each step.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The feedback loop is built in. After each feature a private retrospective reads the session's recording and names what could be done better, quoting a line or naming a file; after a step hits a limit, a friction review proposes a rule change. A lesson starts as a personal rule, moves into the team's rules once it proves itself, and can become part of SClaude's core through a pull request.</p></aside>
+
+<h2>Questions</h2>
+<details class="faq"><summary>How is an AI SDLC different from giving everyone Copilot or Cursor?</summary><p>An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team.</p></details>
+<details class="faq"><summary>How long does it take to get there?</summary><p>A pilot on one team typically runs about three months: a few weeks to take a baseline and build a first harness, then two to three months of real work with weekly adjustments. Later teams go faster because they start from what the first one built.</p></details>
+<details class="faq"><summary>Do agents decide what goes to production?</summary><p>They should not, at least not at first. Agents plan, write, test and review; people approve the plan, accept the behavior and make the merge and release calls. Autonomy can grow step by step where the numbers show it is safe.</p></details>
+<details class="faq"><summary>Which metrics show whether it worked?</summary><p>DORA's delivery metrics against a baseline taken before the change, rework, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per task. Pull request and line counts do not show it.</p></details>

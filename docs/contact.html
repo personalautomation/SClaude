@@ -50,37 +50,78 @@ a:hover{text-decoration:underline}
 .nav-link:hover{color:var(--hero-ink);text-decoration:none}
 .nav-link[aria-current="page"]{color:var(--hero-ink)}
 .nav-about + .nav-link{margin-left:-20px}
-.nav-about + .nav-link + .btn-sm{margin-left:-14px}
 .nav-about,.nav-about + .nav-link{padding:6px 14px;border:1px solid rgba(0,240,200,.2);border-radius:999px;line-height:1.2;background:rgba(0,240,200,.06)}
 .nav-about:hover,.nav-about + .nav-link:hover{border-color:rgba(0,240,200,.38);background:rgba(0,240,200,.12)}
-@media (max-width:480px){.nav .wrap{gap:10px}.nav .btn-sm{display:none}.nav-about,.nav-about + .nav-link{padding:6px 11px}.nav-about + .nav-link{margin-left:0}}
+@media (max-width:480px){.nav .wrap{gap:10px}.nav-about,.nav-about + .nav-link{padding:6px 11px}.nav-about + .nav-link{margin-left:0}}
 .nav-link{white-space:nowrap}
+.nav-about{margin-left:0}
+.nav-pages{display:flex;gap:8px}
+.nav-go{position:relative;display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 12px;border-radius:999px;font:700 13.5px/1.2 var(--sans);color:#06131F;white-space:nowrap;transition:transform .15s,box-shadow .15s,filter .15s}
+.nav-go:hover{text-decoration:none;transform:translateY(-1px);filter:saturate(1.15) brightness(1.05)}
+.nav-go i{font-style:normal;font-size:14px;line-height:1}
+.nav-go.go-road{background:linear-gradient(120deg,#00F0C8,#3DB8FF);box-shadow:0 0 0 1px rgba(0,240,200,.5),0 6px 20px rgba(0,200,255,.28)}
+.nav-go.go-mat{background:linear-gradient(120deg,#FFC24B,#FF6B8B);box-shadow:0 0 0 1px rgba(255,180,90,.5),0 6px 20px rgba(255,107,139,.28)}
+@media (max-width:760px){.nav-go span{display:none}.nav-go{padding:7px 10px}}
+@media (max-width:480px){.brand span{display:none}}
+@media (max-width:400px){.nav-about,.nav-about + .nav-link{padding:5px 9px;font-size:13px}.nav .wrap{gap:8px}.nav-pages{gap:6px}}
+
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:999px;font:600 15px var(--sans);border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s,opacity .15s}
 .btn:hover{text-decoration:none;transform:translateY(-1px)}
 .btn-primary{background:var(--glow);color:#04201C}
 .btn-primary:hover{background:#5CF5DA}
 .btn-ghost{color:var(--hero-ink);border-color:#33405C}
 .btn-ghost:hover{background:#141D30}
-.btn-sm{padding:8px 14px;font-size:13px}
 .btn[disabled]{opacity:.6;cursor:progress;transform:none}
 
-main{flex:1;padding:72px 0 88px}
+main{flex:1;padding:28px 0 22px;display:flex;align-items:center}
 .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:64px;align-items:start}
 @media (max-width:860px){.grid{grid-template-columns:1fr;gap:32px}main{padding:44px 0 64px}}
 .kicker{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
 h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.015em;margin:0 0 18px}
 h1 em{color:var(--accent)}
-.lede{color:var(--ink-2);font-size:17px;margin:0 0 22px;max-width:44ch}
-.topics{list-style:none;margin:0;padding:0;display:grid;gap:10px;color:var(--ink-2);font-size:15px}
+.lede{color:var(--ink-2);font-size:17px;margin:0 0 16px;max-width:44ch}
+.topics{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--ink-2);font-size:15px}
 .topics li{display:flex;gap:10px}
+.topics b{color:var(--ink)}
+.next-h{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.nexts{margin:0;padding:0;list-style:none;display:grid;gap:9px;counter-reset:nx}
+.nexts li{counter-increment:nx;display:grid;grid-template-columns:28px 1fr;gap:12px;color:var(--ink-2);font-size:15px}
+.nexts li::before{content:counter(nx);width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px}
+.nexts b{color:var(--ink)}
+fieldset.needs{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+fieldset.needs legend{font:600 14px var(--sans);color:var(--ink);padding:0;margin-bottom:7px}
+fieldset.needs legend small{font-weight:400;color:var(--muted)}
+fieldset.needs label{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:500;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 12px;cursor:pointer;transition:border-color .15s,background .15s}
+fieldset.needs label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+fieldset.needs input{width:auto;accent-color:var(--accent)}
+fieldset.needs span{display:grid;line-height:1.25}
+fieldset.needs small{font-weight:400;color:var(--muted);font-size:12.5px}
+.tip{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:help;outline:none}
+.tip > i{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 Georgia,serif;font-style:italic;color:var(--accent);border:1.5px solid var(--accent);background:var(--surface);animation:tip-pulse 2.6s ease-out 1s 3}
+.tip-text > b{text-decoration:underline dotted var(--accent);text-underline-offset:4px;text-decoration-thickness:2px}
+.tip-body{position:absolute;z-index:20;left:50%;bottom:calc(100% + 12px);transform:translate(-50%,6px);width:min(340px,80vw);padding:14px 16px;border-radius:12px;background:var(--hero);color:#D7DEEA;font:400 14px/1.55 var(--sans);box-shadow:0 14px 40px rgba(0,0,0,.28);opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none;text-align:left}
+.tip-body b{color:#fff;display:block;margin-bottom:4px}
+.tip-body::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--hero)}
+.tip:hover .tip-body,.tip:focus .tip-body,.tip.open .tip-body{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.tip:hover > i,.tip:focus > i,.tip.open > i{background:var(--accent);color:#fff;animation:none}
+fieldset.needs .tip{margin-left:auto;display:inline-flex;line-height:1}
+fieldset.needs .tip-body{display:block;line-height:1.55;font-weight:400}
+fieldset.needs .tip-body{left:auto;right:-10px;transform:translateY(6px)}
+fieldset.needs .tip:hover .tip-body,fieldset.needs .tip:focus .tip-body,fieldset.needs .tip.open .tip-body{transform:none}
+fieldset.needs .tip-body::after{left:auto;right:14px}
+.tip-text .tip-body{left:-6px;transform:translateY(6px)}
+.tip-text:hover .tip-body,.tip-text:focus .tip-body,.tip-text.open .tip-body{transform:none}
+.tip-text .tip-body::after{left:46px}
+@keyframes tip-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
 .topics li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:.6em}
 
-form{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px;display:grid;gap:18px}
+form{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px 26px;display:grid;gap:13px}
 @media (max-width:600px){form{padding:20px}}
 label{display:grid;gap:7px;font:600 14px var(--sans);color:var(--ink)}
 label small{font-weight:400;color:var(--muted)}
-input,textarea{width:100%;font:16px/1.5 var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;transition:border-color .15s,box-shadow .15s}
-textarea{min-height:180px;resize:vertical}
+input,textarea{width:100%;font:16px/1.5 var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 13px;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:140px;resize:vertical}
 input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -90,7 +131,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 
 .status.ok{background:var(--accent-soft);color:var(--ink)}
 .status.err{background:var(--warm-soft);color:var(--ink)}
 
-footer{padding:26px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer{padding:8px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 footer a{color:var(--ink-2)}
 .foot-social{display:inline-flex;gap:18px;align-items:center}
@@ -106,9 +147,14 @@ footer a{color:var(--ink-2)}
 <nav class="nav">
   <div class="wrap">
     <a class="brand" href="./"><img src="media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <span style="flex:1"></span>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="materials.html"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
     <a class="nav-link" href="contact.html" aria-current="page">Contact</a>
-    <a class="btn btn-ghost btn-sm" href="https://github.com/personalautomation/SClaude">GitHub ↗</a>
   </div>
 </nav>
 
@@ -117,23 +163,40 @@ footer a{color:var(--ink-2)}
     <div>
       <p class="kicker">Contact</p>
       <h1>Write to me. <em>I read every message.</em></h1>
-      <p class="lede">A question about SClaude, an idea, a bug you would rather not file in public, or an orchestrator built around your own team's process.</p>
+      <p class="lede">Moving your team to an AI-driven development cycle, an orchestrator built around your own team's process, a question about SClaude, an idea, or a bug you would rather not file in public.</p>
       <ul class="topics">
-        <li>Trying SClaude on your project and stuck somewhere</li>
-        <li>Bringing AI coding to a team with guardrails and metrics</li>
-        <li>Anything else — I answer by email</li>
+        <li><span><b>Your team's roadmap</b> — a diagnosis, a 13-week pilot or a consultation. <a href="roadmap.html">What it involves</a></span></li>
+        <li><span><b>Bringing AI coding to a team</b> with guardrails and metrics</span></li>
+        <li><span><b>SClaude on your project</b> — trying it and stuck somewhere</span></li>
+        <li><span><b>Anything else</b> — I answer by email</span></li>
       </ul>
+      <h2 class="next-h">What happens next</h2>
+      <ol class="nexts">
+        <li><span><b>I read it myself</b> and answer by email — no sales team in between.</span></li>
+        <li><span><span class="tip tip-text" tabindex="0" role="button" aria-label="More about the first call"><b>A short call</b><i aria-hidden="true">i</i><span class="tip-body" role="tooltip"><b>Let's start with a conversation about your team.</b> On the first call we go through how tasks are set and development works today, where AI is already used, and what can be measured. After it, it is clear which harness to build and which team to start with.</span></span> if it helps, with no obligations: where your team is and what slows it down.</span></li>
+        <li><span><b>Under NDA</b>, if you prefer — just say so.</span></li>
+      </ol>
     </div>
 
     <form id="contact" novalidate>
       <label><span>Your name <small>(optional)</small></span>
         <input name="name" autocomplete="name" maxlength="120">
       </label>
+      <label><span>Company and role <small>(optional)</small></span>
+        <input name="company" autocomplete="organization-title" maxlength="200" placeholder="Company name, your role">
+      </label>
       <label>Your email
         <input name="email" type="email" autocomplete="email" required maxlength="200" placeholder="you@company.com">
       </label>
+      <fieldset class="needs">
+        <legend>What would help? <small>(any that apply)</small></legend>
+        <label><input type="checkbox" name="need" value="Diagnosis (2 weeks)"><span>Diagnosis<small>2 weeks</small></span><span class="tip" tabindex="0" role="button" aria-label="More about Diagnosis"><i aria-hidden="true">i</i><span class="tip-body" role="tooltip">2 weeks: your architecture, processes and baseline metrics — and the level your team is on.</span></span></label>
+        <label><input type="checkbox" name="need" value="Pilot (13 weeks)"><span>Pilot<small>13 weeks</small></span><span class="tip" tabindex="0" role="button" aria-label="More about Pilot"><i aria-hidden="true">i</i><span class="tip-body" role="tooltip">Diagnosis, a harness built for your process, a workshop launching real tasks from your backlog, weeks alongside, and the before/after review.</span></span></label>
+        <label><input type="checkbox" name="need" value="Consultation"><span>Consultation<small>an hour or a few</small></span><span class="tip" tabindex="0" role="button" aria-label="More about Consultation"><i aria-hidden="true">i</i><span class="tip-body" role="tooltip">Talk your situation through and see where to start.</span></span></label>
+        <label><input type="checkbox" name="need" value="Help with SClaude"><span>SClaude<small>help on my project</small></span><span class="tip" tabindex="0" role="button" aria-label="More about SClaude"><i aria-hidden="true">i</i><span class="tip-body" role="tooltip">Help trying SClaude on your own project, or with something in it that gets in the way.</span></span></label>
+      </fieldset>
       <label>Message
-        <textarea name="message" required maxlength="5000" placeholder="What would you like to talk about?"></textarea>
+        <textarea name="message" required maxlength="5000" placeholder="Your team, its stack, what slows it down — or whatever you would like to talk about."></textarea>
       </label>
       <div class="trap" aria-hidden="true"><label>Leave this empty <input name="botcheck" tabindex="-1" autocomplete="off"></label></div>
       <p class="status" id="status" role="status" hidden></p>
@@ -161,23 +224,41 @@ footer a{color:var(--ink-2)}
   // send to that one address. botcheck is a honeypot a person never fills.
   var ACCESS_KEY='2dd7912f-34b4-4a2e-895e-24174c4f3adc';
   var form=document.getElementById('contact'), send=document.getElementById('send'), status=document.getElementById('status');
+  // From the roadmap: contact.html?topic=roadmap ticks the pilot, and
+  // &readiness=N-of-M carries the readiness check's score along with the
+  // message, so the person does not retype it.
+  var q=new URLSearchParams(location.search), readiness=(q.get('readiness')||'').replace(/[^0-9a-z-]/g,'').slice(0,12);
+  if(q.get('topic')==='roadmap'){ var p=form.querySelector('input[value^="Pilot"]'); if(p) p.checked=true; }
+  // The (i) marks: hover or focus shows their text; a tap toggles it, and
+  // inside an option's label it must not tick the box as well.
+  document.querySelectorAll('.tip').forEach(function(t){
+    function flip(e){ e.preventDefault(); e.stopPropagation();
+      document.querySelectorAll('.tip.open').forEach(function(o){ if(o!==t) o.classList.remove('open'); });
+      if(!t.classList.toggle('open')) t.blur(); }
+    t.addEventListener('click',flip);
+    // The keyboard shows a tip by focus alone; one opened by a tap closes as focus leaves it.
+    t.addEventListener('focusout',function(){ t.classList.remove('open'); });
+  });
+  document.addEventListener('click',function(){ document.querySelectorAll('.tip.open').forEach(function(t){ t.classList.remove('open'); }); });
   function say(text,ok){ status.textContent=text; status.className='status '+(ok?'ok':'err'); status.hidden=false; }
   form.addEventListener('submit',function(e){
     e.preventDefault();
     var d=new FormData(form), email=(d.get('email')||'').trim(), message=(d.get('message')||'').trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ say('Please enter an email I can answer to.'); form.email.focus(); return; }
     if(!message){ say('Please write a message.'); form.message.focus(); return; }
-    var name=(d.get('name')||'').trim();
+    var name=(d.get('name')||'').trim(), company=(d.get('company')||'').trim(),
+        needs=d.getAll('need').join(', ');
     send.disabled=true; send.textContent='Sending…'; status.hidden=true;
     // Sent as form fields, not JSON: a JSON body makes the browser ask
     // first (a CORS preflight), and Web3Forms does not answer that.
     var body=new FormData();
-    [['access_key',ACCESS_KEY],['subject','SClaude site: message from '+(name||email)],['from_name','SClaude site'],
-     ['name',name],['email',email],['message',message],['botcheck',d.get('botcheck')||'']]
+    [['access_key',ACCESS_KEY],['subject','SClaude site: '+(needs?needs+' — ':'')+'message from '+(name||email)],['from_name','SClaude site'],
+     ['name',name],['company',company],['email',email],['needs',needs],['readiness',readiness],
+     ['message',message],['botcheck',d.get('botcheck')||'']]
       .forEach(function(kv){ body.append(kv[0],kv[1]); });
     fetch('https://api.web3forms.com/submit',{ method:'POST', headers:{Accept:'application/json'}, body:body }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return r.ok && j.success; }); })
       .then(function(ok){
-        if(ok){ form.reset(); say('Thank you — your message is on its way. I will answer at the address you gave.',true); }
+        if(ok){ form.reset(); readiness=''; say('Thank you — your message is on its way. I will answer at the address you gave.',true); }
         else say('The message did not go through. Please try again in a minute.');
       })
       .catch(function(){ say('No connection to the mail service. Please check your network and try again.'); })
@@ -186,5 +267,6 @@ footer a{color:var(--ink-2)}
 })();
 </script>
 <script src="about.js" defer></script>
+<script src="glossary.js" defer></script>
 </body>
 </html>

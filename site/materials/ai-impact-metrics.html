@@ -1,0 +1,88 @@
+<!--{
+  "title": "Measuring the effect of AI on development",
+  "short": "Measuring AI's effect",
+  "description": "Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI's real effect, which AI metrics to add and how to set up a pilot measurement.",
+  "group": "Metrics",
+  "order": 2,
+  "updated": "2026-11-25",
+  "minutes": 7,
+  "lede": "A month after agents arrive, every activity chart goes up and everyone feels faster. Neither says whether users get working changes sooner. This article covers what to measure instead, how to set up a before-and-after comparison, and how to report it to leadership.",
+  "related": ["dora-metrics", "adoption-plan", "pilot-templates", "ai-sdlc"]
+}-->
+<h2>Why the first month's numbers mislead</h2>
+<p>After agents arrive, pull requests multiply, commits get bigger, and developers say they are faster. All three can be true while releases stay where they were, or get worse, because the extra output piles up in review, in rework and in fixes after release.</p>
+<p>How fast it feels is a poor guide. In <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR's 2025 randomized study</a>, 16 experienced open-source developers worked on 246 real tasks in their own repositories, each task randomly allowed or not allowed to use AI. They expected AI to make them 24% faster. They were 19% slower with it, and afterwards still believed they had been 20% faster. The study used early-2025 tools on large, familiar codebases, so the number itself should not be generalized; METR's <a href="https://metr.org/blog/2026-02-24-uplift-update/">February 2026 update</a> sees signs of a speed-up with newer tools but calls the estimate unreliable, because developers who expect big gains increasingly decline to work without AI. The durable lesson is the gap between perception and measurement.</p>
+<p>So measure, on the same team, before and after: how fast changes reach users, whether quality held, and how the work feels to the people doing it.</p>
+
+<h2>Metrics that track the rollout, not the effect</h2>
+<p>These figures are easy to collect, and that is why they show up in rollout reports. Each tells you that AI is being used, not that delivery improved.</p>
+<table>
+  <thead>
+    <tr><th>Metric</th><th>What it actually shows</th><th>Why it misleads as an effect</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Lines of code, or the share written by AI</td><td>Volume</td><td>More code is not more value; generated code inflates it at no cost.</td></tr>
+    <tr><td>Pull requests and commits</td><td>Activity</td><td><a href="https://www.faros.ai/blog/ai-productivity-paradox-report-2025">Faros AI</a> saw 98% more merged pull requests on high-adoption teams, with no significant company-level gain in delivery or quality.</td></tr>
+    <tr><td>Suggestion acceptance rate</td><td>How often a developer pressed Tab</td><td>Accepted code may be rewritten a minute later, or cause a bug a month later.</td></tr>
+    <tr><td>Active users, licenses in use</td><td>Adoption</td><td>Useful to know whether the rollout reached people; silent on outcomes.</td></tr>
+  </tbody>
+</table>
+<p>Keep them for steering the rollout if you like. Do not put them in the report that answers "did it work".</p>
+
+<h2>Three frameworks: DORA, SPACE and DevEx</h2>
+<p>Three established frameworks cover what the activity figures miss. They are complementary: one measures delivery, one guards against measuring a single dimension, and one asks where the friction is.</p>
+<table>
+  <thead>
+    <tr><th>Framework</th><th>What it measures</th><th>Use it for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="https://dora.dev/guides/dora-metrics/">DORA</a></td><td>Change lead time, deployment frequency, failed deployment recovery time, change fail rate, deployment rework rate.</td><td>The core before-and-after comparison of delivery. See <a href="dora-metrics.html">DORA metrics</a>.</td></tr>
+    <tr><td><a href="https://queue.acm.org/detail.cfm?id=3454124">SPACE</a> (Forsgren, Storey et al., 2021)</td><td>Satisfaction and well-being, performance, activity, communication and collaboration, efficiency and flow.</td><td>Making sure the picture has at least three dimensions, from system data and surveys together.</td></tr>
+    <tr><td><a href="https://queue.acm.org/detail.cfm?id=3595878">DevEx</a> (Noda, Storey, Forsgren, Greiler, 2023)</td><td>Feedback loops, cognitive load, flow state.</td><td>Seeing where the work moved: agents cut the wait while writing but can lengthen the wait for review.</td></tr>
+  </tbody>
+</table>
+<p>DORA's own research is a reminder of why all three matter: in the <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 report</a>, AI adoption went with higher delivery throughput but still with lower stability. A report that showed only throughput would have missed half the story.</p>
+<p>A DevEx survey at the start and end of a pilot is cheap: five to ten questions on how long people wait for builds, tests and reviews, how often they are interrupted, and how hard it is to understand the code they change. Use it to find where the work got stuck, not to measure speed.</p>
+
+<h2>AI metrics worth adding</h2>
+<p>On top of the frameworks, a few figures say how much the agents themselves contribute and at what price:</p>
+<ul>
+  <li><strong>Agent changes merged without manual edits.</strong> The share of agent pull requests that a person accepted as they were. The most direct sign that the agents have the context and rules they need.</li>
+  <li><strong>Manual edits after the agent.</strong> Commits by a person on an agent's branch before merge. Each one is a cause to look for: a missing rule, check or requirement.</li>
+  <li><strong>Defects and rollbacks from agent changes,</strong> compared with those from changes people wrote. Without this, a faster lead time can hide a quality drop.</li>
+  <li><strong>Review rounds before acceptance.</strong> How many times a change went back. Rising rounds mean review has become the queue.</li>
+  <li><strong>Cost per task.</strong> Model spend, from gateway logs or provider bills, divided by delivered tasks. Add the hours spent maintaining the harness.</li>
+</ul>
+<p>Our running example: the agent fixes a renewal-billing bug, but a reviewer has to rewrite the date logic because it used the server's time zone. That is one manual edit, one review round more, and a cause ("no rule for time zones in billing") to fix in the harness so the next date bug comes out right the first time.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The metrics page draws these figures from real cycles with nobody filling anything in. Among them: autonomy (tool calls per human input), the share of commits Claude wrote, and what a feature, a deploy or a pull request cost, week by week; the review counted per feature &mdash; rounds, threads, and the share closed without a fix or still open; and how much a person had to step in for what Claude did. Next to them are the four DORA keys with rework and hotfix rates, and quality figures such as escaped defects and regressions green first time.</p></aside>
+<figure>
+  <img src="../presentations/src/img/dora.webp" alt="SClaude's metrics page: share of commits written by Claude, a person's minutes per hour of Claude's work, actions between interventions, cost and a health index" width="900" height="1000" loading="lazy">
+  <figcaption>AI figures beside the delivery ones: the share of commits an agent wrote, how many actions it takes between a person's interventions, and a person's minutes per hour of its work.</figcaption>
+</figure>
+
+<h2>Setting up the measurement in a pilot</h2>
+<ol class="steps">
+  <li><b>Choose the teams</b><span>The pilot team, and if possible a comparison team that keeps working as before. A comparison separates the effect of agents from a good quarter.</span></li>
+  <li><b>Take the baseline</b><span>Two to three months of history from git and CI (the <a href="pilot-templates.html">git baseline script</a> gives most of it), process figures such as review wait and change size, and a DevEx survey.</span></li>
+  <li><b>Agree how numbers are used</b><span>Metrics describe the team and the process, never individuals. Say so in writing, before the first figure is shown.</span></li>
+  <li><b>Remove targets that punish trying</b><span>A defect target, for instance, makes people avoid anything new. Suspend it for the pilot team while the pilot runs.</span></li>
+  <li><b>Review weekly</b><span>Trends, manual edits after agents, and which defects trace back to a gap in the spec. The point is to adjust the harness, not to grade the week.</span></li>
+  <li><b>Compare after two to three months</b><span>Against the team's own start and against the comparison team. Account for seasonality and for a different mix of tasks.</span></li>
+</ol>
+<aside class="note"><p>Ranking individuals by AI usage backfires: people optimize the ranking instead of the work. Keep figures at team level; if individuals look at their own numbers, let it be privately and for their own use.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude's metrics start counting from its own first feature, so a team takes its "before" from git history with the <a href="pilot-templates.html">baseline script</a>. For individuals SClaude offers a private mirror rather than a leaderboard: after each feature the developer can replay it on the process map, step by step with its minutes, inputs and cost, and a private retrospective names what could go better.</p></aside>
+
+<h2>Reporting to leadership</h2>
+<p>Leadership has three questions. Answer them in this order, each against the baseline:</p>
+<ol>
+  <li><strong>Did changes reach users sooner?</strong> Lead time and deployment frequency, before and after.</li>
+  <li><strong>Did quality hold?</strong> Change fail rate and rework, before and after.</li>
+  <li><strong>What did it cost?</strong> Model spend, team time spent on the harness, and the ongoing maintenance it needs.</li>
+</ol>
+<p>Then two short sections: the share of changes agents now make and their effect on quality, and what changed in the work itself &mdash; where waiting moved, what the team stopped doing, what it still does by hand and why. A one-page report with these five parts answers more than a dashboard of activity charts. If you are planning such a pilot, the <a href="../roadmap.html">roadmap</a> describes how to set one up.</p>
+
+<h2>Questions</h2>
+<details class="faq"><summary>How do we measure developer productivity after introducing AI?</summary><p>Compare delivery outcomes on the same team before and after: DORA's lead time, deployment frequency, change fail rate, recovery time and rework, plus process figures such as review wait. Add AI-specific figures and a short developer-experience survey.</p></details>
+<details class="faq"><summary>Why not count pull requests or lines of code?</summary><p>They measure activity. Agents raise both cheaply, and large studies of AI adoption have seen pull request counts climb with no matching gain in delivery or quality.</p></details>
+<details class="faq"><summary>What is DevEx?</summary><p>A framework by Noda, Storey, Forsgren and Greiler that looks at developer experience through three dimensions: feedback loops, cognitive load and flow state. It is measured mostly by survey, and shows where work gets stuck.</p></details>
+<details class="faq"><summary>How long until the effect shows?</summary><p>Plan on two to three months. The first weeks mix the learning curve with real change, and delivery figures need enough releases to be stable.</p></details>

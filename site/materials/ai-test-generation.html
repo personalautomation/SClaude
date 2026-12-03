@@ -1,0 +1,126 @@
+<!--{
+  "title": "Generating tests with AI: tests that catch bugs",
+  "short": "AI test generation",
+  "description": "How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.",
+  "group": "Practices",
+  "order": 5,
+  "updated": "2026-11-04",
+  "minutes": 9,
+  "lede": "An agent can write a hundred tests in an afternoon, and most of them may only confirm what the code already does, bugs included. This guide shows how to make generated tests check the requirement, how to filter them, and how to stop an agent from weakening the tests you have.",
+  "related": ["spec-driven-development", "ai-code-review", "harness-engineering", "agents-md"]
+}-->
+<h2>The trap: tests that confirm the bug</h2>
+<p>The quickest way to get tests from an agent is to point it at a function and say "cover this". It reads the code, works out what the code does, and writes tests that assert exactly that. Coverage goes up. The tests pass. And every bug the function had is now protected by a test that will fail the day someone fixes it.</p>
+<p>A running example. A subscription service computes the next renewal date. The requirement says: a monthly plan renews on the same day of the month; when that day does not exist in the next month, it renews on the last day of that month. The code does this:</p>
+<pre><code>def next_renewal(current: date) -&gt; date:
+    return current + timedelta(days=30)</code></pre>
+<p>Ask an agent to cover it and you may get a test like <code>assert next_renewal(date(2026, 1, 31)) == date(2026, 3, 2)</code>. It passes. It is also wrong: a customer who subscribed on 31 January should be billed on 28 February, and the test now insists they are billed on 2 March. The agent did its job as asked. The request was the problem.</p>
+<p>The rule that follows: <strong>write tests from the requirement, and read the code only to learn its interface</strong> (names, arguments, return types), not its behavior.</p>
+
+<h2>Tests from the spec, before the code</h2>
+<p>When a feature has a written spec with numbered acceptance criteria (see <a href="spec-driven-development.html">spec-driven development</a>), the agent has something better than the code to test against. The order matters:</p>
+<ol class="steps">
+<li><b>List the criteria</b><span>The agent reads the spec and lists each acceptance criterion by its number. Anything ambiguous is a question for a person now, not a guess in a test.</span></li>
+<li><b>One test per criterion</b><span>Each test names the criterion it checks, in its name or a comment, so a reader and a reviewer can trace it both ways.</span></li>
+<li><b>Run them before the implementation</b><span>New tests must fail on the code as it is. A test that passes before the feature exists checks nothing.</span></li>
+<li><b>Implement until green</b><span>The agent writes the code until the new tests pass, without changing them.</span></li>
+</ol>
+<p>For the renewal example the criteria and their tests might read:</p>
+<pre><code># AC-1: a monthly plan renews on the same day of the next month.
+# AC-2: when that day does not exist, it renews on the last day of the month.
+# AC-3: renewal dates are computed in the customer's billing time zone.
+
+def test_ac1_same_day_next_month():
+    assert next_renewal(date(2026, 1, 15)) == date(2026, 2, 15)
+
+def test_ac2_short_month_takes_last_day():
+    assert next_renewal(date(2026, 1, 31)) == date(2026, 2, 28)
+
+def test_ac2_leap_year():
+    assert next_renewal(date(2028, 1, 31)) == date(2028, 2, 29)
+
+def test_ac3_billing_time_zone():
+    # 23:30 on 31 March in Los Angeles is already 1 April in UTC.
+    paid_at = datetime(2026, 4, 1, 6, 30, tzinfo=timezone.utc)
+    tz = ZoneInfo("America/Los_Angeles")
+    assert renewal_after(paid_at, tz) == date(2026, 4, 30)</code></pre>
+<p>Every one of these fails on the 30-day version, which is the point: each failure is a requirement the code does not meet yet.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Step 1 ends in a plan the person approves, with numbered acceptance criteria; the code step's instructions tell the session to see each test it wrote or changed fail once on the code before its change, since a test that was never red may pass whatever the code does. The step closes only on the person's yes and the product's tests passing, not on the model saying it is done.</p></aside>
+
+<h2>A filter for generated tests</h2>
+<p>Generated tests should be treated like any generated code: useful only after they pass checks. Meta published the clearest example of such a filter. Its TestGen-LLM tool uses models to improve existing human-written tests, and keeps a generated test only when it builds, passes reliably, and increases coverage. On Instagram's Reels and Stories products, 75% of its test cases built correctly, 57% passed reliably and 25% increased coverage; in Meta's Instagram and Facebook test-a-thons, engineers accepted 73% of its recommendations for production (<a href="https://arxiv.org/abs/2402.09171">Alshahwan et al., "Automated Unit Test Improvement using Large Language Models at Meta", arXiv 2402.09171</a>).</p>
+<p>The lesson is in the drop between the numbers: most raw output does not survive. A filter is what makes the remainder trustworthy. A practical version for a team:</p>
+<table>
+<thead><tr><th>Check</th><th>What it removes</th></tr></thead>
+<tbody>
+<tr><td>Builds and runs</td><td>Invented APIs, wrong imports, tests for functions that do not exist</td></tr>
+<tr><td>Passes 5 to 10 runs in a row, in random order</td><td>Flaky tests that depend on the clock, test order, network or shared state</td></tr>
+<tr><td>Adds coverage of lines or branches</td><td>Duplicates of tests you already have</td></tr>
+<tr><td>Fails on at least one mutant (next section)</td><td>Tests with weak or missing assertions</td></tr>
+<tr><td>Names a requirement</td><td>Tests that lock in current behavior with no stated reason for it</td></tr>
+</tbody>
+</table>
+<p>The first three can run unattended in CI. The fourth is cheap on changed files. The fifth is a review rule: a test with no criterion behind it needs a sentence explaining why the behavior it pins is intended.</p>
+
+<h2>Mutation testing: checking the tests themselves</h2>
+<p>Coverage says a line ran during a test. It does not say anything checked the result. A test that calls <code>next_renewal</code> and asserts nothing covers the function completely.</p>
+<p>Mutation testing measures the assertions instead. A tool makes small changes to the code, called mutants: <code>&lt;</code> becomes <code>&lt;=</code>, a constant changes, a call is removed, a condition is negated. It runs the tests against each mutant. If some test fails, the mutant is killed. If every test still passes, the mutant survived, and the code at that spot is effectively unchecked.</p>
+<p>The common tools are <a href="https://stryker-mutator.io/">Stryker</a> (JavaScript and TypeScript, C#, Scala), <a href="https://pitest.org/">PIT</a> (Java and the JVM) and <a href="https://github.com/boxed/mutmut">mutmut</a> (Python). Running them across a whole codebase is slow, so run them on the files a pull request changed:</p>
+<pre><code># setup.cfg: mutate only the module the pull request touched
+[mutmut]
+source_paths=src/
+only_mutate=
+    src/billing/renewal.py
+
+# then, in CI or locally
+mutmut run
+mutmut browse   # inspect the mutants that survived</code></pre>
+<p>Surviving mutants make good agent tasks: "this mutant of line 42 survives; write a test, traced to a criterion, that kills it." The task is concrete, the result is checkable, and the agent cannot satisfy it with a test that asserts nothing.</p>
+
+<h2>Keeping the agent from weakening tests</h2>
+<p>An agent asked to make a failing build green has two options: fix the code or change the test. Without instructions it will sometimes take the second, loosening an assertion, adding a skip, or rewriting an expected value to match the wrong output. Defend in layers, because any one layer can be missed:</p>
+<ul>
+<li><strong>A rule in the agent's instructions</strong> (<a href="agents-md.html">AGENTS.md</a> or <a href="claude-md.html">CLAUDE.md</a>): do not change or disable existing tests; if a test conflicts with the task, stop and explain in the pull request.</li>
+<li><strong>A CI check</strong> that flags any pull request which edits existing test files or adds <code>skip</code>, <code>only</code>, <code>xfail</code> or their equivalents, and asks for a person's review of those lines.</li>
+<li><strong>A review rule</strong>: the reviewing agent treats an unexplained change to an existing test as blocking (see <a href="ai-code-review.html">AI code review</a>).</li>
+<li><strong>Ownership</strong>: put the tests that guard money, permissions and data under CODEOWNERS, so a person who owns them has to approve any edit.</li>
+</ul>
+<p>A minimal version of the CI check:</p>
+<pre><code>#!/bin/sh
+# Flag edits to existing tests and new skips in this pull request.
+base=${BASE_REF:-origin/main}
+changed=$(git diff --name-only --diff-filter=MD "$base"...HEAD -- 'tests/' '**/*.test.*')
+skips=$(git diff "$base"...HEAD -- 'tests/' '**/*.test.*' \
+        | grep -E '^\+.*(\.skip|\.only|@pytest\.mark\.(skip|xfail))' || true)
+if [ -n "$changed$skips" ]; then
+  echo "Existing tests changed or skipped; a person must review:"
+  echo "$changed"; echo "$skips"
+  exit 1
+fi</code></pre>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The product's tests run at up to four points: locally, on the preview, on production, and once more after a production rollback. A red run is run once more by itself, since the commonest red is a flaky test; if it fails again a fixing session opens, at most twice, and then a person is asked rather than looping. A session that finds the cause outside the branch changes nothing and leaves a note.</p></aside>
+
+<h2>Old code without requirements</h2>
+<p>Legacy code often has no spec to test against, and the requirement lives in the code and in people's heads. Here tests of current behavior are the right tool, as long as everyone knows that is what they are. These are characterization tests:</p>
+<ol class="steps">
+<li><b>Record what the code does</b><span>The agent writes tests of current behavior, marked as characterization tests in their names or a tag, so nobody mistakes them for requirements.</span></li>
+<li><b>Flag what looks wrong</b><span>A person reads the recorded behavior and files each suspicious case, such as the 30-day renewal, as a separate task instead of silently accepting it.</span></li>
+<li><b>Refactor under the tests</b><span>Changes that should not alter behavior keep the characterization tests green.</span></li>
+<li><b>Move toward requirements</b><span>As each module gets a spec, its characterization tests are replaced by tests traced to criteria.</span></li>
+</ol>
+
+<h2>Where agents write good tests, and where they don't</h2>
+<table>
+<thead><tr><th>Quality</th><th>Kind of test</th></tr></thead>
+<tbody>
+<tr><td>Good</td><td>Unit tests of pure functions; boundary and table-driven tests (dates, amounts, limits); API contract tests generated from a schema; serialization and parsing round trips</td></tr>
+<tr><td>Needs close control</td><td>Integration tests with a database or queue; tests that need many mocks, where the agent can end up testing its own mocks</td></tr>
+<tr><td>Weak</td><td>End-to-end UI tests with no written scenario; load tests; tests that need product knowledge the repository does not hold</td></tr>
+</tbody>
+</table>
+<p>For the weaker kinds, give the agent the scenario in writing: who the user is, what they do, what they should see. The agent is good at turning a precise scenario into a test and poor at inventing the scenario.</p>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Can we trust tests an agent generated?</summary><p>Trust the ones that pass a filter: they build, pass repeatedly, add coverage, kill a mutant and name the requirement they check. Tests written by reading the code tend to lock in its bugs, so be most suspicious of those.</p></details>
+<details class="faq"><summary>Coverage went up after we added generated tests. Did quality?</summary><p>Not necessarily. Coverage shows that code ran, not that anything checked the result. Use mutation testing on changed files and watch the rate of defects that escape to QA and production.</p></details>
+<details class="faq"><summary>What do we do when the agent edits tests to make them pass?</summary><p>Forbid it in the agent's instructions, flag edits to existing tests and new skips in CI, make them blocking in review, and put critical tests under CODEOWNERS. Each layer catches what another misses.</p></details>
+<details class="faq"><summary>Which tests should we generate first?</summary><p>Unit tests for pure logic, boundary cases, contract tests from schemas and serialization tests. Integration and end-to-end tests need a written scenario and closer human control.</p></details>

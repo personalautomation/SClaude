@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big features, built in parts — SClaude</title>
+<meta name="description" content="When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.">
+<meta property="og:title" content="Big features, built in parts">
+<meta property="og:description" content="When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/big-features-in-parts.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/big-features-in-parts.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/big-features-in-parts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/big-features-in-parts.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Big features, built in parts", "description": "When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.", "url": "https://personalautomation.github.io/SClaude/materials/big-features-in-parts.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-09", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Big features in parts", "item": "https://personalautomation.github.io/SClaude/materials/big-features-in-parts.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>Big features, built in parts</h1>
+<p class="lede">Some features are simply big, and ten thousand lines of code is no longer a limit for what a team needs. That is where AI coding starts to hurt, and where SClaude v1.1 builds the feature in parts.</p>
+<p class="meta"><span>2 min read · 3 min video</span><span>9 Nov 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#where-it-hurts">Where it hurts</a></li><li><a href="#one-feature-several-parts">One feature, several parts</a></li></ol></nav>
+<main class="prose">
+<figure>
+  <video controls preload="none" playsinline poster="../media/parts.jpg">
+    <source src="https://github.com/user-attachments/assets/05147af1-635f-471e-849c-bf1b25c7391f" type="video/mp4">
+    <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.1">Watch it in the v1.1 release</a>
+  </video>
+  <figcaption>SClaude v1.1: a big feature, built in parts, in three minutes.</figcaption>
+</figure>
+
+<h2 id="where-it-hurts">Where it hurts</h2>
+<ul>
+  <li>The context fills up and gets compacted, and earlier decisions get lost.</li>
+  <li>Every step re-reads the whole context, so each step costs more.</li>
+  <li>Nobody really reviews a 10,000-line pull request.</li>
+</ul>
+<p>The usual advice is to split the feature at the business level, and it is still right when it makes sense. But some features are one natural whole. Cut one only so that it fits into a session, and you have to keep that artificial boundary in your head in every review and every test. Today a person's time and focus matter most, and that is exactly where things get missed.</p>
+
+<h2 id="one-feature-several-parts">One feature, several parts</h2>
+<p>SClaude keeps a big feature whole: one issue, one plan, one QA. It only builds it in parts.</p>
+<ul>
+  <li>Each part gets a fresh session with a small context: lower cost, sharper code.</li>
+  <li>You check the whole feature once: one demo, one acceptance.</li>
+  <li>The review reads the change in blocks of its own, so every part gets a real review.</li>
+  <li>Preview, QA and production run once, for the whole feature.</li>
+</ul>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7525581922459230209/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="context-engineering.html"><small>Approach · 10 min read · <time datetime="2026-10-14">14 Oct 2026</time></small><h3>Context engineering</h3><p>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="sclaude-is-public.html"><small>Notes · 3 min read · 7 min video · <time datetime="2026-11-09">9 Nov 2026</time></small><h3>SClaude is public</h3><p>SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

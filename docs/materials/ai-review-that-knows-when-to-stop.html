@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI code review that knows when to stop: what broke, and the recipes we kept — SClaude</title>
+<meta name="description" content="Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.">
+<meta property="og:title" content="AI code review that knows when to stop: what broke, and the recipes we kept">
+<meta property="og:description" content="Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/ai-review-that-knows-when-to-stop.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/ai-review-that-knows-when-to-stop.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/ai-review-that-knows-when-to-stop.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/ai-review-that-knows-when-to-stop.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review that knows when to stop: what broke, and the recipes we kept", "description": "Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.", "url": "https://personalautomation.github.io/SClaude/materials/ai-review-that-knows-when-to-stop.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-25", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI review that knows when to stop", "item": "https://personalautomation.github.io/SClaude/materials/ai-review-that-knows-when-to-stop.html"}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
+<h1>AI code review that knows when to stop: what broke, and the recipes we kept</h1>
+<p class="lede">Writing code with AI is now cheap. Knowing when to stop the AI review is not, and today it is the hardest part of a developer's job. Over two months we rebuilt the review step of SClaude many times; this is what broke, what we do now, and what it gives.</p>
+<p class="meta"><span>11 min read</span><span>25 Nov 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#two-ways-it-goes-wrong">Two ways it goes wrong</a></li><li><a href="#the-setup-in-one-paragraph">The setup in one paragraph</a></li><li><a href="#eleven-problems-and-what-we-do-now">Eleven problems, and what we do now</a></li><li><a href="#the-hard-part-when-to-stop">The hard part: when to stop</a></li><li><a href="#the-recipes-in-one-list">The recipes, in one list</a></li></ol></nav>
+<main class="prose">
+<h2 id="two-ways-it-goes-wrong">Two ways it goes wrong</h2>
+<p>In the teams we help, I see review fail in two ways: people stop it too early, or they accept every suggestion and the code fills up with fixes for cases the app will never meet. I saw the second most when two different models reviewed each other and competed. More code, more problems. I cannot say which is worse.</p>
+<p>A recent <a href="https://www.anthropic.com/research/agents-judgment-calls">Anthropic study</a> found the same: professional analysts working with an agent went with the side it leaned to in 86% of their decisions. When I asked people why, the honest answer was that the cases review finds are narrow and hard to think about, so you trust the model. But when the product handles real money, every detail matters.</p>
+<p>So a developer's job now has three parts:</p>
+<ol>
+  <li>Guide the work and give context: what no model was trained on.</li>
+  <li>Give the model the tools it needs, and take away the ones it doesn't.</li>
+  <li><strong>Stop the review-and-fix loop when it is enough.</strong></li>
+</ol>
+<p>The first is a natural human job. The second is what a good harness does more of with every feature. The third is the hard one, and this note is about it.</p>
+
+<h2 id="the-setup-in-one-paragraph">The setup in one paragraph</h2>
+<p>Every feature goes through the same scripted steps: plan, code, pull request, review, deploy. The review step is a loop. A read-only reviewer reads the pull request and posts findings as threads on GitHub. A separate fix session reads the threads, fixes each one or proposes to leave it, runs the tests and pushes. Then the reviewer reads again. The reviewer runs in GitHub Actions or on the developer's machine, as the project chooses. The loop is driven by a script, not by an AI deciding what to do next, and that matters: every rule below lives in code, so it holds on the fourteenth round as well as on the first.</p>
+
+<h2 id="eleven-problems-and-what-we-do-now">Eleven problems, and what we do now</h2>
+<h3>1. The review read a tree that was already old</h3>
+<p>We ran reviews in parallel with fixes to save time. The reviewer read code that was changing under it, missed the newest fixes and reported old problems again. <strong>Now:</strong> strictly in sequence — fix, full tests, fix what failed, commit, push, and only then the next review. Fixes made by other steps are pushed before the review starts too, because the review reads only what the pull request carries. Each round reads the code the next person will actually get.</p>
+<h3>2. Big pull requests were read in part, and called clean</h3>
+<p>Past a few thousand changed lines, a single pass quietly reads part of the diff and calls the rest fine. On one pull request of about 9,700 lines the pass covered about a third, and nothing in its answer said so. <strong>Now:</strong> above about 5,000 changed lines the pull request is cut into review blocks of at most about 3,000 lines, by behaviour, not by layer (a rule's bugs live where database, server and screen meet), tests with their code, manuals last, the foundation first. After each pass we check, from the reviewer's own transcript, which changed files it actually opened; the rest get a short extra pass. "No findings" now means "read and found nothing", not "did not look".</p>
+<h3>3. An unfinished answer counted as a clean review</h3>
+<p>The review starts helper agents of its own, and sometimes the session handed back an interim "0 findings" before they were done. <strong>Now:</strong> a review counts only when it ends with a fixed closing line, written after every helper finished, and the number of findings matches the findings listed. Anything else is refused and run again on the same code, and refusals are counted in the report. A green review is a real green.</p>
+<h3>4. The review raised the same thing again and again</h3>
+<p>We decide to leave a finding as it is; two rounds later it comes back in other words. <strong>Now:</strong> a finding we leave is closed with a fixed reply, "Left as it is, at the author's decision:" and the reason. The next review is told about these, and a repeat cites the earlier thread. A decision is made once, and the count of repeats shows whether the reviewer reads your context at all.</p>
+<h3>5. Ping-pong: round 5 undid round 3</h3>
+<p>Over a long review one filter moved from one place to a second, to a third and back to the second. Each round was right on its own; the fix session simply could not see what an earlier round had settled. <strong>Now:</strong> before editing a file, the fix session reads the threads already resolved on it. A change that would undo one is a reversal, not a fix: it puts both options to the person and writes the reversal down. Reversals are an early sign that a place needs a decision, not another round.</p>
+<h3>6. Every edge case got fixed, and the code kept growing</h3>
+<p>The expensive one. Reviewers find edge cases real users will never meet; accept them all and the code fills with guards for impossible cases, and the next round finds problems in the guards. <strong>Now:</strong> each finding is marked important, a nit, or a bug that was there before this change. Nits are fixed when cheap and are the first to leave, with a reason. An old bug whose fix is not small goes into its own issue. And some classes of findings never converge — for us, exotic spellings in the shell parser of our safety hooks, about ten new ones a round while real bugs went down — so we stopped that hunt by policy. When the review asks the person about a class of findings, the answer is kept and applied in later rounds and later features.</p>
+<h3>7. Stopping early threw paid work away</h3>
+<p>Our first "enough" button closed the review step, and the findings already posted, already paid for, were never looked at. <strong>Now:</strong> "enough" stops the search for new findings, never the triage of what was found. You pay for each finding once, and you use it.</p>
+<h3>8. Long fix sessions forgot what they had settled</h3>
+<p>One fix session for every round is cheaper, with a warm cache, but by round eight its context is full and it starts to contradict itself. <strong>Now:</strong> a round stays in the same session while its context is light; when it gets heavy, a fresh session starts with a short summary of what is open and what was settled.</p>
+<h3>9. The person was the bottleneck, or asleep</h3>
+<p>A round can take fifteen minutes; a question to the person can take eight hours. <strong>Now:</strong> a "go on by itself" switch lets the loop answer its own questions when the developer walks away — retry a failed pass, wait for the usage limit to reset, send open findings back to a fix session — up to a ceiling of thirty rounds. At night the fix session may close a minor finding that came from the review itself, with its reason, and logs it; in the morning the person gets the list and can reopen any of them. Every question and every round's status also reaches the developer's phone.</p>
+<h3>10. The review could not run, and nobody noticed for hours</h3>
+<p>The review in GitHub Actions failed because a quota or the Actions minutes ran out, or the runner had no network, and the pipeline waited for a review that would never come. <strong>Now:</strong> when the job fails we read why. A quota with a known reset is retried just after it; otherwise, if the project allows it, the review moves to the developer's machine, with the same threads, journal and report.</p>
+<h3>11. One polish round at the end</h3>
+<p>When nothing is open, one last session runs a simplify pass over the change, keeping only what changes no behaviour and undoes no resolved thread, and the review reads that too. The code that ships is the cleanest version, not the first one that passed.</p>
+
+<h2 id="the-hard-part-when-to-stop">The hard part: when to stop</h2>
+<p>All of the above makes each round cheaper and more honest. It does not tell you when to stop. On the same pull request the review can fix comment wording for the tenth time in one file and still find real bugs in another. So we started like a good doctor: diagnosis first, then treatment. After every round the person sees a short report — how many of the last round's findings are fixed, how many are new, how many are worth fixing, what the round cost, and the trend — and there is a map of the whole review.</p>
+<figure>
+  <img src="../media/notes/review-map-by-file.jpg" alt="The review map by file: columns are the changed files, rows are review rounds, and coloured icicles grow down where the review keeps finding things in one place" width="956" height="816" loading="lazy">
+  <figcaption>The map by file. Width is the code, file by file; each row down is a round, with its time, findings and cost. An icicle is one problem's lineage — a fix, then the fix of that fix — and a deep one means the place needs a decision, not another round. Colour is how each thread ended; ✋ marks where a person stepped in. File names are removed here.</figcaption>
+</figure>
+<p>This feature: about nine hours of development and 2,300 new lines, then fourteen review rounds for $23.55, 52 threads fixed, 3 declined, about +550 / −240 lines written by the review itself, and five times a person stepped in. Most of the depth is in the first three files — one setting, its watcher and their test — and most other files were settled in the first rounds. That is where a person should look, not at the round count.</p>
+<figure>
+  <img src="../media/notes/review-map-by-thread.png" alt="The review map by thread: each row a place in the code, each column a round, with lines showing which finding grew from which fix" width="956" height="956" loading="lazy">
+  <figcaption>The same idea by thread, on another feature. A short line that ends is a problem solved; a long line through ten rounds is the review circling one place; dotted links show a decision citing an earlier one.</figcaption>
+</figure>
+<p>Here most code chains closed in a few rounds, and a couple ran long and are worth a person's look. The two manuals ran through almost every round, each finding a little less to say: documentation absorbs review rounds without end, because there is always a better sentence. Our takeaway: manuals go into the last review block, and a round that only rewords them is a signal to stop.</p>
+
+<h2 id="the-recipes-in-one-list">The recipes, in one list</h2>
+<ol>
+  <li>Run review and fixes strictly in sequence, and review only what is pushed.</li>
+  <li>Cut big pull requests into blocks by behaviour, and check what the reviewer actually opened.</li>
+  <li>Count a review only when it is complete; refuse and rerun interim answers.</li>
+  <li>Close a declined finding with a fixed phrase and its reason, and tell the next review.</li>
+  <li>Treat a fix that undoes an earlier fix as a reversal: ask, do not apply, and count them.</li>
+  <li>Mark findings by severity, move old bugs to their own issues, and stop classes that never converge, by policy.</li>
+  <li>"Enough" ends the search, not the triage.</li>
+  <li>Keep a fix session while its context is light; start a fresh one when it is not.</li>
+  <li>Let the loop go on without the person, with a round ceiling and a decision log for the morning.</li>
+  <li>When the review cannot run, find out why and move it, automatically.</li>
+  <li>Finish with one behaviour-preserving polish round.</li>
+  <li>Measure every round, and look at where the review works, not at how many rounds it took.</li>
+</ol>
+<p>Most of these do not need SClaude. They need the review to be a scripted loop with its rules in code, not a chat where agents decide for themselves. Take whatever is useful from the open-source project, and only the parts you need.</p>
+<p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7531403343999463424/">LinkedIn →</a></p>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="review-bottleneck.html"><small>Notes · 3 min read · <time datetime="2026-09-03">3 Sep 2026</time></small><h3>Review became the bottleneck</h3><p>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</p></a><a class="mcard" href="the-playbook-play-by-play.html"><small>Notes · 3 min read · <time datetime="2026-11-23">23 Nov 2026</time></small><h3>The playbook, play by play</h3><p>Anthropic&#x27;s AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

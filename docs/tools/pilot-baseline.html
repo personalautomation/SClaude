@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The pilot&#x27;s baseline sheet — SClaude</title>
+<meta name="description" content="The baseline sheet for an AI agents pilot, in the browser: each number before, at week 6 and at the end, the change worked out as you type. Nothing leaves it.">
+<meta property="og:title" content="The pilot&#x27;s baseline sheet">
+<meta property="og:description" content="The baseline sheet for an AI agents pilot, in the browser: each number before, at week 6 and at the end, the change worked out as you type. Nothing leaves it.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/pilot-baseline.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/pilot-baseline.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/tools/pilot-baseline.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/tools/pilot-baseline.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "The pilot's baseline sheet", "description": "The baseline sheet for an AI agents pilot, in the browser: each number before, at week 6 and at the end, the change worked out as you type. Nothing leaves it.", "url": "https://personalautomation.github.io/SClaude/tools/pilot-baseline.html", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0"}, "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Tools</p>
+<h1>The pilot's baseline sheet</h1>
+<p class="lede">Fill in each number before the pilot, at week 6 and at the end. The change and whether it went the right way are worked out as you type. What you type stays in this browser: nothing is sent anywhere.</p>
+<p class="meta"><span>Also as <a href="pilot-baseline.xlsx" download>Excel</a> and <a href="pilot-baseline.csv" download>CSV</a></span><span><a href="git-baseline.py" download>git-baseline.py</a> fills the git rows</span><span><a href="../materials/pilot-templates.html">How a pilot uses it</a></span></p>
+</div></header>
+<main class="wrap sheetpage" id="sheet" data-rows='[{&quot;group&quot;: &quot;Speed&quot;, &quot;metric&quot;: &quot;Lead time commit \u2192 release, median (hours)&quot;, &quot;source&quot;: &quot;Git: release tag or merge against commit time&quot;, &quot;how&quot;: &quot;git-baseline.py&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Speed&quot;, &quot;metric&quot;: &quot;Lead time commit \u2192 release, 85th percentile (hours)&quot;, &quot;source&quot;: &quot;Git&quot;, &quot;how&quot;: &quot;git-baseline.py&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Speed&quot;, &quot;metric&quot;: &quot;Releases per week&quot;, &quot;source&quot;: &quot;Git tags or the CI deploy log&quot;, &quot;how&quot;: &quot;git-baseline.py or a CI export&quot;, &quot;better&quot;: &quot;higher&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Speed&quot;, &quot;metric&quot;: &quot;Time to first review, median (hours)&quot;, &quot;source&quot;: &quot;GitHub or GitLab API&quot;, &quot;how&quot;: &quot;git-baseline.py --github, or the GitLab API&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Speed&quot;, &quot;metric&quot;: &quot;Pull request open to merge, median (hours)&quot;, &quot;source&quot;: &quot;GitHub or GitLab API&quot;, &quot;how&quot;: &quot;git-baseline.py --github, or the GitLab API&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Stability&quot;, &quot;metric&quot;: &quot;Change failure rate (%)&quot;, &quot;source&quot;: &quot;Incident system, CI rollbacks&quot;, &quot;how&quot;: &quot;Releases rolled back or hot-fixed / all releases&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: true}, {&quot;group&quot;: &quot;Stability&quot;, &quot;metric&quot;: &quot;Time to restore, median (hours)&quot;, &quot;source&quot;: &quot;Incident system&quot;, &quot;how&quot;: &quot;From the start of an incident a release caused to recovery&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Stability&quot;, &quot;metric&quot;: &quot;Unplanned fix releases (%)&quot;, &quot;source&quot;: &quot;Deploy log, bug tickets&quot;, &quot;how&quot;: &quot;Fix releases / all releases; git-baseline.py&#x27;s quick follow-ups are a rough stand-in&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: true}, {&quot;group&quot;: &quot;Process&quot;, &quot;metric&quot;: &quot;Change size in lines, median&quot;, &quot;source&quot;: &quot;Git&quot;, &quot;how&quot;: &quot;git-baseline.py&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Process&quot;, &quot;metric&quot;: &quot;Reverted changes (%)&quot;, &quot;source&quot;: &quot;Git&quot;, &quot;how&quot;: &quot;git-baseline.py&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: true}, {&quot;group&quot;: &quot;AI&quot;, &quot;metric&quot;: &quot;Agent changes merged without a manual fix (%)&quot;, &quot;source&quot;: &quot;Git: agent commits and human edits in the same pull request&quot;, &quot;how&quot;: &quot;The weekly look at manual edits&quot;, &quot;better&quot;: &quot;higher&quot;, &quot;share&quot;: true}, {&quot;group&quot;: &quot;AI&quot;, &quot;metric&quot;: &quot;Defects traced to agent changes&quot;, &quot;source&quot;: &quot;Tracker: defect linked to its spec and pull request&quot;, &quot;how&quot;: &quot;Count for the period&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;AI&quot;, &quot;metric&quot;: &quot;Model spend per task&quot;, &quot;source&quot;: &quot;LLM gateway logs or provider invoices&quot;, &quot;how&quot;: &quot;Spend for the period / tasks closed&quot;, &quot;better&quot;: &quot;lower&quot;, &quot;share&quot;: false}, {&quot;group&quot;: &quot;Team&quot;, &quot;metric&quot;: &quot;Short survey: where time goes, what gets in the way&quot;, &quot;source&quot;: &quot;A five-minute team survey&quot;, &quot;how&quot;: &quot;At the start and at the end of the pilot&quot;, &quot;better&quot;: &quot;&quot;, &quot;share&quot;: false}]' data-example='[[92, 61, 41, &quot;Releases weekly instead of every second week from week 4&quot;], [310, 220, 158, &quot;&quot;], [1.5, 2.4, 3.2, &quot;Tags; the deploy log agrees&quot;], [20, 9, 6, &quot;git-baseline.py --github&quot;], [46, 27, 19, &quot;git-baseline.py --github&quot;], [12, 14, 9, &quot;Week 6 up: two releases rolled back while the review rules settled&quot;], [5, 4.5, 3.5, &quot;From the incident system&quot;], [15, 12, 8, &quot;&quot;], [240, 150, 118, &quot;Specs split the work into smaller pull requests&quot;], [2.1, 2.6, 1.8, &quot;&quot;], [&quot;&quot;, 38, 61, &quot;No agents before the pilot&quot;], [&quot;&quot;, 4, 2, &quot;Linked to their pull requests in the tracker&quot;], [&quot;&quot;, 1.9, 1.4, &quot;USD per closed task, from the gateway&quot;], [&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;Start: waiting for review named first. Final: unclear requirements named first&quot;]]'>
+<div class="sp-bar">
+  <label class="btn btn-ghost sp-load">Load a CSV<input type="file" accept=".csv,text/csv" hidden></label>
+  <button class="btn btn-ghost" type="button" data-act="save">Save as CSV</button>
+  <button class="btn btn-ghost" type="button" data-act="print">Print</button>
+  <button class="btn btn-ghost" type="button" data-act="example" aria-pressed="false">Show an example</button>
+  <button class="btn btn-ghost sp-clear" type="button" data-act="clear">Clear</button>
+  <p class="sp-score" aria-live="polite"></p>
+</div>
+<p class="sp-saved" aria-live="polite"></p>
+<p class="sp-banner" hidden><b>Example — invented numbers.</b> An imaginary team at the end of its pilot, to show what a finished sheet looks like. Not a real team's result. Your own numbers are kept and come back with <i>Back to my sheet</i>.</p>
+<p class="sp-msg" aria-live="polite" hidden></p>
+<div class="sp-scroll"><table class="sp-table">
+<thead><tr><th scope="col">Metric</th><th scope="col">Better</th><th scope="col">Start</th><th scope="col">Week 6</th><th scope="col">Final</th><th scope="col">Week 6 vs start</th><th scope="col">Final vs start</th><th scope="col">Comment</th></tr></thead>
+<tbody data-group="Speed"><tr class="sp-group"><th colspan="8" scope="rowgroup">Speed</th></tr></tbody><tbody data-group="Stability"><tr class="sp-group"><th colspan="8" scope="rowgroup">Stability</th></tr></tbody><tbody data-group="Process"><tr class="sp-group"><th colspan="8" scope="rowgroup">Process</th></tr></tbody><tbody data-group="AI"><tr class="sp-group"><th colspan="8" scope="rowgroup">AI</th></tr></tbody><tbody data-group="Team"><tr class="sp-group"><th colspan="8" scope="rowgroup">Team</th></tr></tbody>
+</table></div>
+<section class="sp-how prose">
+<h2>How to fill it</h2>
+<ol class="steps">
+<li><b>Weeks 1–2: Start</b><span>Run <code>python3 git-baseline.py --repo . --format sheet &gt; pilot.csv</code> and load the file here: the git rows fill themselves. Fill the rest by hand, and do not change Start afterwards.</span></li>
+<li><b>Week 6 and week 13</b><span>The same with <code>--column week6</code> or <code>--column final</code>; or one run with <code>--compare</code> and the day the pilot started, which fills Start and Final at once.</span></li>
+<li><b>An honest gap</b><span>A row nobody can measure stays empty, with the reason in Comment. A change in a percentage is shown in points, any other as a per cent of Start.</span></li>
+<li><b>Take it with you</b><span>Save as CSV keeps the same columns as <code>pilot-baseline.csv</code>, so the script's <code>--into</code> adds to it, and so does any spreadsheet.</span></li>
+</ol>
+</section>
+</main>
+<script src="pilot-baseline.js?v=9f74ebad" defer></script>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

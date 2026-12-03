@@ -1,0 +1,119 @@
+<!--{
+  "title": "AGENTS.md: writing instructions for AI agents",
+  "short": "AGENTS.md",
+  "description": "What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.",
+  "group": "Practices",
+  "order": 1,
+  "updated": "2026-10-02",
+  "minutes": 9,
+  "lede": "AGENTS.md is the one file every coding agent in your repository reads before it starts. This guide covers what belongs in it, what does not, and how a team keeps it short and true as the code changes.",
+  "related": ["agents-md-templates", "claude-md", "context-engineering"]
+}-->
+<h2>What AGENTS.md is</h2>
+<p>AGENTS.md is a plain Markdown file at the root of a repository that tells a coding agent how to work in it: which commands build and test the code, where things live, which rules the team follows, and what the agent must not touch. There is no schema and no required heading. Any agent that supports the format reads it at the start of a session, before it reads a single line of your code.</p>
+<p>The idea is a split of audiences. The README is written for people: what the project is, how to get it running, who to ask. AGENTS.md is written for an agent that has the patience to follow exact instructions but none of the tacit knowledge a new hire picks up in their first week. A sentence like "we never store money as a float" is obvious to everyone on the team and invisible to an agent until somebody writes it down.</p>
+<p>The format appeared in 2025 as a vendor-neutral convention, so that a repository would not need one file per tool. In December 2025 it became one of the founding projects of the <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation">Agentic AI Foundation</a>, a Linux Foundation project, alongside Anthropic's Model Context Protocol and Block's goose. The <a href="https://agents.md/">agents.md</a> site says it is used by over 60,000 open-source projects and is now stewarded by the foundation.</p>
+
+<h2>Which agents read it</h2>
+<p>The list on <a href="https://agents.md/">agents.md</a> is long and growing: OpenAI Codex, GitHub Copilot's coding agent, Cursor, Google's Jules and Gemini CLI, Devin and Windsurf, Amp, Factory, Aider, goose, Zed, Warp, JetBrains Junie and others. The practical consequence is that one well-kept file serves every developer on the team, whichever agent they prefer.</p>
+<p>Claude Code has its own file, CLAUDE.md, and recent versions read AGENTS.md as well. According to the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a>, Claude reads AGENTS.md when the repository has no CLAUDE.md, and reads only CLAUDE.md when both exist. A CLAUDE.md that holds the single line <code>@AGENTS.md</code> imports the shared file, so both tools see the same rules and Claude-only lines can sit below the import. <a href="claude-md.html">CLAUDE.md in a team repository</a> covers the combinations in detail.</p>
+
+<h2>What to put in it</h2>
+<p>Write down what an agent cannot work out from the code and what it gets wrong without being told. Seven kinds of content earn their place:</p>
+<table>
+<thead><tr><th>Section</th><th>What it holds</th><th>Example line</th></tr></thead>
+<tbody>
+<tr><td>Commands</td><td>Install, run, test, lint, format, typecheck, with exact flags, including how to run one test</td><td><code>pnpm --filter api test -- -t "renewal"</code></td></tr>
+<tr><td>Structure</td><td>Where each kind of code lives, and which folders are generated</td><td>"HTTP handlers in <code>src/http/</code>; no business logic there"</td></tr>
+<tr><td>Project rules</td><td>Conventions a linter cannot check</td><td>"Money is integer cents; never a float"</td></tr>
+<tr><td>Tests</td><td>What a change must be tested with, and when a task counts as done</td><td>"A bug fix starts with a failing test"</td></tr>
+<tr><td>Boundaries</td><td>Folders not to touch, commands not to run, when to stop and ask</td><td>"Do not edit applied migrations; add a new one"</td></tr>
+<tr><td>Handoff</td><td>Branch and commit names, what the pull request description says, which checks pass first</td><td>"Before handoff: <code>pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm test</code>"</td></tr>
+<tr><td>Links</td><td>Architecture notes, decision records, specs: the details stay there</td><td>"Why queues and not cron: <code>docs/adr/0007.md</code>"</td></tr>
+</tbody>
+</table>
+<p>Commands go first, because they are what an agent uses most and gets wrong most expensively. A test command that runs the whole suite when the agent wanted one file costs minutes and tokens on every attempt. A handoff line that differs from what CI runs teaches the agent to declare work done that CI will reject.</p>
+
+<h2>An example file</h2>
+<p>Here is a complete file for a fictional subscriptions service. It is about forty lines, and every line is either a command, a location or a rule that was broken at least once.</p>
+<pre><code># subscriptions: plans, renewals and invoices (TypeScript, PostgreSQL)
+
+## Commands
+- Install: `pnpm install`
+- Run locally: `docker compose up -d db &amp;&amp; pnpm dev`
+- All tests: `pnpm test`
+- One file: `pnpm vitest run src/renewals/schedule.test.ts`
+- One test by name: `pnpm vitest run -t "renews on the last day of a short month"`
+- Before handoff (same as CI): `pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm test`
+
+## Structure
+- `src/http/`: routes and request validation only
+- `src/renewals/`, `src/invoices/`: business logic
+- `src/db/`: queries and repositories; nothing else talks to the database
+- `migrations/`: SQL migrations, applied in order
+- `docs/architecture.md`, `docs/adr/`: read before changing a module boundary
+- `specs/`: one spec per feature; read the one your task names
+
+## Rules
+- Money is integer cents (`bigint`); never `number` with decimals.
+- Renewal dates are computed in the customer's time zone (`customer.tz`),
+  then stored in UTC. A renewal on the 31st falls on the month's last day.
+- Every call to the payment provider carries an idempotency key.
+- Errors are thrown as `DomainError` from `src/errors.ts`, not bare `Error`.
+- A new public endpoint gets a contract test in `tests/contract/`.
+
+## Tests
+- A bug fix starts with a test that fails without the fix.
+- External HTTP is mocked with `msw`; tests never call the real provider.
+- Do not delete, skip or loosen an existing test to make a change pass.
+
+## Boundaries
+- Do not edit files in `migrations/` that are already on `main`.
+- Do not touch `infra/` or `.github/workflows/`.
+- No new dependency without saying why in the pull request.
+- Changing a public API or the database schema: stop and propose a plan first.
+
+## Handoff
+- Branch: `feat/&lt;ticket&gt;-short-name`
+- Pull request: link the spec, list the acceptance criteria covered,
+  say how you verified the change.</code></pre>
+<p>Notice what is missing: no history of the project, no description of the team, no generic advice such as "write readable code". The <a href="agents-md-templates.html">templates for seven stacks</a> follow the same shape.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude does not write your AGENTS.md or CLAUDE.md; it leaves them to the team and reads nothing product-specific into its own prompts. What the orchestrator itself must know about a product, such as the commands behind each test gate, the environments, the manuals and the board, lives in one committed file, <code>.sclaude/config.json</code>. A team's additions to a step's prompt go into <code>.sclaude/team/prompts/&lt;step&gt;.md</code>, and its forbidden commands into <code>.sclaude/team/policy.json</code>, where they are refused rather than merely asked for.</p></aside>
+
+<h2>Monorepos and nested files</h2>
+<p>A monorepo with a TypeScript frontend, a Go service and a Python data job cannot share one set of commands. AGENTS.md handles this with nested files: each package or service can have its own AGENTS.md, and the agents.md site says the nearest file in the directory tree to the file being edited takes precedence. An explicit instruction in the chat overrides them all.</p>
+<p>Three habits keep nested files from contradicting each other:</p>
+<ul>
+<li><strong>Put shared rules at the root, and only there.</strong> Branch names, the handoff checklist and cross-package boundaries belong in the root file.</li>
+<li><strong>Keep a nested file about its own folder.</strong> Its commands, its structure, its local rules.</li>
+<li><strong>State an override in words.</strong> If the Go service uses a different branch prefix, write "Differs from the root: branches start with <code>svc/</code>". An agent that sees two silent, conflicting rules may follow either.</li>
+</ul>
+<p>Tools do not all merge files the same way. Claude Code, for example, concatenates the files it loads rather than replacing one with another, so a contradiction between the root and a subfolder stays visible to the model as two rules. Writing overrides explicitly works everywhere.</p>
+
+<h2>Common mistakes</h2>
+<ol>
+<li><strong>A copy of the README.</strong> The agent already reads the README if it needs to. Duplicated text drifts apart, and the agent gets two versions of the truth.</li>
+<li><strong>Too long.</strong> Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into <code>docs/</code> and link to it. See <a href="context-engineering.html">context engineering</a> for why more is not better.</li>
+<li><strong>Vague.</strong> "Handle dates carefully" changes nothing. "Renewal dates are computed in the customer's time zone, stored in UTC" changes the code an agent writes.</li>
+<li><strong>Rules a tool should enforce.</strong> Indentation, import order and quote style belong to the formatter and the linter, which never forget. A line in AGENTS.md is a request; a failing check is a fact.</li>
+<li><strong>Never updated.</strong> A command renamed six months ago, a folder that no longer exists: the agent follows them faithfully and fails. Stale instructions are worse than none.</li>
+</ol>
+
+<h2>Keeping it true</h2>
+<p>AGENTS.md is not written once. It grows from real mistakes and shrinks when a tool takes over a rule. A loop that works:</p>
+<ol class="steps">
+<li><b>Notice the mistake</b><span>An agent does something wrong, or a reviewer writes the same remark on a second pull request.</span></li>
+<li><b>Find the missing piece</b><span>Was a rule missing, a command wrong, a piece of knowledge buried in somebody's head?</span></li>
+<li><b>Prefer a check</b><span>If a linter rule, a test or a hook can catch it, add that. Otherwise write one concrete line in AGENTS.md, or a page in the knowledge base with a link.</span></li>
+<li><b>Change it through review</b><span>Edit the file in a pull request like code, so the team sees and agrees with every new rule.</span></li>
+</ol>
+<p>Give the file an owner, one or two people who review changes to it and prune it every month or so. Without one, rules accumulate "just in case" and nobody removes the ones a linter now enforces.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude runs this loop for you. Every session logs what got in its way, and a friction review after it proposes rules; a personal retrospective after each feature reads the whole run. A rule starts in the developer's own <code>.sclaude/people/&lt;name&gt;/</code>, and a maintainer lifts it into <code>.sclaude/team/</code> once it proves itself. A monthly review matches proposals against what CLAUDE.md already states, and finds lines that recent changes have made untrue.</p></aside>
+
+<h2>Questions</h2>
+<details class="faq"><summary>What is the difference between AGENTS.md and CLAUDE.md?</summary><p>They serve the same purpose. AGENTS.md is the shared, vendor-neutral file; CLAUDE.md is Claude Code's own. Recent Claude Code versions read AGENTS.md when there is no CLAUDE.md. If you need both, keep the shared rules in AGENTS.md and put <code>@AGENTS.md</code> at the top of CLAUDE.md, with Claude-only lines below it.</p></details>
+<details class="faq"><summary>How long should AGENTS.md be?</summary><p>There is no hard limit in the format. A useful test is whether a person can read it in two or three minutes. Claude Code's docs suggest keeping each CLAUDE.md under 200 lines, and the same reasoning applies: longer files cost context and are followed less reliably.</p></details>
+<details class="faq"><summary>Where does the file go?</summary><p>At the repository root, committed to git. In a monorepo, add nested files in packages or services whose commands and rules differ from the root.</p></details>
+<details class="faq"><summary>We have a good README. Do we still need AGENTS.md?</summary><p>Yes. A README explains the project to people. AGENTS.md gives an agent exact commands, boundaries and rules it would otherwise guess, and it is the file the agent is guaranteed to read.</p></details>

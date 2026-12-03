@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM gateway and on-premise models: a closed circuit for AI agents — SClaude</title>
+<meta name="description" content="What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.">
+<meta property="og:title" content="LLM gateway and on-premise models: a closed circuit for AI agents">
+<meta property="og:description" content="What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.">
+<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/llm-gateway.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/llm-gateway.jpg">
+<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/llm-gateway.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/llm-gateway.html">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LLM gateway and on-premise models: a closed circuit for AI agents", "description": "What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.", "url": "https://personalautomation.github.io/SClaude/materials/llm-gateway.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-17", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "LLM gateway", "item": "https://personalautomation.github.io/SClaude/materials/llm-gateway.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is an LLM gateway, in one sentence?", "acceptedAnswer": {"@type": "Answer", "text": "A proxy between your agents and the model providers that holds the provider keys, logs every request, enforces budgets and routes each request to the right model or endpoint."}}, {"@type": "Question", "name": "Can Claude Code run through our corporate gateway?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if the gateway exposes the Anthropic Messages format (or a supported cloud provider's format). Set ANTHROPIC_BASE_URL and a credential, distribute them through managed settings, and pin allowedProviders so sessions cannot bypass it."}}, {"@type": "Question", "name": "Do we need a gateway if we use only one provider?", "acceptedAnswer": {"@type": "Answer", "text": "Usually yes. Audit logs, per-team budgets and revoking one person's access without rotating a shared key are worth having with a single provider too."}}, {"@type": "Question", "name": "Which local model should we run?", "acceptedAnswer": {"@type": "Answer", "text": "Whichever open-weight code model performs best on a sample of your own tasks on hardware you can afford; the leaders change every few months. Measure on your repositories, keep tasks for it small and well specified, and remember that Claude Code itself is not supported on non-Claude models."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>LLM gateway and on-premise models: a closed circuit for AI agents</h1>
+<p class="lede">Once more than a handful of engineers use agents, someone will ask where the code goes, who holds the keys and what it costs. An LLM gateway answers all three in one place. This guide covers what a gateway does, how to choose one, how to put Claude Code behind it, and when a model on your own hardware makes sense.</p>
+<p class="meta"><span>9 min read</span><span>17 Nov 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-a-gateway-is">What a gateway is</a></li><li><a href="#what-a-gateway-does">What a gateway does</a></li><li><a href="#the-closed-circuit">The closed circuit</a></li><li><a href="#choosing-a-gateway">Choosing a gateway</a></li><li><a href="#putting-claude-code-behind-the-gateway">Putting Claude Code behind the gateway</a></li><li><a href="#when-a-model-on-your-own-hardware-is-warranted">When a model on your own hardware is warranted</a></li><li><a href="#a-routing-policy-written-down">A routing policy, written down</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="what-a-gateway-is">What a gateway is</h2>
+<p>An LLM gateway is a proxy between your agents and the model providers. Every request from a developer's agent, a CI job or an internal tool goes to the gateway; the gateway authenticates it, records it, applies policy and forwards it to a provider. The provider's keys stay on the gateway. Developers hold gateway credentials instead.</p>
+<p>Without one, a team ends up with dozens of personal API keys, spend that nobody can attribute until the invoice arrives, and no record of what code left the building. That is why a gateway is usually the first thing a security function asks for before agents go beyond a pilot, and why it belongs in the <a href="adoption-plan.html">adoption plan</a> early rather than as a retrofit.</p>
+
+<h2 id="what-a-gateway-does">What a gateway does</h2>
+<table>
+<thead><tr><th>Function</th><th>What it gives you</th></tr></thead>
+<tbody>
+<tr><td>Key isolation</td><td>Provider keys never reach laptops. Each person or service gets a virtual key that can be revoked alone; offboarding is one revocation.</td></tr>
+<tr><td>Logging and audit</td><td>Who sent a request, when, to which model, with how many tokens. Some teams also keep prompts and responses for compliance; decide that deliberately, since they contain source code.</td></tr>
+<tr><td>Budgets and rate limits</td><td>Limits per team, project or person. An agent stuck in a loop hits its budget instead of running all weekend.</td></tr>
+<tr><td>Routing</td><td>Send each request to the right model or endpoint: a cheaper model for simple work, a stronger one by default, a restricted endpoint for sensitive repositories, a fallback when a provider fails.</td></tr>
+<tr><td>Filtering</td><td>Mask secrets and personal data in requests before they leave, or block requests that match a pattern.</td></tr>
+<tr><td>Provider independence</td><td>Change the provider or region in the gateway's configuration without touching developer machines.</td></tr>
+</tbody>
+</table>
+<p>Anthropic's own documentation lists much the same set for Claude Code: credentials kept server-side, usage attributed by developer or team, budgets and rate limits in one place, audit logging, and provider switching (<a href="https://code.claude.com/docs/en/llm-gateway">Claude Code: LLM gateways</a>). It also names the cost: the gateway becomes infrastructure you operate, and it has to keep up with new client capabilities or features break.</p>
+
+<h2 id="the-closed-circuit">The closed circuit</h2>
+<p>Put together, the arrangement looks like this:</p>
+<pre><code>developers' agents      CI agents          internal tools
+(Claude Code, IDEs)     (review, tests)    (scripts, bots)
+        \                    |                  /
+         \  virtual keys     |                 /
+          v                  v                v
+      +------------------------------------------+
+      |               LLM gateway                |
+      |  auth - logs - budgets - masking - routes|
+      +------------------------------------------+
+           |                           |
+           v                           v
+  cloud provider account        model on your own
+  (approved region, your        hardware (for code
+  contract and retention)       that may not leave)</code></pre>
+<p>Two rules make it a circuit rather than a suggestion. First, the gateway is the only path: configuration is distributed centrally and machines refuse other endpoints. Second, security routing outranks cost routing: a repository marked sensitive goes to its restricted endpoint even when a cheaper one is available.</p>
+
+<h2 id="choosing-a-gateway">Choosing a gateway</h2>
+<p>Several products fill the role. A non-exhaustive list:</p>
+<ul>
+<li><a href="https://docs.litellm.ai/">LiteLLM Proxy</a>: open source, runs on your servers, many providers, virtual keys and budgets.</li>
+<li><a href="https://portkey.ai/">Portkey</a>: an open-source gateway with a hosted option.</li>
+<li><a href="https://konghq.com/products/kong-ai-gateway">Kong AI Gateway</a>: AI features as plugins on Kong, for teams that already run it.</li>
+<li><a href="https://aigateway.envoyproxy.io/">Envoy AI Gateway</a>: open source, built on Envoy, at home on Kubernetes.</li>
+<li>The cloud providers' own gateways and Anthropic's self-hosted <a href="https://code.claude.com/docs/en/claude-apps-gateway">Claude apps gateway</a>, which comes with SSO sign-in and telemetry.</li>
+</ul>
+<p>Judge them on the same handful of questions:</p>
+<table>
+<thead><tr><th>Question</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Which API formats does it expose and forward faithfully?</td><td>Claude Code speaks the Anthropic Messages format; other agents speak OpenAI's. A gateway that translates badly breaks features silently.</td></tr>
+<tr><td>Virtual keys per person and per service?</td><td>Attribution and revocation depend on it.</td></tr>
+<tr><td>Budgets with alerts, per team and per project?</td><td>A budget nobody hears about until it is exhausted stops work instead of warning.</td></tr>
+<tr><td>Can logs be exported to your SIEM and cost tools?</td><td>Audit and chargeback happen there, not in the gateway's screen.</td></tr>
+<tr><td>Does it run with no outside connection?</td><td>Required for air-gapped networks and the strictest data rules.</td></tr>
+</tbody>
+</table>
+
+<h2 id="putting-claude-code-behind-the-gateway">Putting Claude Code behind the gateway</h2>
+<p>Claude Code works with any gateway that exposes a supported API format. Two environment variables point it there: <code>ANTHROPIC_BASE_URL</code>, the gateway's address, and a credential, either <code>ANTHROPIC_AUTH_TOKEN</code> (sent as <code>Authorization: Bearer</code>) or <code>ANTHROPIC_API_KEY</code> (sent as <code>x-api-key</code>). A credential that rotates or comes from a vault goes through an <code>apiKeyHelper</code> command instead (<a href="https://code.claude.com/docs/en/llm-gateway-connect">connect Claude Code to an LLM gateway</a>).</p>
+<p>For a team, do not ask each developer to export variables. Distribute them in a managed settings file, so every machine gets the same address and nobody has to configure anything:</p>
+<pre><code>{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://llm-gateway.example.internal"
+  },
+  "apiKeyHelper": "/usr/local/bin/get-gateway-key",
+  "allowedProviders": ["customEndpoint"]
+}</code></pre>
+<p>The <code>allowedProviders</code> entry is what closes the circuit on the client: with it set to <code>["customEndpoint"]</code> and the base URL in the same managed file, Claude Code refuses a session pointed anywhere else, including Anthropic directly or a developer's own proxy (it requires a recent Claude Code version; see <a href="https://code.claude.com/docs/en/llm-gateway">the gateway docs</a>). The rollout sequence, deploy the gateway, issue a credential per developer, distribute configuration, have each developer check <code>/status</code>, is spelled out in <a href="https://code.claude.com/docs/en/llm-gateway-rollout">rolling out an LLM gateway</a>.</p>
+<p>On the gateway side, the checks that catch most problems (<a href="https://code.claude.com/docs/en/llm-gateway-protocol">gateway compatibility guide</a>):</p>
+<ul>
+<li>Forward <code>anthropic-version</code> and <code>anthropic-beta</code> unchanged. Do not allowlist individual beta values; the set changes with Claude Code releases.</li>
+<li>Stream responses through every proxy hop, and do not strip the server's <code>ping</code> events: during a long thinking pause they may be the only bytes on the wire, and Claude Code aborts a stream that goes quiet.</li>
+<li>Use the <code>x-claude-code-session-id</code> header to group a session's requests in your logs without parsing bodies.</li>
+<li>If a web application firewall sits in front of the gateway, exempt the messages path from body inspection; prompts full of source code and tags trip cross-site-scripting rules.</li>
+</ul>
+<p>Two side effects to tell developers about. While a gateway credential is active, requests use it instead of a personal claude.ai subscription, so billing is per token to whoever owns the gateway's provider account. And features tied to a claude.ai identity, such as Remote Control, are unavailable behind a gateway credential. CI agents follow the same pattern: the Claude Code GitHub Action reads <code>ANTHROPIC_BASE_URL</code> from the workflow's environment.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude has no LLM gateway of its own. It runs Claude Code, so a gateway configured for Claude Code on the machine applies to the sessions it starts. What SClaude adds is the accounting from its side: what each feature, each step and each review pass cost is counted, and the metrics page shows what a feature, a deploy or a pull request cost, week by week. Its privacy notes state plainly what goes where: everything a Claude Code session reads goes to Anthropic, as with any Claude Code use.</p></aside>
+
+<h2 id="when-a-model-on-your-own-hardware-is-warranted">When a model on your own hardware is warranted</h2>
+<p>Some code should not go to any cloud model: code under a customer NDA that forbids it, systems that process personal data where your jurisdiction's data-protection law (GDPR, for example) and your contracts rule out the transfer, trade secrets, and networks with no internet access at all.</p>
+<p>For those, teams run open-weight code models on their own GPUs, served through <a href="https://docs.vllm.ai/">vLLM</a> or <a href="https://docs.sglang.ai/">SGLang</a>, which expose an OpenAI-compatible API the gateway can route to. Be clear about the limits before committing:</p>
+<ul>
+<li><strong>Quality.</strong> Open models trail the strongest hosted models on long, multi-step agentic work. Expect to give them smaller, better-specified tasks.</li>
+<li><strong>Hardware.</strong> Serving a capable model takes several server GPUs, and you size by how many agents run at once, not by how many people you have.</li>
+<li><strong>Operations.</strong> Someone owns upgrades, monitoring, capacity and security patches, permanently.</li>
+<li><strong>Agent compatibility.</strong> Not every agent supports every model. Anthropic does not support routing Claude Code to non-Claude models through any gateway, so on-premise open models serve other agents and tools.</li>
+</ul>
+<p>There is a middle path that settles many cases. Claude is offered through Amazon Bedrock, Google Cloud's Agent Platform and Microsoft Foundry, and Claude Code can reach those through the gateway with its provider-specific variables (<code>ANTHROPIC_BEDROCK_BASE_URL</code> with <code>CLAUDE_CODE_USE_BEDROCK=1</code>, and the equivalents). Code then goes to a cloud account and region your company already has a contract and retention terms for, which is often what the security function actually needed.</p>
+
+<h2 id="a-routing-policy-written-down">A routing policy, written down</h2>
+<p>Write the routing rules as configuration the security function can read and sign off. The shape below is illustrative; each gateway has its own syntax.</p>
+<pre><code># Rules are evaluated top to bottom; the first match wins.
+# Security rules come before cost rules.
+routes:
+  - match: { repo_tag: nda }
+    target: onprem-coder            # never leaves the building
+  - match: { repo_tag: personal-data }
+    target: cloud-claude-eu         # provider account in an approved EU region
+  - match: { client: research-bot }
+    target: fast-cheap-model
+  - match: {}                       # everything else
+    target: cloud-claude-default
+    fallback: cloud-claude-eu
+
+budgets:                            # monthly, per team
+  payments-team: { tokens: 400_000_000, alert_at: 80% }
+  web-team:      { tokens: 150_000_000, alert_at: 80% }
+
+logging:
+  keep: [user, team, model, tokens, latency, session_id]
+  prompts: off                      # turn on only with a retention decision</code></pre>
+<p>Review this file like code. When a team asks for a new model or a bigger budget, the change is a pull request, with the reason in its description.</p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>What is an LLM gateway, in one sentence?</summary><p>A proxy between your agents and the model providers that holds the provider keys, logs every request, enforces budgets and routes each request to the right model or endpoint.</p></details>
+<details class="faq"><summary>Can Claude Code run through our corporate gateway?</summary><p>Yes, if the gateway exposes the Anthropic Messages format (or a supported cloud provider's format). Set <code>ANTHROPIC_BASE_URL</code> and a credential, distribute them through managed settings, and pin <code>allowedProviders</code> so sessions cannot bypass it.</p></details>
+<details class="faq"><summary>Do we need a gateway if we use only one provider?</summary><p>Usually yes. Audit logs, per-team budgets and revoking one person's access without rotating a shared key are worth having with a single provider too.</p></details>
+<details class="faq"><summary>Which local model should we run?</summary><p>Whichever open-weight code model performs best on a sample of your own tasks on hardware you can afford; the leaders change every few months. Measure on your repositories, keep tasks for it small and well specified, and remember that Claude Code itself is not supported on non-Claude models.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 10 min read · <time datetime="2026-09-04">4 Sep 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=ee4c3c9b" defer></script>
+</body>
+</html>

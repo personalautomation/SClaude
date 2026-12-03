@@ -94,7 +94,7 @@ paths:
 <h2>Other tools' rule files</h2>
 <p>Teams rarely use one agent. The others have their own files:</p>
 <ul>
-<li><strong>GitHub Copilot</strong> reads repository-wide instructions from <code>.github/copilot-instructions.md</code> and path-specific ones from <code>.github/instructions/NAME.instructions.md</code>, scoped with an <code>applyTo</code> glob in the frontmatter. Its <a href="https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions">documentation</a> also describes AGENTS.md files anywhere in the repository, with the nearest one taking precedence.</li>
+<li><strong>GitHub Copilot</strong> reads repository-wide instructions from <code>.github/copilot-instructions.md</code> and path-specific ones from <code>.github/instructions/NAME.instructions.md</code>, scoped with an <code>applyTo</code> glob in the frontmatter. Its documentation also describes AGENTS.md files anywhere in the repository, with the nearest one taking precedence.</li>
 <li><strong>Cursor</strong> keeps project rules under <code>.cursor/rules/</code> and is listed among the agents that read AGENTS.md.</li>
 </ul>
 <p>In a mixed team, make AGENTS.md and the knowledge base the source of truth, and keep each tool's own file to what is specific to that tool, pointing back to the shared file rather than copying it. Copies drift, and a rule fixed in one file stays wrong in the other three.</p>

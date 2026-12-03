@@ -48,10 +48,10 @@
 <h2>Choosing a gateway</h2>
 <p>Several products fill the role. A non-exhaustive list:</p>
 <ul>
-<li><a href="https://docs.litellm.ai/">LiteLLM Proxy</a>: open source, runs on your servers, many providers, virtual keys and budgets.</li>
-<li><a href="https://portkey.ai/">Portkey</a>: an open-source gateway with a hosted option.</li>
-<li><a href="https://konghq.com/products/kong-ai-gateway">Kong AI Gateway</a>: AI features as plugins on Kong, for teams that already run it.</li>
-<li><a href="https://aigateway.envoyproxy.io/">Envoy AI Gateway</a>: open source, built on Envoy, at home on Kubernetes.</li>
+<li>LiteLLM Proxy: open source, runs on your servers, many providers, virtual keys and budgets.</li>
+<li>Portkey: an open-source gateway with a hosted option.</li>
+<li>Kong AI Gateway: AI features as plugins on Kong, for teams that already run it.</li>
+<li>Envoy AI Gateway: open source, built on Envoy, at home on Kubernetes.</li>
 <li>The cloud providers' own gateways and Anthropic's self-hosted <a href="https://code.claude.com/docs/en/claude-apps-gateway">Claude apps gateway</a>, which comes with SSO sign-in and telemetry.</li>
 </ul>
 <p>Judge them on the same handful of questions:</p>
@@ -89,7 +89,7 @@
 
 <h2>When a model on your own hardware is warranted</h2>
 <p>Some code should not go to any cloud model: code under a customer NDA that forbids it, systems that process personal data where your jurisdiction's data-protection law (GDPR, for example) and your contracts rule out the transfer, trade secrets, and networks with no internet access at all.</p>
-<p>For those, teams run open-weight code models on their own GPUs, served through <a href="https://docs.vllm.ai/">vLLM</a> or <a href="https://docs.sglang.ai/">SGLang</a>, which expose an OpenAI-compatible API the gateway can route to. Be clear about the limits before committing:</p>
+<p>For those, teams run open-weight code models on their own GPUs, served through vLLM or SGLang, which expose an OpenAI-compatible API the gateway can route to. Be clear about the limits before committing:</p>
 <ul>
 <li><strong>Quality.</strong> Open models trail the strongest hosted models on long, multi-step agentic work. Expect to give them smaller, better-specified tasks.</li>
 <li><strong>Hardware.</strong> Serving a capable model takes several server GPUs, and you size by how many agents run at once, not by how many people you have.</li>

@@ -113,7 +113,7 @@ def test_ac3_billing_time_zone():
 <h2 id="mutation-testing-checking-the-tests-themselves">Mutation testing: checking the tests themselves</h2>
 <p>Coverage says a line ran during a test. It does not say anything checked the result. A test that calls <code>next_renewal</code> and asserts nothing covers the function completely.</p>
 <p>Mutation testing measures the assertions instead. A tool makes small changes to the code, called mutants: <code>&lt;</code> becomes <code>&lt;=</code>, a constant changes, a call is removed, a condition is negated. It runs the tests against each mutant. If some test fails, the mutant is killed. If every test still passes, the mutant survived, and the code at that spot is effectively unchecked.</p>
-<p>The common tools are <a href="https://stryker-mutator.io/">Stryker</a> (JavaScript and TypeScript, C#, Scala), <a href="https://pitest.org/">PIT</a> (Java and the JVM) and <a href="https://github.com/boxed/mutmut">mutmut</a> (Python). Running them across a whole codebase is slow, so run them on the files a pull request changed:</p>
+<p>The common tools are Stryker (JavaScript and TypeScript, C#, Scala), PIT (Java and the JVM) and mutmut (Python). Running them across a whole codebase is slow, so run them on the files a pull request changed:</p>
 <pre><code># setup.cfg: mutate only the module the pull request touched
 [mutmut]
 source_paths=src/

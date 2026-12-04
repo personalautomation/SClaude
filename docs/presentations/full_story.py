@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 sys.path.insert(0, str(HERE))
-from build import inline_images  # noqa: E402
+from build import inline_images, published  # noqa: E402
 
 SECTION = re.compile(r'<section class="slide[^"]*"[^>]*>.*?</section>', re.S)
 
@@ -270,7 +270,7 @@ def write(out):
     page = (GENERATED + head + "\n\n".join(deck) + "\n"
             + animations() + "\n" + tail)
     assert "{{" not in page.replace("{{IMG:", "")
-    Path(out).write_text(inline_images(page))
+    Path(out).write_text(published(inline_images(page)))
     return len(deck)
 
 

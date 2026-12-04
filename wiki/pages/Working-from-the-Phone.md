@@ -77,4 +77,4 @@ three features in parallel included.
 ## Read more
 
 - [The tools: keepawake, the bot, the per-feature proxy](https://github.com/personalautomation/SClaude/blob/main/docs/tools.md)
-- [The deck: Build on a laptop, run it from a phone](https://personalautomation.github.io/SClaude/presentations/sclaude_instruments.html)
+- [The deck: Build on a laptop, run it from a phone](https://sclaude.dev/presentations/sclaude_instruments.html)

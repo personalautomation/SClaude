@@ -7,26 +7,26 @@
 <meta name="description" content="What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.">
 <meta property="og:title" content="AI SDLC: agents across the whole development cycle">
 <meta property="og:description" content="What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.">
-<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/ai-sdlc.jpg">
+<meta property="og:image" content="https://sclaude.dev/media/og/ai-sdlc.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/ai-sdlc.jpg">
-<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/ai-sdlc.html">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/ai-sdlc.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/ai-sdlc.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/ai-sdlc.html">
+<link rel="canonical" href="https://sclaude.dev/materials/ai-sdlc.html">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI SDLC: agents across the whole development cycle", "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.", "url": "https://personalautomation.github.io/SClaude/materials/ai-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-09-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI SDLC", "item": "https://personalautomation.github.io/SClaude/materials/ai-sdlc.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI SDLC: agents across the whole development cycle", "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.", "url": "https://sclaude.dev/materials/ai-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-09-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI SDLC", "item": "https://sclaude.dev/materials/ai-sdlc.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is an AI SDLC different from giving everyone Copilot or Cursor?", "acceptedAnswer": {"@type": "Answer", "text": "An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team."}}, {"@type": "Question", "name": "How long does it take to get there?", "acceptedAnswer": {"@type": "Answer", "text": "A pilot on one team typically runs about three months: a few weeks to take a baseline and build a first harness, then two to three months of real work with weekly adjustments. Later teams go faster because they start from what the first one built."}}, {"@type": "Question", "name": "Do agents decide what goes to production?", "acceptedAnswer": {"@type": "Answer", "text": "They should not, at least not at first. Agents plan, write, test and review; people approve the plan, accept the behavior and make the merge and release calls. Autonomy can grow step by step where the numbers show it is safe."}}, {"@type": "Question", "name": "Which metrics show whether it worked?", "acceptedAnswer": {"@type": "Answer", "text": "DORA's delivery metrics against a baseline taken before the change, rework, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per task. Pull request and line counts do not show it."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+<link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -40,7 +40,7 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
       <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
@@ -146,12 +146,13 @@
 </div>
 <footer>
   <div class="wrap">
-    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>
 <script src="../about.js" defer></script>
-<script src="../glossary.js?v=ee4c3c9b" defer></script>
+<script src="../glossary.js?v=591eb9dc" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

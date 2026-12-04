@@ -204,8 +204,8 @@ HOW_TO = [
      "It is not a real team's result.", S_WRAP),
     ("", 0),
     ("git-baseline.py and this sheet: https://github.com/personalautomation/SClaude/tree/main/docs/tools", S_WRAP),
-    ("How a pilot uses them: https://personalautomation.github.io/SClaude/materials/pilot-templates.html", S_WRAP),
-    ("The same sheet in the browser: https://personalautomation.github.io/SClaude/tools/pilot-baseline.html", S_WRAP),
+    ("How a pilot uses them: https://sclaude.dev/materials/pilot-templates.html", S_WRAP),
+    ("The same sheet in the browser: https://sclaude.dev/tools/pilot-baseline.html", S_WRAP),
 ]
 
 

@@ -73,4 +73,4 @@ each, and hand one to SClaude when the evidence says it is safe.
 - [Big features, built in parts](Big-Features-in-Parts)
 - [Using sclaude](https://github.com/personalautomation/SClaude/blob/main/docs/sclaude-guide.md) — every command, a feature start to finish
 - [How the cycle is kept in line](https://github.com/personalautomation/SClaude/blob/main/docs/cycle.md) — gates, refusals, rollback
-- [The process map](https://personalautomation.github.io/SClaude/presentations/bpmn_diagrams.html) — the whole cycle as BPMN, built from the model the tests check against the code
+- [The process map](https://sclaude.dev/presentations/bpmn_diagrams.html) — the whole cycle as BPMN, built from the model the tests check against the code

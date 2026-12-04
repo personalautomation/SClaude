@@ -12,7 +12,7 @@ Open source, MIT, free for any use. No telemetry: your code and data stay on
 your machines.
 
 [Repository](https://github.com/personalautomation/SClaude) ·
-[Landing page](https://personalautomation.github.io/SClaude/) ·
+[Landing page](https://sclaude.dev/) ·
 [Get started](Getting-Started) ·
 [Latest release: v1.1, big features built in parts](https://github.com/personalautomation/SClaude/releases/tag/v1.1)
 
@@ -147,7 +147,7 @@ cd <your product> && sclaude new
 | **How it works** | [The cycle](The-Cycle) · [Big features in parts](Big-Features-in-Parts) · [Limits in code](Limits-in-Code) · [Fewer tokens](Fewer-Tokens) · [Feedback loops](Feedback-Loops) · [Metrics](Metrics-and-Replay) · [For a team](For-a-Team) · [The phone](Working-from-the-Phone) |
 | **Guide** | [Setting up](Setup) · [Using sclaude](Using-sclaude) · [A feature, start to finish](Using-A-feature-start-to-finish) · [The config, key by key](Configuration) · [When something goes wrong](Troubleshooting) · [Glossary](Glossary) · [Gates and rules](Gates-and-Rules) · [Team setup](Team-Setup) · [The tools](Tools) · [Contributing](Contributing) |
 | **Inside** | [How sclaude works, and why](Inside-sclaude) · [How keepawake works, and why](Inside-keepawake) |
-| **See it** | [Videos and decks](Videos-and-Decks) · [The process map](https://personalautomation.github.io/SClaude/presentations/bpmn_diagrams.html) · [Landing page](https://personalautomation.github.io/SClaude/) |
+| **See it** | [Videos and decks](Videos-and-Decks) · [The process map](https://sclaude.dev/presentations/bpmn_diagrams.html) · [Landing page](https://sclaude.dev/) |
 
 ## Two pieces of advice, whether you use SClaude or not
 
@@ -162,4 +162,4 @@ cd <your product> && sclaude new
 ---
 
 SClaude is open source. If you want the same approach for your own process,
-stack and architecture, [get in touch](https://personalautomation.github.io/SClaude/contact.html).
+stack and architecture, [get in touch](https://sclaude.dev/contact.html).

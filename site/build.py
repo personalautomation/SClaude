@@ -10,7 +10,8 @@
 The sources are `site/roadmap.html` and `site/materials/<slug>.html`, each an
 HTML comment holding a JSON header followed by the body; site/README.md spells
 the format out. index.html and contact.html are written by hand and carry the
-same navigation; keep NAV in step with theirs.
+same navigation; keep NAV in step with theirs. The build only stamps the
+glossary's version into their script tag.
 """
 import datetime
 import functools
@@ -26,7 +27,7 @@ import pilot_sheet  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "site")
 DOCS = os.path.join(ROOT, "docs")
-BASE = "https://personalautomation.github.io/SClaude/"
+BASE = "https://sclaude.dev/"
 GLOSSARY_VERSION = ""  # set by outputs(): a hash of docs/glossary.js for its address
 UPDATED = "2026-12-03"  # a material's date when its header names none
 AUTHOR = {"@type": "Person", "name": "Ilia Poliakov",
@@ -82,6 +83,9 @@ HEAD = """<!doctype html>
 <body class="{theme}">
 """
 
+# The first page button reads "Your transformation" as an invitation; the
+# page it opens, and every other link to it, is "Your roadmap" (the user's
+# decision, 2026-12-04).
 NAV = """<nav class="nav">
   <div class="wrap">
     <a class="brand" href="{up}./"><img src="{up}media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
@@ -93,7 +97,7 @@ NAV = """<nav class="nav">
       <li><a href="{up}./#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="{up}roadmap.html"{road}><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-road" href="{up}roadmap.html"{road}><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
       <a class="nav-go go-mat" href="{up}materials.html"{mat}><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
@@ -105,13 +109,14 @@ NAV = """<nav class="nav">
 
 FOOT = """<footer>
   <div class="wrap">
-    <span class="foot-brand"><picture><source srcset="{up}media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="{up}media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href="{up}roadmap.html">Your roadmap</a> · <a href="{up}materials.html">Materials</a> · <a href="{up}contact.html">Contact</a></span>
+    <span class="foot-brand"><a class="foot-home" href="{up}./" aria-label="SClaude, the main page"><picture><source srcset="{up}media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="{up}media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href="{up}./">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href="{up}./">Main</a> · <a href="{up}roadmap.html">Your roadmap</a> · <a href="{up}materials.html">Materials</a> · <a href="{up}contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>
 <script src="{up}about.js" defer></script>
 <script src="{up}glossary.js?v={gl}" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "1551c540e6a543ad8bde221e63195df3"}}'></script>
 </body>
 </html>
 """
@@ -309,11 +314,13 @@ def hub(materials):
                  "Practical guides for engineering leaders: a 13-week adoption plan, harness engineering, specs, AGENTS.md and CLAUDE.md, AI code review, DORA and AI metrics.",
                  url, "", ld, "website")
             + nav("", "mat")
-            + '<header class="phero mat"><div class="wrap">\n<span class="eyebrow"><i></i>Materials</span>\n'
+            + '<header class="phero mat hub"><div class="wrap">\n'
+            + open(os.path.join(SRC, "hub-art.svg"), encoding="utf-8").read()  # the landed rocket
+            + '<span class="eyebrow"><i></i>Materials</span>\n'
             + "<h1>How teams move to agents — <em>written down</em>.</h1>\n"
             + '<p class="lede">What an AI-driven development process is made of, how to bring it into a team without a big bang, and how to tell whether it paid off. <strong>%d guides, notes and decks, and the tools</strong>, free to use and to pass on.</p>\n' % len(materials)
             + '<div class="cta"><a class="btn btn-primary" href="materials/adoption-plan.html">Start with the 13-week plan</a>'
-            + '<a class="btn btn-ghost" href="roadmap.html">Your roadmap →</a></div>\n'
+            + '<a class="btn btn-ghost" href="roadmap.html#plan">Your roadmap →</a></div>\n'
             + "</div></header>\n"
             + '<section><div class="wrap groups">\n' + "\n".join(parts)
             + '\n<div><div class="group-head"><h2>Tools</h2><p>SClaude itself, and what to run on your own repository — or fill the sheet right here.</p></div><div class="tools">%s</div></div>\n' % tools
@@ -353,6 +360,9 @@ def dots(body):
 def sitemap(materials):
     rows = [("", "weekly", "1.0"), ("roadmap.html", "monthly", "0.9"), ("materials.html", "weekly", "0.8")]
     rows += [(f"materials/{s}.html", "monthly", "0.7") for s in sorted(materials)]
+    # Google reads only lastmod: a material's date, and the hub's newest.
+    when = {f"materials/{s}.html": materials[s][0].get("updated", UPDATED) for s in materials}
+    when["materials.html"] = max(when.values())
     rows += [("tools/pilot-baseline.html", "monthly", "0.6")]
     rows += [("presentations/vibe_coding_story.html", None, "0.7"),
              ("presentations/sclaude_in_details.html", None, "0.7"),
@@ -363,7 +373,8 @@ def sitemap(materials):
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for path, freq, prio in rows:
         f = f"<changefreq>{freq}</changefreq>" if freq else ""
-        lines.append(f"  <url><loc>{BASE}{path}</loc>{f}<priority>{prio}</priority></url>")
+        m = f"<lastmod>{when[path]}</lastmod>" if path in when else ""
+        lines.append(f"  <url><loc>{BASE}{path}</loc>{m}{f}<priority>{prio}</priority></url>")
     return "\n".join(lines + ["</urlset>", ""])
 
 
@@ -391,6 +402,12 @@ def outputs():
     out[os.path.join(tools, "pilot-baseline.csv")] = pilot_sheet.csv_text()
     out[os.path.join(tools, "pilot-baseline.xlsx")] = pilot_sheet.xlsx_bytes()
     out[os.path.join(tools, "pilot-baseline.html")] = sheet_page()
+    # The hand-written pages load the glossary by its version too, or a
+    # browser keeps showing the copy it cached; only that address changes.
+    for page in ("index.html", "contact.html"):
+        path = os.path.join(DOCS, page)
+        with open(path, encoding="utf-8") as f:
+            out[path] = re.sub(r'src="glossary\.js(\?v=[0-9a-f]+)?"', 'src="glossary.js?v=%s"' % GLOSSARY_VERSION, f.read())
     return out
 
 

@@ -1,1 +1,1 @@
-SClaude is open source under MIT · [Repository](https://github.com/personalautomation/SClaude) · [Landing page](https://personalautomation.github.io/SClaude/) · [Contact](https://personalautomation.github.io/SClaude/contact.html)
+SClaude is open source under MIT · [Repository](https://github.com/personalautomation/SClaude) · [Landing page](https://sclaude.dev/) · [Contact](https://sclaude.dev/contact.html)

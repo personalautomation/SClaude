@@ -31,6 +31,19 @@ import process  # noqa: E402
 # rebuilt here rather than edited (tests/process.py fails on a stale copy).
 PROCESS = "bpmn_diagrams.html"
 
+# The site's visit counter, as on every page of the site (FOOT in
+# site/build.py). Added here, not in process_doc.py: that module also writes
+# a product's own map, which must not report to this site's counter.
+BEACON = ("<!-- Cloudflare Web Analytics: no cookies, no personal data -->"
+          "<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+          "data-cf-beacon='{\"token\": \"1551c540e6a543ad8bde221e63195df3\"}'></script>\n")
+
+
+def published(page):
+    """The page with the counter before </body>, or at its end without one."""
+    i = page.rfind("</body>")
+    return page + BEACON if i < 0 else page[:i] + BEACON + page[i:]
+
 DECKS = [
     # file, title, the mark at the foot of each slide, the link to another deck
     # (empty for a deck that stands on its own), what search results show
@@ -70,12 +83,12 @@ def main():
         for key, url in links.items():
             page = page.replace(key, url)
         page = inline_images(page)
-        (args.out / name).write_text(page)
+        (args.out / name).write_text(published(page))
         print(args.out / name)
     import full_story  # picks its slides from the decks above
     full_story.write(args.out / full_story.NAME)
     print(args.out / full_story.NAME)
-    (args.out / PROCESS).write_text(process.doc())
+    (args.out / PROCESS).write_text(published(process.doc()))
     print(args.out / PROCESS)
 
 

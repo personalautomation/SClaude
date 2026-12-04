@@ -479,9 +479,11 @@ check("position from the command line", out.split("\t")[0] == "preview", out)
 # --- the printed map ---------------------------------------------------------
 
 committed = read("docs", "presentations", "bpmn_diagrams.html")
-check("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
-      committed == process.doc())
+sys.path.insert(0, os.path.join(ROOT, "docs", "presentations"))
+from build import published  # noqa: E402 — the site's visit counter, added as it is published
 doc = process.doc()
+check("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
+      committed == published(doc))
 check("the doc has the detailed map as print sheets", 'id="sheets" class="print-only"' in doc
       and doc.count('class="sheet"') > 1)
 check("the doc lets the paper be chosen", 'id="paper"' in doc and "cutSheets" in doc)

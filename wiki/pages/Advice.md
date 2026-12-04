@@ -47,4 +47,4 @@ goes into scripts; limits go into code, not prompts. Thinking stays with AI.
 
 Want this approach for your own process, tools and architecture — discovering
 how you really build features, standardising one comfortable process,
-automating it? [Get in touch](https://personalautomation.github.io/SClaude/contact.html).
+automating it? [Get in touch](https://sclaude.dev/contact.html).

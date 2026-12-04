@@ -11,7 +11,7 @@ and rebuild.
 
 Each is one self-contained page: open it in a browser and page through with
 the arrow keys; on a phone the slides stack into one column. They are published
-on GitHub Pages, served from `docs/` on `main` (https://personalautomation.github.io/SClaude/presentations/),
+on GitHub Pages, served from `docs/` on `main` (https://sclaude.dev/presentations/),
 next to the landing page `docs/index.html`; GitHub's own file view shows only
 the source. The decks are built from
 `docs/presentations/src/` by `python3 docs/presentations/build.py`; edit the

@@ -143,7 +143,7 @@ def rewrite(text, src, anchors, first):
         if path == "README.md":
             return "[%s](Home)" % label
         if path.startswith("docs/") and path.endswith(".html"):
-            return "[%s](https://personalautomation.github.io/SClaude/%s)" % (label, path[5:])
+            return "[%s](https://sclaude.dev/%s)" % (label, path[5:])
         return "[%s](%s%s%s)" % (label, BLOB, path, "#" + anchor if anchor else "")
 
     return re.sub(r"\[([^\]]*)\]\(([^)\s]+)\)", link, text)

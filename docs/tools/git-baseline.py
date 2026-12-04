@@ -38,7 +38,7 @@ incident system. Review times need --github (or the GitLab API by hand).
 Python 3.8+, standard library only. MIT licence, part of SClaude:
 https://github.com/personalautomation/SClaude/blob/main/docs/tools/git-baseline.py
 How to use it in a pilot:
-https://personalautomation.github.io/SClaude/materials/pilot-templates.html
+https://sclaude.dev/materials/pilot-templates.html
 """
 import argparse
 import csv

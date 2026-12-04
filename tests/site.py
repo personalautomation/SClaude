@@ -9,6 +9,8 @@
   pages do (their nav is written by hand);
 - every material has its share card (site/og.mjs);
 - The glossary's links lead to the site's files; every page loads it.
+- Every page loads the Cloudflare Web Analytics beacon, the decks and the
+  process map too (docs/presentations/build.py).
 - git-baseline.py runs on a small repository of its own: one period, --compare,
   and --format sheet, whose rows must be pilot-baseline.csv's; the workbook
   and the page of the same sheet are whole.
@@ -73,12 +75,23 @@ for name in sorted(os.listdir(os.path.join(ROOT, "site", "materials"))):
 for page in ("index.html", "contact.html"):
     with open(os.path.join(DOCS, page), encoding="utf-8") as f:
         text = f.read()
-    if '<script src="glossary.js" defer></script>' not in text:
-        fail(f"docs/{page}: does not load glossary.js")
+    if not re.search(r'<script src="glossary\.js\?v=[0-9a-f]+" defer></script>', text):
+        fail(f"docs/{page}: does not load glossary.js by its version")
     for button in ('class="nav-go go-road" href="roadmap.html"', 'class="nav-go go-mat" href="materials.html"',
                    'class="nav-info" type="button" data-glossary'):
         if button not in text:
             fail(f"docs/{page}: the nav lacks {button}")
+
+# Every page counts its visits with the same Cloudflare beacon (FOOT in
+# build.py, by hand in index.html and contact.html, published() in
+# docs/presentations/build.py for the decks and the process map).
+BEACON = 'data-cf-beacon=\'{"token": "1551c540e6a543ad8bde221e63195df3"}\''
+DECKS = [os.path.join(DOCS, "presentations", n) for n in sorted(os.listdir(os.path.join(DOCS, "presentations")))
+         if n.endswith(".html")]
+for path in built + DECKS + [os.path.join(DOCS, "index.html"), os.path.join(DOCS, "contact.html")]:
+    with open(path, encoding="utf-8") as f:
+        if BEACON not in f.read():
+            fail(f"{os.path.relpath(path, ROOT)}: no Cloudflare Web Analytics beacon")
 
 with tempfile.TemporaryDirectory() as tmp:
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",

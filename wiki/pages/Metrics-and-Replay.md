@@ -94,5 +94,5 @@ oversight. Here you think about yourself, and nobody else is judging.
 ## Read more
 
 - [What is measured](https://github.com/personalautomation/SClaude/blob/main/docs/cycle.md#what-is-measured)
-- [The process map](https://personalautomation.github.io/SClaude/presentations/bpmn_diagrams.html)
+- [The process map](https://sclaude.dev/presentations/bpmn_diagrams.html)
 - [Feedback loops](Feedback-Loops) — the retrospective that coaches you one-to-one

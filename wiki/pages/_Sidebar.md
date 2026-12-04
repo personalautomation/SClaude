@@ -44,5 +44,5 @@
 - [How keepawake works](Inside-keepawake)
 
 **Links**
-- [Landing page](https://personalautomation.github.io/SClaude/)
+- [Landing page](https://sclaude.dev/)
 - [Repository](https://github.com/personalautomation/SClaude)

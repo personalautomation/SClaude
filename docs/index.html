@@ -8,18 +8,18 @@
 <meta name="description" content="Manageable, scalable AI coding for a team: SClaude runs Claude Code on one fixed path from issue to production, with guardrails, metrics and retrospectives.">
 <meta property="og:title" content="SClaude — manageable, scalable AI coding for a team">
 <meta property="og:description" content="AI speed is easy to buy. Control is what has to be designed. One fixed path from issue to production, rules that hold, metrics nobody fills in. Open source, MIT.">
-<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og.jpg">
+<meta property="og:image" content="https://sclaude.dev/media/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="SClaude — AI speed is easy to buy. Control has to be designed.">
-<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og.jpg">
-<meta property="og:url" content="https://personalautomation.github.io/SClaude/">
+<meta name="twitter:image" content="https://sclaude.dev/media/og.jpg">
+<meta property="og:url" content="https://sclaude.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://personalautomation.github.io/SClaude/">
+<link rel="canonical" href="https://sclaude.dev/">
 <meta name="theme-color" content="#081321">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SClaude", "description": "Manageable, scalable AI coding for a team: SClaude runs Claude Code on one fixed path from issue to production, with guardrails, metrics and retrospectives.", "url": "https://personalautomation.github.io/SClaude/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, Windows (WSL2), macOS", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareHelp": "https://github.com/personalautomation/SClaude#readme", "image": "https://personalautomation.github.io/SClaude/media/og.jpg", "sameAs": ["https://github.com/personalautomation/SClaude"], "keywords": "AI coding, Claude Code, orchestrator, harness, spec-driven development, AI agent security, DORA metrics"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SClaude", "description": "Manageable, scalable AI coding for a team: SClaude runs Claude Code on one fixed path from issue to production, with guardrails, metrics and retrospectives.", "url": "https://sclaude.dev/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, Windows (WSL2), macOS", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareHelp": "https://github.com/personalautomation/SClaude#readme", "image": "https://sclaude.dev/media/og.jpg", "sameAs": ["https://github.com/personalautomation/SClaude"], "keywords": "AI coding, Claude Code, orchestrator, harness, spec-driven development, AI agent security, DORA metrics"}</script>
 <link rel="icon" href="media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="media/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,10 +56,10 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 
 /* nav */
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--hero) 88%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--hero-line)}
-.nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:60px}
 /* The logo: mark.svg and the wordmark, S in mint and Claude in white, as on
    the brand sheet in media/brand/. */
-.brand{display:inline-flex;align-items:center;gap:10px;font:600 24px/1 "Source Serif 4",var(--serif);color:var(--hero-ink);letter-spacing:-.01em;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:10px;font:600 24px/1 "Source Serif 4",var(--serif);color:var(--hero-ink);letter-spacing:-.01em;white-space:nowrap;flex:none}
 .brand:hover{text-decoration:none}
 .brand img{width:34px;height:auto}
 .brand b{font-weight:600;color:var(--glow)}
@@ -71,6 +71,7 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 @media (max-width:1100px){.hero-mark{display:none}}
 .foot-brand{display:inline-flex;align-items:center;gap:10px}
 .foot-brand img{width:26px;height:auto}
+.foot-home{display:inline-flex;color:inherit}.foot-home:hover{color:var(--ink)}
 .nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;flex:1}
 .nav ul a{color:var(--hero-muted);font-size:14px;font-weight:500;white-space:nowrap}
 .nav ul a:hover{color:var(--hero-ink);text-decoration:none}
@@ -144,6 +145,7 @@ section#start{padding:14px 0}
 /* Your roadmap and Materials open pages of their own, unlike the section
    links beside them; pages.css carries the same rules. */
 .nav-pages{display:flex;gap:8px}
+.nav-pages + .nav-info,.nav-info + .nav-about{margin-left:-12px}
 .nav-go{position:relative;display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 12px;border-radius:999px;font:700 13.5px/1.2 var(--sans);color:#06131F;white-space:nowrap;transition:transform .15s,box-shadow .15s,filter .15s}
 .nav-go:hover{text-decoration:none;transform:translateY(-1px);filter:saturate(1.15) brightness(1.05)}
 .nav-go i{font-style:normal;font-size:14px;line-height:1}
@@ -521,7 +523,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
       <li><a href="#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-road" href="roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
       <a class="nav-go go-mat" href="materials.html"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
@@ -1013,7 +1015,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 
 <footer>
   <div class="wrap">
-    <span class="foot-brand"><picture><source srcset="media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span class="foot-brand"><a class="foot-home" href="./" aria-label="SClaude, the main page"><picture><source srcset="media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href="./">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
     <span><a href="https://github.com/personalautomation/SClaude/releases/tag/v1.1">v1.1 release</a> · <a href="https://github.com/personalautomation/SClaude/blob/main/CONTRIBUTING.md">Contributing</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude" aria-label="SClaude on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a href="https://www.linkedin.com/company/sclaude" aria-label="SClaude on LinkedIn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg><span>LinkedIn</span></a></span>
   </div>
@@ -1183,6 +1185,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 </script>
 <script src="screens.js" defer></script>
 <script src="about.js" defer></script>
-<script src="glossary.js" defer></script>
+<script src="glossary.js?v=591eb9dc" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

@@ -7,26 +7,26 @@
 <meta name="description" content="Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.">
 <meta property="og:title" content="Multi-agent development: when a chain of agents pays off">
 <meta property="og:description" content="Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.">
-<meta property="og:image" content="https://personalautomation.github.io/SClaude/media/og/multi-agent-development.jpg">
+<meta property="og:image" content="https://sclaude.dev/media/og/multi-agent-development.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://personalautomation.github.io/SClaude/media/og/multi-agent-development.jpg">
-<meta property="og:url" content="https://personalautomation.github.io/SClaude/materials/multi-agent-development.html">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/multi-agent-development.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/multi-agent-development.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://personalautomation.github.io/SClaude/materials/multi-agent-development.html">
+<link rel="canonical" href="https://sclaude.dev/materials/multi-agent-development.html">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Multi-agent development: when a chain of agents pays off", "description": "Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.", "url": "https://personalautomation.github.io/SClaude/materials/multi-agent-development.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-20", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://personalautomation.github.io/SClaude/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://personalautomation.github.io/SClaude/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://personalautomation.github.io/SClaude/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Multi-agent development", "item": "https://personalautomation.github.io/SClaude/materials/multi-agent-development.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Multi-agent development: when a chain of agents pays off", "description": "Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.", "url": "https://sclaude.dev/materials/multi-agent-development.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-20", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Multi-agent development", "item": "https://sclaude.dev/materials/multi-agent-development.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does orchestration mean in practice?", "acceptedAnswer": {"@type": "Answer", "text": "The logic that decides which agent runs next, with what input, and when to stop for a person. It is often built from things a team already has: branches, pull requests, labels, CI jobs and command-line agents started by a script."}}, {"@type": "Question", "name": "Are several agents always better than one?", "acceptedAnswer": {"@type": "Answer", "text": "No. They cost several times the tokens, and splitting one change between writers breaks the shared context it needs. They pay off for parallel reading and research, for independent review, and for separate features run side by side."}}, {"@type": "Question", "name": "Do we need a multi-agent framework?", "acceptedAnswer": {"@type": "Answer", "text": "Often not. A git host, CI and a command-line agent are enough for a sequential chain with checkpoints. Reach for a framework when you have a pattern the pipeline cannot express."}}, {"@type": "Question", "name": "How do we keep the cost under control?", "acceptedAnswer": {"@type": "Answer", "text": "Limit round trips between executor and reviewer, set a budget per team or task, start each step with a fresh context rather than one long conversation, and use cheaper models for simple steps such as writing a description."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../pages.css?v=fb1091b5">
+<link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -40,7 +40,7 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your roadmap</span></a>
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
       <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
@@ -135,12 +135,13 @@
 </div>
 <footer>
   <div class="wrap">
-    <span class="foot-brand"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture><span>SClaude · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>
 <script src="../about.js" defer></script>
-<script src="../glossary.js?v=ee4c3c9b" defer></script>
+<script src="../glossary.js?v=591eb9dc" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

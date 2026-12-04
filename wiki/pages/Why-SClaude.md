@@ -94,4 +94,4 @@ tight. Finding that balance is the know-how. See [Feedback Loops](Feedback-Loops
 - [Limits in code, not in prompts](Limits-in-Code) — the design principle
 - [Metrics and the replay](Metrics-and-Replay) — how the team learns without being judged
 - [The advice](Advice) — what to take away even without SClaude
-- The deck behind this page: [vibe_coding_story.html](https://personalautomation.github.io/SClaude/presentations/vibe_coding_story.html)
+- The deck behind this page: [vibe_coding_story.html](https://sclaude.dev/presentations/vibe_coding_story.html)

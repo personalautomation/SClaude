@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where should CLAUDE.md go?", "acceptedAnswer": {"@type": "Answer", "text": "The team's file at the repository root, as CLAUDE.md or .claude/CLAUDE.md, committed. Personal preferences go in ~/.claude/CLAUDE.md, or CLAUDE.local.md for one project. Module rules go in that module's folder or in .claude/rules/ with paths."}}, {"@type": "Question", "name": "Does Claude Code read AGENTS.md?", "acceptedAnswer": {"@type": "Answer", "text": "Recent versions do, when the repository has no CLAUDE.md. If you have both, put @AGENTS.md at the top of CLAUDE.md so Claude sees the shared rules too."}}, {"@type": "Question", "name": "Why does Claude ignore a rule in CLAUDE.md?", "acceptedAnswer": {"@type": "Answer", "text": "Usually the file is too long, the rule is vague, or another file says something different. Shorten, make the rule concrete, and check nested files and rules for contradictions. If the rule must hold every time, move it to a hook, a permission or CI."}}, {"@type": "Question", "name": "How is CLAUDE.md different from Cursor or Copilot rules?", "acceptedAnswer": {"@type": "Answer", "text": "Same purpose, different file formats and scoping syntax. Keep the shared content in AGENTS.md and let each tool's file add only what is specific to it."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

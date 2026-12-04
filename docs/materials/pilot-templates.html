@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can we measure DORA metrics without access to CI?", "acceptedAnswer": {"@type": "Answer", "text": "Partly. The git script gives release frequency, lead time from commit to release and change size from history alone. Change failure rate and recovery time need incident or rollback records, and review time needs your Git host's API."}}, {"@type": "Question", "name": "Is the script safe to run on a working repository?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It only reads: it runs git log and reads diffs, writes nothing to the repository and makes no network calls. It is a single readable file, so you can check that before running it."}}, {"@type": "Question", "name": "How is a spec different from a ticket?", "acceptedAnswer": {"@type": "Answer", "text": "A spec has criteria a test can check, explicit boundaries on what the change may touch, and a list of what is out of scope. Without those, an agent fills the gaps with its own guesses."}}, {"@type": "Question", "name": "What must an AI-use policy include?", "acceptedAnswer": {"@type": "Answer", "text": "The permitted tools, the data that must never go to an external model, who answers for the code, what is expected of people, how metrics are used and whom to ask. The template above covers all six on one page."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

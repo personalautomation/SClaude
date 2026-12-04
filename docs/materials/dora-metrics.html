@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which DORA metrics should we track?", "acceptedAnswer": {"@type": "Answer", "text": "All five: change lead time, deployment frequency and failed deployment recovery time for throughput; change fail rate and deployment rework rate for instability. Rework rate was added in 2024; much older material lists only four."}}, {"@type": "Question", "name": "Where does the data come from?", "acceptedAnswer": {"@type": "Answer", "text": "Git for commits and their times, the CI/CD or hosting deploy log for deployments, and the incident or defect tracker for failures. The throughput metrics need only the first two; the instability metrics need deployments linked to incidents."}}, {"@type": "Question", "name": "Can we use DORA metrics to assess individual engineers?", "acceptedAnswer": {"@type": "Answer", "text": "No. They describe a team's delivery system, and turning them into personal targets distorts them quickly: work gets split to inflate deployment counts and incidents get relabeled."}}, {"@type": "Question", "name": "How do we use DORA to judge an AI rollout?", "acceptedAnswer": {"@type": "Answer", "text": "Take a baseline from the months before, track throughput and instability together through the pilot, add a few agent-specific numbers, and compare the team with its own baseline at the end. Rising deployments with rising rework means the agents added repair work, not value."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

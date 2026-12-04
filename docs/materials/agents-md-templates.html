@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where can I find AGENTS.md examples for my stack?", "acceptedAnswer": {"@type": "Answer", "text": "Start from the template above that is closest to your stack, then replace every command with yours and run it. Examples from other projects carry their rules, not yours."}}, {"@type": "Question", "name": "What language should AGENTS.md be written in?", "acceptedAnswer": {"@type": "Answer", "text": "The language the team works in. Keep commands, paths and identifiers exactly as they are in the code."}}, {"@type": "Question", "name": "Do I need nested AGENTS.md files in a monorepo?", "acceptedAnswer": {"@type": "Answer", "text": "When packages differ in stack, commands or rules, yes. Agents use the file nearest to the code they are editing, so the root file holds shared rules and each nested file only what is local."}}, {"@type": "Question", "name": "How do I make these work with Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Recent Claude Code versions read AGENTS.md directly when the repository has no CLAUDE.md. If you also need a CLAUDE.md, put @AGENTS.md on its first line so both tools share one set of rules."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

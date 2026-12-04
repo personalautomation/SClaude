@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does orchestration mean in practice?", "acceptedAnswer": {"@type": "Answer", "text": "The logic that decides which agent runs next, with what input, and when to stop for a person. It is often built from things a team already has: branches, pull requests, labels, CI jobs and command-line agents started by a script."}}, {"@type": "Question", "name": "Are several agents always better than one?", "acceptedAnswer": {"@type": "Answer", "text": "No. They cost several times the tokens, and splitting one change between writers breaks the shared context it needs. They pay off for parallel reading and research, for independent review, and for separate features run side by side."}}, {"@type": "Question", "name": "Do we need a multi-agent framework?", "acceptedAnswer": {"@type": "Answer", "text": "Often not. A git host, CI and a command-line agent are enough for a sequential chain with checkpoints. Reach for a framework when you have a pattern the pipeline cannot express."}}, {"@type": "Question", "name": "How do we keep the cost under control?", "acceptedAnswer": {"@type": "Answer", "text": "Limit round trips between executor and reviewer, set a budget per team or task, start each step with a fresh context rather than one long conversation, and use cheaper models for simple steps such as writing a description."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

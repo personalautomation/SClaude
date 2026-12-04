@@ -75,9 +75,7 @@ HEAD = """<!doctype html>
 <script>document.documentElement.classList.add("js")</script>
 {ld}<link rel="icon" href="{up}media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{up}media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{up}fonts/fonts.css">
 <link rel="stylesheet" href="{up}pages.css?v={css}">
 </head>
 <body class="{theme}">
@@ -138,7 +136,9 @@ SUBSCRIBE = """<section class="alt subscribe"><div class="wrap">
 (function(){
   var KEY='2dd7912f-34b4-4a2e-895e-24174c4f3adc', f=document.getElementById('subscribe'),
       b=f.querySelector('button'), st=f.querySelector('.sub-status');
-  function say(t,ok){ st.textContent=t; st.className='sub-status '+(ok?'ok':'err'); st.hidden=false; }
+  var MAIL='<a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a>';
+  // Every message is a constant written here, so it may carry markup (the mail link).
+  function say(t,ok){ st.innerHTML=t; st.className='sub-status '+(ok?'ok':'err'); st.hidden=false; }
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var email=f.email.value.trim();
@@ -149,8 +149,8 @@ SUBSCRIBE = """<section class="alt subscribe"><div class="wrap">
     b.disabled=true;
     fetch('https://api.web3forms.com/submit',{method:'POST',headers:{Accept:'application/json'},body:d})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return r.ok && j.success; }); })
-      .then(function(ok){ if(ok){ f.reset(); say('Thank you — you will hear when the next one is out.',true); } else say('That did not go through. Please try again in a minute.'); })
-      .catch(function(){ say('No connection. Please check your network and try again.'); })
+      .then(function(ok){ if(ok){ f.reset(); say('Thank you — you will hear when the next one is out.',true); } else say('That did not go through. Please try again in a minute, or write to '+MAIL+'.'); })
+      .catch(function(){ say('No connection. Please try again, or write to '+MAIL+'.'); })
       .then(function(){ b.disabled=false; });
   });
 })();

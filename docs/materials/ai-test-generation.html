@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can we trust tests an agent generated?", "acceptedAnswer": {"@type": "Answer", "text": "Trust the ones that pass a filter: they build, pass repeatedly, add coverage, kill a mutant and name the requirement they check. Tests written by reading the code tend to lock in its bugs, so be most suspicious of those."}}, {"@type": "Question", "name": "Coverage went up after we added generated tests. Did quality?", "acceptedAnswer": {"@type": "Answer", "text": "Not necessarily. Coverage shows that code ran, not that anything checked the result. Use mutation testing on changed files and watch the rate of defects that escape to QA and production."}}, {"@type": "Question", "name": "What do we do when the agent edits tests to make them pass?", "acceptedAnswer": {"@type": "Answer", "text": "Forbid it in the agent's instructions, flag edits to existing tests and new skips in CI, make them blocking in review, and put critical tests under CODEOWNERS. Each layer catches what another misses."}}, {"@type": "Question", "name": "Which tests should we generate first?", "acceptedAnswer": {"@type": "Answer", "text": "Unit tests for pure logic, boundary cases, contract tests from schemas and serialization tests. Integration and end-to-end tests need a written scenario and closer human control."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

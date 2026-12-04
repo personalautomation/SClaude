@@ -23,9 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the difference between AGENTS.md and CLAUDE.md?", "acceptedAnswer": {"@type": "Answer", "text": "They serve the same purpose. AGENTS.md is the shared, vendor-neutral file; CLAUDE.md is Claude Code's own. Recent Claude Code versions read AGENTS.md when there is no CLAUDE.md. If you need both, keep the shared rules in AGENTS.md and put @AGENTS.md at the top of CLAUDE.md, with Claude-only lines below it."}}, {"@type": "Question", "name": "How long should AGENTS.md be?", "acceptedAnswer": {"@type": "Answer", "text": "There is no hard limit in the format. A useful test is whether a person can read it in two or three minutes. Claude Code's docs suggest keeping each CLAUDE.md under 200 lines, and the same reasoning applies: longer files cost context and are followed less reliably."}}, {"@type": "Question", "name": "Where does the file go?", "acceptedAnswer": {"@type": "Answer", "text": "At the repository root, committed to git. In a monorepo, add nested files in packages or services whose commands and rules differ from the root."}}, {"@type": "Question", "name": "We have a good README. Do we still need AGENTS.md?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A README explains the project to people. AGENTS.md gives an agent exact commands, boundaries and rules it would otherwise guess, and it is the file the agent is guaranteed to read."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../pages.css?v=a52b1962">
 </head>
 <body class="mat">

@@ -119,7 +119,12 @@ with no line to judge by (only deletions, binary files or short lines) counts
 as lost; one whose tree is its base's cannot be judged by lines (main taken in
 after its squash, or work reverted) and is named at the start too, while
 doctor asks to read it rather than offering to delete it. `sclaude doctor` lists every
-such branch, a squashed one with the command that deletes it.
+such branch, a squashed one with the command that deletes it. The same line
+names a worktree of the checkout left behind (`local_branches.py trees`): its
+branch's work on main, nothing changed or new in it, no `.sclaude/local` and
+no process working there — a tree a session opened by hand for a change and
+never removed; sclaude's own workshops are not judged. Doctor gives the
+command that removes it and its local branch; a copy on origin stays.
 `MAINTAINERS` names who may commit the orchestrator straight to `main`. The
 update leaves everybody on `main`; a branch of one's own, `dev/<name>` (the
 name comes from `developer.sh`), is for proposing a change to sclaude, and a
@@ -174,7 +179,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/core/feature_files.py` | every file kept beside a feature's state in `.sclaude/local/feature/`, with what it is for; `python3 feature_files.py [name]` lists them or explains one. `tests/feature-files.py` fails on a name the code writes out in full that is not listed, and on a listed one nothing names |
 | `sclaude/lib/core/state_schema.py` | every field of the feature's state, the epilogue's record and the QA watch, with what it means; `python3 state_schema.py` lists them, `python3 state_schema.py <path>` explains one. `tests/state-file.py` fails on a path the shell reads or writes that is not listed, and on a listed one nothing names |
 | `sclaude/lib/core/state_file.py` | how every writer changes `state.json`: under a lock (`state.json.lock`), written whole through a rename, so two writers never lose each other's change and a reader never finds it half written |
-| `sclaude/lib/tree/branches.sh` | sorting out branches with nothing left to hold; the feature's branch put on main's tip after its merge and epilogue (`branch_align_merged`, `aligned` in the state, which `retro_changed_code` counts from) |
+| `sclaude/lib/tree/branches.sh` | sorting out branches with nothing left to hold; the feature's branch put on main's tip after its merge and epilogue (`branch_align_merged`, `aligned` in the state, which `retro_changed_code` counts from, and `aligned_off`, the merged head it was moved off, which `done` deletes a split feature's parts' branches against) |
 | `sclaude/lib/tree/worktree.sh` | preparing a feature's tree and the dev server |
 | `sclaude/lib/tree/dev_loopback.cjs` | loaded into a feature's server: a listen on every interface goes to 127.0.0.1 |
 | `sclaude/lib/cycle/run.sh` | launching a step and the transitions: the session, its end, the checks before the feature goes on |

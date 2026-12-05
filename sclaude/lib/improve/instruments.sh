@@ -364,7 +364,7 @@ instruments_local_note() {
   export SCLAUDE_LOCAL_NOTED=1
   local line
   if line="$(timeout 10 python3 "$INSTRUMENTS/sclaude/lib/improve/local_branches.py" note "$INSTRUMENTS" 2>/dev/null)"; then
-    [[ -z "$line" ]] || echo "${DIM}  $line${OFF}" >&2
+    [[ -z "$line" ]] || sed "s/^/${DIM}  /;s/\$/${OFF}/" <<< "$line" >&2
   elif [[ $? -eq 124 ]]; then
     echo "${DIM}  instruments: the look for local branches took too long — sclaude doctor lists them${OFF}" >&2
   fi

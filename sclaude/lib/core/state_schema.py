@@ -76,6 +76,7 @@ FIELDS = [
     ("steps.review.stuck_said", (FEATURE,), "the pull request the person was last told was stuck"),
     ("review.local.running", (FEATURE,), "when the local review's passes began; null once they end"),
     ("aligned", (FEATURE,), "main's tip the branch was put on after its pull request was merged (branch_align_merged), where the commits after the merge are counted from"),
+    ("aligned_off", (FEATURE,), "the merged pull request's head when the branch was first moved off it (branch_align_merged, retro_move_past): it holds a split feature's parts, which `done` deletes against it"),
     ("retro.moved", (FEATURE,), "main's tip the retrospective's commits were moved onto after a squash merge (retro_move_past), which step 3 is told; null once sent back again"),
     ("deferred.reset", (FEATURE,), "\"<from> <head>\": the reset deferred_to_main could not make after sending the deferred entries to main, made before the next push (deferred_reset_pending); null once made or given up"),
     ("demo_progress", (FEATURE,), "the demo being recorded now, written by demo.py play from the player's `progress:` lines: pid, since, kind, scenario of, playing (how many of them play, the rest kept by --only), title, viewport, step; null once it ends, and stale once pid is gone. Read by demo_progress.py and statusline.py"),

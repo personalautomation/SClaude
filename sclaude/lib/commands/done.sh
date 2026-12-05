@@ -45,6 +45,9 @@ cmd_done() {
   # read now — the state goes with the tree.
   local part_branches=""
   declare -F parts_branches >/dev/null && part_branches="$(parts_branches "$wt/.sclaude/local/feature/state.json")"
+  # The tip the branch was moved off onto main after the merge: the parts are
+  # under it, no longer under the branch (branches_parts_delete).
+  local aligned_off; aligned_off="$(state_get "$wt/.sclaude/local/feature/state.json" aligned_off 2>/dev/null || true)"
   local issue; issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null || true)"
   [[ "$no_change" == "true" || "$merged" == "MERGED" ]] \
     || die "the PR for $branch is not merged (state: ${merged:-not found}). Cleaning up comes after the merge."
@@ -304,7 +307,7 @@ cmd_done() {
   fi
 
   # The parts' branches go with the feature's (branches_parts_delete).
-  [[ "$kept" == 1 ]] || branches_parts_delete "$feature_tip" <<< "$part_branches"
+  [[ "$kept" == 1 ]] || branches_parts_delete "$feature_tip" "$aligned_off" <<< "$part_branches"
 
   echo "${GREEN}Feature '$slug' cleaned up.${OFF}"
 

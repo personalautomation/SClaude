@@ -616,6 +616,12 @@ breaks the other silently — grep before you edit:
   (`workshop_rules` in `workshop.sh`, `render_prompt` in `prompt.sh`), and the
   process map's W follows the prompts. `tests/hooks.py` and
   `tests/process.py` check each side.
+- The workshops' places, `workshop_dir` in `workshop.sh` and
+  `workbench_dir` in `workbench.sh`, are named by their shapes in
+  `WORKSHOP_TAIL` and `WORKBENCH_HEAD` in `sclaude/lib/improve/local_branches.py`,
+  which leaves them out of the worktrees it names as left behind;
+  `tests/local-branches.py` checks the sides agree. Renamed on one side
+  alone, the start and `sclaude doctor` offer to remove a live workshop.
 - sreview's mark of a finished run, `$S/branches/<branch>.reviewed` holding
   the head it finished on, is written by `skills/sreview/SKILL.md` ("Report")
   and read by `workshop_sreview_mark` in `workshop.sh` before `core-ready`

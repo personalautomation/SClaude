@@ -22,7 +22,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/../core/procinfo.sh"
 #
 # PR_STATE_KNOWN set (cmd_flow, which has just asked): its answer, PR_STATE,
 # rather than the same question again from each caller below it.
+# GITHUB_AWAY set (classify_branches, after a fetch stopped by its limit):
+# GitHub is out of reach, and neither this nor merged_pr_head asks it — a
+# connect would wait out the kernel's SYN retries, two minutes a call.
 branch_pr_state() {
+  [[ -z "${GITHUB_AWAY:-}" ]] || return 0
   if [[ -n "${PR_STATE_KNOWN:-}" ]]; then
     printf '%s\n' "${PR_STATE:-}"
     return 0
@@ -36,6 +40,7 @@ branch_pr_state() {
 # `git branch -d` refuses; a local tip equal to this commit says the refusal is
 # a false alarm — everything the branch holds went into main through the PR.
 merged_pr_head() {
+  [[ -z "${GITHUB_AWAY:-}" ]] || return 0
   gh pr list --head "$1" --base main --state merged --limit 1 --json headRefOid \
     --jq '.[0].headRefOid // empty' 2>/dev/null || true
 }
@@ -185,8 +190,15 @@ branch_align_merged() {
     warn "  branch: $branch is on main, but origin's copy could not be deleted: git push origin --delete $branch"
   fi
   # Where the commits after the merge start (retro_changed_code): the merged
-  # head is no longer under the branch.
-  state_set "$wt/.sclaude/local/feature/state.json" aligned "$(git -C "$wt" rev-parse HEAD)" 2>/dev/null || true
+  # head is no longer under the branch. And that head, which holds a split
+  # feature's parts that the branch no longer does — origin's copies too,
+  # where a local tip may be behind: `done` deletes the parts' branches
+  # against it (branches_parts_delete). The first move's: a fix after the
+  # merge, merged too, moves the branch again off a head that holds the fix
+  # alone.
+  local st="$wt/.sclaude/local/feature/state.json"
+  state_set "$st" aligned "$(git -C "$wt" rev-parse HEAD)" 2>/dev/null || true
+  state_get "$st" aligned_off >/dev/null || state_set "$st" aligned_off "$head" 2>/dev/null || true
   say "Branch $branch aligned with main: a fix after the merge opens a new pull request from it."
   return 0
 }
@@ -203,7 +215,14 @@ classify_branches() {
   # Without --prune the local refs/remotes/origin/* outlive branches that have
   # long been gone from GitHub, and the whole "the remote branch is gone" check
   # lies. A second of network; we skip silently when there is none.
-  git -C "$REPO" fetch origin --prune -q 2>/dev/null || true
+  # Bounded, like every fetch on the way to the menu: with no internet but a
+  # link still up, a connect waits out the kernel's SYN retries, two minutes.
+  # A fetch stopped by the limit says GitHub is out of reach, so gh is not
+  # asked either (GITHUB_AWAY): its silence reads as "no pull request
+  # known", as when it does not answer.
+  local GITHUB_AWAY="" fetch_rc=0
+  GIT_TERMINAL_PROMPT=0 timeout 20 git -C "$REPO" fetch origin --prune -q 2>/dev/null || fetch_rc=$?
+  (( fetch_rc == 124 )) && GITHUB_AWAY=1
   current="$(git -C "$REPO" branch --show-current)"
   # The branches with no commits of their own beyond origin/main. Computed
   # once.
@@ -418,18 +437,27 @@ review_branches() {
 
 # The parts' branches of a feature being cleaned up (sclaude done): the parts
 # were joined into the feature's branch, so each one goes once its commits
-# are all in that branch's last tip — the local branch, and origin's as
-# GitHub has it; one carrying more is kept, and said. Called only when the
-# feature's branch itself went.
+# are all in one of that branch's tips — its last, and the one it was moved
+# off onto main after the merge (branch_align_merged), which alone holds the
+# parts then — the local branch, and origin's as GitHub has it; one carrying
+# more is kept, and said. Called only when the feature's branch itself went.
 #
-#   branches_parts_delete <feature tip>   (names on stdin, one a line)
+#   branches_parts_delete <feature tip>...   (names on stdin, one a line)
 branches_parts_delete() {
-  local feature_tip="$1" part tip theirs
+  local part tip theirs
+  # Held by any of the tips given; an empty one holds nothing.
+  parts_held() {
+    local commit="$1" t; shift
+    for t; do
+      [[ -n "$t" ]] && git -C "$REPO" merge-base --is-ancestor "$commit" "$t" 2>/dev/null && return 0
+    done
+    return 1
+  }
   while IFS= read -r part; do
     [[ -n "$part" ]] || continue
     tip="$(git -C "$REPO" rev-parse -q --verify "refs/heads/$part" 2>/dev/null || true)"
     if [[ -n "$tip" ]]; then
-      if [[ -n "$feature_tip" ]] && git -C "$REPO" merge-base --is-ancestor "$tip" "$feature_tip" 2>/dev/null; then
+      if parts_held "$tip" "$@"; then
         git -C "$REPO" branch -D "$part" >/dev/null 2>&1 || true
       else
         warn "  local branch $part kept: it carries commits the feature's branch did not take"
@@ -437,7 +465,7 @@ branches_parts_delete() {
     fi
     theirs="$(git -C "$REPO" ls-remote --heads origin "$part" 2>/dev/null | cut -f1)"
     [[ -n "$theirs" ]] || continue
-    if [[ -n "$feature_tip" ]] && git -C "$REPO" merge-base --is-ancestor "$theirs" "$feature_tip" 2>/dev/null; then
+    if parts_held "$theirs" "$@"; then
       git -C "$REPO" push origin --delete "$part" >/dev/null 2>&1 \
         || warn "  could not delete origin/$part"
     else

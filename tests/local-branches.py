@@ -159,6 +159,67 @@ with tempfile.TemporaryDirectory() as tmp:
     git(repo, "branch", "-q", "-D", "workshop/unpublished")
     check("no note when nothing is here alone", run("note", repo), "")
 
+    # Worktrees left behind: a tree opened by hand beside the checkout, its
+    # branch fast-forwarded into main, nothing in it. One with a change in
+    # it, one a process works in, a workshop of either kind and one whose
+    # work is not on main (workshop/in-use above) are not.
+    def tree(name, branch):
+        path = os.path.join(tmp, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        git(repo, "worktree", "add", "-q", "-b", branch, path, "origin/main")
+        return path
+    left = tree("checkout-left", "fix/left")
+    write(left, "f.md", ["a change landed on main by a fast-forward"])
+    commit(left, "the change")
+    git(left, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    dirty = tree("checkout-dirty", "fix/dirty")
+    write(dirty, "scratch.md", ["a file nobody committed"])
+    busy = tree("checkout-busy", "fix/busy")
+    # Pushed, then squashed onto main: on a remote, and its lines on main.
+    pushed = tree("checkout-pushed", "fix/pushed")
+    write(pushed, "g.md", ["a pushed change squashed into main later"])
+    commit(pushed, "the pushed change")
+    git(pushed, "push", "-q", "origin", "fix/pushed")
+    git(repo, "checkout", "-q", "--detach", "origin/main")
+    write(repo, "g.md", ["a pushed change squashed into main later"])
+    commit(repo, "fix: the pushed change, squashed")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "fetch", "-q", "origin")
+    # sclaude's own files in it, which git ignores and a removal would take.
+    ours = tree("checkout-ours", "fix/ours")
+    os.makedirs(os.path.join(ours, ".sclaude", "local"))
+    with open(os.path.join(repo, ".git", "info", "exclude"), "a") as fh:
+        fh.write(".sclaude/local/\n")
+    tree(os.path.join("product", ".sclaude", "local", "instruments"), "workshop/fresh")
+    tree("sclaude-workshop-x", "workshop/bench")
+    sleeper = subprocess.Popen(["sleep", "60"], cwd=busy)
+    try:
+        rows = {r.split("\t")[1]: r.split("\t") for r in run("trees", repo).splitlines()}
+    finally:
+        sleeper.kill()
+    check("a tree left behind is listed", rows.get("fix/left", [""])[0], left)
+    check("a pushed tree squashed onto main is listed", rows.get("fix/pushed", [""])[0], pushed)
+    check("only those", sorted(rows), ["fix/left", "fix/pushed"])
+    check("the start's note names it", "checkout-left" in run("note", repo), True)
+
+# The workshops' places are named in local_branches.py by the shapes that
+# workshop_dir and workbench_dir build: renamed on one side alone, a live
+# workshop would be named as a tree left behind, with a command to remove it.
+LIB = os.path.join(os.path.dirname(SCRIPT), "..")
+with open(SCRIPT) as fh:
+    own = fh.read()
+with open(os.path.join(LIB, "improve", "workshop.sh")) as fh:
+    workshop = fh.read()
+with open(os.path.join(LIB, "improve", "workbench.sh")) as fh:
+    workbench = fh.read()
+check("the workshop's place is workshop_dir's",
+      ('WORKSHOP_TAIL = "/.sclaude/local/instruments"' in own,
+       "workshop_dir() { printf '%s/.sclaude/local/instruments\\n'" in workshop), (True, True))
+check("the workbench's place is workbench_dir's",
+      ('WORKBENCH_HEAD = "sclaude-workshop-"' in own, "workbench_dir() { printf '%s/sclaude-workshop-%s\\n'" in workbench), (True, True))
+
 if failures:
     print("\n%d failed: %s" % (len(failures), ", ".join(failures)))
     sys.exit(1)

@@ -214,6 +214,23 @@ try:
     left = git(repo, "branch", "--format=%(refname:short)").split("\n")
     check("parts held by the feature go", [b for b in ("feat/q-1", "feat/q-2", "feat/q-3") if b in left], ["feat/q-3"])
     check("a part carrying more is said", "local branch feat/q-3 kept" in out, True)
+    # After the merge the feature's branch was moved onto main for a fix
+    # (branch_align_merged): the parts are under the merged head it was moved
+    # off, which `done` passes too, and go.
+    git(repo, "switch", "-q", "-c", "feat/r-1", "main")
+    commit(repo, "r1")
+    git(repo, "switch", "-q", "-c", "feat/r-2")
+    commit(repo, "r2")
+    aligned_off = git(repo, "rev-parse", "HEAD")
+    git(repo, "switch", "-q", "-c", "feat/r", "main")
+    fix_tip = commit(repo, "a fix after the merge")
+    git(repo, "switch", "-q", "main")
+    script = ('REPO=%s; source "%s/tree/branches.sh"\nwarn() { echo "WARN $*"; }\n'
+              'printf "feat/r-1\\nfeat/r-2\\n" | branches_parts_delete %s %s' % (repo, LIB, fix_tip, aligned_off))
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=ENV).stdout
+    left = git(repo, "branch", "--format=%(refname:short)").split("\n")
+    check("parts under the tip moved off go", [b for b in ("feat/r-1", "feat/r-2") if b in left], [])
+    check("and nothing is said about them", "WARN" in out, False)
 
     # A tree opened by hand, its pull request merged: a clean one goes with
     # its branch, the tree first; one with changes is kept. A feature's tree

@@ -49,7 +49,9 @@ vercel_prod_deployments() {
   local json
   # Vercel's listing, for a product that deploys there; any other is unknown.
   product_uses vercel || return 0
-  json="$(cd "$REPO" && vercel ls --json --environment production --limit 20 \
+  # Bounded: the menu asks this before the picker, and with no internet the
+  # CLI retries for minutes before it gives up.
+  json="$(cd "$REPO" && timeout 30 vercel ls --json --environment production --limit 20 \
             2>/dev/null)" || return 0
   [[ -n "$json" ]] || return 0
 

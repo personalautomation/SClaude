@@ -181,6 +181,8 @@ try:
     out, err, rc = run_bash('info() { echo "INFO $*"; }; retro_move_past "%s"' % sq, sq, sq_bin)
     check("squash: the move is written down for step 3",
           bool(json.load(open(sq_state)).get("retro", {}).get("moved")), True)
+    check("squash: the merged head it moved off is kept, for the parts' clean-up",
+          json.load(open(sq_state)).get("aligned_off"), pr_head)
     check("squash: the branch is main and the two commits past the merged head",
           (g(sq, "rev-parse", "HEAD~2"), g(sq, "log", "--format=%s", "-2").split("\n"),
            "now stand on origin/main" in out),
@@ -311,6 +313,8 @@ try:
           (g(al, "rev-parse", "HEAD"), g(al, "rev-parse", "origin/main"), "aligned with main" in out,
            json.load(open(al_state)).get("aligned")),
           (g(al, "rev-parse", "origin/main"),) * 2 + (True, g(al, "rev-parse", "origin/main")))
+    check("align: the merged head moved off is kept, for the parts' clean-up",
+          json.load(open(al_state)).get("aligned_off"), pr_head)
     check("align: a second pass does nothing", align(), "")
     check("align: the branch on main counts as merged for the clean-up",
           run_bash('branch_squash_held feat/demo; echo "rc=$?"', al, sq_bin)[0].strip(), "rc=0")

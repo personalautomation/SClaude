@@ -524,6 +524,9 @@ retro_move_past() {
   if git -C "$wt" rebase -q --onto origin/main "$head" >/dev/null 2>&1; then
     # Step 3 is told by this, not by guessing from the history (retro_pr_range).
     state_set "$wt/.sclaude/local/feature/state.json" retro.moved "$(git -C "$wt" rev-parse origin/main)" 2>/dev/null || true
+    # Off the parts of a split feature, as branch_align_merged moves it.
+    state_get "$wt/.sclaude/local/feature/state.json" aligned_off >/dev/null \
+      || state_set "$wt/.sclaude/local/feature/state.json" aligned_off "$head" 2>/dev/null || true
     info "  branch: its $n commit(s) past the merged pull request now stand on origin/main"
   else
     if rebase_back "$wt" "$branch" "$orig"; then

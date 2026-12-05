@@ -197,6 +197,17 @@ doctor_identity() {
               "read it (git -C $qdir log -p origin/main..$qname), then publish it, push it, or delete it" ;;
     esac
   done < <(python3 "$INSTRUMENTS/sclaude/lib/improve/local_branches.py" list "$INSTRUMENTS" 2>/dev/null)
+
+  # Worktrees of the checkout a session opened by hand and never removed:
+  # their branch's work is on main, nothing is changed in them and nobody
+  # works there (local_branches.py trees).
+  local tree branch qtree
+  while IFS=$'\t' read -r tree branch date; do
+    [[ -n "$tree" ]] || continue
+    qtree="$(printf %q "$tree")"; qname="$(printf %q "$branch")"
+    doctor_warn "worktree $tree ($branch, $date) is left behind: its work is on main, nobody works there" \
+      "git -C $qdir worktree remove $qtree && git -C $qdir branch -D $qname"
+  done < <(python3 "$INSTRUMENTS/sclaude/lib/improve/local_branches.py" trees "$INSTRUMENTS" 2>/dev/null)
 }
 
 doctor_claude() {

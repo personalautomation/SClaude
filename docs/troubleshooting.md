@@ -59,6 +59,13 @@ delete it. Any other branch whose work did reach `main` (squashed) appears only
 in `sclaude doctor`, with the command that deletes it. **`the look for local branches took too long`** — the
 same look ran out of time at the start; `sclaude doctor` runs it without a limit.
 
+**`instruments: N worktree(s) left behind, their work on main`** — trees of
+sclaude's checkout opened by hand for a change, whose change is on `main` now,
+with nothing uncommitted in them and nothing working there. It is a note: the
+run goes on. `sclaude doctor` names each one with the command that removes it
+and its local branch; a copy of the branch on origin stays. sclaude's own workshops are not counted: it removes them
+itself.
+
 **Nothing new ever arrives** — the checkout may be a clone of a fork, which
 takes updates only from the fork ([Where updates come
 from](setup.md#where-updates-come-from)). `git -C <checkout> remote get-url

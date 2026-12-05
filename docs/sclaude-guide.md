@@ -354,11 +354,22 @@ finished (`sclaude sync <name>`) or backed out (`git merge --abort`).
 
 The merge is yours (unless the product set it otherwise). After it sclaude
 offers production, runs the tests there, and rolls back if they fail.
+As the pass ends it says, in the terminal and the topic, what the plan's
+`## After the deploy` section leaves you to run by hand — data to fill in, a
+setting to switch — once production is live, or, if you ship it yourself
+later, so that you can keep it before the clean-up removes the plan. It
+says it once a feature. Step 1 writes it when the plan calls for one, and a
+development or review session adds a line when its work leaves you such a
+step.
 
 **Epilogue and retro.** A short session writes the outcome into the issue and
 every parent issue, so an epic shows where it stands without opening each child.
 The issue gets `deployed-preview` / `deployed-prod` labels, and its end date is
-filled in. Then `sclaude done` first runs every friction review still owed — one
+filled in. The feature's branch is then put on main's tip — when main holds
+all it carries, nothing in the tree is uncommitted and its copy on GitHub is
+gone or still at the merged head (then deleted, for the next push) — so a fix after the
+merge is a commit on the same branch, and its pull request, a second one from
+that branch, carries that commit alone. Then `sclaude done` first runs every friction review still owed — one
 held under `[g]`, one cut off, a log no review read — then the retrospective,
 and asks before removing the worktree and branches.
 

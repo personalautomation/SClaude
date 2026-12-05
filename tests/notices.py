@@ -168,6 +168,18 @@ feed("info", "Deploying the preview")
 bot = FakeBot()
 notices.check(bot, [("shop", "feat-a", channel)], lambda name, slug: 0, log)
 check("with no topic the feed stays out of the main chat", bot.sent, [])
+# A text of several lines is one feed line with its breaks marked, and the
+# message the phone gets has them back; a line put back keeps the mark.
+feed("say", "🧱 Read in 3 blocks:\n  1. one\n  2. two")
+bot = FakeBot()
+notices.check(bot, [("shop", "feat-a", channel)], topic, log, at_terminal=lambda pid: True)
+check("a text of several lines reaches the phone in lines",
+      bot.sent[0][0], "🧱 Read in 3 blocks:\n  1. one\n  2. two")
+check("the mark of a break is never sent",
+      "\u23ce" in notices.feed_message([("say", "1", "a \u23ce b")])[0], False)
+check("a line put back keeps its mark, the file one line a text",
+      (notices.put_back(channel, [("say", "1", "a \u23ce b", 1, "")]),
+       [t for _l, _p, t, *_ in notices.take_feed(channel, now=2)]), (None, ["a \u23ce b"]))
 check("a line only inside the question's context is still sent",
       notices.feed_message([("say", "1", "Done")], "PR 7 is Done, merged")[0], "🖥 Done")
 # An empty note is dropped, not refused by Telegram every turn ahead of
@@ -323,11 +335,14 @@ for line in (phase("started", "local-review", "7", "2"), phase("finished", "loca
 check("a searching pass takes the keys",
       review_keys.kind_of([("say", me, phase("started", "local-review", "7", "2"))]), ("pass", me))
 check("a pass on a block names it and takes the keys", (
-      phase("started", "local-review", "7", "2", "", "block 3 (4/5)"),
-      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "2", "", "block 3 (4/5)"))])),
-      ("🔍 Local review started: PR #7, block 3 (4/5), round 2", ("pass", me)))
+      phase("started", "local-review", "7", "3.2", "", "block 3 (4/5)"),
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "3.2", "", "block 3 (4/5)"))])),
+      ("🔍 Local review started: PR #7, block 3 (4/5), round 3.2", ("pass", me)))
 check("so does a pass on the seams",
-      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "1", "", "the seams (5/5)"))]),
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "seams.1", "", "the seams (5/5)"))]),
+      ("pass", me))
+check("a round named as the report names it takes the keys",
+      review_keys.kind_of([("say", me, phase("started", "local-review", "7", "3.11", "", "block 3/9"))]),
       ("pass", me))
 check("a check of the fixes on a block takes none",
       review_keys.kind_of([("say", me, phase("started", "local-review", "7", "3", "1", "block 2/5"))]), ("", ""))

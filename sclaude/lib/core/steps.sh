@@ -1201,7 +1201,8 @@ phase_words() {
     friction) echo "Friction review $verb: $(friction_of "$3")" ;;
     fix) echo "Regression fix $verb: $3${4:+, on $4}" ;;
     # A pull request read in blocks names the block the pass reads
-    # (blocks_label): "PR #7, block 2/5, round 1" — the round is the block's.
+    # (blocks_label): "PR #7, block 2/5, round 2.1" — the round named as the
+    # review report names its row (round_name in review_report.py).
     local-review) echo "Local review $verb: PR #$3, ${6:+$6, }round $4${5:+, fixes only}" ;;
     regression) echo "Regression $verb: $3" ;;
     deploy) echo "Deploy $verb: $3" ;;

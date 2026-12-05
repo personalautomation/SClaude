@@ -164,6 +164,30 @@ def block_rounds(groups):
     return out
 
 
+def round_name(journal, head, block=None, pr=None):
+    """What the report will call the run a pass over <head> belongs to, as
+    the topic is told when the pass starts: "3.11" and "seams.2" when the
+    pull request is read in blocks, the run's number among all of them when
+    not — from journal_runs and block_rounds, the report's own, so the two
+    cannot disagree. A pass over the head the last run read, in the same
+    block or with no block on one side, is that run again. A block read
+    whole again over a head it read as a diff starts a row of its own in the
+    report, which the start of its pass cannot tell yet."""
+    runs = journal_runs(journal, pr=pr)
+    seams = seams_place(journal)
+    if block and seams and str(block) == seams:
+        block = SEAMS
+    last = runs[-1] if runs else None
+    if (last and last.get("head") == head
+            and (last.get("block") == (block or None) or None in (last.get("block"), block or None))):
+        # Joined as journal_runs joins it: the run keeps the block either side named.
+        runs = runs[:-1] + [dict(last, block=last.get("block") or block or None)]
+    else:
+        runs = runs + [{"block": block or None}]
+    names = block_rounds(runs)
+    return names[-1] if names and names[-1] else str(len(runs))
+
+
 def heading(blocks=False):
     """The table's two heading lines: the groups over their columns, then the
     columns; <blocks> adds the block column after the round's number."""

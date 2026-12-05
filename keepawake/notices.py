@@ -85,6 +85,18 @@ OWN_ICON = re.compile("^(?:%s) " % "|".join(re.escape(i) for i in PHASE_ICONS))
 STEP_ICONS = PHASE_ICONS[:5]
 
 
+# What ask_feed (sclaude/lib/core/io.sh) writes in place of a line break, a
+# feed line being one line of the file. Turned back into a break as the
+# message is made (unfold), never as the file is read: a line put back for
+# the next turn is written to the file again.
+FEED_BREAK = " \u23ce "
+
+
+def unfold(text):
+    """A feed line as the phone shows it: its breaks back where they were."""
+    return text.replace(FEED_BREAK, "\n")
+
+
 def take_feed(channel, now=None):
     """The lines gathered since the last turn, [(level, pid, text, time,
     tag)], the file taken for good. The tag is the activity's (ask_feed in
@@ -269,7 +281,7 @@ def feed_message(lines, shown=""):
         line = clip(("⚠️ " if level in FEED_LOUD else "") + text, room)
         if not line:
             break
-        body.append(line)
+        body.append(unfold(line))
         room -= len(line) + 1
     if len(kept) > len(body):
         body.append("<i>… %d more</i>" % (len(kept) - len(body)))

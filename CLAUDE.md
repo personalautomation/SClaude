@@ -81,6 +81,18 @@ breaks the other silently — grep before you edit:
   pull request per part saw its neighbours stale and its later parts lag
   behind its review. -->
 
+- The plan's `## After the deploy` section — what the person runs by hand
+  once production is live — is spelled out in `sclaude/prompts/plan.md`,
+  `code.md` and `review.md` and read by `SECTION` in
+  `sclaude/lib/ship/after_deploy.py`, which `after_deploy_tell` in
+  `deploy.sh` says as the production pass ends; `tests/after-deploy.py`
+  checks the prompts name what the parser reads. Renamed on one side alone,
+  the steps are written down and never said.
+
+  <!-- Added by Claude on 2026-12-04 at the user's request, in a
+  retrospective: a step left for the person after the deploy was said only
+  in a session's report, and forgotten by the time production went out. -->
+
 - A pull request read in review blocks (`sclaude/lib/review/review_blocks.sh`,
   `review_blocks.py`): the cut, `.sclaude/local/feature/review-blocks.json`,
   is named by `blocks_file`, `FEATURE_BLOCKS` and `BLOCKS_FILE` in

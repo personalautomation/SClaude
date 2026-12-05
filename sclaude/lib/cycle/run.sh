@@ -1252,7 +1252,13 @@ after_step() {
     review) cycle_edge "$wt" review_close preview "${REVIEW_CLOSE_BY:-sclaude}" "${REVIEW_CLOSE_HOW:-}" \
               note="${REVIEW_CLOSE_NOTE:-}" ;;
   esac
-  ask_feed say "$(phase_line done step "$step")"
+  # A part built or a review block read is not the step done: the topic
+  # hears "Part n/m built" or "Block n/m reviewed" below, and a "Step done"
+  # before each of them said the step had ended while it went on. The
+  # review's is said after blocks_next, which tells the seams' close last.
+  if [[ "$step" != review ]] && ! { [[ "$step" == code ]] && parts_building "$state"; }; then
+    ask_feed say "$(phase_line done step "$step")"
+  fi
   # The automatic returns are counted per closing of a step: a step that
   # closed has used none of them on its next run.
   state_set "$state" "steps.$step.auto_returns" null 2>/dev/null || true
@@ -1295,6 +1301,7 @@ after_step() {
     run_step "$wt" "$slug" review
     return 0
   fi
+  [[ "$step" == review ]] && ask_feed say "$(phase_line done step "$step")"
 
   if ! next="$(step_next "$step")"; then
     state_set "$state" step "done"
@@ -1388,12 +1395,17 @@ regression_push_fix() {
   else
     info "  The regression's fix is $ahead commit(s) PR #$pr does not carry — pushing $branch."
   fi
-  if git -C "$wt" push -q origin "$branch"; then
+  # The push's words are kept, not printed: the project's pre-push hook runs
+  # here, and its whole run filled the screen for one line that mattered. A
+  # failure shows its tail, which says what the hook found.
+  local push_out
+  if push_out="$(git -C "$wt" push -q origin "$branch" 2>&1)"; then
     info "  pushed; the automatic review reads it before step 4 closes"
     return 0
   fi
   warn "  could not push $branch, so PR #$pr still lacks the fix. Push it by hand:"
   warn "    git -C $wt push origin $branch"
+  [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
   return 2
 }
 

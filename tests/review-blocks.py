@@ -225,8 +225,9 @@ try:
     check("block-1-read-once", lr("1", "first", j, "h3", "7").returncode, 1)
     check("block-2-capped-reads-again", lr("2", "first", j, "h2", "7").returncode, 0)
     check("block-3-not-read-yet", lr("3", "first", j, "h2", "7").returncode, 0)
+    # The block's round, named as the report's row: "<block>.<n>".
     check("rounds-per-block", (lr("1", "round", j, "h3", "7").stdout.strip(), lr("3", "round", j, "h2", "7").stdout.strip()),
-          ("3", "1"))
+          ("1.3", "3.1"))
     check("cached-per-block", (lr("1", "cached", j, "h2", "7").returncode, lr("3", "cached", j, "h2", "7").returncode), (0, 1))
     check("since-is-the-prs", lr("3", "since", j, "h9", "7").stdout.strip(), "h2")
     check("whole-is-the-blocks-last-first-read",

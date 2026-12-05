@@ -481,6 +481,9 @@ ask_notice() {
 # activity's tag — written without a process of its own: sclaude prints
 # hundreds of lines.
 #
+# A line break inside a text is written as " ⏎ " (FEED_BREAK in notices.py),
+# which the bot turns back into a break in the message it sends.
+#
 # The tag is what the bot edits an activity's end into its opening message
 # by (keepawake/activities.py), empty for a line of no activity:
 #   o:<key>  a phase line that opens one (phase_tag, which phase_line ends with)

@@ -119,6 +119,8 @@ The reason is required. An honest "nothing observable changes" is worth more tha
 
 They're the part of the plan I'll read most carefully, because they're the part I'm agreeing to. If the plan changes on rework, the criteria change with it.
 
+**What I run by hand after the deploy.** If shipping the feature leaves me something to do on production once it is deployed — data to fill in, a setting to switch, a job to start — add a section `## After the deploy` at the plan's end, one list item each: what to run, and on what condition. Leave the section out when there is nothing. `sclaude` shows me the section as written when the production pass ends.
+
 You write nothing to disk — no code, no other files. The one exception is `.sclaude/local/feature/friction.log` (see below): appending to it is allowed at this step, in plan mode and after the plan is approved. When the plan is ready, present it for approval the usual way. You can present as many times as needed: I may reject it and ask for a rewrite, and the first draft shouldn't be the last word.
 
 **Before presenting the plan, remind me how to read it.** The approval dialog covers the plan and doesn't scroll, so a long plan can't be read without answering first. Give me both ways:

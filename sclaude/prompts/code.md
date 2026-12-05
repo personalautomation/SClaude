@@ -1,6 +1,6 @@
 Implement the feature "<feature>" following the plan in `.sclaude/local/feature/plan.md`. Read it first: it was written in the previous step specifically to hand off to you, and you have no other context from that conversation.
 
-The plan is not binding. If it turns out to be wrong or incomplete, tell me before you deviate, and update `.sclaude/local/feature/plan.md` once we agree.
+The plan is not binding. If it turns out to be wrong or incomplete, tell me before you deviate, and update `.sclaude/local/feature/plan.md` once we agree. Something your work leaves me to run by hand on production after the deploy goes into the plan's `## After the deploy` section (made at its end if missing), one list item each: `sclaude` shows the section when the production pass ends, and a line in your report is forgotten by then.
 
 <if:in-parts>**This feature is built in parts, and this session builds part <part> of <parts>: <part-title>.** The plan's `## Parts` section says what it covers and where its line runs; build that and nothing of the parts after it. Their criteria are not in the list below — they belong to their own parts — and the earlier parts are already in this branch: the tree is on the part's own branch, made off `<part-base>`. No part has a pull request or a review: once every part is built I check the whole feature, and only then do the parts become one branch and one pull request, reviewed as a whole.
 

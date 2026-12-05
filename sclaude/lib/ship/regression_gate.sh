@@ -332,6 +332,11 @@ regression_gate() {
 
     if [[ "$attempts" -ge "$REGRESSION_MAX_ATTEMPTS" ]]; then
       echo ""
+      # The question below carries what was printed since the last one: the
+      # whole run, each part's Done line among it, which on the phone buried
+      # the part that failed. It carries what follows instead — the verdict,
+      # the part that failed and where its log is.
+      ask_forget
       warn "  The $stage regression is still red after $attempts fixing session(s)."
       info "  A test that does not come right in two goes usually means the wrong"
       info "  thing is being fixed — which is why the limit stops here rather than"

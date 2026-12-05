@@ -184,7 +184,12 @@ session_watch_start() {
     # it (session_transcript in state.sh); the process keeps the one it was
     # launched with, which claude_launch may have taken from further along.
     ids="$session"
+    # The sclaude that started it: a watcher outliving it (killed, its
+    # terminal closed) watched on with nobody to act on what it saw, and
+    # told the phone what the live one told it too.
+    owner=$$
     while sleep "${SESSION_POLL:-5}"; do
+      kill -0 "$owner" 2>/dev/null || exit 0
       word="$(cat "$ctl" 2>/dev/null || true)"
       if [[ "$word" == next || "$word" == next-later ]]; then
         # [n] or [N]: the work is taken as done, so the marker is written
@@ -244,7 +249,11 @@ session_watch_start() {
             else
               due=$(( $(date +%s) + ${LIMIT_RETRY:-1800} ))
             fi
+            # Once a limit, whichever watcher sees it: told kept in this
+            # shell alone, and two watchers on one conversation (a session
+            # reopened, an earlier watcher not yet gone) sent it twice.
             [[ -x "${INSTRUMENTS:-}/bin/sclaude-notify" ]] \
+              && mkdir "${TMPDIR:-/tmp}/sclaude-limit-told-$huuid" 2>/dev/null \
               && "$INSTRUMENTS/bin/sclaude-notify" --in "${wt:-$cwd}" --as "${label% (*}" "Claude hit its ${htype//_/-} limit${kind:+ in the $kind session}. sclaude resumes the session by itself at $(date -d "@$due" +%H:%M)." \
                    >/dev/null 2>&1 || true
           fi

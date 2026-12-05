@@ -98,6 +98,38 @@ ship_failed() {
   return 0
 }
 
+# What the plan leaves the person to run by hand once production is deployed
+# (after_deploy.py): said as the pass ends, in the terminal and the topic,
+# loud — it waits on them, and a line in a session's report was forgotten by
+# then. Production not shipped by this pass (declined, ship off), it is said
+# all the same, for a ship made by hand later: once, here, as the plan goes
+# with the tree at the clean-up. Said once for what it says and whether
+# production is live (the mark): a later pass with neither changed (a
+# clean-up declined) does not say it again as still to do, and one that adds
+# a step, or ships what was declined, says it again. Said as live once, it is
+# not said again as not live: production does not go back by a pass that
+# could not tell it was there.
+after_deploy_tell() {
+  local wt="$1" live="${2:-0}" line said="" state="$1/.sclaude/local/feature/state.json" text mark
+  text="$(python3 "$LIB/ship/after_deploy.py" list "$wt/.sclaude/local/feature/plan.md" 2>/dev/null)"
+  [[ -n "$text" ]] || return 0
+  local sum told; sum="$(cksum <<< "$text" | cut -d' ' -f1)"
+  mark="$live:$sum"
+  told="$(state_get "$state" prod_pass.after_told 2>/dev/null || true)"
+  [[ "$told" == "$mark" || "$told" == "1:$sum" ]] && return 0
+  while IFS= read -r line; do
+    if [[ -z "$said" ]]; then
+      echo ""
+      if [[ "$live" -eq 1 ]]; then warn "Left for you after the deploy:"
+      else warn "Left for you once production is deployed:"; fi
+      said=1
+    fi
+    warn "  $line"
+  done <<< "$text"
+  state_set "$state" prod_pass.after_told "$mark" 2>/dev/null || true
+  return 0
+}
+
 remind_prod() {
   local wt="$1" slug="$2" pr branch merged migrations=""
   # [N] in sclaude's tab during step 4: production is the next step.
@@ -1123,6 +1155,7 @@ remind_prod() {
   else
     issue_close_done "$issue" declined
   fi
+  after_deploy_tell "$wt" "$prod_live"
 
   # The outcome into the issue and its parents, before the clean-up: until this
   # line it is not known whether the feature made it to prod, and "where it is
@@ -1144,6 +1177,9 @@ remind_prod() {
   [[ "$QA_MODE" == auto ]] && demo_refresh "$wt" epilogue
   run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_live" "$wt"
   state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue null 2>/dev/null || true
+  # The merge is in: the branch goes onto main's tip for a fix after it.
+  # After the epilogue, whose demo is judged against the branch's own tree.
+  [[ "${merged:-}" == "MERGED" ]] && branch_align_merged "$wt" "$branch"
 
   # The pass got here for this pull request and this production, the epilogue
   # run: opened again, the feature goes to the clean-up (cmd_resume). A new

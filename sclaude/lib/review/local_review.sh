@@ -575,7 +575,7 @@ local_review_run() {
 # Returns 1 when the person stopped the pass.
 local_review_wait() {
   local wt="$1" pid="$2" pass="$3" began="$4" verify="${5:-}" round="${6:-1}" armed=0 armed_at=0 said go="" hint t tty="" which said_file
-  # The round counts heads reviewed; a pass is another read of this head,
+  # The round as the report names it (round_name); a pass is another read of this head,
   # after one that found the cap, so the first pass goes unsaid.
   which="round $round"; [[ "$pass" -gt 1 ]] && which+=", pass $pass"
   # The word from the state alone: a press in the topic that came as the

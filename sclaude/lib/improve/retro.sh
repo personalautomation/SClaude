@@ -430,6 +430,18 @@ print("%d\t%s" % (n, last))
 PY
 }
 
+# The point the branch was put on main at its merge (branch_align_merged),
+# while it is still under the branch's tip; nothing otherwise.
+#
+#   retro_aligned <wt>
+retro_aligned() {
+  local aligned
+  aligned="$(state_get "$1/.sclaude/local/feature/state.json" aligned 2>/dev/null || true)"
+  [[ -n "$aligned" && "$aligned" != null ]] \
+    && git -C "$1" merge-base --is-ancestor "$aligned" HEAD 2>/dev/null && echo "$aligned"
+  return 0
+}
+
 # Commits on the feature's branch that its merged pull request did not carry,
 # when the retrospective made any — or nothing.
 #
@@ -452,6 +464,16 @@ retro_changed_code() {
   [[ -n "$head" ]] || return 0
   git -C "$wt" cat-file -e "$head^{commit}" 2>/dev/null \
     || git -C "$wt" fetch -q origin "$head" 2>/dev/null || return 0
+  # Put on main's tip after the merge (branch_align_merged): counted from
+  # there, or all of main since the branch left it would count.
+  local aligned; aligned="$(retro_aligned "$wt")"
+  if [[ -n "$aligned" ]] && ! git -C "$wt" merge-base --is-ancestor "$head" HEAD 2>/dev/null; then
+    # Main merged in since (a sync) is not the retrospective's: what main
+    # holds goes, and so does the merge that brought it.
+    n="$(git -C "$wt" rev-list --count --no-merges "$aligned..HEAD" ^origin/main 2>/dev/null || true)"
+    [[ "$n" =~ ^[1-9][0-9]*$ ]] && echo "$n"
+    return 0
+  fi
   n="$(git -C "$wt" rev-list --count "$head..HEAD" 2>/dev/null || true)"
   [[ "$n" =~ ^[1-9][0-9]*$ ]] && echo "$n"
   return 0
@@ -472,7 +494,7 @@ retro_changed_code() {
 #
 #   retro_move_past <wt>
 retro_move_past() {
-  local wt="$1" branch head n remote rc=0 gone=""
+  local wt="$1" branch head n rc=0 gone=""
   branch="$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
   [[ -n "$branch" && "$branch" != "HEAD" && "$branch" != "main" ]] || return 0
   head="$(cd "$REPO" && merged_pr_head "$branch")"
@@ -486,16 +508,14 @@ retro_move_past() {
   n="$(git -C "$wt" rev-list --count "$head..HEAD" 2>/dev/null || echo 0)"
   [[ "$n" =~ ^[1-9][0-9]*$ ]] || return 0
   [[ -z "$(git -C "$wt" status --porcelain --untracked-files=no 2>/dev/null)" ]] || return 0
-  # The branch on origin: absent (2) is the way clear; at the merged head it
+  # The branch on origin: absent is the way clear; at the merged head it
   # holds nothing main lacks and goes now rather than at the clean-up, so
   # step 3 pushes the moved branch with no force; anything past that head, or
   # no answer from origin, leaves the branch as it is.
-  # Asked by its full name: a pattern also matches refs/heads/<x>/<branch>.
-  remote="$(git -C "$wt" ls-remote --exit-code origin "refs/heads/$branch" 2>/dev/null)" || rc=$?
+  origin_copy_at_head "$wt" "$branch" "$head" || rc=$?
   case "$rc" in
-    0) [[ "$remote" != *$'\n'* && "${remote%%[[:space:]]*}" == "$head" ]] || return 0; gone=1 ;;
-    2) ;;
-    *) return 0 ;;
+    1) gone=1 ;;
+    2) return 0 ;;
   esac
   if [[ -n "$gone" ]] && ! git -C "$wt" push -q --no-verify origin --delete "$branch" >/dev/null 2>&1; then
     return 0
@@ -583,7 +603,8 @@ retro_reopen() {
 # past the head, which a rebase would flatten, so none is asked for and the
 # commits are read by first parent. A head not here is fetched, as
 # retro_changed_code does; one that cannot be had (gh, the network) is named
-# by its place, and the rebase sentence stays.
+# by its place, and the rebase sentence stays — unless the branch was put on
+# main at the merge (`aligned`), which is told as such, with no rebase.
 #
 #   retro_pr_range <wt> <merged pr>
 retro_pr_range() {
@@ -591,6 +612,14 @@ retro_pr_range() {
   mh="$(cd "$REPO" && merged_pr_head "$(state_get "$state" branch)")"
   [[ -n "$mh" ]] && { git -C "$wt" cat-file -e "$mh^{commit}" 2>/dev/null \
                       || git -C "$wt" fetch -q origin "$mh" 2>/dev/null; } && here=1
+  # Put on main's tip at the merge (branch_align_merged): the commits after
+  # that point, which main holds, whatever main did since.
+  local aligned; aligned="$(retro_aligned "$wt")"
+  if [[ -n "$aligned" && -z "$(state_get "$state" retro.moved 2>/dev/null || true)" ]] \
+     && { [[ -z "$here" ]] || ! git -C "$wt" merge-base --is-ancestor "$mh" HEAD 2>/dev/null; }; then
+    printf '%s' "It carries only the commits made after the branch was put on main once #$old was merged: \`git log --no-merges $(git -C "$wt" rev-parse --short "$aligned")..HEAD ^origin/main\`. Do not rebase it: the pull request's diff against \`main\` is what they change."
+    return 0
+  fi
   # Moved: as written down, or plainly so — the head gone from the branch and
   # main's tip on it (a rebase step 3 itself made, before a restart).
   if [[ -n "$(state_get "$state" retro.moved 2>/dev/null || true)" ]] \

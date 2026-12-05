@@ -280,8 +280,121 @@ try:
           (g(sq, "rev-parse", "HEAD"), g(sq, "status", "--porcelain", "--untracked-files=no"),
            "do not move onto origin/main cleanly" in out),
           (before, "", True))
+
+    # --- the branch put on main at the merge (branch_align_merged) ------------
+    # A fresh world: the branch at the merged head, main holding its squash
+    # and a commit of another feature since.
+    al = os.path.join(tmp, "align")
+    subprocess.run(["git", "clone", "-q", origin, al], check=True, capture_output=True)
+    g(al, "switch", "-q", "-c", "feat/demo", pr_head)
+    g(al, "switch", "-q", "main")
+    with open(os.path.join(al, "other.txt"), "w") as fh:
+        fh.write("another feature\n")
+    g(al, "add", "other.txt"); g(al, "commit", "-q", "-m", "another feature"); g(al, "push", "-q", "origin", "main")
+    g(al, "switch", "-q", "feat/demo")
+    al_state = os.path.join(al, ".sclaude/local/feature/state.json")
+    os.makedirs(os.path.dirname(al_state), exist_ok=True)
+    with open(al_state, "w") as fh:
+        json.dump({"branch": "feat/demo", "retro": {"project_to": "done"}}, fh)
+
+    def align():
+        return run_bash('say() { echo "SAY $*"; }; info() { echo "INFO $*"; }; branch_align_merged "%s" feat/demo' % al,
+                        al, sq_bin)[0]
+    with open(os.path.join(al, "app.txt"), "a") as fh:
+        fh.write("uncommitted\n")
+    out = align()
+    check("align: changes not committed leave the branch", (g(al, "rev-parse", "HEAD"), "not committed" in out),
+          (pr_head, True))
+    g(al, "checkout", "--", "app.txt")
+    out = align()
+    check("align: the merged branch is put on main and said so",
+          (g(al, "rev-parse", "HEAD"), g(al, "rev-parse", "origin/main"), "aligned with main" in out,
+           json.load(open(al_state)).get("aligned")),
+          (g(al, "rev-parse", "origin/main"),) * 2 + (True, g(al, "rev-parse", "origin/main")))
+    check("align: a second pass does nothing", align(), "")
+    check("align: the branch on main counts as merged for the clean-up",
+          run_bash('branch_squash_held feat/demo; echo "rc=$?"', al, sq_bin)[0].strip(), "rc=0")
+    check("align: no commit after it, none for the retrospective",
+          run_bash('retro_changed_code "%s" feat/demo' % al, al, sq_bin)[0].strip(), "")
+    with open(os.path.join(al, "fix.txt"), "w") as fh:
+        fh.write("x\n")
+    g(al, "add", "fix.txt"); g(al, "commit", "-q", "-m", "retro fix")
+    check("align: the fix after it is counted from it, not from the merged head",
+          run_bash('retro_changed_code "%s" feat/demo' % al, al, sq_bin)[0].strip(), "1")
+    # Step 3 is told the commits after the alignment, with no rebase, after
+    # main moved on.
+    with open(al_state) as fh:
+        st = json.load(fh)
+    st.update({"reopened_by": "retro", "reopened_pr": 160})
+    with open(al_state, "w") as fh:
+        json.dump(st, fh)
+    out = run_bash('retro_pr_block "%s"' % al, al, sq_bin)[0]
+    check("align: step 3 is told the commits after the alignment",
+          ("after the branch was put on main" in out, "rebase them onto" in out), (True, False))
+    # Main merged in after the alignment is not the retrospective's.
+    g(al, "switch", "-q", "main"); g(al, "pull", "-q", "origin", "main")
+    with open(os.path.join(al, "later.txt"), "w") as fh:
+        fh.write("later\n")
+    g(al, "add", "later.txt"); g(al, "commit", "-q", "-m", "later on main"); g(al, "push", "-q", "origin", "main")
+    g(al, "switch", "-q", "feat/demo"); g(al, "merge", "-q", "--no-edit", "main")
+    check("align: main merged in after it does not count for the retrospective",
+          run_bash('retro_changed_code "%s" feat/demo' % al, al, sq_bin)[0].strip(), "1")
+    with open(al_state, "w") as fh:
+        json.dump({"branch": "feat/demo", "retro": {"project_to": "done"}}, fh)
+    # A branch made from main by hand, no pull request merged: not held.
+    g(al, "branch", "-f", "try", "origin/main")
+    check("align: a fresh branch from main is not taken as merged",
+          run_bash('branch_squash_held try; echo "rc=$?"', al, sq_bin)[0].strip(), "rc=1")
+    # Origin's copy at the merged head goes; past it, the branch stays.
+    g(al, "reset", "-q", "--hard", pr_head)
+    g(al, "push", "-q", "-f", "origin", "feat/demo")
+    out = align()
+    check("align: origin's copy at the merged head is deleted, and the branch moves",
+          (g(al, "rev-parse", "HEAD") == g(al, "rev-parse", "origin/main"),
+           subprocess.run(["git", "-C", al, "ls-remote", "--exit-code", "origin", "refs/heads/feat/demo"],
+                          capture_output=True).returncode), (True, 2))
+    g(al, "reset", "-q", "--hard", pr_head)
+    with open(os.path.join(al, "pushed.txt"), "w") as fh:
+        fh.write("p\n")
+    g(al, "add", "pushed.txt"); g(al, "commit", "-q", "-m", "pushed past"); g(al, "push", "-q", "-f", "origin", "feat/demo")
+    g(al, "reset", "-q", "--hard", pr_head)
+    out = align()
+    check("align: origin's copy past the merged head keeps the branch",
+          (g(al, "rev-parse", "HEAD"), "past the merged head" in out), (pr_head, True))
+    g(al, "push", "-q", "origin", "--delete", "feat/demo")
+    # An untracked file where main now tracks one is not written over.
+    with open(os.path.join(al, "other.txt"), "w") as fh:
+        fh.write("mine\n")
+    out = align()
+    check("align: an untracked file main tracks keeps the branch and the file",
+          (g(al, "rev-parse", "HEAD"), open(os.path.join(al, "other.txt")).read(), "untracked" in out),
+          (pr_head, "mine\n", True))
+    # The same with origin's copy at the merged head: the copy stays.
+    g(al, "push", "-q", "origin", "feat/demo")
+    out = align()
+    check("align: a refused move leaves origin's copy where it was",
+          (g(al, "rev-parse", "HEAD"), subprocess.run(
+              ["git", "-C", al, "ls-remote", "--exit-code", "origin", "refs/heads/feat/demo"],
+              capture_output=True).returncode), (pr_head, 0))
+    g(al, "push", "-q", "origin", "--delete", "feat/demo")
+    os.remove(os.path.join(al, "other.txt"))
+    # A branch with a commit main lacks stays where it is.
+    g(al, "reset", "-q", "--hard", pr_head)
+    with open(os.path.join(al, "own.txt"), "w") as fh:
+        fh.write("not in main\n")
+    g(al, "add", "own.txt"); g(al, "commit", "-q", "-m", "not in main")
+    kept = g(al, "rev-parse", "HEAD")
+    out = align()
+    check("align: commits main lacks keep the branch, and are named",
+          (g(al, "rev-parse", "HEAD"), "not in main" in out), (kept, True))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
+
+deploy_src = open(os.path.join(LIB, "ship", "deploy.sh"), encoding="utf-8").read()
+_rp = deploy_src[deploy_src.index("\nremind_prod() {"):]
+_rp = _rp[:_rp.index("\n}\n")]
+check("align-after-the-epilogue",
+      _rp.rfind("run_status ") < _rp.find('branch_align_merged "$wt" "$branch"'), True)
 
 run_src = "".join(open(os.path.join(LIB, m), encoding="utf-8").read()
           for m in ("cycle/run.sh", "cycle/session_watch.sh", "cycle/prompt.sh"))

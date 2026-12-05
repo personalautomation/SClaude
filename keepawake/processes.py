@@ -107,7 +107,7 @@ def kept(line):
 
 def shown(line):
     text = notices.ANSI.sub("", line[2] or "").strip()
-    return ("⚠️ " if line[0] in notices.FEED_LOUD else "") + text
+    return ("⚠️ " if line[0] in notices.FEED_LOUD else "") + notices.unfold(text)
 
 
 def body(lines):

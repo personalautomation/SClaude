@@ -2163,17 +2163,36 @@ echo "watcher=[$SESSION_WATCHER]"
     def push_fix(ahead, pr="160", said=None):
         with open(os.path.join(fakelib, "review/pr_context.py"), "w") as fh:
             fh.write("print(%d)\n" % ahead)
-        script = ('LIB="%s"; info() { echo "INFO $*"; }; warn() { :; }; deferred_reset_pending() { return 1; }\n%s\n'
+        script = ('LIB="%s"; info() { echo "INFO $*"; }; warn() { echo "WARN $*"; }; deferred_reset_pending() { return 1; }\n%s\n'
                   'regression_push_fix "%s" "%s"; echo "rc=$?"'
                   % (fakelib, push, clone, pr))
         out = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
         if said is not None:
-            said.extend(l for l in out.stdout.splitlines() if l.startswith("INFO"))
+            said.extend(out.stdout.splitlines() + out.stderr.splitlines())
         return out.stdout.strip().splitlines()[-1]
 
     check("push-fix-nothing-ahead", push_fix(0), "rc=1")
     check("push-fix-no-pr", push_fix(1, pr="null"), "rc=1")
     check("push-fix-pushes", push_fix(1), "rc=0")
+    # The project's pre-push hook speaks on every push; its words are kept
+    # off the screen when the push goes through, and its tail said when not.
+    hook = os.path.join(clone, ".git", "hooks", "pre-push")
+    with open(hook, "w") as fh:
+        fh.write("#!/bin/sh\nfor i in 1 2 3; do echo HOOK-PASS-$i; done\n[ -e \"$(dirname \"$0\")/refuse\" ] && { echo HOOK-REFUSED; exit 1; }\nexit 0\n")
+    os.chmod(hook, 0o755)
+    subprocess.run(git + ["-C", clone, "commit", "-q", "--allow-empty", "-m", "fix again"], check=True)
+    said = []
+    check("push-fix-hook-quiet", (push_fix(1, said=said),
+                                  any("HOOK" in l for l in said)), ("rc=0", False))
+    open(os.path.join(clone, ".git", "hooks", "refuse"), "w").close()
+    subprocess.run(git + ["-C", clone, "commit", "-q", "--allow-empty", "-m", "fix once more"], check=True)
+    script = ('LIB="%s"; info() { :; }; warn() { echo "WARN $*"; }; deferred_reset_pending() { return 1; }\n%s\n'
+              'regression_push_fix "%s" "160"; echo "rc=$?"' % (fakelib, push, clone))
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
+    check("push-fix-hook-refusal-said", ("rc=2" in out, "HOOK-REFUSED" in out), (True, True))
+    os.remove(os.path.join(clone, ".git", "hooks", "refuse"))
+    os.remove(hook)
+    subprocess.run(["git", "-C", clone, "push", "-q", "origin", "feat/x"], check=True)
     # sclaude's own bookkeeping is pushed as what it is, not as a fix.
     subprocess.run(git + ["-C", clone, "commit", "-q", "--allow-empty", "-m", "chore(sclaude): put off one"],
                    check=True)
@@ -2207,6 +2226,17 @@ check("kept-reason-on-the-tab-line",
 # What follows the review is said once, by remind_prod, with the issue.
 CYCLE = open(os.path.join(LIB, "cycle", "run.sh"), encoding="utf-8").read()
 DEPLOY = open(os.path.join(LIB, "ship", "deploy.sh"), encoding="utf-8").read()
+# "Step done" goes to the topic only when the step closes: not for a part
+# built, nor for a review block read before the last; the review's after
+# blocks_next, which tells the seams' close, so that it comes last.
+_after = CYCLE[CYCLE.index("\nafter_step() {"):]
+_after = _after[:_after.index("\n}\n")]
+_done = 'ask_feed say "$(phase_line done step "$step")"'
+_first = _after.index(_done)
+check("step-done-not-for-a-part-or-a-block",
+      ('[[ "$step" != review ]] && ! { [[ "$step" == code ]] && parts_building "$state"; }' in _after[_first - 300:_first],
+       _after.index('blocks_next "$wt" "$slug"') < _after.index('[[ "$step" == review ]] && ' + _done)),
+      (True, True))
 check("next-said-once", ("Next: the preview" in CYCLE, "QA${issue:+ on issue #$issue}" in DEPLOY), (False, True))
 
 # The polish round starts where step 2's last session ended, after its own

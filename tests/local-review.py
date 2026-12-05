@@ -867,8 +867,14 @@ try:
     os.close(master)
     os.remove(os.path.join(tmp, "during"))
     check_true("stop-now-said", b"Stopped pass 1 as you said" in seen)
-    heads = {json.loads(line)["head"] for line in recorded(before).splitlines()}
-    check_true("status-says-round", ("local review, round %d (" % (len(heads) + 1)).encode() in seen)
+    # The round as the report names it: one more than the runs before it,
+    # the passes not recorded among them.
+    before_file = os.path.join(tmp, "before.jsonl")
+    write(before_file, before)
+    sys.path.insert(0, os.path.join(LIB, "review"))
+    import review_report
+    check_true("status-says-round", ("local review, round %d (" % (
+        len(review_report.journal_runs(before_file)) + 1)).encode() in seen)
     check("status-no-first-pass", b"pass 1 (" in seen, False)
     check("stop-now-nothing-posted", len(threads()) - posted_before, 0)
     with open(journal) as fh:
@@ -932,19 +938,48 @@ try:
         check("phone-stop-kept", json.load(fh)["steps"]["review"]["enough"], "now")
     prompts()
 
-    # A round is a head: two passes over one head count once, and the head
+    # The round a pass starts is named as the report will name its row: a
+    # run is a range, two passes over one range count once, and the head
     # being reviewed is the next round whether or not a pass of it is in.
-    rounds = os.path.join(tmp, "rounds.jsonl")
-    write(rounds, "".join(json.dumps({"at": "t", "head": h}) + "\n" for h in ("a", "b", "b", "c")))
+    # Read in blocks, the round is the block's: "<block>.<n>", the seams'
+    # "seams.<n>".
+    rdir = os.path.join(tmp, "rounds")
+    os.makedirs(rdir)
+    rounds = os.path.join(rdir, "rounds.jsonl")
 
-    def round_of(head):
+    def journal_of(passes):
+        write(rounds, "".join(json.dumps(dict({"at": "2026-01-01T10:%02d:00+00:00" % i,
+                                               "base": b, "head": h}, **({"block": k} if k else {})))
+                              + "\n" for i, (b, h, k) in enumerate(passes)))
+
+    def round_of(head, block=None, journal=None):
+        env = dict(os.environ)
+        env.pop("SCLAUDE_REVIEW_BLOCK", None)
+        if block:
+            env["SCLAUDE_REVIEW_BLOCK"] = block
         return subprocess.run([sys.executable, os.path.join(LIB, "review", "local_review.py"), "round",
-                               rounds, head], capture_output=True, text=True).stdout.strip()
+                               journal or rounds, head], capture_output=True, text=True,
+                              env=env).stdout.strip()
+    journal_of([("x", "a", None), ("a", "b", None), ("a", "b", None), ("b", "c", None)])
     check("round-new-head", round_of("d"), "4")
     check("round-capped-head", round_of("c"), "3")
-    check("round-empty-journal", subprocess.run(
-        [sys.executable, os.path.join(LIB, "review", "local_review.py"), "round", os.path.join(tmp, "none"), "a"],
-        capture_output=True, text=True).stdout.strip(), "1")
+    check("round-empty-journal", round_of("a", journal=os.path.join(tmp, "none")), "1")
+    write(os.path.join(rdir, "state.json"), json.dumps({"blocks": {"total": 3}}))
+    journal_of([("x", "a", "1"), ("a", "b", "1"), ("x", "b", "2")])
+    check("round-in-a-block", (round_of("c", "2"), round_of("b", "2"), round_of("b", "1")),
+          ("2.2", "2.1", "1.3"))
+    check("round-over-the-seams", round_of("b", "3"), "seams.1")
+    # A pass with no block over the head the last run read is that run, as
+    # the report groups it.
+    check("round-blockless-pass-joins-the-run", round_of("b"), "2.1")
+    journal_of([("x", "a", "1"), ("a", "b", None)])
+    check("round-block-pass-joins-a-blockless-run", round_of("b", "1"), "1.2")
+    # The same name the report gives the row, once the pass is in.
+    sys.path.insert(0, os.path.join(LIB, "review"))
+    import review_report
+    journal_of([("x", "a", "1"), ("a", "b", "1"), ("x", "b", "2"), ("b", "c", "2")])
+    check("round-as-the-report-names-it",
+          review_report.block_rounds(review_report.journal_runs(rounds))[-1], round_of("c", "2"))
 
     # --- the prompts ------------------------------------------------------------
     def render(step, **values):

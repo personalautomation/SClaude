@@ -171,6 +171,43 @@ check("no-word-before-the-reset", os.path.exists(limit_file), False)
 check("limit-from-before-the-reopening-left-alone", watch(int(time.time()) - 10, offset=-60), False)
 check("no-word-for-an-old-limit", os.path.exists(limit_file), False)
 
+# The phone hears of a limit once, however many watchers see it: each watch()
+# is a watcher of its own, its memory gone with it.
+fakebin = os.path.join(tmp, "fake-instruments", "bin")
+os.makedirs(fakebin)
+told_log = os.path.join(tmp, "told.log")
+with open(os.path.join(fakebin, "sclaude-notify"), "w") as fh:
+    fh.write('#!/bin/sh\necho "$*" >> "%s"\n' % told_log)
+os.chmod(os.path.join(fakebin, "sclaude-notify"), 0o755)
+os.environ["INSTRUMENTS"] = os.path.dirname(fakebin)
+later = int(time.time()) + 7200
+watch(later)
+watch(later)
+told = open(told_log).read().splitlines() if os.path.exists(told_log) else []
+check("limit-told-once-across-watchers", len([ln for ln in told if "limit" in ln]), 1)
+del os.environ["INSTRUMENTS"]
+
+# A watcher whose sclaude is gone goes too.
+script = WATCH + """
+export HOME="%s" TMPDIR="%s"
+SESSION_POLL=0.2
+session_watch_start "%s" "%s" "" "" review
+echo "$SESSION_WATCHER" > "%s"
+kill -9 $$
+""" % (home, tmp, wt, session, os.path.join(tmp, "orphan.pid"))
+# Its output to nowhere: a pipe the watcher holds would keep the run waiting.
+subprocess.run(["bash", "-c", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+orphan = open(os.path.join(tmp, "orphan.pid")).read().split()
+gone = False
+for _ in range(50):
+    try:
+        os.kill(int(orphan[0]), 0)
+    except (OSError, IndexError, ValueError):
+        gone = True
+        break
+    time.sleep(0.1)
+check("watcher-goes-with-its-sclaude", gone, True)
+
 # --- claude_launch opens it again ----------------------------------------------
 script = """
 source "%s/core/steps.sh"

@@ -174,7 +174,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/core/feature_files.py` | every file kept beside a feature's state in `.sclaude/local/feature/`, with what it is for; `python3 feature_files.py [name]` lists them or explains one. `tests/feature-files.py` fails on a name the code writes out in full that is not listed, and on a listed one nothing names |
 | `sclaude/lib/core/state_schema.py` | every field of the feature's state, the epilogue's record and the QA watch, with what it means; `python3 state_schema.py` lists them, `python3 state_schema.py <path>` explains one. `tests/state-file.py` fails on a path the shell reads or writes that is not listed, and on a listed one nothing names |
 | `sclaude/lib/core/state_file.py` | how every writer changes `state.json`: under a lock (`state.json.lock`), written whole through a rename, so two writers never lose each other's change and a reader never finds it half written |
-| `sclaude/lib/tree/branches.sh` | sorting out branches with nothing left to hold |
+| `sclaude/lib/tree/branches.sh` | sorting out branches with nothing left to hold; the feature's branch put on main's tip after its merge and epilogue (`branch_align_merged`, `aligned` in the state, which `retro_changed_code` counts from) |
 | `sclaude/lib/tree/worktree.sh` | preparing a feature's tree and the dev server |
 | `sclaude/lib/tree/dev_loopback.cjs` | loaded into a feature's server: a listen on every interface goes to 127.0.0.1 |
 | `sclaude/lib/cycle/run.sh` | launching a step and the transitions: the session, its end, the checks before the feature goes on |
@@ -191,6 +191,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/github/outcome.sh` | a feature's outcome: its labels, its line in `sclaude status`, the epilogues offered |
 | `sclaude/lib/cycle/plan.sh` | step 1's plan from its session's transcript |
 | `sclaude/lib/ship/deploy.sh` | the cycle's epilogue, step by step, and what is said when shipping failed |
+| `sclaude/lib/ship/after_deploy.py` | the plan's `## After the deploy` section, which `remind_prod` says as its pass ends — after production went live, or for a ship made by hand |
 | `sclaude/lib/ship/shipped.sh` | what has already been shipped: deploys per head, production's marks, what rides along |
 | `sclaude/lib/ship/vercel.sh` | running a deploy: vercel or the project's command, a preview with its migrations |
 | `sclaude/lib/ship/qa.sh` | QA on the preview: accepted, missed, a retest, the wait for its verdict |
@@ -2446,6 +2447,9 @@ off; so is `k`'s box, which turns green when ticked. `n`, `N`, `R` and `k` need 
 the mark off when it closes the session itself, and a mark whose pid is gone
 offers nothing: a launch after the close (the workshop's reopening) or after
 a sclaude that was killed is not offered keys that nothing would carry out.
+A watcher whose sclaude is gone goes too (`kill -0` on it each pass), and the
+phone hears of a usage limit once whichever watcher saw it: the first one to
+make `$TMPDIR/sclaude-limit-told-<entry>` sends it.
 `session_watch_stop` tells a step's session from the rest by the kind it was
 given.
 

@@ -301,7 +301,8 @@ pass it the channels and the way to a topic.
 
 The topic also follows what sclaude is doing. Every line `say`, `info`, `warn`
 and `alarm` print while sclaude works on a feature is appended to the channel's
-`notes/feed.tsv` (`ask_feed`, no process of its own per line); each turn the bot
+`notes/feed.tsv` (`ask_feed`, no process of its own per line; a break inside a
+text is written as ` ⏎ `, `FEED_BREAK`, and is a break again in the message); each turn the bot
 takes the file by renaming it and sends what gathered as one message, shorter
 than the terminal: headlines, warnings and alarms, not the indented detail under
 them, nor the lines an open question already carries. It is silent unless a
@@ -389,12 +390,15 @@ starts and when it ends, in one shape (`phase_line` in `steps.sh`, numbered
 over the seven of the cycle): "Step 4/7 review: fix session 2 started", "Friction
 review finished: after step 4/7 review, fix session 3". A step's lines name its
 session, since the step goes on after one ends — a review takes several — and
-the step itself is told once, when it closes: "Step 4/7 done: review". The
+the step itself is told once, when it closes: "Step 4/7 done: review" — not
+after a part built or a review block read, which have lines of their own. The
 review on this machine, which runs inside a step with no session of its own,
 is told the same way ("Local review started: PR #7, round 3", and at its end
 how many findings it leaves open; a pull request read in review blocks names
-the block, "Local review started: PR #7, block 2/5, round 1", and so does a
-fix session's line, "· block 2/5"), and so is a plan a session changed, by how
+the block, "Local review started: PR #7, block 2/5, round 2.1", and so does a
+fix session's line, "· block 2/5"; the round is named as the review report's
+row will be — the block's round, "seams.1" over the seams, the run's number
+among all of them when read whole — by `round_name` in `review_report.py`), and so is a plan a session changed, by how
 much: "Plan changed · +3 −1 lines" — the lines that changed are printed in the terminal.
 A step 4 session is a fix session: it fixes what the review found. Its line
 says what it is handed — "Step 4/7 review: fix session 1 resumed · findings:

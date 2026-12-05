@@ -301,6 +301,11 @@ if gate is not None:
                              exhausted.find('regression_fix "$wt"')]
     check_true("limit-branch-found", "ask " in limit_branch)
     check_true("limit-does-not-rerun-on-yes", "continue" not in limit_branch)
+    # The question carries the verdict and the part that failed, not every
+    # part's Done line printed before it: the context is forgotten first.
+    check_true("limit-question-context-is-the-failure",
+               0 <= limit_branch.find("ask_forget") < limit_branch.find("Failed on:")
+               < limit_branch.find("ask \""))
     # Falling through is only worth anything if something follows: the branch
     # must not return on the way out of the yes side.
     check_true("limit-falls-through-to-the-fix",

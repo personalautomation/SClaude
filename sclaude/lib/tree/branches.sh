@@ -66,16 +66,21 @@ branch_delete_merged() {
 # request (the test branch_delete_merged deletes by, above). Asked before a
 # tree is removed too, so that it never goes for a branch that stays.
 #
-#   branch_squash_held <branch> [<tip>]  → 0 held, 1 not (or not known)
+#   branch_squash_held <branch> [<tip>] [<merged head>]  → 0 held, 1 not (or not known)
 #
 # <tip>, when given, is judged rather than the branch's tip read again: the
-# one the caller then deletes.
+# one the caller then deletes; <merged head>, when the caller has asked
+# GitHub for it already.
 branch_squash_held() {
-  local branch="$1" tip="${2:-}" head merged
+  local branch="$1" tip="${2:-}" head="${3:-}" merged
   [[ -n "$tip" ]] \
     || tip="$(git -C "$REPO" rev-parse -q --verify "refs/heads/$branch" 2>/dev/null)" || return 1
-  head="$(cd "$REPO" && merged_pr_head "$branch")"
+  [[ -n "$head" ]] || head="$(cd "$REPO" && merged_pr_head "$branch")"
   [[ -n "$head" ]] || return 1
+  # Merged, and on main's history already: a branch put on main's tip after
+  # its merge (branch_align_merged) holds nothing main lacks. A branch with
+  # no merged pull request — one just made from main — is not held by this.
+  git -C "$REPO" merge-base --is-ancestor "$tip" origin/main 2>/dev/null && return 0
   # The head may be a commit GitHub alone has (pushed from elsewhere, its
   # branch deleted after the merge); a pull request's head can be fetched.
   git -C "$REPO" cat-file -e "$head^{commit}" 2>/dev/null \
@@ -89,6 +94,100 @@ branch_squash_held() {
     [[ "$merged" == "$(git -C "$REPO" rev-parse -q --verify 'origin/main^{tree}')" ]] \
       || return 1
   fi
+  return 0
+}
+
+# Where origin's copy of a branch stands against its merged pull request's
+# head: absent (0), at that head (1) — holding nothing main lacks, so it may
+# go — or past it, or origin did not answer (2). Asked by its full name: a
+# pattern also matches refs/heads/<x>/<branch>.
+#
+#   origin_copy_at_head <wt> <branch> <merged head>  → 0 absent, 1 at the head, 2 otherwise
+origin_copy_at_head() {
+  local remote rc=0
+  remote="$(git -C "$1" ls-remote --exit-code origin "refs/heads/$2" 2>/dev/null)" || rc=$?
+  case "$rc" in
+    0) [[ "$remote" != *$'\n'* && "${remote%%[[:space:]]*}" == "$3" ]] && return 1; return 2 ;;
+    2) return 0 ;;
+    *) return 2 ;;
+  esac
+}
+
+# The feature's branch put on main's tip once its pull request is merged, so
+# that a fix after the merge is a commit on the same branch and its pull
+# request carries that commit alone. A squash merge leaves the branch's
+# commits out of main's history: a second pull request from it showed them
+# all again, and the fix went on a branch of its own. Moved only when the
+# merged pull request's head is known, main holds all the branch carries
+# (branch_squash_held, the test the clean-up deletes by), the tree has
+# nothing uncommitted, origin's copy of the branch is gone or at the merged
+# head — then deleted once the branch has moved, so the next push needs no
+# force — and no untracked file stands where main tracks one. Otherwise it
+# stays (or, when a refused delete cannot even be undone, stays on main with
+# a warning), says why, and the retrospective's move past the merged head
+# (retro_move_past) is still there for it. A branch already on main is left
+# alone.
+#
+#   branch_align_merged <wt> <branch>
+branch_align_merged() {
+  local wt="$1" branch="$2" tip
+  [[ -n "$wt" && -n "$branch" && "$branch" != main ]] || return 0
+  [[ "$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null)" == "$branch" ]] || return 0
+  git -C "$wt" fetch -q origin main 2>/dev/null || return 0
+  tip="$(git -C "$wt" rev-parse HEAD 2>/dev/null)" || return 0
+  git -C "$wt" merge-base --is-ancestor "$tip" origin/main 2>/dev/null && return 0
+  if ! tree_clean "$wt"; then
+    info "  branch: changes not committed in the tree, so $branch stays where the merge left it"
+    return 0
+  fi
+  local head; head="$(cd "$REPO" && merged_pr_head "$branch")"
+  if [[ -z "$head" ]]; then
+    info "  branch: the merged pull request's head is not known (GitHub did not answer), so $branch stays where the merge left it"
+    return 0
+  fi
+  if ! branch_squash_held "$branch" "$tip" "$head"; then
+    local past; past="$(git -C "$wt" log --format='    %h %s' "$head..HEAD" 2>/dev/null | head -n 10)"
+    if [[ -n "$past" ]]; then
+      info "  branch: $branch carries commits past its merged pull request that main lacks, so it stays where the merge left it:"
+      info "$past"
+    else
+      info "  branch: main could not be shown to hold all $branch carries, so it stays where the merge left it"
+    fi
+    return 0
+  fi
+  # The branch on origin, as retro_move_past treats it: absent is the way
+  # clear; at the merged head it holds nothing main lacks and goes, so the
+  # fix after the merge is pushed with no force; past that head, or no
+  # answer, the branch stays.
+  local rc=0 out
+  origin_copy_at_head "$wt" "$branch" "$head" || rc=$?
+  if [[ "$rc" -eq 2 ]]; then
+    info "  branch: origin's $branch is past the merged head, or origin did not answer, so $branch stays where the merge left it"
+    return 0
+  fi
+  # checkout, not reset --hard: it refuses to write over an untracked file
+  # that main now tracks at the same path. Origin's copy goes only once the
+  # branch has moved; a refused delete puts the branch back, and when even
+  # that fails the branch stays on main with a warning naming the delete to
+  # make by hand, without which the next push is refused.
+  if ! out="$(git -C "$wt" checkout -q -B "$branch" origin/main 2>&1)"; then
+    info "  branch: $branch could not be moved onto main, so it stays where the merge left it:"
+    info "$(tail -n 4 <<< "$out" | sed 's/^/    /')"
+    return 0
+  fi
+  if [[ "$rc" -eq 1 ]] && ! git -C "$wt" push -q --no-verify origin --delete "$branch" >/dev/null 2>&1; then
+    if git -C "$wt" checkout -q -B "$branch" "$tip" >/dev/null 2>&1; then
+      info "  branch: origin's $branch could not be deleted, so $branch stays where the merge left it"
+      return 0
+    fi
+    # Not put back either: it stands on main, and is said so, with the
+    # delete to make by hand before the next push.
+    warn "  branch: $branch is on main, but origin's copy could not be deleted: git push origin --delete $branch"
+  fi
+  # Where the commits after the merge start (retro_changed_code): the merged
+  # head is no longer under the branch.
+  state_set "$wt/.sclaude/local/feature/state.json" aligned "$(git -C "$wt" rev-parse HEAD)" 2>/dev/null || true
+  say "Branch $branch aligned with main: a fix after the merge opens a new pull request from it."
   return 0
 }
 

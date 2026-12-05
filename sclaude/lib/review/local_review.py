@@ -17,8 +17,8 @@
 #   local_review.py cached <journal> <head> [pr]  exit 0 when <head> is the last reviewed
 #   local_review.py base <journal> [pr]           the last reviewed head, or nothing
 #   local_review.py since <journal> <head> [pr]   the commit the next run starts from
-#   local_review.py round <journal> <head> [pr]   which round reviewing <head> is: one
-#                                                 more than the other heads reviewed
+#   local_review.py round <journal> <head> [pr]   the round reviewing <head> is, named as
+#                                                 the report names its row (round_name)
 #
 #   local_review.py first <journal> <head> <pr>   exit 0 when the review block's first
 #                                                 read is still to come
@@ -26,8 +26,8 @@
 #
 # With [pr], only that pull request's runs count: one journal may hold
 # several, a pull request closed and another opened. While a pull request is read in review blocks
-# (review_blocks.sh) SCLAUDE_REVIEW_BLOCK names the block: `cached`, `round`
-# and `first` count its runs alone, and a run recorded then carries `block`
+# (review_blocks.sh) SCLAUDE_REVIEW_BLOCK names the block: `cached`
+# and `first` count its runs alone, `round` names the block's round, and a run recorded then carries `block`
 # and `read` (tag); `since` stays the pull request's own. A row from before
 # the journal kept the number counts for every one.
 #   local_review.py prompt <cwd> <pr> <repo> <journal>  the part of the review's prompt
@@ -855,10 +855,12 @@ def main(argv):
             print(last[-1]["head"])
         return 0
     if cmd == "round" and len(args) in (2, 3):
-        # A round is a head: the passes over one head, and a capped head read
-        # again later, are the same round.
-        mine = rows(args[0], pr=args[2] if len(args) > 2 else None, block=block_now())
-        print(len({r["head"] for r in mine if r["head"] != args[1]}) + 1)
+        # The round a pass over <head> starts, named as the report will name
+        # its row ("3.11", "seams.2", or "14" read whole): the topic and the
+        # report then count the rounds alike.
+        import review_report  # noqa: E402 — the report's reader of the runs
+        print(review_report.round_name(args[0], args[1], block_now(),
+                                       args[2] if len(args) > 2 else None))
         return 0
     if cmd == "prompt" and len(args) == 4:
         return prompt(*args)

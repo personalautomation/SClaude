@@ -30,7 +30,7 @@ BUTTONS_FILE = "review-buttons.json"
 # reads them: a pass that searches (not one that checks the fixes only, which
 # takes no keys) and a fix session of the review step.
 # A pull request read in blocks names the block before the round.
-PASS_START = re.compile(r"^🔍 Local review (?:started|resumed): PR #\S+, (?:[^,]+, )?round \d+$")
+PASS_START = re.compile(r"^🔍 Local review (?:started|resumed): PR #\S+, (?:[^,]+, )?round [\w.]+$")
 SESSION_START = re.compile(r"^🛠 Step \d+/\d+ [^:]+: fix session \d+(?:, round \d+)? (?:started|resumed)\b")
 
 

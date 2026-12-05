@@ -269,6 +269,8 @@ docker_desktop_exe() {
 # SCLAUDE_DOCKER_START=off starts nothing, for the tests and for a machine
 # where Docker is somebody else's to run.
 DOCKER_FAILED="${SCLAUDE_DEV_REGISTRY:-$HOME/.claude/sclaude/dev}/.docker-failed"
+# Returns 2 when the reason was the socket's permission, said here: Docker
+# running or not does not change it, so the caller says no more about why.
 docker_ensure() {
   docker_up && { rm -f "$DOCKER_FAILED"; return 0; }
   [[ "${SCLAUDE_DOCKER_START:-on}" != "off" ]] || return 1
@@ -280,7 +282,10 @@ docker_ensure() {
   [[ "$limit" =~ ^[0-9]+$ ]] || limit=120
   why="$(docker_info || true)"
   case "$why" in
-    *"permission denied"*) warn "  docker: this user may not use the Docker socket"; return 1 ;;
+    *"permission denied"*)
+      warn "  docker: this user may not use the Docker socket"
+      info "  what to do: https://sclaude.dev/help/#docker-socket" >&2
+      return 2 ;;
   esac
   if exe="$(docker_desktop_exe)"; then
     info "  docker: not running — starting Docker Desktop…"
@@ -380,13 +385,19 @@ ensure_db() {
     rm -f "$envf"
     return 0
   fi
-  if ! docker_ensure; then
+  local up=0
+  docker_ensure || up=$?
+  if [[ "$up" -ne 0 ]]; then
     rm -f "$envf"
-    if [[ "${SCLAUDE_DOCKER_START:-on}" == "off" ]]; then
+    if [[ "$up" -eq 2 ]]; then
+      warn "  database: this feature shares the main local database"
+      return 0
+    elif [[ "${SCLAUDE_DOCKER_START:-on}" == "off" ]]; then
       warn "  database: Docker is not running — this feature shares the main local database"
     else
       warn "  database: Docker is not running and sclaude could not start it — this feature shares the main local database"
     fi
+    info "  what to do: https://sclaude.dev/help/#docker-down" >&2
     return 0
   fi
   base="$(db_base "$wt")" || { rm -f "$envf"; warn "  database: no free block of ports — sharing the main local database"; return 0; }
@@ -398,6 +409,7 @@ ensure_db() {
   if missing="$(command_missing "$cli")"; then
     rm -f "$envf"
     warn "  database: \`$missing\` is not on this process's PATH — the feature's own database was neither started nor migrated; sharing the main local database"
+    info "  what to do: https://sclaude.dev/help/#command-not-on-path" >&2
     return 0
   fi
 
@@ -417,6 +429,7 @@ ensure_db() {
       db_unlock
       rm -f "$envf"
       warn "  database: could not stop this feature's stack on its old block of ports — see .sclaude/local/feature/db.log; sharing the main local database"
+      info "  what to do: https://sclaude.dev/help/#db-old-ports" >&2
       return 0
     fi
   fi
@@ -439,6 +452,7 @@ ensure_db() {
        && ! db_wait_up "$wt" "$cli" "$dir"; then
       rm -f "$envf"
       warn "  database: supabase start failed — see .sclaude/local/feature/db.log; sharing the main local database"
+      info "  what to do: https://sclaude.dev/help/#db-start" >&2
       # Docker refusing to publish a port nothing listens on is, on Windows, a
       # range the system keeps; the warning alone sent nobody there.
       if tail -c +"$((logged + 1))" "$log" 2>/dev/null | grep -q "ports are not available"; then
@@ -1058,7 +1072,15 @@ db_remove() {
   [[ -f "$dir/supabase/config.toml" ]] || return 0
   # Started if it has to be: this is the last moment anything knows the stack
   # and its teardown exist — the tree goes next, and with it db.env.
-  docker_ensure || { warn "  database: Docker is down — this feature's stack is left behind"; db_left "$wt"; return 0; }
+  local up=0
+  docker_ensure || up=$?
+  if [[ "$up" -ne 0 ]]; then
+    # 2: the socket refused, said already; Docker itself may well be up.
+    [[ "$up" -eq 2 ]] && warn "  database: this feature's stack is left behind" \
+      || warn "  database: Docker is down — this feature's stack is left behind"
+    db_left "$wt"
+    return 0
+  fi
   cli="$(db_cli "$wt")"
   teardown="$(project_get database.local.teardown "$wt" 2>/dev/null || true)"
   if [[ -n "$teardown" && -f "$envf" ]]; then

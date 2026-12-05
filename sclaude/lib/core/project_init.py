@@ -23,6 +23,10 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import _path  # noqa: E402,F401  every folder of sclaude/lib on the path
+import config_schema  # noqa: E402  the address of the schema the file names
+
 # The regression parts sclaude understands, in the order they are worth running:
 # the cheap and local first, so a typo fails in seconds rather than after a
 # build. The names are sclaude's; the commands behind them are the project's.
@@ -337,6 +341,12 @@ def main():
             proposal.pop(key, None)
     if not proposal.get("manuals"):
         proposal.pop("manuals", None)
+
+    # The schema's address first, so the file opens in an editor with its
+    # keys completed and a misspelt one marked (config_schema.py). Not on
+    # an empty proposal, which project_init reads as nothing worked out.
+    if proposal:
+        proposal = {"$schema": config_schema.ADDRESS, **proposal}
 
     sys.stdout.write(json.dumps(proposal, indent=2, ensure_ascii=False) + "\n")
     return 0

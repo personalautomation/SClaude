@@ -174,3 +174,31 @@ def under_terminal(command):
     if sys.platform == "darwin":
         return ["script", "-q", "-e", "/dev/null", "sh", "-c", command]
     return ["script", "-qec", command, "/dev/null"]
+
+
+# A key of the product's config the shell reads: `project_get key`, with or
+# without a config file before it, `project_value` and `project_tree_first`.
+_CONFIG_READ = re.compile(r"""project_(?:get|value|tree_first)\s+(?:"[^"]*config\.json"\s+)?["']?([A-Za-z_][\w.:-]*)["']?""")
+
+
+def config_reads():
+    """Every config key (dotted) a shell file of sclaude, its skills or bin/
+    reads, comments left out; tests/user-docs.py and tests/config-schema.py
+    check them against the guide and the schema."""
+    seen = set()
+    for top in ("sclaude", "bin", "skills"):
+        for base, _dirs, files in os.walk(os.path.join(ROOT, top)):
+            for name in files:
+                try:
+                    with open(os.path.join(base, name), encoding="utf-8") as fh:
+                        text = fh.read()
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if not (name.endswith(".sh") or text.startswith("#!/usr/bin/env bash")):
+                    continue
+                for line in text.splitlines():
+                    code = "" if line.lstrip().startswith("#") else line.split("#", 1)[0]
+                    # "deps.$key" counts as `deps`, its name built from a variable.
+                    seen.update(k.rstrip(".") for k in _CONFIG_READ.findall(code)
+                                if not k.startswith(("$", "-")) and k not in ("path", "key"))
+    return seen

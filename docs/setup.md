@@ -143,7 +143,22 @@ workflow's JSON schema names them; where its delta began, from the
 ## Installation
 
 ```bash
-git clone git@github.com:personalautomation/SClaude.git ~/sclaude
+curl -fsSL https://sclaude.dev/install | bash
+```
+
+That clones this repository into `~/sclaude` over HTTPS — no SSH key to GitHub
+needed — and runs its `install.sh`, its questions asked at your terminal.
+Arguments for the installer go after `bash -s --`
+(`curl -fsSL https://sclaude.dev/install | bash -s -- --extras`), and
+`SCLAUDE_DIR` names another folder. Run again over an existing clone, it runs
+that clone's `install.sh` again and changes nothing else. A fix of sclaude
+goes out by a push (`sclaude.contribute`): over HTTPS to this clone's origin,
+or to your fork over the protocol of gh's `git_protocol`. If `gh auth login`
+did not set up git's credentials for GitHub, run `gh auth setup-git` once.
+The same by hand:
+
+```bash
+git clone https://github.com/personalautomation/SClaude.git ~/sclaude
 cd ~/sclaude && ./install.sh
 ```
 

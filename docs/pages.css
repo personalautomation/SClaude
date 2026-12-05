@@ -152,6 +152,10 @@ a.mcard small{color:var(--muted);font-size:13px}
 .prose ol.steps li::before{content:counter(st);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
 .prose ol.steps b{color:var(--ink)}
 .prose ol.steps span{font-size:15.5px}
+/* The help page (docs/help/): the entry a printed line links to stands out. */
+.prose.help code{overflow-wrap:anywhere}
+.prose p.entry{scroll-margin-top:90px;border-radius:12px}
+.prose p.entry:target{background:var(--warm-soft);box-shadow:0 0 0 10px var(--warm-soft)}
 .prose details.faq{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0 18px;margin:0 0 10px}
 .prose details.faq summary{cursor:pointer;padding:14px 0;font-weight:600;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:16px}
 .prose details.faq summary::-webkit-details-marker{display:none}

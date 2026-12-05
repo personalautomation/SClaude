@@ -84,7 +84,7 @@ def config_text_rows(name):
         text += t("cfg.broken") if broken else t("cfg.nofile")
     rows = []
     # The sections with choices first: they are what can be done here.
-    keys = sorted(known, key=lambda k: k not in menu.CHOICES) + [k for k in data if k not in known]
+    keys = sorted(known, key=lambda k: k not in menu.CHOICES) + menu.unknown(data, known)
     for key in keys:
         summary = menu.summary(key, data.get(key))
         mark = "⚙️ " if key in menu.CHOICES else ""

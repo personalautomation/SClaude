@@ -376,14 +376,15 @@ Telegram bot, code-server and the Mini App, each run by launchd.
 ## Get started
 
 ```bash
-git clone git@github.com:personalautomation/SClaude.git ~/sclaude
-cd ~/sclaude && ./install.sh
+curl -fsSL https://sclaude.dev/install | bash
 sclaude doctor          # what this machine still lacks, and how to fix it
 cd <your product> && sclaude new
 ```
 
-The first `sclaude new` in a product offers to write its config, read from
-what is already there. The details are in [Installation](docs/setup.md#installation).
+The first line clones this repository into `~/sclaude` and runs its
+installer; the first `sclaude new` in a product offers to write its config,
+read from what is already there. The details, and the same by hand, are in
+[Installation](docs/setup.md#installation).
 
 ## Documentation
 

@@ -351,6 +351,7 @@ issue_move_status() {
 
   if ! rows="$(issue_status_items "$repo" "$issue" "$to")"; then
     warn "  could not read issue #$issue on the board; if the token lacks the right: gh auth refresh -s project"
+    info "  what to do: https://sclaude.dev/help/#board-scope" >&2
     return 0
   fi
 
@@ -415,6 +416,7 @@ pr_board_set() {
 
   if ! rows="$(issue_status_items "$repo" "$pr" "$to")"; then
     warn "  could not read PR #$pr on the board; if the token lacks the right: gh auth refresh -s project"
+    info "  what to do: https://sclaude.dev/help/#board-scope" >&2
     return 1
   fi
 

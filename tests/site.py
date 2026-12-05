@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The site's built pages: current, linked and in step with the landing page.
 
-- docs/roadmap.html, docs/materials.html, docs/materials/*.html and
-  docs/sitemap.xml are what `python3 site/build.py` writes from site/;
+- docs/roadmap.html, docs/materials.html, docs/materials/*.html,
+  docs/help/index.html and docs/sitemap.xml are what `python3 site/build.py`
+  writes from site/ (the help page from docs/troubleshooting.md);
 - every relative link and anchor in the built pages points at a file (and an
   id) that exists, so a renamed material or section is caught;
 - index.html and contact.html carry the same two page buttons the built
@@ -39,7 +40,7 @@ if run.returncode != 0:
     fail("site/build.py --check:\n" + run.stdout + run.stderr)
 
 built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "materials.html"),
-         os.path.join(DOCS, "tools", "pilot-baseline.html")]
+         os.path.join(DOCS, "tools", "pilot-baseline.html"), os.path.join(DOCS, "help", "index.html")]
 built += [os.path.join(DOCS, "materials", n) for n in sorted(os.listdir(os.path.join(DOCS, "materials")))]
 ids = {}
 for path in built + [os.path.join(DOCS, "index.html"), os.path.join(DOCS, "contact.html")]:

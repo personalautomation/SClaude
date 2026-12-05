@@ -134,6 +134,17 @@ def default(key):
 SECTION = re.compile(r"^([a-z][a-zA-Z_]*)\s+— (.*)$")
 
 
+# Keys of a config that are no section: the schema's address for the editor
+# (config_schema.py) and the README a copy of the example brings along. The
+# screen and the bot's menu (keepawake/project_config.py) leave them out.
+NOT_SECTIONS = ("$schema", "README")
+
+
+def unknown(data, known):
+    """The keys of a config that are no section sclaude reads."""
+    return [k for k in data if k not in known and k not in NOT_SECTIONS]
+
+
 def explanations(example):
     """{key: explanation} from the example's README, in its order."""
     try:
@@ -237,9 +248,8 @@ def rows(config, example):
                                  first_sentence(text)))
     # A section sclaude does not describe: shown, so the screen is the whole
     # file, but nothing reads it.
-    for key in data:
-        if key not in known:
-            print("%s\t%s — not a section sclaude reads" % (key, summary(key, data[key])))
+    for key in unknown(data, known):
+        print("%s\t%s — not a section sclaude reads" % (key, summary(key, data[key])))
 
 
 def show(config, example, key):

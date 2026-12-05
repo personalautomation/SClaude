@@ -5,21 +5,24 @@ quoted lines are the beginning of what sclaude prints. Run `sclaude doctor`
 first whenever something looks wrong with the machine: it lists every gap it
 knows of, with the command that fixes it.
 
+A line ending in `what to do: https://sclaude.dev/help/#…` opens this page,
+built for the site, at the entry about it.
+
 ## Installing and the machine
 
-**`error: systemd's user manager does not answer (systemctl --user).`** — WSL
+<a id="systemd"></a>**`error: systemd's user manager does not answer (systemctl --user).`** — WSL
 without systemd. Put `[boot]` and `systemd=true` in `/etc/wsl.conf`, run
 `wsl --shutdown` from Windows, open the distribution again and run
 `./install.sh` again.
 
-**`note: run 'sudo loginctl enable-linger $USER'`**, or doctor's *linger is
+<a id="linger"></a>**`note: run 'sudo loginctl enable-linger $USER'`**, or doctor's *linger is
 off* — without it the background units, the bot among them, stop when you close
 your last terminal. Run the command once.
 
 **`note: ~/.local/bin is not on PATH`** — add
 `export PATH="$HOME/.local/bin:$PATH"` to your shell's startup file.
 
-**`note: sclaude-proxy.socket did not start — something holds :3000`** (or the
+<a id="port-held"></a>**`note: sclaude-proxy.socket did not start — something holds :3000`** (or the
 gate on `127.0.0.1:3001`; on macOS *holds :3000 — sclaude.proxy is not
 installed*) — an old dev server or a hand-started proxy has the port. Stop it,
 then run `./install.sh` again.
@@ -80,7 +83,7 @@ take origin's copy (`git -C <repo> checkout origin/main --
 .sclaude/config.json`). A choice meant for your machine alone belongs in
 `sclaude config` ([How the file works](config.md#how-the-file-works)).
 
-**`✗ <part> — no command for this part.`** — a part named in `regression` has no
+<a id="no-part-command"></a>**`✗ <part> — no command for this part.`** — a part named in `regression` has no
 entry in `commands`. Add the command or take the part out of the list
 ([regression](config.md#regression)).
 
@@ -117,7 +120,7 @@ then run the `git merge --ff-only origin/main` the message shows.
 
 ## Step 4: the review
 
-**`The automatic review of PR #N could not run on GitHub:`** with *step 4 stops
+<a id="review-on-github"></a>**`The automatic review of PR #N could not run on GitHub:`** with *step 4 stops
 here* — the review workflow in Actions could not run: the Claude
 subscription's limit, no Actions minutes, or a runner without network; the
 message says which and when it resets. Wait and come back with `sclaude
@@ -156,11 +159,11 @@ Move the issue, or fix the names (case and spaces do not matter). Without
 `board.columns.done` QA is not waited for at all
 ([The board](config.md#the-board-board), [qa](config.md#qa)).
 
-**`Issue #N is in '<column>' — unexpected while waiting for QA.`** — the issue
+<a id="qa-column"></a>**`Issue #N is in '<column>' — unexpected while waiting for QA.`** — the issue
 went to a column that is neither a pass nor a hand-back. Put it in Done, or back
 in In progress if it needs work.
 
-**`could not read issue #N on the board; if the token lacks the right: gh auth
+<a id="board-scope"></a>**`could not read issue #N on the board; if the token lacks the right: gh auth
 refresh -s project`** — `gh`'s token lacks the `project` scope. Run that
 command.
 
@@ -172,29 +175,29 @@ rollback](cycle.md#production-rollback-that-refuses-to-trample-somebody-else)).
 
 ## Databases and Docker
 
-**`docker: not running — starting Docker Desktop…`**, then *still not up* or
+<a id="docker-down"></a>**`docker: not running — starting Docker Desktop…`**, then *still not up* or
 **`database: Docker is not running and sclaude could not start it`** — the
 feature falls back to the shared local database. Start Docker and run `sclaude
 dev <name>` again; `SCLAUDE_DOCKER_WAIT` and `SCLAUDE_DOCKER_DESKTOP` adjust
 the start ([Switches](sclaude-guide.md#switches)).
 
-**`docker: this user may not use the Docker socket`** — add yourself to the
+<a id="docker-socket"></a>**`docker: this user may not use the Docker socket`** — add yourself to the
 `docker` group (`sudo usermod -aG docker $USER`, then log in again).
 
-**`database: supabase start failed — see .sclaude/local/feature/db.log`** — the
+<a id="db-start"></a>**`database: supabase start failed — see .sclaude/local/feature/db.log`** — the
 feature's own stack did not start; the log in its tree says why. `sclaude dev
 --rebuild-db <name>` builds and fills it again. *Docker could not publish
 ports* on Windows means a reserved port range: the message names the commands
 that free it.
 
-**`database: could not stop this feature's stack on its old block of ports`** —
+<a id="db-old-ports"></a>**`database: could not stop this feature's stack on its old block of ports`** —
 its block of ports moved (on Windows, to a range the system came to reserve)
 while the stack ran, and stopping it to start it on the new block failed, so
 the feature falls back to the shared local database. `db.log` in its tree says
 why; `sclaude dev --stop <name>` and then `sclaude dev <name>` start it on the
 new block.
 
-**`database: \`npx\` is not on this process's PATH`** (or **`the dev server did
+<a id="command-not-on-path"></a>**`database: \`npx\` is not on this process's PATH`** (or **`the dev server did
 not start: \`npm\` is not on this process's PATH`**) — the process that started
 the feature cannot find the command the product's config runs, so nothing was
 started; the database and the code are fine. Run `sclaude dev <name>` from a
@@ -222,14 +225,14 @@ unreviewed change, or sending set to `ask`. Read the lines and choose; the
 question comes back every time you open the feature until you answer
 ([For a team](team.md)).
 
-**The Telegram bot is silent** — read its log, `journalctl --user -u
+<a id="bot-token"></a>**The Telegram bot is silent** — read its log, `journalctl --user -u
 keepawake-telegram.service -f`. *no KEEPAWAKE_BOT_TOKEN or KEEPAWAKE_CHAT_ID*:
 fill `~/.config/keepawake/env`; *readable by the group or everyone*: `chmod 600`
 it; *a second instance … (HTTP 409)*: the same token runs on another machine —
 each machine needs its own bot ([Configuration](tools.md#configuration)). While
 you are at the terminal, questions reach the chat silently, by design.
 
-**`Not sent to the phone: sclaude pid <pid> (<tty or no terminal>) holds this
+<a id="phone-held"></a>**`Not sent to the phone: sclaude pid <pid> (<tty or no terminal>) holds this
 feature's questions.`** — another sclaude has a question waiting on the same
 channel, and this one asks in its terminal only. *no terminal* is one started
 by the bot, or one whose window was closed. Answer or end that one (`kill

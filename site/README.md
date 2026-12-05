@@ -92,3 +92,24 @@ data): the built ones through `FOOT` in `build.py`, `index.html` and
 `contact.html` by hand, the decks and the process map through `published` in
 `docs/presentations/build.py`. `tests/site.py` fails on a page without it. The
 numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
+
+## What sclaude itself reads from the site
+
+Three addresses on sclaude.dev are part of the tool, not of the site's story:
+
+- **`/help/`** — `docs/help/index.html`, built from the guide
+  `docs/troubleshooting.md` (`help_page` in `build.py`). A line sclaude prints
+  ends with `what to do: https://sclaude.dev/help/#<code>`, and the entry it
+  means opens with `<a id="<code>"></a>` in the guide. Edit the guide, never the
+  built page; `tests/help-links.py` fails on a code with no entry and on an
+  entry no line names.
+- **`/schema/config.json`** — the JSON Schema a product's
+  `.sclaude/config.json` names in `"$schema"`, written by
+  `sclaude/lib/core/config_schema.py` from the example config's README and
+  `CHOICES`; `tests/config-schema.py`.
+- **`/install`** — `docs/install`, the script behind
+  `curl -fsSL https://sclaude.dev/install | bash`, written by hand;
+  `tests/get-sclaude.py`.
+
+Renaming or moving any of them breaks installed copies of sclaude, whose
+lines and files keep the old address.

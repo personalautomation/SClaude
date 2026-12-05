@@ -969,6 +969,7 @@ ensure_dev() {
   local missing
   if missing="$(command_missing "$devcmd")"; then
     warn "  the dev server did not start: \`$missing\` is not on this process's PATH"
+    info "  what to do: https://sclaude.dev/help/#command-not-on-path" >&2
     return 0
   fi
   log_new "$wt" dev.log dev

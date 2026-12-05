@@ -184,8 +184,10 @@
     // A first visit to the site: the panel opens by itself, once.
     var SEEN='sclaude.glossary.seen', seen=true;
     try{ seen=!!localStorage.getItem(SEEN); }catch(e){}
-    // Not over a form the visitor has already started on.
-    if(!seen) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')&&!document.activeElement.matches('input,textarea,select')){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} open(null,true); } },700);
+    // Not over a form the visitor has already started on, nor over the
+    // place a link opened the page at: a line sclaude printed sends one to an
+    // entry of the help page (#<code>), and the panel would cover it.
+    if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')&&!document.activeElement.matches('input,textarea,select')){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} open(null,true); } },700);
   }
 
   // --- the hints ------------------------------------------------------------

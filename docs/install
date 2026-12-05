@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#
+# sclaude in one line:
+#
+#   curl -fsSL https://sclaude.dev/install | bash
+#   curl -fsSL https://sclaude.dev/install | bash -s -- --extras
+#
+# Clones https://github.com/personalautomation/SClaude into ~/sclaude over
+# HTTPS (no SSH key to GitHub needed; SCLAUDE_DIR names another folder) and
+# runs its ./install.sh with the arguments given, its questions asked at your
+# terminal. A folder already holding the clone is not touched: its install.sh
+# runs again, and sclaude updates itself from there.
+#
+# The same as by hand:
+#
+#   git clone https://github.com/personalautomation/SClaude.git ~/sclaude
+#   cd ~/sclaude && ./install.sh
+#
+# Written for the bash 3.2 a Mac starts with. The body is one function called
+# on the last line, so a download cut short before that line runs nothing.
+
+sclaude_get() {
+  set -euo pipefail
+  local repo="https://github.com/personalautomation/SClaude.git"
+  local dir="${SCLAUDE_DIR:-$HOME/sclaude}"
+
+  if ! command -v git >/dev/null 2>&1; then
+    echo "sclaude: git is needed first (on macOS: xcode-select --install; on Debian or Ubuntu: sudo apt-get install git)" >&2
+    exit 1
+  fi
+
+  if [[ -e "$dir/install.sh" && -e "$dir/bin/sclaude" && -e "$dir/.git" ]]; then
+    echo "sclaude: $dir is there already; running its install.sh again"
+  elif [[ -e "$dir" ]]; then
+    echo "sclaude: $dir exists and is not a checkout of sclaude; set SCLAUDE_DIR to another folder" >&2
+    exit 1
+  else
+    echo "sclaude: cloning $repo into $dir"
+    git clone --quiet "$repo" "$dir"
+  fi
+
+  cd "$dir"
+  # The script came down a pipe, so this shell's input is not the terminal:
+  # install.sh's questions are asked at the terminal when there is one.
+  if { : </dev/tty; } 2>/dev/null; then
+    exec ./install.sh "$@" </dev/tty
+  fi
+  exec ./install.sh "$@"
+}
+
+sclaude_get "$@"

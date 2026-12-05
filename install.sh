@@ -191,6 +191,7 @@ else
   echo "" >&2
   echo "error: systemd's user manager does not answer (systemctl --user)." >&2
   echo "       sclaude needs it for its watcher, proxy and gate." >&2
+  echo "       what to do: https://sclaude.dev/help/#systemd" >&2
   if [[ $WSL -eq 1 ]]; then
     echo "       In WSL, turn systemd on: put these two lines in /etc/wsl.conf" >&2
     echo "         [boot]" >&2
@@ -392,6 +393,7 @@ if [[ $SYSTEMD -eq 1 ]]; then
     echo "note: sclaude-proxy.socket did not start — something holds :3000:" >&2
     ss -ltnp 2>/dev/null | grep ':3000 ' >&2 || true
     echo "      stop it, then: systemctl --user enable --now sclaude-proxy.socket" >&2
+    echo "      what to do: https://sclaude.dev/help/#port-held" >&2
   fi
 
   # The phone's gate: a loopback-only socket, harmless until a funnel points
@@ -403,6 +405,7 @@ if [[ $SYSTEMD -eq 1 ]]; then
     echo "enabled: sclaude-gate.socket (127.0.0.1:3001, the phone's entry behind tailscale funnel)"
   else
     echo "note: sclaude-gate.socket did not start — something holds 127.0.0.1:3001" >&2
+    echo "      what to do: https://sclaude.dev/help/#port-held" >&2
   fi
 
   if [[ $EXTRAS -eq 1 ]]; then
@@ -557,6 +560,7 @@ if command -v loginctl >/dev/null 2>&1; then
   if [[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != "yes" ]]; then
     echo "note: run 'sudo loginctl enable-linger $USER' — otherwise the daemon" >&2
     echo "      will stop when you close the last terminal" >&2
+    echo "      what to do: https://sclaude.dev/help/#linger" >&2
   fi
 fi
 

@@ -129,11 +129,10 @@ inside Telegram, and the laptop stays awake only while there is work.
 
 **[The stack and the costs →](Stack-and-Costs)** · **[Privacy →](Privacy)**
 
-## Start in four lines
+## Start in three lines
 
 ```bash
-git clone git@github.com:personalautomation/SClaude.git ~/sclaude
-cd ~/sclaude && ./install.sh
+curl -fsSL https://sclaude.dev/install | bash
 sclaude doctor          # what this machine still lacks, and how to fix it
 cd <your product> && sclaude new
 ```

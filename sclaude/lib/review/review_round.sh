@@ -288,6 +288,7 @@ review_github_stopped() {
     info "  review: github — step 4 stops here. Rerun the review on GitHub once it can run, or set"
     info "  review to github-local or local ($SELF config) to have it reviewed on this machine."
     info "  Come back with: $SELF $slug"
+    info "  what to do: https://sclaude.dev/help/#review-on-github"
   } >&2
   notify_feature "$slug" --wt "$wt" --quiet \
     "The automatic review of PR #$pr could not run on GitHub ($(review_fallback_words "$why")$when); step 4 stopped (review: github)." \

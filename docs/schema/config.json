@@ -1,0 +1,589 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://sclaude.dev/schema/config.json",
+  "title": "sclaude's config of a product (.sclaude/config.json)",
+  "description": "What sclaude knows about a product. Every key is optional; https://github.com/personalautomation/SClaude/blob/main/docs/config.md explains each.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://sclaude.dev/schema/config.json",
+      "description": "This schema's address, for the editor."
+    },
+    "README": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The example's explanations; sclaude reads nothing here."
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "dev": {
+          "type": "string",
+          "description": "Starts a feature's dev server, told its port in PORT. Absent, `npm run dev`."
+        },
+        "e2e": {
+          "type": "string",
+          "description": "The browser suite; against a deployed stage it runs with E2E_BASE_URL set."
+        },
+        "smoke": {
+          "type": "string",
+          "description": "The product's few vital paths, run like e2e against a deployment."
+        },
+        "e2e:server": {
+          "type": "string",
+          "description": "Serves the built app on the feature's port for the local e2e, in place of the dev server, when the same run built it."
+        }
+      },
+      "description": "the command behind each regression part. The names on the left are sclaude's: they appear beside durations in the summary and in 'failed on X'. `e2e` and `smoke` are the ones sclaude touches — against a deployed stage they are prefixed with E2E_BASE_URL=<host> exported, so one command serves both. `e2e:server`, read from the feature's own copy, serves the built app on the feature's port for the local e2e when the same run built it, in place of the dev server. Every part also gets SCLAUDE_DEV=<name> exported when sclaude knows who is running it (developer.sh): a suite that creates test data on a shared database can mark it with the name and sweep only its own, instead of deleting a colleague's mid-run. `dev` is not a part: it starts the feature's dev server, told its port by PORT (`npm run dev` when absent)."
+    },
+    "deps": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "The folder the dependencies go to; \"\" for none sclaude handles. Absent, node_modules."
+        },
+        "lockfile": {
+          "type": "string",
+          "description": "The file that pins them; \"\" for none. Absent, package-lock.json."
+        },
+        "install": {
+          "type": "string",
+          "description": "Installs in place. Absent, npm install."
+        },
+        "ci": {
+          "type": "string",
+          "description": "Installs from scratch. Absent, npm ci."
+        },
+        "cache": {
+          "type": "string",
+          "description": "A folder their old versions leave behind; \"\" for none. Absent, .next/dev."
+        }
+      },
+      "additionalProperties": false,
+      "description": "how the product's dependencies install: `dir` the folder they go to, `lockfile` the file that pins them, `install` the command that installs in place and `ci` the one from scratch, `cache` a folder their old versions leave behind (\"\" for none). `dir` or `lockfile` set to \"\" means no dependencies sclaude handles. A new feature hard-links the main checkout's folder; a lockfile that moved asks for an install. Absent, npm's: node_modules, package-lock.json, npm install, npm ci, .next/dev."
+    },
+    "regression": {
+      "type": "object",
+      "properties": {
+        "local": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Closes steps 2 and 4 against this machine's dev server."
+        },
+        "manual": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run instead of `local` when only the manuals changed."
+        },
+        "preview": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run against the preview deployment before QA."
+        },
+        "prod": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run against production after the ship."
+        },
+        "smoke": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Run instead of a deployed stage's list where previewRegression or prodRegression says smoke."
+        }
+      },
+      "additionalProperties": false,
+      "description": "which parts each stage runs, in order. `local` closes step 2 against this machine's dev server; `preview` and `prod` run against a deployment and usually hold only what a browser can see. A part named here with no entry in `commands` stops the run rather than being skipped: a suite that quietly drops a check reports green on work it never did. `manual` is what the end of the review runs instead of `local` when nothing but the `manuals` changed since the last green local run — checks that read the code, since a manual is code too. The dev server and database are not brought up for it, so leave out anything that needs them. Absent or empty, the full `local` list runs. `smoke` is what a deployed stage runs instead of its own list where previewRegression or prodRegression says smoke."
+    },
+    "testRunner": {
+      "type": "string",
+      "examples": [
+        "playwright"
+      ],
+      "description": "the browser suite's runner, which tells the sessions how to drive a touch swipe (\"playwright\" when absent)."
+    },
+    "deploy": {
+      "type": "object",
+      "properties": {
+        "preview": {
+          "type": "string",
+          "description": "Runs in the feature's tree; the last address it prints is the preview's."
+        },
+        "prod": {
+          "type": "string",
+          "description": "Runs in the main checkout once it is up to date with main."
+        }
+      },
+      "additionalProperties": false,
+      "description": "how the product is put on hosting: `preview` runs in a feature's tree and the last URL it prints is the preview's address; `prod` runs in the main checkout once it is pulled. Absent, Vercel's where the product uses it (`integrations` in .sclaude/team/policy.json, or a .vercel link), and none otherwise: the preview stage then fails at once naming the missing key, and production is never offered, as with ship off. A rollback of production is known for Vercel alone."
+    },
+    "manuals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The page, relative to the repository's root."
+          },
+          "what": {
+            "type": "string",
+            "description": "What it describes, in a few words."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path"
+        ]
+      },
+      "description": "the pages describing the product as a person sees it. Step 1 gets their contents before it guesses at the scope; step 3 updates them in the same pull request as the feature."
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "migrations": {
+          "type": "string",
+          "description": "The folder of migration files."
+        },
+        "schemaFile": {
+          "type": "string",
+          "description": "The schema snapshot kept in the repository."
+        },
+        "historyTable": {
+          "type": "string",
+          "description": "Where the migration tool records what it applied. Name it only if you know it."
+        },
+        "promote": {
+          "type": "string",
+          "description": "Applies the migrations to production after the ship."
+        },
+        "applyPreview": {
+          "type": "string",
+          "description": "Applies the branch's migrations to the preview's database."
+        },
+        "schemaDump": {
+          "type": "string",
+          "description": "Writes the schema file again after a rollback."
+        },
+        "local": {
+          "type": "object",
+          "properties": {
+            "environment": {
+              "type": "string",
+              "description": "The name, in `environments`, of the local one."
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The containers a feature does not need."
+            },
+            "setup": {
+              "type": "string",
+              "description": "The command that fills a new stack."
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Each of your variables, mapped to the `supabase status -o env` key that fills it."
+            },
+            "cli": {
+              "type": "string",
+              "description": "How the Supabase command line is run. Absent, npx --yes supabase."
+            },
+            "copyFromMain": {
+              "type": "boolean",
+              "description": "Fill a new stack with a copy of the main local database's data."
+            },
+            "teardown": {
+              "type": "string",
+              "description": "Run before a removed feature's stack goes."
+            },
+            "sweep": {
+              "type": "string",
+              "description": "Run in the main checkout when no feature is in progress."
+            }
+          },
+          "additionalProperties": false,
+          "description": "A Supabase stack of its own for every feature on the local environment."
+        }
+      },
+      "additionalProperties": false,
+      "description": "everything about migrations; leave it out if there are none. A rollback reads production's database URL from its .env file (environments) and never prints it. historyTable is where the migration tool records what it has applied; a reverted migration's row is deleted with it, or the next promote refuses. Name it only if you know it: a guessed table that a rollback deletes from is worse than a row left behind. `local` gives a feature on the local environment a Supabase stack of its own: `environment` names that environment, `exclude` the containers a feature does not need, `setup` the command that fills a new stack, and `env` maps each of your variables to the `supabase status -o env` key that fills it. `cli` overrides how the CLI is run (npx --yes supabase). `copyFromMain` fills a new stack with a copy of the main local database's data instead of `setup`, when that stack is up. `teardown` runs before a removed feature's stack goes, with its env loaded and SCLAUDE_DB_FILLED set to when it was filled: for what the database owned outside itself. `sweep` runs in the main checkout when sclaude starts with no feature in progress, or `sclaude done` removed the last one, and no removed feature's stack is left on the machine, for five minutes at most: for what the local databases left outside themselves that a teardown could not tell was its own. `sclaude dev --rebuild-db` resets a feature's stack and fills it the same way again; a session is sent there rather than resetting it alone, which leaves it empty."
+    },
+    "board": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "object",
+          "properties": {
+            "backlog": {
+              "type": "string",
+              "description": "The column a started feature leaves."
+            },
+            "progress": {
+              "type": "string",
+              "description": "The column it enters."
+            },
+            "qa": {
+              "type": "string",
+              "description": "Where it goes once the preview is green."
+            },
+            "done": {
+              "type": "string",
+              "description": "Where QA passes it; without it QA is not waited for on the board."
+            }
+          },
+          "additionalProperties": false
+        },
+        "dates": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "description": "The issue's date field filled when the feature starts."
+            },
+            "end": {
+              "type": "string",
+              "description": "The one filled when it ends."
+            }
+          },
+          "additionalProperties": false
+        },
+        "issue": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "The label a new issue gets."
+            },
+            "type": {
+              "type": "string",
+              "description": "The type a new issue gets."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "the GitHub project board. `columns` names which column a started feature leaves (backlog) and enters (progress), where it goes once the preview is green (qa) and where QA passes it (done). `dates` names the issue date fields filled at the start and the end. `issue` is the label and type a new issue gets. Every key optional: a column not named is a move not made, and nothing here is assumed about your board."
+    },
+    "metrics": {
+      "type": "string",
+      "description": "a git repository of the team's own where each developer's cycle records of this product are published, one <developer>.jsonl per person. Only this product's records go there; a developer working on two products publishes each to its own team. Absent, the records stay on the developer's machine (~/.claude/sclaude/cycles.jsonl)."
+    },
+    "doctor": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "description": "What is checked, as `sclaude doctor` names it."
+          },
+          "check": {
+            "type": "string",
+            "description": "Runs in the product's root; exit 0 is ✓."
+          },
+          "fix": {
+            "type": "string",
+            "description": "The command to run when it fails."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "check"
+        ]
+      },
+      "description": "what the project asks of a developer's machine beyond what sclaude checks: each `check` runs in the project's root, and `sclaude doctor` shows ✓ when it exits 0, or ! with its last line and the `fix` to run. Warnings only: a developer may reasonably do without a project's extras."
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "type": "string",
+            "description": "The .env file, relative to the repository's root (~ allowed)."
+          },
+          "protected": {
+            "type": "boolean",
+            "description": "Real data: no feature is pointed there. The protected one is production."
+          },
+          "siteUrl": {
+            "type": "string",
+            "description": "Where production answers; the production regression runs against it."
+          },
+          "deployed": {
+            "type": "boolean",
+            "description": "No fixed address, such as previews."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "the project's databases, each the .env file that holds it, relative to the repository's root. A tree is on the one its link (`envLink`) points at; sclaude switches it by pointing the link elsewhere and, on Supabase, linking the CLI to the project that file's URL names. Credentials stay in the files; what sclaude needs it reads from there, and asks at the terminal when no file says. `protected` marks real data: no feature is pointed there and no session may switch a tree to production; its `siteUrl` is where production answers. `deployed` marks one with no fixed address, such as previews, which a local dev server does not run against. `envKeys` renames the keys read from the files: `supabaseUrl` (NEXT_PUBLIC_SUPABASE_URL), `database` (POSTGRES_URL_NON_POOLING) and `secretKey` (SUPABASE_SECRET_KEY, for devLogin). `envLink` names the file in a tree that points at its environment, the one your code loads its settings from (.env.local when absent). `buildCache` lists the folders a build keeps the settings it was made with in, removed when a tree moves to another environment ([\".next\"] when absent, [] for none)."
+    },
+    "devLogin": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The product's route for email sign-in links, taking token_hash, type and next."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "description": "sign a feature's browser in with one click. `path` is the product's route for email links, the one that takes `token_hash`, `type` and `next` and verifies them. With it the list at localhost:3000 and the bot's Mini App open a feature signed in: sclaude-proxy asks the feature's Supabase for a sign-in (recovery) token and sends the browser there. Who it signs in as is each developer's own, never committed: the first line of ~/.claude/sclaude/dev-login, else their git user.email. Never on a protected environment."
+    },
+    "maintainers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "the git addresses of the people who keep this project's shared sclaude rules, in .sclaude/team/. Everybody else's sessions put theirs in .sclaude/people/<name>/, and a hook keeps them out of team/; a maintainer lifts a rule from there. Absent or empty, everybody is a maintainer: what a project with one developer wants."
+    },
+    "review": {
+      "type": "string",
+      "enum": [
+        "github",
+        "github-local",
+        "local",
+        "off"
+      ],
+      "enumDescriptions": [
+        "the review workflow in GitHub Actions: runner minutes and its token; step 4 stops when it cannot run",
+        "the review workflow in GitHub Actions, and when it cannot run (Claude's limit, no Actions minutes, a runner without network) the feature moves to the review here",
+        "sclaude runs /code-review on this machine, your Claude account; the repository's Actions workflows are switched off",
+        "no review; step 4 answers only the checks and people"
+      ],
+      "default": "github",
+      "description": "where the pull request's review runs: \"github\" (the review workflow in Actions; the default, and what any word sclaude does not know means; when its Claude job cannot run — the subscription's limit, no Actions minutes, a runner without network — step 4 stops and says why), \"github-local\" (the same, and then the feature moves to the review on this machine for the rest of its life, other features for a while after), \"local\" (sclaude runs the same /code-review on this machine at step 4, under the Claude account logged in here, and posts its findings as threads on the pull request, as the workflow does, under the gh account: tokens, but no Actions minutes) or \"off\". The last two open the pull request labelled no-review, the workflow's own switch, so it skips itself at no cost. \"local\" is for running out of Actions minutes, so nothing on Actions counts in it: their checks on a pull request are not read. What they checked is the regression's `local` stage, run here before steps 2 and 4 close; list in it everything the project's CI workflows ran. Set from `sclaude config`, \"local\" also switches the repository's Actions workflows off (they would fail on every push, and mail about it), and \"github\" switches back on the ones it switched off."
+    },
+    "qa": {
+      "type": "string",
+      "enum": [
+        "github",
+        "both",
+        "auto",
+        "auto-own"
+      ],
+      "enumDescriptions": [
+        "QA moves the issue to Done on the board; sclaude waits",
+        "the same, or press a in the wait: sclaude ticks every criterion and moves the issue itself",
+        "nobody is waited for: a green preview is accepted at once",
+        "auto when the issue was opened by whoever works on it (the GitHub account sclaude runs as); github for anybody else's"
+      ],
+      "default": "github",
+      "description": "who accepts the feature once its preview is green: \"github\" (QA moves the issue to Done on the board and sclaude waits for it; the default), \"both\" (the same, or `a` pressed in sclaude's wait: it ticks every acceptance criterion in the issue and moves it to Done itself), \"auto\" (sclaude does that at once and waits for nobody: the preview regression is the only check) or \"auto-own\" (auto when the issue was opened by the one working on it — the GitHub account sclaude runs as — and github for anybody else's, whose author is the one to look). The issue gets a comment saying sclaude accepted it, so the board's history does not read as a person's look."
+    },
+    "merge": {
+      "type": "string",
+      "enum": [
+        "github",
+        "both",
+        "auto"
+      ],
+      "enumDescriptions": [
+        "the pull request is merged on GitHub; sclaude waits",
+        "the same, or sclaude asks, and m in the wait merges from here",
+        "nobody is waited for: merged once QA passed and GitHub allows it"
+      ],
+      "default": "both",
+      "description": "who merges the pull request once QA passed: \"github\" (somebody clicks it on GitHub; sclaude waits), \"both\" (the same, or sclaude asks, and `m` pressed in its wait merges from here; the default) or \"auto\" (sclaude merges as soon as QA passed and GitHub allows it, and carries on). Never before QA: with `qa` on github, auto still waits for the board."
+    },
+    "metricsTeam": {
+      "type": "string",
+      "enum": [
+        "real",
+        "demo"
+      ],
+      "enumDescriptions": [
+        "the metrics page compares the people whose work is in the records",
+        "three generated teammates beside them, drawn from the real figures, to show the page with a team"
+      ],
+      "default": "real",
+      "description": "who the metrics page compares: \"real\", the people whose work is in the records, with no team part when there is one; \"demo\", three generated teammates beside the real developer, drawn from the real figures by fixed profiles (two who write far more code, one who only fixes bugs) and kept per browser — for showing the page with a team. Generated data: never present it as anybody's real work. Set from `sclaude config`, it is one machine's only, as every choice is."
+    },
+    "sleep_mode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "enumDescriptions": [
+        "step 4 goes on by itself, as [g] does, while an /isleep night over every session is on (not /isleep here)",
+        "step 4 always goes on by itself",
+        "only where [g] is ticked by hand"
+      ],
+      "default": "auto",
+      "description": "when step 4's review goes on by itself, as `[g]` does (no question after a review pass: a failed pass runs again, the fixes are checked, open findings go back to a review session): \"auto\" (while the person's /isleep night over every session is on — not an `/isleep here` one — and asking again once they are back; the default), \"on\" (always) or \"off\" (only where `[g]` is ticked by hand). A `[g]` set by hand on a feature, on or off, wins over it."
+    },
+    "previewRegression": {
+      "type": "string",
+      "enum": [
+        "full",
+        "smoke",
+        "none"
+      ],
+      "enumDescriptions": [
+        "the stage's whole list in `regression`, against the preview, before QA",
+        "only `regression.smoke`, the product's few vital paths (the whole list where it declares none)",
+        "no regression at this stage, and no gate"
+      ],
+      "default": "full",
+      "description": "what the preview's regression runs: \"full\" (its whole `regression.preview` list; the default), \"smoke\" (`regression.smoke`, the product's few vital paths — the whole list where the product declares none) or \"none\" (no regression and no gate there). Smoke is the product's own: name its parts in `regression.smoke` and their command in `commands`; a part called `smoke` is run against the deployment the way `e2e` is (E2E_BASE_URL exported), so `playwright test --grep @smoke` over the same suite, with the vital specs tagged @smoke, is all it takes."
+    },
+    "prodRegression": {
+      "type": "string",
+      "enum": [
+        "full",
+        "smoke",
+        "none"
+      ],
+      "enumDescriptions": [
+        "the stage's whole list in `regression`, against production, after the ship",
+        "only `regression.smoke`, the product's few vital paths (the whole list where it declares none)",
+        "no regression at this stage, and no gate"
+      ],
+      "default": "full",
+      "description": "the same, for production's regression after the ship: \"full\" (the default), \"smoke\" or \"none\"."
+    },
+    "demo": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ],
+      "enumDescriptions": [
+        "step 2 records a demo video of the feature before its question, and it is brought up to the code before QA (with qa auto, before the last epilogue)",
+        "no demo videos: the report and the criteria are the check"
+      ],
+      "default": "on",
+      "description": "whether the feature is shown as video (the sdemo skill): \"on\" (step 2 records a demo before its question, and it is recorded again when the code changed since — before QA, or before the last epilogue with qa auto; the default) or \"off\" (no demo videos anywhere in the cycle: the report and the criteria are the check)."
+    },
+    "demoVoice": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ],
+      "enumDescriptions": [
+        "a recorded demo is spoken: each step's line and each scenario's card, in English, by a model on this machine's CPU (~350 MB, once)",
+        "the demo videos are silent; the captions say it all"
+      ],
+      "default": "on",
+      "description": "whether a recorded demo is spoken: \"on\" (each step's line and each scenario's card read aloud on the video, in English, by a model run on this machine's CPU — fetched once, ~350 MB, through uv; the default) or \"off\" (silent videos)."
+    },
+    "simplify": {
+      "type": "string",
+      "enum": [
+        "on",
+        "off"
+      ],
+      "enumDescriptions": [
+        "/simplify cleans the code in step 2 before its question (each part's too), and once more over the whole pull request in a polish round when step 4's review has nothing left open",
+        "no /simplify, and no polish round"
+      ],
+      "default": "on",
+      "description": "whether /simplify (Claude Code's own skill: reuse, simpler code, efficiency) cleans the feature: \"on\" (step 2 runs it before its question, each part's session over its part; step 4 runs it once more, over what changed since step 2's, in a polish round once the review has nothing left open; the default) or \"off\" (no /simplify, and no polish round)."
+    },
+    "partAccept": {
+      "type": "string",
+      "enum": [
+        "whole",
+        "each"
+      ],
+      "enumDescriptions": [
+        "a feature built in parts is shown once, whole, when every part is built; the parts' reviews follow",
+        "each part's session ends on its demo and the Accept question, and the whole is accepted again at the end"
+      ],
+      "default": "whole",
+      "description": "a feature built in parts: \"whole\" (the person sees it once, when every part is built, and accepts it then; the parts become one pull request; the default) or \"each\" (every part's session ends on its demo and the Accept question too)."
+    },
+    "reviewBlocks": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The changed lines past which a pull request is cut into blocks."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The lines a block holds at most."
+        }
+      },
+      "additionalProperties": false,
+      "description": "a pull request too big for one review is read in blocks: \"from\" the changed lines past which it is cut (generated files left out; 5000 when unset), \"size\" the lines a block holds at most (3000 when unset), and the change to a block's files after which it is read whole again; a block grown past it by then is split before that read."
+    },
+    "ship": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "auto",
+        "off"
+      ],
+      "enumDescriptions": [
+        "after the merge sclaude asks: Ship to production? [y/n]",
+        "shipped without the question; still asked when QA or a check was passed over, or other features' code rides along",
+        "sclaude never deploys to production; the issue closes as merged"
+      ],
+      "default": "ask",
+      "description": "whether the merge goes on to production: \"ask\" (sclaude asks Ship to production? after the merge; the default), \"auto\" (shipped without that question — still asked when QA or a check was passed over, or other features' code rides along) or \"off\" (sclaude never deploys production; the issue closes as merged and accepted, to be shipped by hand)."
+    },
+    "envLink": {
+      "type": "string",
+      "description": "The file in a tree your code loads its settings from, which sclaude points at the chosen environment's .env file. Absent, .env.local."
+    },
+    "envKeys": {
+      "type": "object",
+      "properties": {
+        "supabaseUrl": {
+          "type": "string",
+          "description": "Absent, NEXT_PUBLIC_SUPABASE_URL."
+        },
+        "database": {
+          "type": "string",
+          "description": "Absent, POSTGRES_URL_NON_POOLING."
+        },
+        "secretKey": {
+          "type": "string",
+          "description": "Absent, SUPABASE_SECRET_KEY."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The names of the keys sclaude reads from the .env files, where yours differ."
+    },
+    "buildCache": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The folders a build keeps its settings in, removed when a tree moves to another environment. Absent, [\".next\"]; [] for none."
+    }
+  },
+  "additionalProperties": false
+}

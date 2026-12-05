@@ -1,4 +1,5 @@
 {
+  "$schema": "https://sclaude.dev/schema/config.json",
   "README": [
     "What sclaude knows about a project. Copy this into the repository as",
     ".sclaude/config.json and commit it: it describes the project, so it belongs to",

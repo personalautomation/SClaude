@@ -967,6 +967,7 @@ regression_run_body() {
       warn "    It is named in the stage's list but has no arm in"
       warn "    regression_command; the run stops rather than reporting green"
       warn "    on a check it never made."
+      info "    what to do: https://sclaude.dev/help/#no-part-command" >&2
       state_set "$state" "regression.$stage.status" failed
       state_set "$state" "regression.$stage.failed_at" "$part"
       state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"

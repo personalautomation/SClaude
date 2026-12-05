@@ -54,13 +54,15 @@ tmp = tempfile.mkdtemp()
 try:
     config = os.path.join(tmp, "repo", ".sclaude", "config.json")
     write(config, {"commands": {"lint": "npm run lint"}, "regression": {"local": ["lint"]},
-                   "review": "local", "extra": 1})
+                   "review": "local", "extra": 1, "$schema": "https://sclaude.dev/schema/config.json",
+                   "README": ["copied with the example"]})
 
     with open(EXAMPLE) as fh:
         example = json.load(fh)
-    # Every top-level key of the example but the README is a section the
-    # README must explain, or it would be missing from the screen.
-    sections = [k for k in example if k != "README"]
+    # Every top-level key of the example but the README and the schema's
+    # address is a section the README must explain, or it would be missing
+    # from the screen.
+    sections = [k for k in example if k not in ("README", "$schema")]
 
     rc, out = menu("rows", config, EXAMPLE)
     keys = [line.split("\t")[0] for line in out.splitlines()]
@@ -68,6 +70,7 @@ try:
     for key in sections:
         check_true("row-for-" + key, key in keys)
     check_true("row-for-unknown", "extra" in keys)
+    check_true("no-row-for-schema", "$schema" not in keys and "README" not in keys)
     rows = dict(line.split("\t", 1) for line in out.splitlines())
     check_true("review-row-value", rows["review"].startswith("local — "))
     check_true("commands-row-value", rows["commands"].startswith("lint — "))

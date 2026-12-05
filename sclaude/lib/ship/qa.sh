@@ -485,6 +485,7 @@ qa_wait() {
         warn "  Issue #$issue is in '$now' — unexpected while waiting for QA."
         info "  Please set the ticket status: '$QA_DONE' if it is accepted,"
         info "  '$QA_FROM'${PROGRESS_FROM:+ or '$PROGRESS_FROM'} if it needs work."
+        info "  what to do: https://sclaude.dev/help/#qa-column" >&2
         said="$now"
         # Said here; the timer need not say it again on Telegram.
         watch_mark "$slug" "$now"

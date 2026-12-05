@@ -46,6 +46,14 @@ at production.
 **Unknown keys.** `sclaude config` lists a key sclaude does not read as such,
 so a misspelt key is visible rather than silently ignored.
 
+**Help from your editor.** A first line of
+`"$schema": "https://sclaude.dev/schema/config.json"` lets VS Code, JetBrains
+IDEs and any editor that reads JSON Schema complete the keys, show what each
+one is for and the values a choice takes, and mark a misspelt key or a value
+sclaude does not know as you type. `sclaude new` writes that line into the file
+it offers; add it by hand to a file written before. The schema is built from
+the same explanations as this page.
+
 ## Choices you can make for your machine
 
 Each of these takes one word from a fixed list. Any other word, or none, means

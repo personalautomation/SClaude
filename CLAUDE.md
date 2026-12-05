@@ -135,6 +135,31 @@ breaks the other silently — grep before you edit:
   `docs/glossary.js` — built from `site/glossary.html` and
   `site/glossary.js` — opens on every page that loads it.
 
+- Three addresses on sclaude.dev belong to the tool, and installed copies
+  keep printing or naming them, so none moves (`site/README.md`, "What
+  sclaude itself reads from the site"). `https://sclaude.dev/help/#<code>`,
+  the `what to do:` line under a message (in the shell modules, `install.sh`,
+  `keepawake/telegramd.py`), opens the entry of `docs/troubleshooting.md`
+  that starts with `<a id="<code>"></a>`; `help_page` in
+  `site/build.py` builds it into `docs/help/index.html`.
+  `tests/help-links.py` fails on a code with no entry, an entry no line
+  names, and a page without the id. `https://sclaude.dev/schema/config.json`
+  is `ADDRESS` in `sclaude/lib/core/config_schema.py`, written into
+  `docs/schema/config.json` by the build from the example's README sections
+  (`explanations`) and `CHOICES`, named in `config.example.json` and in the
+  proposal `project_init.py` writes, and passed over, like the example's
+  `README`, by `NOT_SECTIONS` in `config_menu.py`, which `rows` there and
+  the bot's menu in `keepawake/project_config.py` both read; a README section added without a shape in `SHAPES`
+  stops the build, and `tests/config-schema.py` checks the example, the
+  choices and the shell's reads against it. `https://sclaude.dev/install` is
+  `docs/install`, shown in the README, `docs/setup.md`, `docs/index.html`, the
+  wiki's Home and Getting-Started and both halves of `keepawake/docs.py`;
+  `tests/get-sclaude.py` runs it.
+
+  <!-- Added by Claude on 2026-12-05 at the user's request: the domain
+  sclaude.dev gives sclaude's messages a help page, its config a schema and
+  its install one line. -->
+
 - `KeepAwake.ps1` and `keepawake/hold_loop.py` (the holding side of
   `keepawake-linux` and `keepawake-macos`) write hold-log lines that
   `bin/keepawake` greps for (`hold set|hold released|holding`);
@@ -955,7 +980,7 @@ still made.
 
 The user documentation is in two layers. `README.md` is the front page: what
 sclaude solves and why a team would adopt it, the decks, the process map and
-the video, who it fits, a four-line start, and the table of the guides. It
+the video, who it fits, a three-line start, and the table of the guides. It
 names nothing technical beyond that — no command reference, no settings, no
 paths. How to use the tools is in the guides it lists: `docs/setup.md`
 (environment, installation), `docs/sclaude-guide.md` (the commands, a feature

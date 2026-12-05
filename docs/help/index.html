@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When something goes wrong — SClaude</title>
+<meta name="description" content="What a line sclaude prints means and what to do about it: the machine, updates, the config, the review, QA, Docker and the bot.">
+<meta property="og:title" content="When something goes wrong">
+<meta property="og:description" content="What a line sclaude prints means and what to do about it: the machine, updates, the config, the review, QA, Docker and the bot.">
+<meta property="og:image" content="https://sclaude.dev/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og.jpg">
+<meta property="og:url" content="https://sclaude.dev/help/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/help/">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "When something goes wrong", "description": "What a line sclaude prints means and what to do about it: the machine, updates, the config, the review, QA, Docker and the bot.", "url": "https://sclaude.dev/help/", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=9e213288">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../">SClaude</a> / Help</p>
+<h1>When something goes wrong</h1>
+<p class="lede">What you see, what it means and what to do, for the cases people meet most. The quoted lines are the beginning of what sclaude prints. Run <code>sclaude doctor</code> first whenever something looks wrong with the machine: it lists every gap it knows of, with the command that fixes it.</p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#installing-and-the-machine">Installing and the machine</a></li><li><a href="#updates-of-sclaude">Updates of sclaude</a></li><li><a href="#the-product-s-config">The product&#x27;s config</a></li><li><a href="#a-step-and-its-session">A step and its session</a></li><li><a href="#step-4-the-review">Step 4: the review</a></li><li><a href="#preview-qa-and-production">Preview, QA and production</a></li><li><a href="#databases-and-docker">Databases and Docker</a></li><li><a href="#the-feature-s-address-and-signing-in">The feature&#x27;s address and signing in</a></li><li><a href="#the-workshop-and-the-bot">The workshop and the bot</a></li></ol></nav>
+<main class="prose help">
+<p>A line ending in <code>what to do: https://sclaude.dev/help/#…</code> opens this page, built for the site, at the entry about it.</p>
+<h2 id="installing-and-the-machine">Installing and the machine</h2>
+<p id="systemd" class="entry"><strong><code>error: systemd's user manager does not answer (systemctl --user).</code></strong> — WSL without systemd. Put <code>[boot]</code> and <code>systemd=true</code> in <code>/etc/wsl.conf</code>, run <code>wsl --shutdown</code> from Windows, open the distribution again and run <code>./install.sh</code> again.</p>
+<p id="linger" class="entry"><strong><code>note: run 'sudo loginctl enable-linger $USER'</code></strong>, or doctor&#x27;s <em>linger is off</em> — without it the background units, the bot among them, stop when you close your last terminal. Run the command once.</p>
+<p><strong><code>note: ~/.local/bin is not on PATH</code></strong> — add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell&#x27;s startup file.</p>
+<p id="port-held" class="entry"><strong><code>note: sclaude-proxy.socket did not start — something holds :3000</code></strong> (or the gate on <code>127.0.0.1:3001</code>; on macOS <em>holds :3000 — sclaude.proxy is not installed</em>) — an old dev server or a hand-started proxy has the port. Stop it, then run <code>./install.sh</code> again.</p>
+<p><strong>doctor&#x27;s warnings (<code>!</code>)</strong> — each names something the machine lacks, and the dim line under it is the fix: <code>vercel login</code>, <code>chmod 600</code> on an <code>.env</code> file others can read, <code>./install.sh</code> for a unit that is not running, an environment not chosen yet. Warnings do not fail doctor; only ✗ does.</p>
+<p><strong>doctor&#x27;s <em>gh X is older than 2.48</strong></em> — that gh cannot read a long list from GitHub in one go, so every pull request reads as unreadable and its review step never closes, and a new issue is created without its milestone. Upgrade gh (its own install page, or your package manager&#x27;s newer channel).</p>
+<h2 id="updates-of-sclaude">Updates of sclaude</h2>
+<p><strong><code>instruments: N commit(s) behind main, not updated —</code></strong> followed by <em>has uncommitted changes</em>, or <em>main has diverged from origin/main</em> — your own edits or commits in sclaude&#x27;s checkout stand in the way. Commit or stash an edit and run <code>sclaude update</code>; move commits of your own to a branch with <code>sclaude propose</code>, which also sends them as a pull request.</p>
+<p><strong><code>instruments: update from origin put off — another sclaude runs from this checkout</code></strong> — another terminal runs sclaude from the same checkout, and replacing the files under it would break its sessions. The run goes on with the code on disk; the update is taken by the next start when no other sclaude runs. Said once a run.</p>
+<p><strong><code>instruments: N local branch(es) hold work found nowhere else</code></strong> — branches of sclaude&#x27;s checkout that are on this machine alone and whose work is not on <code>main</code>, most often a fix a session made in a workshop that was never sent. It is a note: the run goes on. <code>sclaude doctor</code> lists each branch with the command to read it; send it, push it, or delete it, and the note goes. A branch that ends where it began — <code>main</code> taken in after its work was squashed, or its work reverted — is named too, since its lines cannot tell which: read it before you delete it. Any other branch whose work did reach <code>main</code> (squashed) appears only in <code>sclaude doctor</code>, with the command that deletes it. <strong><code>the look for local branches took too long</code></strong> — the same look ran out of time at the start; <code>sclaude doctor</code> runs it without a limit.</p>
+<p><strong><code>instruments: N worktree(s) left behind, their work on main</code></strong> — trees of sclaude&#x27;s checkout opened by hand for a change, whose change is on <code>main</code> now, with nothing uncommitted in them and nothing working there. It is a note: the run goes on. <code>sclaude doctor</code> names each one with the command that removes it and its local branch; a copy of the branch on origin stays. sclaude&#x27;s own workshops are not counted: it removes them itself.</p>
+<p><strong>Nothing new ever arrives</strong> — the checkout may be a clone of a fork, which takes updates only from the fork (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/setup.md#where-updates-come-from">Where updates come from</a>). <code>git -C &lt;checkout&gt; remote get-url origin</code> says which.</p>
+<h2 id="the-product-s-config">The product&#x27;s config</h2>
+<p><strong><code>Production — main in &lt;repo&gt; is not what origin holds:</code></strong> with the keys of <code>.sclaude/config.json</code> that differ — the main checkout has an edit or a commit origin lacks, often a hand edit of the committed config. Commit and push it, or take origin&#x27;s copy (<code>git -C &lt;repo&gt; checkout origin/main -- .sclaude/config.json</code>). A choice meant for your machine alone belongs in <code>sclaude config</code> (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#how-the-file-works">How the file works</a>).</p>
+<p id="no-part-command" class="entry"><strong><code>✗ &lt;part&gt; — no command for this part.</code></strong> — a part named in <code>regression</code> has no entry in <code>commands</code>. Add the command or take the part out of the list (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#regression">regression</a>).</p>
+<p><strong><code>No preview deploy: the product names none</code></strong>, or <strong><code>Production: not offered — the product names no deploy</code></strong> — the product does not use Vercel and names no <code>deploy</code> command (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#hosting-deploy">Hosting: deploy</a>). <em>Production: not deployed — ship is off</em> means <code>ship: off</code>.</p>
+<h2 id="a-step-and-its-session">A step and its session</h2>
+<p><strong>You left a session (Ctrl-C, <code>/exit</code>, a closed tab)</strong> — nothing is lost: sclaude remembers the step and the conversation. <code>sclaude &lt;name&gt;</code> opens it again; <code>sclaude reset &lt;name&gt;</code> starts the step over without its conversation.</p>
+<p><strong>A session stopped at Claude&#x27;s usage limit</strong> — sclaude says when the limit resets and resumes the session where it stopped by itself. A review pass on this machine that meets the limit is waited out the same way: sclaude says when the review runs again and runs it then, asking nothing.</p>
+<p><strong><code>A merge is under way in the tree; the step has not been started.</code></strong> — a merge of main was left half done. Finish it with <code>sclaude sync &lt;name&gt;</code> or back it out with <code>git -C &lt;tree&gt; merge --abort</code>.</p>
+<p><strong><code>A rebase (or a git am) is under way in the tree; the step has not been started.</code></strong> — a rebase was left half done: one stopped on a conflict, or broken off. Finish it, or back it out with <code>git -C &lt;tree&gt; rebase --abort</code> (<code>git -C &lt;tree&gt; am --abort</code> for an am). sclaude backs out the rebases it starts itself and puts the branch back; when it cannot, it says <strong><code>… could not be put back at &lt;head&gt;: look at git status in &lt;tree&gt;</code></strong> instead.</p>
+<p><strong><code>the main checkout could not be fast-forwarded to origin/main</code></strong> at <code>sclaude new</code> — an edit or a commit of its own in the main checkout. Clear it, then run the <code>git merge --ff-only origin/main</code> the message shows.</p>
+<h2 id="step-4-the-review">Step 4: the review</h2>
+<p id="review-on-github" class="entry"><strong><code>The automatic review of PR #N could not run on GitHub:</code></strong> with <em>step 4 stops here</em> — the review workflow in Actions could not run: the Claude subscription&#x27;s limit, no Actions minutes, or a runner without network; the message says which and when it resets. Wait and come back with <code>sclaude &lt;name&gt;</code>, or set <code>review</code> to <code>github-local</code> or <code>local</code> in <code>sclaude config</code> to review on this machine (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#review">review</a>). With <code>github-local</code> the move happens by itself and the message says so.</p>
+<p><strong><code>Step 4 is not done — red: …; N review thread(s) open.</code></strong> — step 4 closes only with no open thread, no red or running check and green local tests. Let the rounds run; <code>[s]</code> (⏭ in the feature&#x27;s topic) makes the next pass the last that looks for new findings, and <code>[g]</code> lets the rounds go on without asking (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/sclaude-guide.md#a-feature-start-to-finish">A feature, start to finish</a>).</p>
+<p><strong><code>GitHub did not answer about PR #N: step 4 closes on what the review last showed.</code></strong> — GitHub was unreachable as step 4 was closing. A network fault does not hold the step, so it closed without a final look. If the review was still running, check the pull request on GitHub; nothing else needs doing.</p>
+<p><strong><code>Nothing is left open on PR #N: a polish round</code></strong> — the review found nothing more, and one session cleans what changed since step 2&#x27;s <code>/simplify</code> (or the whole change, the line says which) before step 4 closes. Turn it off with <code>simplify: off</code> (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#simplify">simplify</a>).</p>
+<p><strong><code>Yours to resolve on GitHub — you decided to leave these as they are:</code></strong> — threads you chose to leave still count as open until resolved. Open each link, press <em>Resolve conversation</em>, then answer <code>y</code>.</p>
+<p><strong><code>N review thread(s) were left at night for you to confirm.</code></strong> — during an <code>/isleep</code> night these were held for your word. Answer <code>y</code> to go through them in a session.</p>
+<h2 id="preview-qa-and-production">Preview, QA and production</h2>
+<p><strong>The QA wait never ends</strong> (<em>Waiting for QA on issue #N</em>) — nobody has moved the issue to Done, or the column names in <code>board.columns</code> are not the board&#x27;s. Move the issue, or fix the names (case and spaces do not matter). Without <code>board.columns.done</code> QA is not waited for at all (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#the-board-board">The board</a>, <a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#qa">qa</a>).</p>
+<p id="qa-column" class="entry"><strong><code>Issue #N is in '&lt;column&gt;' — unexpected while waiting for QA.</code></strong> — the issue went to a column that is neither a pass nor a hand-back. Put it in Done, or back in In progress if it needs work.</p>
+<p id="board-scope" class="entry"><strong><code>could not read issue #N on the board; if the token lacks the right: gh auth refresh -s project</code></strong> — <code>gh</code>&#x27;s token lacks the <code>project</code> scope. Run that command.</p>
+<p><strong>The menu says <em>steps done, production held</strong></em> — production&#x27;s tests were red and it was not rolled back. <code>sclaude regression &lt;name&gt; prod</code> runs them again (green lifts the hold), <code>sclaude rollback &lt;name&gt;</code> puts production back, and <code>sclaude return &lt;name&gt;</code> sends the feature back to step 4 (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/cycle.md#production-rollback-that-refuses-to-trample-somebody-else">Production rollback</a>).</p>
+<h2 id="databases-and-docker">Databases and Docker</h2>
+<p id="docker-down" class="entry"><strong><code>docker: not running — starting Docker Desktop…</code></strong>, then <em>still not up</em> or <strong><code>database: Docker is not running and sclaude could not start it</code></strong> — the feature falls back to the shared local database. Start Docker and run <code>sclaude dev &lt;name&gt;</code> again; <code>SCLAUDE_DOCKER_WAIT</code> and <code>SCLAUDE_DOCKER_DESKTOP</code> adjust the start (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/sclaude-guide.md#switches">Switches</a>).</p>
+<p id="docker-socket" class="entry"><strong><code>docker: this user may not use the Docker socket</code></strong> — add yourself to the <code>docker</code> group (<code>sudo usermod -aG docker $USER</code>, then log in again).</p>
+<p id="db-start" class="entry"><strong><code>database: supabase start failed — see .sclaude/local/feature/db.log</code></strong> — the feature&#x27;s own stack did not start; the log in its tree says why. <code>sclaude dev --rebuild-db &lt;name&gt;</code> builds and fills it again. <em>Docker could not publish ports</em> on Windows means a reserved port range: the message names the commands that free it.</p>
+<p id="db-old-ports" class="entry"><strong><code>database: could not stop this feature's stack on its old block of ports</code></strong> — its block of ports moved (on Windows, to a range the system came to reserve) while the stack ran, and stopping it to start it on the new block failed, so the feature falls back to the shared local database. <code>db.log</code> in its tree says why; <code>sclaude dev --stop &lt;name&gt;</code> and then <code>sclaude dev &lt;name&gt;</code> start it on the new block.</p>
+<p id="command-not-on-path" class="entry"><strong><code>database: `npx` is not on this process's PATH</code></strong> (or <strong><code>the dev server did not start: `npm` is not on this process's PATH</code></strong>) — the process that started the feature cannot find the command the product&#x27;s config runs, so nothing was started; the database and the code are fine. Run <code>sclaude dev &lt;name&gt;</code> from a shell where that command works.</p>
+<p><strong><code>Which database should features on this machine work against?</code></strong> — asked once per machine. A production environment is never offered for a feature, and <code>SCLAUDE_ENV</code> naming one is ignored (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/sclaude-guide.md#environments-and-databases">Environments and databases</a>).</p>
+<h2 id="the-feature-s-address-and-signing-in">The feature&#x27;s address and signing in</h2>
+<p><strong><code>Starting &lt;feature&gt;…</code></strong> when you open its address — a feature nobody opened for half an hour is stopped and starts again on the next visit, in about a minute. <em>did not start</em>: run <code>sclaude dev &lt;name&gt;</code> in a terminal to see why.</p>
+<p><strong>One-click sign-in says the config has no <code>devLogin</code></strong> — add the product&#x27;s sign-in route (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md#signing-in-devlogin">Signing in: devLogin</a>).</p>
+<h2 id="the-workshop-and-the-bot">The workshop and the bot</h2>
+<p><strong><code>Send, reopen or drop?</code></strong> — a fix a session made to sclaude is ready to go out, and something needs your word: lines that may name your product, red tests, an unreviewed change, or sending set to <code>ask</code>. Read the lines and choose; the question comes back every time you open the feature until you answer (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/team.md">For a team</a>).</p>
+<p id="bot-token" class="entry"><strong>The Telegram bot is silent</strong> — read its log, <code>journalctl --user -u keepawake-telegram.service -f</code>. <em>no KEEPAWAKE_BOT_TOKEN or KEEPAWAKE_CHAT_ID</em>: fill <code>~/.config/keepawake/env</code>; <em>readable by the group or everyone</em>: <code>chmod 600</code> it; <em>a second instance … (HTTP 409)</em>: the same token runs on another machine — each machine needs its own bot (<a href="https://github.com/personalautomation/SClaude/blob/main/docs/tools.md#configuration">Configuration</a>). While you are at the terminal, questions reach the chat silently, by design.</p>
+<p id="phone-held" class="entry"><strong><code>Not sent to the phone: sclaude pid &lt;pid&gt; (&lt;tty or no terminal&gt;) holds this feature's questions.</code></strong> — another sclaude has a question waiting on the same channel, and this one asks in its terminal only. <em>no terminal</em> is one started by the bot, or one whose window was closed. Answer or end that one (<code>kill &lt;pid&gt;</code>), and the next question reaches the phone.</p>
+<p class="first-posted">The same guide <a href="https://github.com/personalautomation/SClaude/blob/main/docs/troubleshooting.md">on GitHub →</a>; missing a message? <a href="https://github.com/personalautomation/SClaude/issues">Open an issue</a>.</p>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=054a4239" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

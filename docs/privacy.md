@@ -51,6 +51,16 @@ when the tree is next opened.
   it asks the resolver of the network you are on. So the name reaches
   Tailscale, often Google, and sometimes your local network's resolver.
 
+**From the site, sclaude.dev.** sclaude itself never calls it. Three things
+there are fetched by you or your tools: the install script, when you install
+with `curl … | bash`; the help page, when you open a `what to do:` link a
+message ends with; and the config's schema, which an editor that reads JSON
+Schema fetches when your product's `.sclaude/config.json` names it in
+`"$schema"`. Each is a plain request for a public file, served by GitHub Pages;
+the help page counts its visits as every page of the site does, with
+Cloudflare's cookieless analytics. Delete the `"$schema"` line and the editor
+asks for nothing.
+
 **What stays on your machine.** Session transcripts, terminal recordings,
 each feature's history and its DORA page, the journal of what went to a feature's Telegram topic and came back (`.sclaude/local/feature/telegram-log.jsonl`, with no token, address or key in it), and your cycle records
 (`~/.claude/sclaude/`) when no `metrics` repository is set. The product's

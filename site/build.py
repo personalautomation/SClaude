@@ -7,6 +7,12 @@
     python3 site/build.py --check   write nothing; exit 1 when a built file is
                                     not what the sources write (tests/site.py)
 
+`docs/schema/config.json` — the schema a product's .sclaude/config.json names in
+"$schema" — is what sclaude/lib/core/config_schema.py writes.
+
+`docs/help/index.html` — sclaude.dev/help/, which lines sclaude prints link to
+by an entry's anchor — is built from the guide `docs/troubleshooting.md` (help_page()).
+
 The sources are `site/roadmap.html` and `site/materials/<slug>.html`, each an
 HTML comment holding a JSON header followed by the body; site/README.md spells
 the format out. index.html and contact.html are written by hand and carry the
@@ -23,6 +29,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pilot_sheet  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sclaude", "lib", "core"))
+import config_schema  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "site")
@@ -233,8 +241,10 @@ def card(slug, meta, prefix):
                html.escape(meta.get("short") or meta["title"]), html.escape(meta["description"])))
 
 
-def article(slug, meta, body, materials):
-    used = set()
+def sections(body, used=()):
+    """(body, contents): every <h2> given an id from its text, unique on the
+    page (`used`, ids taken already), and the table of contents of them."""
+    used = set(used)
 
     def anchor(m):
         ident = base = slugify(text_of(m.group(1))) or "section"
@@ -247,6 +257,11 @@ def article(slug, meta, body, materials):
     body = H2.sub(anchor, body)
     toc = "".join('<li><a href="#%s">%s</a></li>' % (i, html.escape(text_of(t)))
                   for i, t in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body, re.S))
+    return body, toc
+
+
+def article(slug, meta, body, materials):
+    body, toc = sections(body)
     url = f"{BASE}materials/{slug}.html"
     faqs = [{"@type": "Question", "name": text_of(q),
              "acceptedAnswer": {"@type": "Answer", "text": text_of(a)}}
@@ -357,13 +372,113 @@ def dots(body):
     return f'<ul class="dots" aria-label="Sections">{links}</ul>\n'
 
 
+# --- the help page: docs/troubleshooting.md for sclaude.dev/help/ ----------------
+#
+# The guide stays the source, read on GitHub and in the wiki as before; the
+# page is it in the site's dress, so a line sclaude prints can end with an
+# address a person opens in one click
+# (`what to do: https://sclaude.dev/help/#<code>`). An entry
+# such a line names opens with `<a id="<code>"></a>` in the guide, which the
+# page turns into the paragraph's id; tests/help-links.py checks that every
+# code a line names has its entry, and that every entry is named.
+GUIDES = "https://github.com/personalautomation/SClaude/blob/main/docs/"
+ANCHOR = re.compile(r'\A<a id="([a-z0-9-]+)"></a>')
+
+
+def md_inline(text):
+    """One paragraph of the guide's Markdown: `code`, **bold**, *italic* and
+    [links]; a link to a sibling guide goes to it on GitHub."""
+    text = text.replace("\\`", "\x00")  # an escaped backtick stays one, in code too
+    codes = []
+
+    def keep(m):
+        codes.append("<code>%s</code>" % html.escape(m.group(1).replace("\x00", "`"), quote=False))
+        return "\x01%d\x01" % (len(codes) - 1)
+
+    text = re.sub(r"`([^`]+)`", keep, text)
+    text = html.escape(text.replace("\x00", "`"))
+
+    def link(m):
+        href = m.group(2)
+        if not re.match(r"https?:|#", href):
+            href = GUIDES + href
+        return '<a href="%s">%s</a>' % (href, m.group(1))  # escaped with the text
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<em>\1</em>", text)
+    return re.sub(r"\x01(\d+)\x01", lambda m: codes[int(m.group(1))], text)
+
+
+def md_blocks(source):
+    """(title, lede, body html, anchors) of a guide: `#` the title, the first
+    paragraph the lede, `##` the sections, paragraphs and `-` lists below them.
+    Nothing else is read: a fence, a table or a nested list comes out as a
+    paragraph."""
+    title, lede, out, used, headings = "", "", [], set(), set()
+    for block in re.split(r"\n\s*\n", source.strip()):
+        lines = block.strip().splitlines()
+        first = lines[0]
+        if first.startswith("# "):
+            title = first[2:].strip()
+        elif first.startswith("## "):
+            heading = md_inline(first[3:].strip())
+            headings.add(slugify(text_of(heading)))
+            out.append("<h2>%s</h2>" % heading)
+        elif first.startswith("- "):
+            items = re.split(r"\n- ", "\n" + block.strip())[1:]
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % md_inline(" ".join(i.split()))
+                                              for i in items))
+        else:
+            text = " ".join(" ".join(lines).split())
+            m = ANCHOR.match(text)
+            ident = ""
+            if m:
+                ident, text = m.group(1), text[m.end():]
+                if ident in used:
+                    sys.exit(f"docs/troubleshooting.md: the anchor {ident!r} twice")
+                used.add(ident)
+            if not lede and not out:
+                lede = md_inline(text)
+                continue
+            out.append('<p%s>%s</p>' % (' id="%s" class="entry"' % ident if ident else "", md_inline(text)))
+    if used & headings:  # sections() would rename the section, and its links land on the entry
+        sys.exit(f"docs/troubleshooting.md: the anchor {sorted(used & headings)[0]!r} is a section's id")
+    return title, lede, "\n".join(out) + "\n", used
+
+
+def help_page():
+    with open(os.path.join(DOCS, "troubleshooting.md"), encoding="utf-8") as f:
+        title, lede, body, anchors = md_blocks(f.read())
+    body, toc = sections(body, anchors)
+    url = BASE + "help/"
+    description = ("What a line sclaude prints means and what to do about it: the machine, updates, the "
+                   "config, the review, QA, Docker and the bot.")
+    ld = ld_script({"@context": "https://schema.org", "@type": "TechArticle", "headline": title,
+                    "description": description, "url": url, "author": AUTHOR, "inLanguage": "en",
+                    "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": BASE}})
+    return (head(title, description, url, "../", ld)
+            + nav("../")
+            + '<header class="phero mat"><div class="wrap">\n'
+            + '<p class="crumbs"><a href="../">SClaude</a> / Help</p>\n'
+            + "<h1>%s</h1>\n" % html.escape(title)
+            + '<p class="lede">%s</p>\n' % lede
+            + "</div></header>\n"
+            + '<div class="wrap article">\n<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc
+            + '<main class="prose help">\n' + body
+            + '<p class="first-posted">The same guide <a href="%stroubleshooting.md">on GitHub →</a>; '
+              'missing a message? <a href="https://github.com/personalautomation/SClaude/issues">Open an issue</a>.</p>\n' % GUIDES
+            + "</main>\n</div>\n"
+            + FOOT.format(up="../", gl=GLOSSARY_VERSION))
+
+
 def sitemap(materials):
     rows = [("", "weekly", "1.0"), ("roadmap.html", "monthly", "0.9"), ("materials.html", "weekly", "0.8")]
     rows += [(f"materials/{s}.html", "monthly", "0.7") for s in sorted(materials)]
     # Google reads only lastmod: a material's date, and the hub's newest.
     when = {f"materials/{s}.html": materials[s][0].get("updated", UPDATED) for s in materials}
     when["materials.html"] = max(when.values())
-    rows += [("tools/pilot-baseline.html", "monthly", "0.6")]
+    rows += [("tools/pilot-baseline.html", "monthly", "0.6"), ("help/", "monthly", "0.5")]
     rows += [("presentations/vibe_coding_story.html", None, "0.7"),
              ("presentations/sclaude_in_details.html", None, "0.7"),
              ("presentations/sclaude_instruments.html", None, "0.7"),
@@ -398,6 +513,8 @@ def outputs():
     out[os.path.join(DOCS, "roadmap.html")] = roadmap()
     out[os.path.join(DOCS, "sitemap.xml")] = sitemap(materials)
     out[os.path.join(DOCS, "glossary.js")] = glossary()
+    out[os.path.join(DOCS, "help", "index.html")] = help_page()
+    out[os.path.join(DOCS, "schema", "config.json")] = config_schema.text()
     tools = os.path.join(DOCS, "tools")
     out[os.path.join(tools, "pilot-baseline.csv")] = pilot_sheet.csv_text()
     out[os.path.join(tools, "pilot-baseline.xlsx")] = pilot_sheet.xlsx_bytes()

@@ -194,6 +194,7 @@ except Exception:
         if [[ "$(cat "$said" 2>/dev/null)" != "$owner" ]]; then
           printf '%s\n' "$owner" > "$said" 2>/dev/null
           warn_here "  Not sent to the phone: sclaude pid $owner ($tty) holds this feature's questions."
+          warn_here "  what to do: https://sclaude.dev/help/#phone-held"
         fi
         return 1
       fi

@@ -25,6 +25,8 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "sclaude", "lib", "core"))
 import config_menu  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
 
 failures = []
 
@@ -79,27 +81,7 @@ for line in example["README"]:
         check("README key %s" % key, named(key))
 
 # --- what the code reads --------------------------------------------------------
-READ = re.compile(r"""project_(?:get|value)\s+(?:"[^"]*config\.json"\s+)?["']?([A-Za-z_][\w.:-]*)["']?""")
-seen = set()
-for top in ("sclaude", "bin", "skills"):
-    for base, _dirs, files in os.walk(os.path.join(ROOT, top)):
-        for name in files:
-            path = os.path.join(base, name)
-            try:
-                with open(path) as fh:
-                    text = fh.read()
-            except (OSError, UnicodeDecodeError):
-                continue
-            # The shell reads the config through these two; Python opens the
-            # file itself, and its prose mentions them.
-            if not (name.endswith(".sh") or text.startswith("#!/usr/bin/env bash")):
-                continue
-            for line in text.splitlines():
-                code = line.split("#", 1)[0] if not line.lstrip().startswith("#") else ""
-                for key in READ.findall(code):
-                    if key.startswith(("$", "-")) or key in ("path", "key"):
-                        continue
-                    seen.add(key)
+seen = benchlib.config_reads()
 check("the code's reads were found", len(seen) > 20, sorted(seen))
 for key in sorted(seen):
     check("read by the code: %s" % key, named(key.split(".")[-1]), key)

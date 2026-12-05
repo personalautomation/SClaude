@@ -67,7 +67,7 @@ def load_env():
         chat = chat or saved.get("KEEPAWAKE_CHAT_ID", "")
     if not token or not chat:
         sys.exit("keepawake: no KEEPAWAKE_BOT_TOKEN or KEEPAWAKE_CHAT_ID "
-                 "(see ~/.config/keepawake/env)")
+                 "(see ~/.config/keepawake/env); what to do: https://sclaude.dev/help/#bot-token")
 
     # A bot's token is full access to the bot. Working silently with loose
     # permissions on the secrets file is unwise.

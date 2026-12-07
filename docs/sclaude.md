@@ -108,7 +108,21 @@ does not run old code over new files. `SCLAUDE_NO_SYNC=1` turns it off.
 The same holds at the end of a step's session, which may have run for hours:
 if `bin/sclaude` or a module changed on disk meanwhile, the process hands what
 follows claude's exit to the current sclaude (`code_reload`), so an `/exit`
-is handled by the new code. `SCLAUDE_NO_RELOAD=1` turns that off.
+is handled by the new code. The regression gate asks the same before every
+run of the local or preview stage (`regression_reload`): a fixing session's
+friction review may publish a fix to sclaude, and the gate then restarts
+sclaude (`_gate-reload`), which resumes the feature — in auto mode, the queue
+— and comes back to the same gate, instead of running the stage again on the
+old code. What the gate held between runs goes along in the environment
+(`regression_restart`, `regression_carried`): its one-time reruns, whether a
+fixing session made the fix, the attempt counts step 4's entry would clear,
+and step 4's fix stays unpushed until the gate is green, with the review's
+closing check, which passed before the gate began, not asked again. All of
+it holds only for this feature and stage at the HEAD it was carried from
+(`regression_carry_for`): a gate that finds the HEAD moved takes none of it,
+and step 4's way back then pushes and checks as usual. While its carry waits,
+step 2's gate does not move an unpushed branch onto main at its entry, which
+would change the HEAD. `SCLAUDE_NO_RELOAD=1` turns both off.
 After the update the start says, in a line it goes past, when a branch of the
 checkout holds work found nowhere else (`instruments_local_note`,
 `local_branches.py`): not on any remote, not checked out in a worktree, and

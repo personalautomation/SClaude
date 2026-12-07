@@ -115,6 +115,104 @@ regression_rerun_from() {
   return 0
 }
 
+# What the gate keeps in its locals between two runs of a stage: the one-time
+# reruns, whether a fixing session did this, and what the next run is narrowed
+# to. regression_restart hands them across its exec, regression_carried takes
+# them back.
+GATE_CARRIED=(reran blocked_reruns rerun_part fixed_here only ran_only ran_tree ran_built
+              REGRESSION_TESTS REGRESSION_BUILT)
+
+# Run the stage again on the code now on disk, if it is no longer the code
+# this process runs.
+#
+#   regression_reload <wt> <slug> <stage>
+#
+# bash keeps the functions it sourced, and the gate goes round in-process
+# after a fixing session. A friction review after that session may fix sclaude
+# in its workshop, and the publish moves the live checkout as the review ends;
+# so may anybody's update. Going round on the old code ran the stage exactly
+# as it failed: a dev-server fix published between two local runs never
+# reached either of them, and the same red came back twice more.
+#
+# So, before every run, a changed fingerprint (code_fingerprint, set once at
+# start as SCLAUDE_CODE) restarts the process (regression_restart). Not for
+# prod, which this gate does not run. SCLAUDE_NO_RELOAD keeps the old process,
+# as it does code_reload.
+regression_reload() {
+  local wt="$1" slug="$2" stage="$3"
+  [[ "$stage" == local || "$stage" == preview ]] || return 0
+  [[ -n "${SCLAUDE_CODE:-}" && -z "${SCLAUDE_NO_RELOAD:-}" ]] || return 0
+  [[ "$(code_fingerprint)" != "$SCLAUDE_CODE" ]] || return 0
+  echo ""
+  info "  sclaude changed since this run began — restarting it to run $stage on the new code."
+  regression_restart "$wt" "$slug" "$stage"
+}
+
+# Replace this process with the current sclaude, which comes back to this same
+# gate and carries on where this one stands. It does not return.
+#
+#   regression_restart <wt> <slug> <stage>
+#
+# `_gate-reload` resumes the feature (cmd_resume): local comes back through
+# `steps.<step>.gate`, which both callers set before the gate and run_step
+# answers with after_step's closing checks; preview through remind_prod. In
+# auto mode it is auto_loop that resumes it, so the queue goes on after it.
+#
+# What the state does not hold goes through the environment, kept from there
+# on in the new shell alone (cmd_gate_reload) and read and cleared by the gate
+# it reaches (regression_carried): the gate's locals, and the
+# attempt counts — step 4's entry clears those in the state for a new round,
+# and a restart is not one; with them cleared each restart would open fixing
+# sessions past the limit. While a carry waits for step 4's local gate
+# (regression_carry_for), its way back neither pushes the fix nor asks
+# review_close_gate again (run_step, after_step): the fix is pushed when the
+# gate goes green, as without the restart. The tree's HEAD goes along too: a
+# gate that finds another — a session committed on the way — takes nothing,
+# since the counts and the narrowed run were about the tree before.
+regression_restart() {
+  local wt="$1" slug="$2" stage="$3" state="$1/.sclaude/local/feature/state.json" n
+  for n in "${GATE_CARRIED[@]}"; do export "SCLAUDE_GATE_$n=${!n-}"; done
+  export SCLAUDE_GATE_attempts SCLAUDE_GATE_ofixes SCLAUDE_GATE_head
+  SCLAUDE_GATE_head="$(git -C "$wt" rev-parse HEAD 2>/dev/null || true)"
+  SCLAUDE_GATE_attempts="$(state_get "$state" "regression.$stage.attempts" 2>/dev/null || true)"
+  SCLAUDE_GATE_ofixes="$(state_get "$state" "regression.$stage.orchestrator_fixes" 2>/dev/null || true)"
+  export SCLAUDE_GATE_CARRY="$slug/$stage"
+  exec "$INSTRUMENTS/bin/sclaude" _gate-reload "$slug"
+}
+
+# Whether a restart carried something for this gate: this feature and stage,
+# at the tree's HEAD it was carried from. One answer for everything that acts
+# on a carry — the gate taking it, and step 4's way back skipping its push and
+# its review check for it — so that a carry no gate took (the preview's, when
+# remind_prod stopped short of its gate; another feature's, in auto mode; one
+# whose tree a commit moved) changes nothing anywhere.
+#
+#   regression_carry_for <wt> <slug> <stage>
+regression_carry_for() {
+  [[ -n "${SCLAUDE_GATE_CARRY:-}" && "$SCLAUDE_GATE_CARRY" == "$2/$3" && -n "${SCLAUDE_GATE_head:-}" \
+     && "$SCLAUDE_GATE_head" == "$(git -C "$1" rev-parse HEAD 2>/dev/null)" ]]
+}
+
+# Take back what regression_restart carried, into the calling gate's locals
+# and the state, when it is this gate's; clear it from the environment either
+# way, so nothing started below inherits it. Succeeds when it took something.
+#
+#   regression_carried <wt> <slug> <stage>
+regression_carried() {
+  local wt="$1" slug="$2" stage="$3" state="$1/.sclaude/local/feature/state.json" n v ours=1
+  [[ -n "${SCLAUDE_GATE_CARRY:-}" ]] || return 1
+  if regression_carry_for "$wt" "$slug" "$stage"; then
+    ours=0
+    for n in "${GATE_CARRIED[@]}"; do v="SCLAUDE_GATE_$n"; printf -v "$n" '%s' "${!v-}"; done
+    [[ "${SCLAUDE_GATE_attempts:-}" =~ ^[0-9]+$ ]] \
+      && state_set "$state" "regression.$stage.attempts" "$SCLAUDE_GATE_attempts"
+    [[ "${SCLAUDE_GATE_ofixes:-}" =~ ^[0-9]+$ ]] \
+      && state_set "$state" "regression.$stage.orchestrator_fixes" "$SCLAUDE_GATE_ofixes"
+  fi
+  for n in "${GATE_CARRIED[@]}" attempts ofixes head CARRY; do unset "SCLAUDE_GATE_$n"; done
+  return "$ours"
+}
+
 regression_gate() {
   local wt="$1" slug="$2" stage="$3"
   local state="$wt/.sclaude/local/feature/state.json"
@@ -132,7 +230,10 @@ regression_gate() {
   local only=""
   # Judged against main as it is now, when the branch can be moved there
   # without a question (sync_unpublished).
-  [[ "$stage" == "local" ]] && declare -F sync_unpublished >/dev/null && sync_unpublished "$wt"
+  # Not while a restart's carry waits for this gate (regression_carry_for): it
+  # was made at this HEAD, and a sync that moved the branch would drop it.
+  [[ "$stage" == "local" ]] && declare -F sync_unpublished >/dev/null \
+    && ! regression_carry_for "$wt" "$slug" "$stage" && sync_unpublished "$wt"
   if [[ "$stage" == "local" && "$(regression_status "$wt" local)" == "passed" ]]; then
     local was now
     was="$(state_get "$state" regression.local.tree 2>/dev/null || true)"
@@ -187,7 +288,12 @@ regression_gate() {
   # the failed specs alone, and a build the red run made. Locals, so the run
   # this gate calls sees them and nothing after the gate does.
   local REGRESSION_TESTS="" REGRESSION_BUILT=""
-  if [[ -s "$note" ]]; then
+  local rc fixed_here=0 blocked_reruns=0 carried=0
+  # Back from a restart on new code (regression_restart): where the last
+  # process stood, the note's question included — it stays through the run,
+  # as it would have in-process.
+  regression_carried "$wt" "$slug" "$stage" && carried=1
+  if [[ "$carried" -eq 0 && -s "$note" ]]; then
     echo ""
     warn "  The last $stage run was blocked by a cause outside this branch:"
     while IFS= read -r line; do
@@ -209,12 +315,15 @@ regression_gate() {
     fi
   fi
 
-  local rc fixed_here=0 blocked_reruns=0
-  if [[ -n "$only" ]]; then
+  if [[ "$carried" -eq 0 && -n "$only" ]]; then
     echo ""
     info "  Only the manuals changed since the last green run — running $only."
   fi
   while :; do
+    # On new code, if sclaude changed since this process began: a fixing
+    # session's friction review may have fixed it (regression_reload).
+    regression_reload "$wt" "$slug" "$stage"
+
     # A preview run is about the deployment, so the deployment must be the
     # tree. A fixing session commits to the branch and the loop comes round
     # here while the preview still serves the commit before the fix: the rerun
@@ -406,11 +515,11 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
     # in memory already, so a loop round here would run the regression exactly
     # as it ran before the fix. The preview re-enters through remind_prod,
     # which redeploys a preview whose last run was red, so the process is
-    # replaced by a fresh `sclaude <feature>` that reads the fixed modules. The
-    # other stages have no such clean re-entry — local goes back through its
-    # step's session, prod through a deploy of an unchanged main — so they go
-    # round here, in-process: the fixes a review makes are to hooks and prompts
-    # far more often than to regression.sh itself.
+    # replaced by the current sclaude (regression_restart), which reads the
+    # fixed modules and carries where this gate stood, whether or not the fix
+    # touched a module. Local goes round, and regression_reload at the top of
+    # the loop restarts it the same way when a module did change; hooks and
+    # prompts are read afresh anyway.
     #
     # Not without end. Each pass spends a fixing session and a friction review,
     # and a review can always find something to change; after
@@ -430,7 +539,7 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
       info "  The friction review fixed the orchestrator — running $stage again."
       if [[ "$stage" == "preview" ]]; then
         info "  Restarting sclaude so the run uses the fixed code."
-        exec "$INSTRUMENTS/bin/sclaude" "$slug"
+        regression_restart "$wt" "$slug" "$stage"
       fi
       continue
     fi

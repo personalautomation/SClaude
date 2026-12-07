@@ -254,7 +254,10 @@ run_step() {
   if [[ -z "$told" && -z "${RUN_STEP_IN_GATE:-}" \
         && "$(state_get "$state" "steps.$step.gate" 2>/dev/null || true)" == "true" ]]; then
     info "   The session is finished; the step waits only for its closing checks."
-    [[ "$step" == "review" ]] && { regression_push_fix "$wt" "${pr:-}" || true; }
+    # Not on a regression gate's restart on new code (regression_restart):
+    # its fix is not green yet, and the gate pushes it when it is.
+    [[ "$step" == "review" ]] && ! regression_carry_for "$wt" "$slug" local \
+      && { regression_push_fix "$wt" "${pr:-}" || true; }
     SESSION_AUTO_CLOSED=""; SESSION_EXITED=""
     after_step "$wt" "$slug" "$step" gate
     return 0
@@ -973,7 +976,11 @@ after_step() {
       # would have sent the feature to QA with them. So the step closes only
       # once the review has finished with the pushed head and left nothing
       # open — or when the human says to close it anyway.
-      if ! review_close_gate "$wt" "$slug" "${pr:-}"; then
+      #
+      # Not again on a regression gate's restart (regression_restart): this check
+      # passed before that gate began, and the fix held back since would read
+      # here as "not pushed".
+      if ! regression_carry_for "$wt" "$slug" local && ! review_close_gate "$wt" "$slug" "${pr:-}"; then
         review_owed_table "$wt" "$slug"
         return 0
       fi

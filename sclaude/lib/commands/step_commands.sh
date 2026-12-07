@@ -437,6 +437,26 @@ cmd_session_ended() {
   fi
 }
 
+# A regression gate's restart on new code, run by the sclaude that replaced the
+# one whose code went stale (regression_restart): the feature is resumed and
+# comes back to the gate, which takes back what the old process carried. In
+# auto mode the process it replaced was the queue's (same pid, the record says
+# so), and auto_loop resumes the feature as its current one and goes on after.
+cmd_gate_reload() {
+  require_repo
+  local slug="${1:-}"
+  [[ -n "$slug" ]] || die "usage: $SELF _gate-reload <name>"
+  # Kept for the gate, in this shell alone: a claude session or a review
+  # started on the way there must not inherit them.
+  local v
+  for v in $(compgen -v SCLAUDE_GATE_); do export -n "$v"; done
+  if declare -F auto_here >/dev/null && auto_here; then
+    auto_loop
+  else
+    cmd_resume "$slug"
+  fi
+}
+
 # The hand-off of a pull request QA has accepted, for the timer: it sees Done
 # while nobody has sclaude open, and the hand-off should not wait for somebody
 # to come back. The same pr_qa_handoff the wait for QA runs, so the two cannot

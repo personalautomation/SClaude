@@ -497,7 +497,7 @@ if gate is not None:
     # an `ask` and an `else` of its own, and guards written against the whole
     # body matched those instead: dropping the pre-flight's question entirely
     # left them green. Two mutations passed that way before this was narrowed.
-    preflight_m = re.search(r'\n  local note=(.*?)\n  local rc\b',
+    preflight_m = re.search(r'\n  local note=(.*?)\n  if \[\[ "\$carried" -eq 0 && -n "\$only" \]\]',
                             gate.group(1), re.S)
     check_true("preflight-found", preflight_m is not None)
     preflight = preflight_m.group(1) if preflight_m else ""
@@ -1172,7 +1172,7 @@ gate_body = regression[regression.find("regression_gate() {"):regression.find("r
 check_true("gate-reruns-after-an-orchestrator-fix",
            re.search(r'if \[\[ "\$frc" -eq 4 \]\]; then(?:.|\n)*?continue\n', gate_body) is not None)
 check_true("gate-restarts-for-the-preview",
-           'exec "$INSTRUMENTS/bin/sclaude" "$slug"' in gate_body)
+           'regression_restart "$wt" "$slug" "$stage"' in gate_body)
 # Before the blocked branch: a fix is checked for first, or the note wins.
 check_true("rewind-only-after-a-fix",
            '[[ "$fixed_here" -eq 1 ]] && regression_rewind' in gate_body

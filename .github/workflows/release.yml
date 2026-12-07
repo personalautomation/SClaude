@@ -1,0 +1,66 @@
+# A push to main that changes sclaude itself makes a release — a minor
+# version for a feature, a patch for anything else (.github/release.py) — and
+# every push, and every morning, deploys the site: a page for each release
+# (site/build.py --releases), and the materials whose date has come. Nothing here gates the push or the machines' auto-sync from main.
+name: Release and site
+
+on:
+  push:
+    branches: [main]
+  # Every morning: a material scheduled for today (its `published` date) goes out.
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-and-site
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Release when sclaude itself changed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          next=$(python3 .github/release.py next)
+          if [ -z "$next" ]; then echo "No release: nothing of sclaude changed since the last tag."; exit 0; fi
+          python3 .github/release.py notes > notes.md
+          title=$(head -n 1 notes.md)
+          tail -n +3 notes.md > body.md
+          gh release create "$next" --target "$AFTER" --title "$title" --notes-file body.md
+
+  site:
+    needs: release
+    if: always()
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site with the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 site/build.py --releases "$RUNNER_TEMP/releases.json"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

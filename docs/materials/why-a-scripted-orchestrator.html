@@ -16,19 +16,23 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/why-a-scripted-orchestrator.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="why-a-scripted-orchestrator.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Why we scripted the orchestrator instead of trusting prompts", "description": "A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.", "url": "https://sclaude.dev/materials/why-a-scripted-orchestrator.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-12", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Why we scripted the orchestrator instead of trusting prompts", "description": "A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.", "url": "https://sclaude.dev/materials/why-a-scripted-orchestrator.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/why-a-scripted-orchestrator.jpg", "dateModified": "2026-10-12", "datePublished": "2026-10-12", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Why a scripted orchestrator", "item": "https://sclaude.dev/materials/why-a-scripted-orchestrator.html"}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -37,8 +41,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -79,7 +83,7 @@
 <p>This is what interests me about AI development: not only using AI to write code, but engineering the tools, constraints and flows that make it useful and predictable at scale. In many ways that is closer to project management than to programming: designing the process, managing the constraints and making the whole system work.</p>
 <p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7515194773696208896/">LinkedIn →</a></p>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
 <div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="review-bottleneck.html"><small>Notes · 3 min read · <time datetime="2026-09-03">3 Sep 2026</time></small><h3>Review became the bottleneck</h3><p>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</p></a></div></div>
 </div>
 </main>

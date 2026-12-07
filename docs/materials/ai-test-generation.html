@@ -16,20 +16,24 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/ai-test-generation.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="ai-test-generation.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Generating tests with AI: tests that catch bugs", "description": "How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.", "url": "https://sclaude.dev/materials/ai-test-generation.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Generating tests with AI: tests that catch bugs", "description": "How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.", "url": "https://sclaude.dev/materials/ai-test-generation.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-test-generation.jpg", "dateModified": "2026-11-04", "datePublished": "2026-11-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI test generation", "item": "https://sclaude.dev/materials/ai-test-generation.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can we trust tests an agent generated?", "acceptedAnswer": {"@type": "Answer", "text": "Trust the ones that pass a filter: they build, pass repeatedly, add coverage, kill a mutant and name the requirement they check. Tests written by reading the code tend to lock in its bugs, so be most suspicious of those."}}, {"@type": "Question", "name": "Coverage went up after we added generated tests. Did quality?", "acceptedAnswer": {"@type": "Answer", "text": "Not necessarily. Coverage shows that code ran, not that anything checked the result. Use mutation testing on changed files and watch the rate of defects that escape to QA and production."}}, {"@type": "Question", "name": "What do we do when the agent edits tests to make them pass?", "acceptedAnswer": {"@type": "Answer", "text": "Forbid it in the agent's instructions, flag edits to existing tests and new skips in CI, make them blocking in review, and put critical tests under CODEOWNERS. Each layer catches what another misses."}}, {"@type": "Question", "name": "Which tests should we generate first?", "acceptedAnswer": {"@type": "Answer", "text": "Unit tests for pure logic, boundary cases, contract tests from schemas and serialization tests. Integration and end-to-end tests need a written scenario and closer human control."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -38,8 +42,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -171,7 +175,7 @@ fi</code></pre>
 <details class="faq"><summary>What do we do when the agent edits tests to make them pass?</summary><p>Forbid it in the agent's instructions, flag edits to existing tests and new skips in CI, make them blocking in review, and put critical tests under CODEOWNERS. Each layer catches what another misses.</p></details>
 <details class="faq"><summary>Which tests should we generate first?</summary><p>Unit tests for pure logic, boundary cases, contract tests from schemas and serialization tests. Integration and end-to-end tests need a written scenario and closer human control.</p></details>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
 <div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-09-25">25 Sep 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a></div></div>
 </div>
 </main>

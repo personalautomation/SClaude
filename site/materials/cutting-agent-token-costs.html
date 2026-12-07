@@ -1,0 +1,54 @@
+<!--{
+  "title": "Cutting coding-agent token costs: six habits that compound",
+  "short": "Cutting token costs",
+  "description": "Where a coding agent's token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.",
+  "published": "2026-12-14",
+  "group": "Practices",
+  "order": 8,
+  "updated": "2026-12-14",
+  "minutes": 8,
+  "lede": "A team's agent bill rarely grows because one task is expensive. It grows because the same context is paid for again and again: re-read after a coffee break, dragged through a session that should have ended, handed to a strong model for work a script could do. These six habits cut that repetition, and most of them can be built into the process instead of asked of each developer.",
+  "related": ["context-engineering", "multi-agent-development", "ai-impact-metrics", "harness-engineering"]
+}-->
+<h2>Where the tokens go</h2>
+<p>An agent re-sends its whole conversation on every turn: the instructions, the files it read, the tool output it collected, and everything said since. The new question is a few hundred tokens; the history behind it can be a hundred thousand. So the bill is mostly a function of two things: how long the history is, and how often it is paid for at full price.</p>
+<p>Prompt caching is what keeps the second number down. When the start of a request matches one sent recently, the provider reads it from its cache instead of processing it again. On Anthropic's API a <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">cache read costs a tenth of the normal input price</a>, and less on the newest models; writing the cache costs a quarter more than normal input for a five-minute lifetime, and twice the price for an hour. A session that keeps its cache warm pays for its history once and then cheaply; one that lets it go cold pays in full again.</p>
+
+<h2>1. Keep the cache warm, or let the session go</h2>
+<p>The cache lives for a fixed time after its last use. Claude Code <a href="https://code.claude.com/docs/en/prompt-caching">asks for an hour</a> for the main conversation on a Claude subscription within its plan's usage, and five minutes with an API key, a cloud provider or once the plan's usage runs out; subagents and helper requests get five minutes. Come back after the cache has expired and the next message re-processes the whole history at full price.</p>
+<p>The habit that follows is about attention, not tools: take on no more parallel work than you can answer within the cache's lifetime. Five agents waiting on you while you are in a meeting are five histories going cold.</p>
+
+<h2>2. A fresh session per step</h2>
+<p>Old context is paid for on every turn, including turns where it no longer matters. The plan's long discussion rides along with every line of the code step; the code step's test output rides along with every review fix. Starting a new session for each step costs nothing, while compacting a long one is itself a large request that reads the whole history to summarize it.</p>
+<p>What a fresh session needs is a handover: the approved plan, the criteria, the diff. Written to files the next step reads, it is a few thousand tokens instead of a hundred thousand.</p>
+
+<h2>3. The right model per step</h2>
+<p>The strongest model belongs where judgment decides the outcome: planning a change, finding the real cause of a bug, reviewing a design. Summarizing a diff, writing release notes or filling a template does not need it. Running tests, deploying and checking a gate need no model at all.</p>
+<p>Choosing per step rather than per person is what makes this stick. A developer picks one model at the start of the day and keeps it; a process can pick for each step every time.</p>
+
+<h2>4. Scripts before tokens</h2>
+<p>Whatever is deterministic should run as code: checking out a branch, reading a status, waiting for CI, parsing a test report. Each of those, done by an agent, costs a turn and leaves its output in the history for every turn after.</p>
+<p>The same goes for what the agent reads. A ten-thousand-line test log contains a few failures; a hook or a wrapper can cut it to those before the model sees it. Output that never enters the context is never paid for again.</p>
+
+<h2>5. Lean always-on context</h2>
+<p>Everything loaded into every session is paid for in every session. Three common sources of weight:</p>
+<ul>
+  <li><strong>Project instructions.</strong> Claude Code's docs recommend keeping <a href="https://code.claude.com/docs/en/memory">each CLAUDE.md under 200 lines</a>: longer files cost context and are followed worse.</li>
+  <li><strong>Procedures.</strong> A release runbook or a review checklist written as a <a href="https://code.claude.com/docs/en/best-practices">skill</a> costs its name and description in every session, and its full text only when the task calls for it.</li>
+  <li><strong>Tool servers.</strong> Each connected tool server adds its tool descriptions to every request. A command-line tool the agent already knows costs nothing until it is used.</li>
+</ul>
+
+<h2>6. Delegate the noisy parts, carefully</h2>
+<p>A subagent works in its own context and hands back only its conclusion. That keeps long searches, big file reads and verbose test runs out of the main conversation, which then stays short and cheap for the rest of the session.</p>
+<p>Many agents working side by side are another matter. Claude Code's docs put <a href="https://code.claude.com/docs/en/costs">agent teams at about seven times the tokens</a> of a standard session when teammates run in plan mode, because each keeps its own context. Parallel agents are worth it when the work truly splits; as a default they multiply the bill. See <a href="multi-agent-development.html">multi-agent development</a> for when splitting pays.</p>
+
+<h2>From habits to process</h2>
+<p>Each habit above can be taught, and each one fades under deadline pressure. The ones that last are those the process does by itself: a new session per step, a model per step, scripts for the gates, logs trimmed before the model reads them. What is left as a personal habit, such as answering within the cache's hour, is short enough to remember.</p>
+<p>Measure the result per finished task, not per developer: the cost of a feature from plan to production, and how it moves as habits become process. A falling cost per task with stable quality is the number that shows the work paid off. <a href="ai-impact-metrics.html">Measuring the effect of AI</a> covers how to take it.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Four of the six are built in. Every step of the cycle runs in a fresh session with the model that step needs, and the gates, the deploys and the waits run as scripts with no model at all. A review round stays in the same session only while its context is small enough to be worth keeping. The cost of each step and of the whole feature is recorded as it runs and shown on the metrics page and in the review report, so the bill is read per feature.</p></aside>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Which habit saves the most?</summary><p>Usually the cache and fresh sessions together: a long history paid for at full price after every break is the largest avoidable cost. Model choice comes next, on teams that run the strongest model for everything.</p></details>
+<details class="faq"><summary>Doesn't a fresh session lose context the agent needs?</summary><p>Only what is not written down. A plan, its acceptance criteria and the diff carry what the next step needs; the conversation that produced them mostly does not. If a step keeps needing the old discussion, the handover is missing something.</p></details>
+<details class="faq"><summary>Is compacting a session a good way to save?</summary><p>It is better than carrying a huge history, but it is a large request of its own, and it costs the most when the cache has already gone cold. Ending the session and starting the next step with a written handover is cheaper.</p></details>
+<details class="faq"><summary>Do these habits apply to other coding agents?</summary><p>Yes. Every provider charges for the context sent, most offer some form of prompt caching, and fresh sessions, model choice, scripts and lean instructions work the same way with any agent.</p></details>

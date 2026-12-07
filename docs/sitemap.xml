@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sclaude.dev/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://sclaude.dev/roadmap.html</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-02</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-07</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sclaude.dev/materials/a-harness-needs-a-manager.html</loc><lastmod>2026-11-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/a-zoo-of-homemade-tools.html</loc><lastmod>2026-11-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/adoption-plan.html</loc><lastmod>2026-11-30</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -10,12 +10,13 @@
   <url><loc>https://sclaude.dev/materials/agents-md.html</loc><lastmod>2026-10-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/agents-md-templates.html</loc><lastmod>2026-11-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-code-review.html</loc><lastmod>2026-10-21</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/materials/ai-code-review-in-a-team.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-impact-metrics.html</loc><lastmod>2026-11-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html</loc><lastmod>2026-11-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/ai-sdlc.html</loc><lastmod>2026-09-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/materials/ai-sdlc.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-test-generation.html</loc><lastmod>2026-11-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/autonomy-and-standards.html</loc><lastmod>2026-10-19</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/big-features-in-parts.html</loc><lastmod>2026-11-09</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/materials/big-features-in-parts.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/claude-md.html</loc><lastmod>2026-10-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/context-engineering.html</loc><lastmod>2026-10-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html</loc><lastmod>2026-11-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -35,6 +36,7 @@
   <url><loc>https://sclaude.dev/materials/vibe-coding-story.html</loc><lastmod>2026-10-30</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/where-sclaude-came-from.html</loc><lastmod>2026-10-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/why-a-scripted-orchestrator.html</loc><lastmod>2026-10-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/glossary.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://sclaude.dev/tools/pilot-baseline.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://sclaude.dev/help/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://sclaude.dev/presentations/vibe_coding_story.html</loc><priority>0.7</priority></url>

@@ -16,20 +16,24 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/context-engineering.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="context-engineering.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Context engineering: giving an agent the context it needs", "description": "Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.", "url": "https://sclaude.dev/materials/context-engineering.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-14", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Context engineering: giving an agent the context it needs", "description": "Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.", "url": "https://sclaude.dev/materials/context-engineering.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/context-engineering.jpg", "dateModified": "2026-10-14", "datePublished": "2026-10-14", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Context engineering", "item": "https://sclaude.dev/materials/context-engineering.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is context engineering different from prompt engineering?", "acceptedAnswer": {"@type": "Answer", "text": "Prompt engineering tunes the wording of one request. Context engineering decides everything the model sees over a long run: rules, files, tool output, history. For agents that work for many turns, the second matters more."}}, {"@type": "Question", "name": "Do we need RAG for a coding agent?", "acceptedAnswer": {"@type": "Answer", "text": "For code, usually not: file search and good names are enough, and the agent reads the actual source rather than a retrieved fragment. Retrieval helps for large bodies of text outside the repository, such as a big wiki."}}, {"@type": "Question", "name": "Why do agents get worse in long sessions?", "acceptedAnswer": {"@type": "Answer", "text": "The window fills with old tool output and abandoned attempts, which dilute the parts that matter; research on context rot shows reliability falling as input grows. Each message also resends that history. Start a fresh session per task and hand off through files."}}, {"@type": "Question", "name": "How many rules should an instruction file hold?", "acceptedAnswer": {"@type": "Answer", "text": "Only what nearly every task needs. Put module rules behind paths, procedures in skills, and everything else in linked docs. If a person cannot read the file in a few minutes, it is too long for the agent too."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -38,8 +42,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -139,7 +143,7 @@
 <details class="faq"><summary>Why do agents get worse in long sessions?</summary><p>The window fills with old tool output and abandoned attempts, which dilute the parts that matter; research on context rot shows reliability falling as input grows. Each message also resends that history. Start a fresh session per task and hand off through files.</p></details>
 <details class="faq"><summary>How many rules should an instruction file hold?</summary><p>Only what nearly every task needs. Put module rules behind paths, procedures in skills, and everything else in linked docs. If a person cannot read the file in a few minutes, it is too long for the agent too.</p></details>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
 <div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a><a class="mcard" href="claude-md.html"><small>Practices · 9 min read · <time datetime="2026-10-07">7 Oct 2026</time></small><h3>CLAUDE.md</h3><p>Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
 </div>
 </main>

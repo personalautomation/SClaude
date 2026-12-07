@@ -93,6 +93,50 @@ data): the built ones through `FOOT` in `build.py`, `index.html` and
 `docs/presentations/build.py`. `tests/site.py` fails on a page without it. The
 numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
 
+## For search engines
+
+- `docs/sitemap.xml`, `docs/feed.xml` (an Atom feed of the materials and
+  releases), `docs/llms.txt` (what the site is and its pages, for AI search;
+  see llmstxt.org) and `docs/llms-full.txt` (every material's text) are built
+  from the materials by `build.py`. So is a Markdown twin of every material,
+  `docs/materials/<slug>.md` (`md_out.py`), which its page names as
+  `rel="alternate"`: GitHub Pages cannot answer `Accept: text/markdown`.
+- `docs/glossary.html` is the glossary's terms as a page: elsewhere they live
+  in the i panel, which only a script shows, and AI crawlers run none.
+- A fragment's `published` is its first date, for the structured data;
+  `updated` is the one shown.
+- A material whose `published` is still ahead is scheduled: the build leaves
+  it out of every page, list and feed, and a link to it stays plain text, until
+  its day; the workflow deploys every morning, so it goes out by itself.
+  `build.py --preview` builds the scheduled ones too, to read them locally;
+  run a plain build before committing.
+- `docs/f9d28adb9cbaff8e963a6aa8ccafdf30.txt` is the site's IndexNow key: it
+  proves that a ping telling Bing and Yandex about changed pages comes from
+  the site's owner. Keep the file; after a push that adds or changes pages,
+  the ping is `curl "https://api.indexnow.org/indexnow?url=<page>&key=<key>"`.
+- The landing page's structured data (`SoftwareApplication`, `WebSite`,
+  `Organization`, a `VideoObject` per video) is written by hand in
+  `index.html`; a video added or replaced there takes its entry too.
+
+## Releases
+
+A push to `main` makes a release when a commit since the last tag changed
+sclaude itself (`.github/workflows/release.yml`, `.github/release.py`): a
+minor version when one of them is a `feat`, a patch otherwise; commits of the
+site, the docs, the tests or CI alone make none. Deciding from the commits
+since the tag, not from the push alone, means a run cancelled in the queue or
+a force push leaves nothing unreleased.
+Its notes are the commits' messages without their trailers, so a commit's
+body is written to be read by a user too. The same workflow deploys the site
+on every push (Pages' source is GitHub Actions): it hands GitHub's releases to
+`build.py --releases <file>`, which writes a page for each under
+`docs/releases/`, a "Release notes" section at the foot of the hub, at most one
+card among its latest, and their entries in the sitemap, the feed and
+`llms.txt`, and points the landing footer at the newest. The release pages
+exist only in the deployed site; a local build has none. To correct a
+release's page, edit the release's notes on GitHub; the next deploy rebuilds
+it. `tests/release.py` runs the script, `tests/site.py` a build with releases.
+
 ## What sclaude itself reads from the site
 
 Three addresses on sclaude.dev are part of the tool, not of the site's story:

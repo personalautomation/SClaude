@@ -2,11 +2,12 @@
   "title": "Big features, built in parts",
   "short": "Big features in parts",
   "description": "When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.",
+  "published": "2026-11-09",
   "group": "Notes",
   "order": 9,
-  "updated": "2026-11-09",
-  "minutes": 2,
-  "length": "2 min read · 3 min video",
+  "updated": "2026-12-07",
+  "minutes": 4,
+  "length": "4 min read · 3 min video",
   "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7525581922459230209/",
   "lede": "Some features are simply big, and ten thousand lines of code is no longer a limit for what a team needs. That is where AI coding starts to hurt, and where SClaude v1.1 builds the feature in parts.",
   "related": ["context-engineering", "ai-code-review", "sclaude-is-public"]
@@ -35,3 +36,14 @@
   <li>The review reads the change in blocks of its own, so every part gets a real review.</li>
   <li>Preview, QA and production run once, for the whole feature.</li>
 </ul>
+
+<h2>What we tried first, and why we dropped it</h2>
+<p>The parts did not start this way. We got here in three tries, and the two that failed are worth telling.</p>
+<ol class="steps">
+  <li><b>Later parts as issues of their own</b><span>The feature was cut, and each piece went through the whole cycle alone: its own preview, QA, demo and production. The person tested a half-feature several times over, and main took a whole that nobody had ever seen together.</span></li>
+  <li><b>One feature, a pull request per part</b><span>One issue, one plan, one QA — but each part opened its own pull request into the feature's branch, reviewed alone, in order. The idea was a diff small enough for a person to read. At first each part was reviewed as soon as it was built, before the person had seen the feature; their first large remark at the demo threw that review away. So the reviews moved after the acceptance — and the real problem showed.</span></li>
+  <li><b>One pull request, read in blocks</b><span>What runs now. The parts are only how the feature is built and shown; once it is accepted they become one branch and one pull request.</span></li>
+</ol>
+<p>Why the pull request per part failed: with a model writing the code, the review of the first part changed it so much that the later parts, already built on top of it, were reviewed against code that was about to move. Every fix had to travel up the stack of branches, the later reviews were spent on code that no longer existed, and the review of a feature dragged on for days. And the reason for the scheme — a pull request small enough for a person to read — did not hold: nobody read them that way, the review was the model's anyway.</p>
+<p>So the review stopped following the order the parts were built in. A large pull request is now cut into <strong>review blocks by behaviour</strong>: each block is a group of the plan's acceptance criteria with the files that carry them, so a rule is read end to end — from its criterion through the database and the server to the screen. Each block is read to a clean verdict before the next one opens, its fixes go on top of the whole branch, so nothing is reviewed against stale neighbours, and a last pass reads the seams between the blocks. How the review knows when to stop is a story of its own: <a href="ai-review-that-knows-when-to-stop.html">an AI review that knows when to stop</a>.</p>
+<aside class="note"><p>The lesson we took: a scheme built for a person's reading habits does not survive a model doing the reading. Cut the work for how it is built and shown; cut the review for how the code behaves.</p></aside>

@@ -1,0 +1,57 @@
+<!--{
+  "title": "Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches",
+  "short": "Comparing AI SDLC approaches",
+  "description": "Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.",
+  "published": "2026-12-21",
+  "group": "Approach",
+  "order": 7,
+  "updated": "2026-12-21",
+  "minutes": 8,
+  "lede": "Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. Each solves a different problem. This comparison says what each one gives, what it costs, and which team it fits.",
+  "related": ["ai-sdlc", "why-a-scripted-orchestrator", "multi-agent-development", "spec-driven-development"]
+}-->
+<h2>Four shapes</h2>
+<p>Names change monthly; the shapes do not. Most setups teams describe are one of these four, or a mix.</p>
+<h3>One agent per developer</h3>
+<p>Each developer runs a capable coding agent in their terminal or editor, with project instructions and their own habits. The agent writes, tests and often reviews; the process around it is the team's existing one. It is the fastest start and the most common level today.</p>
+<h3>A spec toolkit around the agent</h3>
+<p>A set of commands and templates turns a request into a specification, a plan and a task list before the agent writes code. The structure lives in documents and prompts; the developer runs each phase. It fixes the commonest failure of the first shape, an agent filling gaps in a vague ticket with guesses. See <a href="spec-driven-development.html">spec-driven development</a>.</p>
+<h3>A swarm of agents</h3>
+<p>Several agents with roles, a planner, coders, a reviewer, a tester, work at once and coordinate through messages or a shared board. A lead agent assigns work and merges results. It promises parallel speed and specialised roles. See <a href="multi-agent-development.html">multi-agent development</a>.</p>
+<h3>A scripted orchestrator</h3>
+<p>A program, not a model, owns the path: which step runs next, with which instructions, permissions and model, and what evidence closes it. Each step runs an agent in a fresh session; the gates between steps are code. The agent decides how to do a step, never whether a step happened. See <a href="why-a-scripted-orchestrator.html">why a scripted orchestrator</a>.</p>
+
+<h2>Side by side</h2>
+<table>
+  <thead><tr><th></th><th>One agent</th><th>Spec toolkit</th><th>Agent swarm</th><th>Scripted orchestrator</th></tr></thead>
+  <tbody>
+    <tr><td>Who owns the path</td><td>Each developer</td><td>The developer, guided by templates</td><td>A lead agent</td><td>Code</td></tr>
+    <tr><td>What closes a step</td><td>The agent saying done</td><td>A document written</td><td>Agents agreeing</td><td>Evidence: tests, a pull request, a clean review, a person's yes</td></tr>
+    <tr><td>Where rules are enforced</td><td>Prompts</td><td>Prompts and templates</td><td>Prompts and roles</td><td>Hooks and the program, as each action is tried</td></tr>
+    <tr><td>Token cost</td><td>Low to medium</td><td>Medium</td><td>High: each agent keeps its own context</td><td>Medium: fresh sessions, a model per step, scripts for gates</td></tr>
+    <tr><td>What a person sees</td><td>Their own sessions</td><td>The documents</td><td>A conversation between agents</td><td>One state per feature, a record of each step</td></tr>
+    <tr><td>Team-wide learning</td><td>Private tricks</td><td>Shared templates</td><td>Shared role prompts</td><td>Rules that move from a developer to the team to the core</td></tr>
+    <tr><td>Setup effort</td><td>Minutes</td><td>Hours</td><td>Days, then tuning</td><td>Days, or adopt one</td></tr>
+  </tbody>
+</table>
+
+<h2>What each one is good at</h2>
+<ul>
+  <li><strong>One agent</strong> is right for a single developer, a prototype, or a team finding out what agents can do. It stops scaling when the gains get stuck in review, testing and release, which it leaves untouched.</li>
+  <li><strong>A spec toolkit</strong> fixes requirements and planning, the cheapest place to prevent rework. It does not decide what happens after the code is written: review, gates and release stay as they were.</li>
+  <li><strong>A swarm</strong> shines on work that truly splits into independent pieces, and in research settings. On everyday features it tends to break a change into parts that each look fine and do not fit, and its cost grows with the number of agents. Claude Code's docs put agent teams at about <a href="https://code.claude.com/docs/en/costs">seven times the tokens</a> of a standard session in plan mode.</li>
+  <li><strong>A scripted orchestrator</strong> is right when the team needs the same path every time, evidence at every step and a record it can measure. Its cost is rigidity: a process that is too strict gets worked around, so it needs a way for rules to change by evidence.</li>
+</ul>
+
+<h2>Prompts are not guarantees</h2>
+<p>The deepest difference is not speed but where the rules live. In the first three shapes, the path and its limits are written in prompts: the agent is asked to plan before coding, asked not to merge, asked to run the tests. In a long session, asked is not enough; an instruction read at the start competes with everything after it. A scripted path makes the order and the gates facts of the environment. That is why the comparison's "what closes a step" row matters more than the cost row: a step closed on an agent's word is the step that, sooner or later, did not happen.</p>
+
+<h2>Mixing the shapes</h2>
+<p>The shapes combine. A scripted orchestrator can use a spec phase as its first step, and run a small group of agents inside one step where the work splits, a review with several readers for instance. What it keeps for itself is the path and the gates. A team rarely needs to choose once and for all; it needs to know which of these problems it is solving now.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a scripted orchestrator built on Claude Code. Every feature takes one fixed path, from plan to production and a retrospective; each step runs in a fresh session with its own model and permissions, closes on evidence, and is guarded by hooks that refuse the merge, the push to main and code during planning. The plan step is spec-driven, with acceptance criteria that QA ticks, and the review runs several readers inside its step. Rules change by evidence: a developer's rule, then the team's, then the core's.</p></aside>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Which approach is fastest?</summary><p>For one developer on one task, a single agent. For a team's delivery, measured from issue to production, the approach that removes the waits in review, testing and release, which usually means one that changes those steps rather than only the coding.</p></details>
+<details class="faq"><summary>Are agent swarms the future of development?</summary><p>They are useful where work splits into independent pieces. For most features the pieces depend on each other, and coordination by conversation costs tokens and loses coherence. A fixed path with parallel work inside some steps tends to hold up better.</p></details>
+<details class="faq"><summary>Can a team start with one agent and move on later?</summary><p>Yes, and most should. Shared agent instructions and specs with testable criteria, the work of the first two shapes, are what a scripted process needs anyway.</p></details>
+<details class="faq"><summary>Is a scripted orchestrator tied to one agent?</summary><p>The idea is not: the path, the gates and the record are code around any agent that can run headless. A given tool is built on a given agent; SClaude is built on Claude Code.</p></details>

@@ -16,20 +16,24 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/llm-gateway.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="llm-gateway.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LLM gateway and on-premise models: a closed circuit for AI agents", "description": "What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.", "url": "https://sclaude.dev/materials/llm-gateway.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-11-17", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LLM gateway and on-premise models: a closed circuit for AI agents", "description": "What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.", "url": "https://sclaude.dev/materials/llm-gateway.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/llm-gateway.jpg", "dateModified": "2026-11-17", "datePublished": "2026-11-17", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "LLM gateway", "item": "https://sclaude.dev/materials/llm-gateway.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is an LLM gateway, in one sentence?", "acceptedAnswer": {"@type": "Answer", "text": "A proxy between your agents and the model providers that holds the provider keys, logs every request, enforces budgets and routes each request to the right model or endpoint."}}, {"@type": "Question", "name": "Can Claude Code run through our corporate gateway?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if the gateway exposes the Anthropic Messages format (or a supported cloud provider's format). Set ANTHROPIC_BASE_URL and a credential, distribute them through managed settings, and pin allowedProviders so sessions cannot bypass it."}}, {"@type": "Question", "name": "Do we need a gateway if we use only one provider?", "acceptedAnswer": {"@type": "Answer", "text": "Usually yes. Audit logs, per-team budgets and revoking one person's access without rotating a shared key are worth having with a single provider too."}}, {"@type": "Question", "name": "Which local model should we run?", "acceptedAnswer": {"@type": "Answer", "text": "Whichever open-weight code model performs best on a sample of your own tasks on hardware you can afford; the leaders change every few months. Measure on your repositories, keep tasks for it small and well specified, and remember that Claude Code itself is not supported on non-Claude models."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -38,8 +42,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -174,8 +178,8 @@ logging:
 <details class="faq"><summary>Do we need a gateway if we use only one provider?</summary><p>Usually yes. Audit logs, per-team budgets and revoking one person's access without rotating a shared key are worth having with a single provider too.</p></details>
 <details class="faq"><summary>Which local model should we run?</summary><p>Whichever open-weight code model performs best on a sample of your own tasks on hardware you can afford; the leaders change every few months. Measure on your repositories, keep tasks for it small and well specified, and remember that Claude Code itself is not supported on non-Claude models.</p></details>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 10 min read · <time datetime="2026-09-04">4 Sep 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</p></a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 11 min read · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</p></a></div></div>
 </div>
 </main>
 </div>

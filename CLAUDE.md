@@ -210,6 +210,12 @@ breaks the other silently — grep before you edit:
 
   <!-- Added by Claude on 2026-11-17 at the user's request, finishing the
   macOS port taken in from a contributor's branch. -->
+- The release a push makes and its page: `.github/release.py` answers the
+  workflow (`.github/workflows/release.yml`: `next`, then `notes`, the title
+  on the first line), and the workflow hands GitHub's releases JSON to
+  `site/build.py --releases`, read by `read_releases` (`tag_name`, `name`,
+  `body`, `published_at`, `html_url`, `draft`). `tests/release.py` checks the
+  script and the workflow's calls, `tests/site.py` a build with releases.
 - `keepawake status` prints the section headings `HOLD` and `HEALTH`; both
   halves of `docs.py` quote them, and `tests/keepawake.py` asserts on them.
 - `OWN_MARKERS` in `sclaude/hooks/collect-denials.py` must match the text the
@@ -901,6 +907,12 @@ English, like everything else in this repository — the rule above has no
 exception for commit messages. Conventional Commits subject, a body explaining
 *why*, and an unbroken trailer block at the end. `githooks/commit-msg` refuses
 a message whose trailer block is broken.
+
+A push to `main` that changes sclaude makes a release whose notes are the
+pushed commits' messages, trailers off (`.github/release.py`), and the site
+gives each release a page: write the body so a user of sclaude can read it,
+and make a pushed feature's subject `feat(...)`, which is what makes it a
+minor version.
 
 ## Where things live in sclaude/lib
 

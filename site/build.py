@@ -29,6 +29,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pilot_sheet  # noqa: E402
+import md_out  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sclaude", "lib", "core"))
 import config_schema  # noqa: E402
 
@@ -39,7 +40,13 @@ BASE = "https://sclaude.dev/"
 GLOSSARY_VERSION = ""  # set by outputs(): a hash of docs/glossary.js for its address
 UPDATED = "2026-12-03"  # a material's date when its header names none
 AUTHOR = {"@type": "Person", "name": "Ilia Poliakov",
-          "url": "https://www.linkedin.com/in/poliakovilia/"}
+          "url": "https://www.linkedin.com/in/poliakovilia/",
+          "worksFor": {"@type": "Organization", "name": "SClaude", "url": BASE}}
+REPO = "https://github.com/personalautomation/SClaude"
+# SClaude's releases, read from GitHub by the deploy (--releases): a page each
+# under docs/releases/, a section at the foot of the hub, and at most one card
+# among the hub's latest. Without the file the site has none of them.
+RELEASES = "Release notes"
 
 GROUPS = [
     ("Adoption", "How to bring agents into a team: the plan, the pilot, the templates."),
@@ -79,10 +86,13 @@ HEAD = """<!doctype html>
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#081321">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="{base}feed.xml">
+{alt}<meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
 {ld}<link rel="icon" href="{up}media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{up}media/brand/apple-touch-icon.png">
+<link rel="preload" href="{up}fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{up}fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}fonts/fonts.css">
 <link rel="stylesheet" href="{up}pages.css?v={css}">
 </head>
@@ -94,7 +104,7 @@ HEAD = """<!doctype html>
 # decision, 2026-12-04).
 NAV = """<nav class="nav">
   <div class="wrap">
-    <a class="brand" href="{up}./"><img src="{up}media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href="{up}./"><img src="{up}media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href="{up}./#problem">Why</a></li>
       <li><a href="{up}./#solves">What it solves</a></li>
@@ -103,8 +113,8 @@ NAV = """<nav class="nav">
       <li><a href="{up}./#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="{up}roadmap.html"{road}><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="{up}materials.html"{mat}><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="{up}roadmap.html"{road} aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="{up}materials.html"{mat} aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="{up}media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -194,7 +204,7 @@ def read_source(path):
 
 def ld_script(*objects):
     return "".join('<script type="application/ld+json">%s</script>\n'
-                   % json.dumps(o, ensure_ascii=False) for o in objects)
+                   % json.dumps(o, ensure_ascii=False).replace("</", "<\\/") for o in objects)
 
 
 @functools.cache
@@ -211,11 +221,11 @@ def og_image(url):
     return BASE + "media/og.jpg"
 
 
-def head(title, description, url, up, ld="", og_type="article", theme="mat"):
+def head(title, description, url, up, ld="", og_type="article", theme="mat", alt=""):
     if len(description) > 160:  # search results and share cards cut it mid-word
         sys.exit(f"{title}: the description is {len(description)} characters, over 160")
     return HEAD.format(title=html.escape(title), description=html.escape(description),
-                       url=url, base=BASE, up=up, ld=ld, og_type=og_type, theme=theme, image=og_image(url), css=css_version())
+                       url=url, base=BASE, up=up, ld=ld, alt=alt, og_type=og_type, theme=theme, image=og_image(url), css=css_version())
 
 
 def nav(up, current=""):
@@ -235,6 +245,7 @@ def shown_date(day):
 
 
 def card(slug, meta, prefix):
+    prefix = prefix.replace("materials/", "releases/") if meta["group"] == RELEASES else prefix
     return ('<a class="mcard" href="%s%s.html"><small>%s · %s · <time datetime="%s">%s</time></small><h3>%s</h3><p>%s</p></a>'
             % (prefix, slug, html.escape(meta["group"]), html.escape(length(meta)),
                meta.get("updated", UPDATED), shown_date(meta.get("updated", UPDATED)),
@@ -260,16 +271,32 @@ def sections(body, used=()):
     return body, toc
 
 
-def article(slug, meta, body, materials):
+def published_of(meta):
+    """A material's first date: what decides whether it is out yet."""
+    return meta.get("published", meta.get("updated", UPDATED))
+
+
+def in_group(materials, name):
+    """The slugs of one group of the hub, in their order."""
+    return [s for _, s in sorted((m["order"], s) for s, (m, _) in materials.items() if m["group"] == name)]
+
+
+def toc_box(toc):
+    return '<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc if toc else ""
+
+
+def article(slug, meta, body, materials, folder="materials"):
     body, toc = sections(body)
-    url = f"{BASE}materials/{slug}.html"
+    url = f"{BASE}{folder}/{slug}.html"
+    alt = ('<link rel="alternate" type="text/markdown" href="%s.md">\n' % slug) if folder == "materials" else ""
     faqs = [{"@type": "Question", "name": text_of(q),
              "acceptedAnswer": {"@type": "Answer", "text": text_of(a)}}
             for q, a in FAQ.findall(body)]
     objects = [{"@context": "https://schema.org", "@type": "TechArticle",
                 "headline": meta["title"], "description": meta["description"],
-                "url": url, "author": AUTHOR, "inLanguage": "en",
+                "url": url, "author": AUTHOR, "inLanguage": "en", "image": og_image(url),
                 "dateModified": meta.get("updated", UPDATED),
+                "datePublished": published_of(meta),
                 "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": BASE}},
                {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
                    {"@type": "ListItem", "position": 1, "name": "SClaude", "item": BASE},
@@ -282,7 +309,7 @@ def article(slug, meta, body, materials):
     if related:
         rel = ('<div class="related"><h3>Read next</h3><div class="cards">%s</div></div>'
                % "".join(card(s, materials[s][0], "") for s in related))
-    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects))
+    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), alt=alt)
             + nav("../", "mat")
             + '<header class="phero mat"><div class="wrap">\n'
             + '<p class="crumbs"><a href="../materials.html">Materials</a> / %s</p>\n' % html.escape(meta["group"])
@@ -291,32 +318,48 @@ def article(slug, meta, body, materials):
             + '<p class="meta"><span>%s</span><span>%s</span><span>Ilia Poliakov</span></p>\n'
             % (html.escape(length(meta)), shown_date(meta.get("updated", UPDATED)))
             + "</div></header>\n"
-            + '<div class="wrap article">\n<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc
+            + '<div class="wrap article%s">\n%s' % ("" if toc else " no-toc", toc_box(toc))
             + '<main class="prose">\n' + body
             + ('<p class="first-posted">First posted on <a href="%s">LinkedIn →</a></p>\n' % html.escape(meta["linkedin"])
                if meta.get("linkedin") else "")
+            + ('<p class="first-posted">The release <a href="%s">on GitHub →</a></p>\n' % html.escape(meta["github"])
+               if meta.get("github") else "")
             + '<div class="next">\n<div class="go-box"><h3>Take your team there, step by step</h3>'
             + "<p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p>"
             + '<div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a>'
-            + '<a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>\n'
+            + '<a class="btn btn-ghost" href="../contact.html">Talk it through</a></div>'
+            + '<p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>\n'
             + rel + "\n</div>\n</main>\n</div>\n"
             + FOOT.format(up="../", gl=GLOSSARY_VERSION))
 
 
-def hub(materials):
+def newest(items):
+    return sorted(items, key=lambda s: (items[s][0].get("updated", UPDATED), items[s][0].get("time", ""), s), reverse=True)
+
+
+def latest(materials, releases):
+    """The hub's newest three by date, of which at most one is a release."""
+    entries = {s: materials[s] for s in newest(materials)[:3]}
+    if releases:
+        tag = newest(releases)[0]
+        entries[tag] = releases[tag]
+    return [(s, entries[s][0]) for s in newest(entries)[:3]]
+
+
+def hub(materials, releases=None):
+    releases = releases or {}
     url = BASE + "materials.html"
     parts = []
     # The newest three (one row), by date, above the groups.
-    latest = sorted(materials, key=lambda s: (materials[s][0].get("updated", UPDATED), s), reverse=True)[:3]
     parts.append('<div><div class="group-head"><h2>Latest</h2><p>The newest materials, notes and decks.</p></div><div class="cards">%s</div></div>'
-                 % "".join(card(s, materials[s][0], "materials/") for s in latest))
+                 % "".join(card(s, m, "materials/") for s, m in latest(materials, releases)))
     for name, blurb in GROUPS:
-        items = sorted(((m["order"], s) for s, (m, _) in materials.items() if m["group"] == name))
+        items = in_group(materials, name)
         if not items:
             continue
         parts.append('<div><div class="group-head"><h2>%s</h2><p>%s</p></div><div class="cards">%s</div></div>'
                      % (name, html.escape(blurb),
-                        "".join(card(s, materials[s][0], "materials/") for _, s in items)))
+                        "".join(card(s, materials[s][0], "materials/") for s in items)))
     tools = "".join('<a href="%s"%s><i aria-hidden="true">%s</i><div><b>%s</b><span>%s</span></div></a>'
                     % (href, "" if href.endswith(".html") or href.startswith("http") else " download",
                        icon, name, html.escape(text))
@@ -339,6 +382,10 @@ def hub(materials):
             + "</div></header>\n"
             + '<section><div class="wrap groups">\n' + "\n".join(parts)
             + '\n<div><div class="group-head"><h2>Tools</h2><p>SClaude itself, and what to run on your own repository — or fill the sheet right here.</p></div><div class="tools">%s</div></div>\n' % tools
+            + (('<div><div class="group-head"><h2>%s</h2><p>What each new version of SClaude brings, newest first.</p></div><div class="cards">%s</div>'
+                '<p class="all-releases"><a href="%s/releases">Every release on GitHub →</a></p></div>\n')
+               % (RELEASES, "".join(card(s, releases[s][0], "releases/") for s in newest(releases)[:6]), REPO)
+               if releases else "")
             + "</div></section>\n" + SUBSCRIBE
             + FOOT.format(up="", gl=GLOSSARY_VERSION))
 
@@ -464,7 +511,7 @@ def help_page():
             + "<h1>%s</h1>\n" % html.escape(title)
             + '<p class="lede">%s</p>\n' % lede
             + "</div></header>\n"
-            + '<div class="wrap article">\n<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc
+            + '<div class="wrap article">\n' + toc_box(toc)
             + '<main class="prose help">\n' + body
             + '<p class="first-posted">The same guide <a href="%stroubleshooting.md">on GitHub →</a>; '
               'missing a message? <a href="https://github.com/personalautomation/SClaude/issues">Open an issue</a>.</p>\n' % GUIDES
@@ -472,11 +519,15 @@ def help_page():
             + FOOT.format(up="../", gl=GLOSSARY_VERSION))
 
 
-def sitemap(materials):
+def sitemap(materials, releases=None):
+    releases = releases or {}
     rows = [("", "weekly", "1.0"), ("roadmap.html", "monthly", "0.9"), ("materials.html", "weekly", "0.8")]
     rows += [(f"materials/{s}.html", "monthly", "0.7") for s in sorted(materials)]
+    rows += [(f"releases/{s}.html", None, "0.5") for s in newest(releases)]
+    rows += [("glossary.html", "monthly", "0.6")]
     # Google reads only lastmod: a material's date, and the hub's newest.
     when = {f"materials/{s}.html": materials[s][0].get("updated", UPDATED) for s in materials}
+    when.update({f"releases/{s}.html": releases[s][0]["updated"] for s in releases})
     when["materials.html"] = max(when.values())
     rows += [("tools/pilot-baseline.html", "monthly", "0.6"), ("help/", "monthly", "0.5")]
     rows += [("presentations/vibe_coding_story.html", None, "0.7"),
@@ -493,8 +544,188 @@ def sitemap(materials):
     return "\n".join(lines + ["</urlset>", ""])
 
 
-def outputs():
+def llms_txt(materials, releases=None):
+    """llms.txt (llmstxt.org): what the site is and its pages, for AI search."""
+    lines = ["# SClaude", "",
+             "> An open-source AI SDLC for teams on Claude Code: one fixed path from issue"
+             " to production (spec, code, review, QA, deploy), with guardrails, metrics and"
+             " retrospectives. MIT license.", "",
+             f"- [Main page]({BASE}): what SClaude solves, how it works, safety, metrics",
+             f"- [Your roadmap]({BASE}roadmap.html): moving a team to AI agents",
+             f"- [Glossary]({BASE}glossary.html): the terms of an AI SDLC in plain words",
+             f"- [Source code]({REPO})",
+             f"- [Full text of the materials]({BASE}llms-full.txt); each material also as Markdown, its address ending in .md", ""]
+    for name, _ in GROUPS:
+        items = in_group(materials, name)
+        if items:
+            lines += [f"## {name}", ""]
+            lines += [f"- [{materials[s][0]['title']}]({BASE}materials/{s}.html): {materials[s][0]['description']}"
+                      for s in items]
+            lines.append("")
+    if releases:
+        lines += [f"## {RELEASES}", ""]
+        lines += [f"- [{releases[s][0]['title']}]({BASE}releases/{s}.html): {releases[s][0]['description']}"
+                  for s in newest(releases)[:10]]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def md_link(href):
+    if re.match(r"[a-z]+:|#", href):
+        return href
+    if href.startswith("../"):
+        return BASE + href[3:]
+    return BASE + "materials/" + href
+
+
+def material_md(slug, meta, body):
+    """docs/materials/<slug>.md: the material as Markdown, for AI search."""
+    return (f"# {meta['title']}\n\n{BASE}materials/{slug}.html · updated {meta.get('updated', UPDATED)}\n\n"
+            f"{text_of(meta['lede'])}\n\n" + md_out.markdown(body, md_link))
+
+
+def llms_full(materials, mds):
+    """llms-full.txt: every material's text in one file."""
+    parts = ["# SClaude: the full text of the materials\n\nAn open-source AI SDLC for teams on Claude Code. "
+             f"The index is {BASE}llms.txt.\n"]
+    for name, _ in GROUPS:
+        parts += [mds[s] for s in in_group(materials, name)]
+    return "\n---\n\n".join(parts)
+
+
+def feed(materials, releases=None):
+    """feed.xml: an Atom feed of the newest materials and releases."""
+    items = [(m.get("updated", UPDATED), f"{BASE}materials/{s}.html", m) for s, (m, _) in materials.items()]
+    items += [(m["updated"], f"{BASE}releases/{s}.html", m) for s, (m, _) in (releases or {}).items()]
+    items.sort(key=lambda i: (i[0], i[1]), reverse=True)
+    items = items[:30]
+    esc = lambda t: html.escape(t, quote=False)  # noqa: E731
+    out = ['<?xml version="1.0" encoding="utf-8"?>',
+           '<feed xmlns="http://www.w3.org/2005/Atom">',
+           "  <title>SClaude: materials and releases</title>",
+           f'  <link href="{BASE}materials.html"/>',
+           f'  <link rel="self" href="{BASE}feed.xml"/>',
+           f"  <id>{BASE}</id>",
+           f"  <updated>{items[0][0]}T00:00:00Z</updated>",
+           "  <author><name>Ilia Poliakov</name></author>"]
+    for day, url, m in items:
+        out += ["  <entry>", f"    <title>{esc(m['title'])}</title>", f'    <link href="{url}"/>',
+                f"    <id>{url}</id>", f"    <updated>{day}T00:00:00Z</updated>",
+                f"    <summary>{esc(m['description'])}</summary>", f"    <category term=\"{esc(m['group'])}\"/>",
+                "  </entry>"]
+    return "\n".join(out + ["</feed>", ""])
+
+
+TERM = r'<dt id="term-([^"]+)" data-match="([^"]+)">(.*?)</dt>\s*<dd>(.*?)</dd>'
+
+
+def glossary_source():
+    with open(os.path.join(SRC, "glossary.html"), encoding="utf-8") as f:
+        return re.sub(r"<!--.*?-->", "", f.read(), flags=re.S)
+
+
+def glossary_terms():
+    return [(i, name, dd) for i, _, name, dd in re.findall(TERM, glossary_source(), re.S)]
+
+
+def glossary_page():
+    """docs/glossary.html: the glossary's terms as a page, for search; on
+    other pages they live in the i panel, which only a script shows."""
+    terms = glossary_terms()
+    url = BASE + "glossary.html"
+    description = "The terms of an AI-driven development process in plain words: AI SDLC, harness, spec, AGENTS.md, quality gates, DORA metrics and more."
+    ld = ld_script({"@context": "https://schema.org", "@type": "DefinedTermSet", "name": "SClaude glossary",
+                    "url": url, "hasDefinedTerm": [
+                        {"@type": "DefinedTerm", "name": text_of(name), "description": text_of(dd),
+                         "url": f"{url}#term-{ident}"} for ident, name, dd in terms]})
+    body = "".join('<h2 id="term-%s">%s</h2>\n<p>%s</p>\n' % (ident, name, dd.strip()) for ident, name, dd in terms)
+    used = {f"term-{ident}" for ident, _, _ in terms}
+    body, toc = sections(body, used)
+    return (head("Glossary: an AI SDLC in plain words", description, url, "", ld, "website")
+            + nav("")
+            + '<header class="phero mat"><div class="wrap">\n'
+            + '<p class="crumbs"><a href="./">SClaude</a> / Glossary</p>\n'
+            + "<h1>Glossary</h1>\n"
+            + '<p class="lede">The terms of an AI-driven development process, in plain words.</p>\n'
+            + "</div></header>\n"
+            + '<div class="wrap article">\n' + toc_box(toc)
+            + '<main class="prose">\n' + body + "</main>\n</div>\n"
+            + FOOT.format(up="", gl=GLOSSARY_VERSION))
+
+
+def cut(text, limit=160):
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:—-") + "…"
+
+
+# A video attached to a release is its address alone on a line.
+VIDEO = re.compile(r"<p>(https://github\.com/user-attachments/assets/[\w-]+)</p>")
+
+
+def read_releases(path):
+    """{tag: (meta, body)} from the JSON GitHub's releases API answers."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = {}
+    for r in data:
+        if r.get("draft") or r.get("prerelease"):
+            continue
+        tag, day = r["tag_name"], r["published_at"][:10]
+        name = (r.get("name") or "").strip()
+        if not name or name == tag:
+            name = "a new version"
+        notes = (r.get("body") or "").replace("\r\n", "\n").strip()
+        notes = re.sub(r"(?m)^(?!- )(.+)\n(?=- )", r"\1\n\n", notes)  # a list right under a line
+        # A quoted first paragraph (`> `, an editor's note such as "Updated: …") is set
+        # apart as a note, and the lede is the first paragraph of the notes proper.
+        paras = re.split(r"\n\s*\n", notes)
+        quoted = paras[:1] if paras[0].lstrip().startswith(">") else []  # a leading one only: later `>` quote output
+        notes = "\n\n".join(paras[len(quoted):])
+        asides = "".join('<aside class="note"><p>%s</p></aside>\n'
+                         % md_inline(" ".join(re.sub(r"(?m)^\s*>\s?", "", p).split())) for p in quoted)
+        _, lede, body, _ = md_blocks(notes) if notes else ("", "", "", set())
+        body = asides + body
+        body = VIDEO.sub(r'<figure><video controls preload="none" playsinline src="\1"></video></figure>', body)
+        lede = lede or html.escape(name)
+        words = len(text_of(lede + body).split())
+        out[tag] = ({"title": f"SClaude {tag}: {name}", "short": f"{tag}: {name}",
+                     "description": cut(text_of(lede)), "group": RELEASES, "order": 0,
+                     "minutes": max(1, round(words / 200)), "lede": lede,
+                     "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"]}, body)
+    return out
+
+
+def scheduled(materials, today):
+    """The materials out by `today`, and the bodies' links to the rest unwrapped.
+
+    A material whose `published` lies ahead is a scheduled one: no page, card,
+    sitemap, feed or llms entry until its day, and a link to it from another
+    material stays its text. The deploy runs every morning, so it goes out by
+    itself on the day."""
+    later = {s for s, (m, _) in materials.items() if published_of(m) > today}
+    if not later:
+        return materials
+    link = re.compile(r'<a\b[^>]*\bhref="(?:%s)\.(?:html|md)(?:#[^"]*)?"[^>]*>(.*?)</a>'
+                      % "|".join(map(re.escape, sorted(later))), re.S)
+    return {s: (m, link.sub(r"\1", b)) for s, (m, b) in materials.items() if s not in later}
+
+
+def check_day(materials):
+    """The day the committed pages were built for: the newest `published` of
+    a material whose page is there. --check builds for that day, so a material
+    going out on its own date does not leave the check red until somebody
+    rebuilds; the deploy builds for the real day. Never later than today: a
+    page committed before its date would otherwise approve itself."""
+    built = os.path.join(DOCS, "materials")
+    have = {n[:-5] for n in os.listdir(built) if n.endswith(".html")} if os.path.isdir(built) else set()
+    days = [published_of(m) for s, (m, _) in materials.items() if s in have]
+    return min(max(days) if days else UPDATED, datetime.date.today().isoformat())
+
+
+def outputs(releases=None, today=None):
     global GLOSSARY_VERSION
+    releases = releases or {}
     GLOSSARY_VERSION = pilot_sheet.short_hash(glossary().encode("utf-8"))
     folder = os.path.join(SRC, "materials")
     materials = {}
@@ -507,11 +738,22 @@ def outputs():
             sys.exit(f"site/materials/{slug}.html: the header lacks {', '.join(sorted(missing))}")
         if meta["group"] not in dict(GROUPS):
             sys.exit(f"site/materials/{slug}.html: group {meta['group']!r} is none of {', '.join(dict(GROUPS))}")
+    if today == "check":
+        today = check_day(materials)
+    materials = scheduled(materials, today or datetime.date.today().isoformat())
     out = {os.path.join(DOCS, "materials", f"{s}.html"): article(s, m, b, materials)
            for s, (m, b) in materials.items()}
-    out[os.path.join(DOCS, "materials.html")] = hub(materials)
+    for s, (m, b) in materials.items():
+        out[os.path.join(DOCS, "materials", f"{s}.md")] = material_md(s, m, b)
+    for s, (m, b) in releases.items():
+        out[os.path.join(DOCS, "releases", f"{s}.html")] = article(s, m, b, materials, "releases")
+    out[os.path.join(DOCS, "materials.html")] = hub(materials, releases)
     out[os.path.join(DOCS, "roadmap.html")] = roadmap()
-    out[os.path.join(DOCS, "sitemap.xml")] = sitemap(materials)
+    out[os.path.join(DOCS, "sitemap.xml")] = sitemap(materials, releases)
+    out[os.path.join(DOCS, "llms.txt")] = llms_txt(materials, releases)
+    out[os.path.join(DOCS, "llms-full.txt")] = llms_full(materials, {s: out[os.path.join(DOCS, "materials", f"{s}.md")] for s in materials})
+    out[os.path.join(DOCS, "feed.xml")] = feed(materials, releases)
+    out[os.path.join(DOCS, "glossary.html")] = glossary_page()
     out[os.path.join(DOCS, "glossary.js")] = glossary()
     out[os.path.join(DOCS, "help", "index.html")] = help_page()
     out[os.path.join(DOCS, "schema", "config.json")] = config_schema.text()
@@ -525,6 +767,9 @@ def outputs():
         path = os.path.join(DOCS, page)
         with open(path, encoding="utf-8") as f:
             out[path] = re.sub(r'src="glossary\.js(\?v=[0-9a-f]+)?"', 'src="glossary.js?v=%s"' % GLOSSARY_VERSION, f.read())
+        if releases:  # the footer names the newest release
+            tag = newest(releases)[0]
+            out[path] = re.sub(r'releases/tag/v[\d.]+">v[\d.]+ release', f'releases/tag/{tag}">{tag} release', out[path])
     return out
 
 
@@ -532,13 +777,11 @@ def outputs():
 def glossary():
     """docs/glossary.js: site/glossary.js with site/glossary.html's panel and
     terms put in at its /*GLOSSARY*/ marker."""
-    with open(os.path.join(SRC, "glossary.html"), encoding="utf-8") as f:
-        text = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S)
+    text = glossary_source()
     panel = re.search(r"<div data-panel>\n(.*?)\n</div>", text, re.S).group(1)
     toc = [[i, text_of(t)] for i, t in re.findall(r'<h3 id="([^"]+)">(.*?)</h3>', panel)]
     terms = []
-    for ident, match, name, dd in re.findall(
-            r'<dt id="term-([^"]+)" data-match="([^"]+)">(.*?)</dt>\s*<dd>(.*?)</dd>', text, re.S):
+    for ident, match, name, dd in re.findall(TERM, text, re.S):
         links = re.findall(r'<a href="([^"]+)">(.*?)</a>', dd)
         href, title = links[-1] if links else ("", "")
         terms.append({"id": ident, "match": html.unescape(match), "name": name, "html": dd.strip(),
@@ -563,8 +806,12 @@ def sheet_page():
 
 
 def main():
-    check = "--check" in sys.argv[1:]
-    out = outputs()
+    args = sys.argv[1:]
+    check = "--check" in args
+    releases = read_releases(args[args.index("--releases") + 1]) if "--releases" in args else None
+    # --preview builds the scheduled materials too, to read them locally;
+    # a plain build before the commit takes them out again.
+    out = outputs(releases, "check" if check else "9999-12-31" if "--preview" in args else None)
     stale = []
     for path, text in out.items():
         data = text if isinstance(text, bytes) else text.encode("utf-8")
@@ -581,19 +828,21 @@ def main():
             with open(path, "wb") as f:
                 f.write(data)
     built = os.path.join(DOCS, "materials")
-    extra = sorted(set(os.listdir(built)) - {os.path.basename(p) for p in out}) if os.path.isdir(built) else []
+    extra = sorted({n for n in os.listdir(built) if n.endswith((".html", ".md"))}
+                   - {os.path.basename(p) for p in out if os.path.dirname(p) == built}) if os.path.isdir(built) else []
     if check:
         if stale or extra:
             for p in stale:
                 print(f"stale: {p} — run python3 site/build.py")
             for p in extra:
-                print(f"no source: docs/materials/{p}")
+                print(f"not built (no source, or scheduled later): docs/materials/{p}")
             return 1
         return 0
     for p in stale:
         print(f"wrote {p}")
-    for p in extra:
-        print(f"no source for docs/materials/{p} — remove it")
+    for p in extra:  # every page and twin there is built: one left over is gone, or not out yet
+        os.remove(os.path.join(built, p))
+        print(f"removed docs/materials/{p} (no source, or scheduled later)")
     return 0
 
 

@@ -16,20 +16,24 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/ai-code-review.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="ai-code-review.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review: agents reviewing code inside the team's process", "description": "Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.", "url": "https://sclaude.dev/materials/ai-code-review.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-21", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review: agents reviewing code inside the team's process", "description": "Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.", "url": "https://sclaude.dev/materials/ai-code-review.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-code-review.jpg", "dateModified": "2026-10-21", "datePublished": "2026-10-21", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI code review", "item": "https://sclaude.dev/materials/ai-code-review.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can AI review replace human review entirely?", "acceptedAnswer": {"@type": "Answer", "text": "For some changes, nearly: a change in one module, covered by tests, under good rules, can go on the agent's review with a person reading the summary. Architecture, security-sensitive code, data migrations, public APIs and anything that affects other teams stay with a person, with the agent as first reader. The merge itself should stay a person's decision."}}, {"@type": "Question", "name": "Why are the reviewing agent's comments mostly useless?", "acceptedAnswer": {"@type": "Answer", "text": "Usually because it has no project rules. Give it a short file that says what blocks a merge, what it must not comment on (style belongs to the linter), and that it must check the change against the spec and its acceptance criteria. Then remove rules that never produce a useful comment."}}, {"@type": "Question", "name": "Can the same model write and review the code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more."}}, {"@type": "Question", "name": "How do we review with AI without sending code to a vendor?", "acceptedAnswer": {"@type": "Answer", "text": "Run your own agent in your CI and point it at your company's LLM gateway, which routes to a provider account and region your security function has approved. See LLM gateway and on-premise models."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -38,8 +42,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -167,7 +171,7 @@
 <details class="faq"><summary>Can the same model write and review the code?</summary><p>Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more.</p></details>
 <details class="faq"><summary>How do we review with AI without sending code to a vendor?</summary><p>Run your own agent in your CI and point it at your company's LLM gateway, which routes to a provider account and region your security function has approved. See <a href="llm-gateway.html">LLM gateway and on-premise models</a>.</p></details>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
 <div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-test-generation.html"><small>Practices · 9 min read · <time datetime="2026-11-04">4 Nov 2026</time></small><h3>AI test generation</h3><p>How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="dora-metrics.html"><small>Metrics · 8 min read · <time datetime="2026-10-28">28 Oct 2026</time></small><h3>DORA metrics</h3><p>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</p></a></div></div>
 </div>
 </main>

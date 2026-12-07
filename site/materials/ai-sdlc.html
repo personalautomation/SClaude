@@ -2,12 +2,13 @@
   "title": "AI SDLC: agents across the whole development cycle",
   "short": "AI SDLC",
   "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.",
+  "published": "2026-09-04",
   "group": "Approach",
   "order": 1,
-  "updated": "2026-09-04",
-  "minutes": 10,
+  "updated": "2026-12-07",
+  "minutes": 11,
   "lede": "Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.",
-  "related": ["adoption-plan", "harness-engineering", "spec-driven-development", "ai-impact-metrics"]
+  "related": ["adoption-plan", "orchestrator-vs-agent-swarm", "harness-engineering", "ai-code-review-in-a-team"]
 }-->
 <h2>What an AI SDLC is</h2>
 <p>An AI SDLC is a software development life cycle in which agents work at every step, not only in the editor, and the steps are joined into one process. A requirement becomes a written specification with acceptance criteria. An agent plans the change against it, another writes the code and the tests, another reviews the result, and automated checks decide whether the change may move on. People do not disappear from the loop: they approve the plan, accept the behavior, and make the calls where a mistake is expensive, such as a merge or a production release.</p>
@@ -15,11 +16,11 @@
 <p>Take a small but painful bug: a subscription renewal is billed a day early for customers in time zones ahead of UTC. With an assistant, a developer asks the agent to fix it, reviews the diff and merges. In an AI SDLC the same bug enters as an issue, step one turns it into criteria ("a renewal is billed on the customer's local renewal date"; "a customer in UTC+10 renewing on the 1st is billed on the 1st"), the code step must make those criteria pass as tests, the review step checks the change against them, and the person who accepts the work ticks each criterion. When it is over, the lesson ("dates that bill money are computed in the customer's time zone") becomes a rule or a check that the next feature starts with.</p>
 
 <h2>Why releases don't speed up with the code</h2>
-<p>Agents make writing code faster, and almost every team now uses them. The <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 DORA report</a> found that 90% of nearly 5,000 respondents use AI at work, and that AI adoption now goes with higher delivery throughput but still with lower delivery stability. DORA's framing is that AI is an amplifier: it <a href="https://dora.dev/research/2025/dora-report/">magnifies an organization's existing strengths and weaknesses</a>. A team with fast tests, small changes and clear requirements gets faster; a team without them gets more of what it already struggled with.</p>
+<p>Agents make writing code faster, and almost every team now uses them. The <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 DORA report</a> found that 90% of nearly 5,000 respondents use AI at work, and that AI adoption now goes with higher delivery throughput but still with lower delivery stability. DORA's framing is that AI is an amplifier: it <a href="https://dora.dev/research/2025/dora-report/">magnifies an organization's existing strengths and weaknesses</a>. A team with fast tests, small changes and clear requirements gets faster; a team without them gets more of what it already struggled with. The same research names <a href="https://dora.dev/research/ai/ai-capabilities-model">seven capabilities</a> that turn AI use into results, among them a clear stance on AI, AI access to internal data, working in small batches and a quality internal platform: process, not tools.</p>
 <p>The reason is that coding was rarely the slowest step. When it speeds up, the queue moves to the next step. <a href="https://www.faros.ai/blog/ai-productivity-paradox-report-2025">Faros AI's 2025 telemetry</a> of more than 10,000 developers shows the shape: teams with high AI adoption merged 98% more pull requests, while review time grew 91% and the average pull request grew 154%, and no significant link appeared between AI adoption and company-level delivery or quality.</p>
 <p>The common places where the gain gets stuck:</p>
 <ul>
-  <li><strong>Review.</strong> More and larger pull requests arrive for the same number of reviewers, who either slow down or start skimming.</li>
+  <li><strong>Review.</strong> More and larger pull requests arrive for the same number of reviewers, who either slow down or start skimming. Anthropic reports that before it put an agent on every internal pull request, only <a href="https://claude.com/blog/code-review">16% got substantive review comments</a>; with the agent, 54% do, and the merge is still a person's call.</li>
   <li><strong>Unclear requirements.</strong> An agent fills gaps in a ticket with confident guesses; the guesses come back as rework after review or after release.</li>
   <li><strong>Missing context.</strong> Architecture agreements live in people's heads and in old review threads, so the agent breaks them and a reviewer has to catch it every time.</li>
   <li><strong>Private tricks.</strong> Each developer builds their own prompts and workarounds; what one learns does not reach the next.</li>
@@ -49,16 +50,18 @@
 <h3>Rules for agents</h3>
 <p>Project instructions (<a href="agents-md.html">AGENTS.md</a>, <a href="claude-md.html">CLAUDE.md</a>) tell an agent how this codebase builds, tests and is organized. They stay short and point to the rest; long instructions are read worse, not better. <a href="context-engineering.html">Context engineering</a> explains why.</p>
 <h3>Specialized steps</h3>
-<p>Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. <a href="multi-agent-development.html">Multi-agent development</a> discusses when separate agents pay off.</p>
+<p>Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. <a href="multi-agent-development.html">Multi-agent development</a> discusses when separate agents pay off, and <a href="orchestrator-vs-agent-swarm.html">comparing AI SDLC approaches</a> weighs a scripted path against a swarm of agents.</p>
 <h3>Quality gates</h3>
-<p>A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. <a href="ai-code-review.html">AI code review</a> and <a href="ai-test-generation.html">AI test generation</a> cover two of the gates.</p>
+<p>A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. <a href="ai-code-review.html">AI code review</a>, <a href="ai-code-review-in-a-team.html">code review in a team</a> and <a href="ai-test-generation.html">AI test generation</a> cover two of the gates.</p>
 <h3>Boundaries and enforcement</h3>
-<p>What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt. Where data may go is decided once, for the whole team; some organizations route every model call through an <a href="llm-gateway.html">LLM gateway</a> for this.</p>
+<p>What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: <a href="hooks-as-guardrails.html">hooks as guardrails</a> shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an <a href="llm-gateway.html">LLM gateway</a> for this.</p>
 <h3>A feedback loop</h3>
 <p>Every manual fix after an agent is a signal: a missing rule, a missing check, or a gap in the spec. A process that turns those signals into changes to its own rules improves week by week. One that lets developers patch the code by hand repeats the same mistake on the next task.</p>
-<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a harness of this kind built on Claude Code. Every feature takes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective. Each step runs in a fresh session with its own model and permissions, and closes on a result: an approved plan with acceptance criteria, your yes and green tests, a real pull request, a review with nothing left open. Hooks refuse merging a pull request, pushing to main and writing code during planning at the moment a session tries them. Each feature gets its own worktree, dev server and, where the product supports it, its own database.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a harness of this kind built on Claude Code. Every feature takes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective. Each step runs in a fresh session with its own model and permissions, and closes on a result: an approved plan with acceptance criteria, your yes and green tests, a real pull request, a review with nothing left open. Hooks refuse merging a pull request, pushing to main and writing code during planning at the moment a session tries them. Each feature gets its own worktree, dev server and, where the product supports it, its own database. A pull request too big for one review is read in blocks by behaviour, and auto mode can take the open issues one after another through the whole path on your word, given once.</p></aside>
 <figure>
-  <img src="../presentations/src/img/flow.webp" alt="SClaude's process map with a real feature played over it: the plan, the code, the pull request and the review lit in turn, each with its time and cost" width="1440" height="900" loading="lazy">
+  <video autoplay muted loop playsinline preload="metadata" poster="../media/cycle-played.jpg" aria-label="SClaude's process map with a real feature played over it: the plan, the code, the pull request and the review lit in turn, each with its time and cost">
+    <source src="../media/cycle-played.mp4" type="video/mp4">
+  </video>
   <figcaption>The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. <a href="process-map.html">The process map</a></figcaption>
 </figure>
 
@@ -84,6 +87,9 @@
 </ol>
 <p>The <a href="adoption-plan.html">13-week adoption plan</a> lays this out week by week, and the <a href="pilot-templates.html">pilot templates</a> give the documents for each step.</p>
 <aside class="in-sclaude"><h4>In SClaude</h4><p>The feedback loop is built in. After each feature a private retrospective reads the session's recording and names what could be done better, quoting a line or naming a file; after a step hits a limit, a friction review proposes a rule change. A lesson starts as a personal rule, moves into the team's rules once it proves itself, and can become part of SClaude's core through a pull request.</p></aside>
+
+<h2>What changes once it runs</h2>
+<p>Two things surprise teams once the cycle runs end to end. The first is cost: agents re-read their context on every turn, so the bill depends less on the tasks than on habits such as a fresh session per step and the right model for each; <a href="cutting-agent-token-costs.html">cutting token costs</a> lists six. The second is time: with every step gated on evidence, an agent no longer needs someone beside it, and work can go on overnight or through a backlog, accepted in the morning from a recorded demo. <a href="unattended-agent-work.html">Unattended agent work</a> covers what an agent may decide alone and what must wait.</p>
 
 <h2>Questions</h2>
 <details class="faq"><summary>How is an AI SDLC different from giving everyone Copilot or Cursor?</summary><p>An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team.</p></details>

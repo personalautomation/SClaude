@@ -1,0 +1,60 @@
+# SClaude
+
+> An open-source AI SDLC for teams on Claude Code: one fixed path from issue to production (spec, code, review, QA, deploy), with guardrails, metrics and retrospectives. MIT license.
+
+- [Main page](https://sclaude.dev/): what SClaude solves, how it works, safety, metrics
+- [Your roadmap](https://sclaude.dev/roadmap.html): moving a team to AI agents
+- [Glossary](https://sclaude.dev/glossary.html): the terms of an AI SDLC in plain words
+- [Source code](https://github.com/personalautomation/SClaude)
+- [Full text of the materials](https://sclaude.dev/llms-full.txt); each material also as Markdown, its address ending in .md
+
+## Adoption
+
+- [Bringing AI agents into development: a 13-week plan](https://sclaude.dev/materials/adoption-plan.html): A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.
+- [Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter](https://sclaude.dev/materials/pilot-templates.html): Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.
+
+## Approach
+
+- [AI SDLC: agents across the whole development cycle](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.
+- [Harness engineering: building the environment agents write code in](https://sclaude.dev/materials/harness-engineering.html): What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.
+- [Spec-driven development with AI agents](https://sclaude.dev/materials/spec-driven-development.html): Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.
+- [Agentic development: how a team works with AI agents](https://sclaude.dev/materials/agentic-development.html): What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.
+- [Context engineering: giving an agent the context it needs](https://sclaude.dev/materials/context-engineering.html): Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.
+- [Multi-agent development: when a chain of agents pays off](https://sclaude.dev/materials/multi-agent-development.html): Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.
+
+## Practices
+
+- [AGENTS.md: writing instructions for AI agents](https://sclaude.dev/materials/agents-md.html): What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.
+- [AGENTS.md templates for seven stacks](https://sclaude.dev/materials/agents-md-templates.html): Copy-ready AGENTS.md files for Node.js, React, FastAPI, Go, Spring Boot, Laravel and a Turborepo monorepo, with what to change in each.
+- [CLAUDE.md: Claude Code instructions in a team repository](https://sclaude.dev/materials/claude-md.html): Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.
+- [AI code review: agents reviewing code inside the team's process](https://sclaude.dev/materials/ai-code-review.html): Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.
+- [Generating tests with AI: tests that catch bugs](https://sclaude.dev/materials/ai-test-generation.html): How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.
+- [LLM gateway and on-premise models: a closed circuit for AI agents](https://sclaude.dev/materials/llm-gateway.html): What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.
+- [How a team does code review with AI agents: agents read, people merge](https://sclaude.dev/materials/ai-code-review-in-a-team.html): How a team splits code review between agents and people: what Anthropic reports from its own use, the review-fix loop, big PRs, and when to stop.
+
+## Metrics
+
+- [DORA metrics: measuring delivery speed and stability](https://sclaude.dev/materials/dora-metrics.html): The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.
+- [Measuring the effect of AI on development](https://sclaude.dev/materials/ai-impact-metrics.html): Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI's real effect, which AI metrics to add and how to set up a pilot measurement.
+
+## Notes
+
+- [When code got cheap, review became the bottleneck](https://sclaude.dev/materials/review-bottleneck.html): What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.
+- [Why we scripted the orchestrator instead of trusting prompts](https://sclaude.dev/materials/why-a-scripted-orchestrator.html): A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.
+- [A transformation without a transformation program](https://sclaude.dev/materials/transformation-without-a-program.html): A real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy — and what it took to get there.
+- [Autonomy or standards: the same question beyond engineering](https://sclaude.dev/materials/autonomy-and-standards.html): When every team builds its own agents, freedom turns into a zoo. How to keep autonomy and still get one way of working — in development and in operations.
+- [A zoo of homemade tools, and how one startup became a team again](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html): One startup's AI adoption: champions each building the same tools, uneven spend, no sharing — and the shared tool, free metrics and replays that fixed it.
+- [Don't vibe-code a huge delta](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html): Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.
+- [Where SClaude came from](https://sclaude.dev/materials/where-sclaude-came-from.html): From a large corporation's AI programme to startups on one subscription: how SClaude began, what it does, and why the retrospective became its best teacher.
+- [SClaude is public: why it exists and what makes it different](https://sclaude.dev/materials/sclaude-is-public.html): SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.
+- [Big features, built in parts](https://sclaude.dev/materials/big-features-in-parts.html): When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.
+- [Anthropic's AI-native SDLC playbook, play by play in practice](https://sclaude.dev/materials/the-playbook-play-by-play.html): Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.
+- [A harness needs a developer's hands and a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html): An AI harness touches every process in a company, so it is not only a developer's tool. Why building one takes management and engineering in one head.
+- [AI code review that knows when to stop: what broke, and the recipes we kept](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html): Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.
+
+## Decks
+
+- [How SClaude began: why a team needs a harness for AI coding](https://sclaude.dev/materials/vibe-coding-story.html): A deck for whoever decides: a team split by uneven AI skills, everyone building the same tools, the move to one shared tool, and metrics with no extra work.
+- [SClaude in depth: manageable, scalable AI coding](https://sclaude.dev/materials/sclaude-in-depth.html): A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.
+- [Build on a laptop, run it from a phone](https://sclaude.dev/materials/laptop-to-phone.html): A deck on the stack for an MVP: four managed services instead of an ops team, three features at once, and the whole cycle driven from a phone.
+- [The process map: SClaude's cycle as BPMN](https://sclaude.dev/materials/process-map.html): SClaude's whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.

@@ -12,6 +12,10 @@
 - The glossary's links lead to the site's files; every page loads it.
 - Every page loads the Cloudflare Web Analytics beacon, the decks and the
   process map too (docs/presentations/build.py).
+- The releases the deploy hands the build (--releases, GitHub's answer):
+  a page each, a section at the hub's foot, at most one card among its
+  latest, in the sitemap, the feed and llms.txt, and the landing footer
+  naming the newest; the Markdown twins and llms-full.txt carry the text.
 - git-baseline.py runs on a small repository of its own: one period, --compare,
   and --format sheet, whose rows must be pilot-baseline.csv's; the workbook
   and the page of the same sheet are whole.
@@ -40,8 +44,10 @@ if run.returncode != 0:
     fail("site/build.py --check:\n" + run.stdout + run.stderr)
 
 built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "materials.html"),
-         os.path.join(DOCS, "tools", "pilot-baseline.html"), os.path.join(DOCS, "help", "index.html")]
-built += [os.path.join(DOCS, "materials", n) for n in sorted(os.listdir(os.path.join(DOCS, "materials")))]
+         os.path.join(DOCS, "tools", "pilot-baseline.html"), os.path.join(DOCS, "help", "index.html"),
+         os.path.join(DOCS, "glossary.html")]
+built += [os.path.join(DOCS, "materials", n) for n in sorted(os.listdir(os.path.join(DOCS, "materials")))
+          if n.endswith(".html")]
 ids = {}
 for path in built + [os.path.join(DOCS, "index.html"), os.path.join(DOCS, "contact.html")]:
     with open(path, encoding="utf-8") as f:
@@ -184,6 +190,71 @@ for match in re.findall(r'data-match="([^"]+)"', source):
         re.compile(match)
     except re.error as e:
         fail(f"site/glossary.html: data-match {match!r}: {e}")
+
+# The releases, as the deploy builds them: two of them newer than every
+# material, so the latest row could take both and must take one.
+sys.path.insert(0, os.path.join(ROOT, "site"))
+import build  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    fixture = os.path.join(tmp, "releases.json")
+    with open(fixture, "w") as f:
+        json.dump([{"tag_name": "v9.1", "name": "Older thing", "published_at": "2099-01-01T10:00:00Z",
+                    "html_url": "https://github.com/x/y/releases/tag/v9.1",
+                    "body": "**Older.** It does one thing.\n\n- a point\n- another"},
+                   {"tag_name": "v9.2", "name": "Newest thing", "published_at": "2099-02-01T10:00:00Z",
+                    "html_url": "https://github.com/x/y/releases/tag/v9.2",
+                    "body": "> **Updated:** an editor's note.\n\nFirst paragraph of the newest release.\n\n## A section\n\nMore `code` here."},
+                   {"tag_name": "v9.10", "name": "Same day, later", "published_at": "2099-02-01T12:00:00Z",
+                    "html_url": "https://github.com/x/y/releases/tag/v9.10",
+                    "body": "It escapes `</script>` in a deck."},
+                   {"tag_name": "v9.3", "name": "Draft", "published_at": "2099-03-01T10:00:00Z", "draft": True,
+                    "html_url": "", "body": ""}], f)
+    releases = build.read_releases(fixture)
+    out = build.outputs(releases)
+if set(releases) != {"v9.1", "v9.2", "v9.10"}:
+    fail(f"site/build.py --releases: read {sorted(releases)}, not the three published releases")
+page = out.get(os.path.join(DOCS, "releases", "v9.2.html"), "")
+for needed in ("SClaude v9.2: Newest thing", '<p class="lede">First paragraph of the newest release.',
+               '<aside class="note"><p><strong>Updated:</strong>', "<h2", "on GitHub"):
+    if needed not in page:
+        fail(f"docs/releases/v9.2.html (built from a release): lacks {needed!r}")
+short = out.get(os.path.join(DOCS, "releases", "v9.10.html"), "")
+if 'class="wrap article no-toc"' not in short or 'class="toc"' in short:
+    fail("docs/releases/v9.10.html: a page without sections must drop the contents column")
+for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', short, re.S):
+    try:
+        json.loads(ld)
+    except ValueError:
+        fail("docs/releases/v9.10.html: </script> in a release's text breaks its structured data")
+hub_page = out[os.path.join(DOCS, "materials.html")]
+latest_row = hub_page.split("<h2>Latest</h2>", 1)[1].split("</div></div>", 1)[0]
+if latest_row.count('href="releases/') != 1 or 'href="releases/v9.10.html"' not in latest_row:
+    fail("docs/materials.html: the latest row must hold exactly one release, the newest (v9.10, later the same day)")
+if build.RELEASES not in hub_page or 'href="releases/v9.1.html"' not in hub_page:
+    fail("docs/materials.html: no release notes section listing every release")
+for name, needed in (("sitemap.xml", "releases/v9.1.html"), ("feed.xml", "releases/v9.2.html"),
+                     ("llms.txt", "releases/v9.2.html"), ("index.html", 'releases/tag/v9.10">v9.10 release')):
+    if needed not in out[os.path.join(DOCS, name)]:
+        fail(f"docs/{name}, built with releases: lacks {needed}")
+for name in os.listdir(os.path.join(DOCS, "materials")):
+    if name.endswith(".html") and not os.path.exists(os.path.join(DOCS, "materials", name[:-5] + ".md")):
+        fail(f"docs/materials/{name[:-5]}.md: no Markdown twin")
+
+# A material dated later is out of every list and page until its day, and a
+# link to it from a material out already stays its text. Built for a day
+# before most of the materials: they must all be missing, and nothing link to them.
+early = build.outputs(today="2026-06-01")
+early_pages = {os.path.basename(p)[:-5] for p in early if os.path.dirname(p) == os.path.join(DOCS, "materials") and p.endswith(".html")}
+if "ai-sdlc" in early_pages or "transformation-without-a-program" not in early_pages:
+    fail("site/build.py: a material dated later than the build's day is built, or one dated earlier is not")
+hand_linked = {"index.html", "contact.html", "roadmap.html", "glossary.html", "glossary.js"}  # links written by hand: the link check above guards them
+for path, text in early.items():
+    if isinstance(text, str) and os.path.basename(path) not in hand_linked and re.search(r'materials/ai-sdlc\.(html|md)|href="ai-sdlc\.(html|md)', text):
+        fail(f"{os.path.relpath(path, ROOT)}, built before ai-sdlc's date: still names it")
+with open(os.path.join(DOCS, "llms-full.txt"), encoding="utf-8") as f:
+    full = f.read()
+if "## Who checks what" not in full or "<p>" in full:
+    fail("docs/llms-full.txt: the materials' text is missing, or still HTML")
 
 for f in failures:
     print("FAIL:", f)

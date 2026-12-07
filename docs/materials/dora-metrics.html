@@ -16,20 +16,24 @@
 <meta property="og:site_name" content="SClaude">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sclaude.dev/materials/dora-metrics.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="dora-metrics.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "DORA metrics: measuring delivery speed and stability", "description": "The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.", "url": "https://sclaude.dev/materials/dora-metrics.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/"}, "inLanguage": "en", "dateModified": "2026-10-28", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "DORA metrics: measuring delivery speed and stability", "description": "The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.", "url": "https://sclaude.dev/materials/dora-metrics.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/dora-metrics.jpg", "dateModified": "2026-10-28", "datePublished": "2026-10-28", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "DORA metrics", "item": "https://sclaude.dev/materials/dora-metrics.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which DORA metrics should we track?", "acceptedAnswer": {"@type": "Answer", "text": "All five: change lead time, deployment frequency and failed deployment recovery time for throughput; change fail rate and deployment rework rate for instability. Rework rate was added in 2024; much older material lists only four."}}, {"@type": "Question", "name": "Where does the data come from?", "acceptedAnswer": {"@type": "Answer", "text": "Git for commits and their times, the CI/CD or hosting deploy log for deployments, and the incident or defect tracker for failures. The throughput metrics need only the first two; the instability metrics need deployments linked to incidents."}}, {"@type": "Question", "name": "Can we use DORA metrics to assess individual engineers?", "acceptedAnswer": {"@type": "Answer", "text": "No. They describe a team's delivery system, and turning them into personal targets distorts them quickly: work gets split to inflate deployment counts and incidents get relabeled."}}, {"@type": "Question", "name": "How do we use DORA to judge an AI rollout?", "acceptedAnswer": {"@type": "Answer", "text": "Take a baseline from the months before, track throughput and instability together through the pilot, add a few agent-specific numbers, and compare the team with its own baseline at the end. Rising deployments with rising rework means the agents added repair work, not value."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=9e213288">
+<link rel="stylesheet" href="../pages.css?v=f3d142a6">
 </head>
 <body class="mat">
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href=".././#problem">Why</a></li>
       <li><a href=".././#solves">What it solves</a></li>
@@ -38,8 +42,8 @@
       <li><a href=".././#learning">Metrics</a></li>
     </ul>
     <div class="nav-pages">
-      <a class="nav-go go-road" href="../roadmap.html"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
-      <a class="nav-go go-mat" href="../materials.html" aria-current="page"><i aria-hidden="true">📚</i><span>Materials</span></a>
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
     </div>
     <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
     <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
@@ -132,7 +136,7 @@
 <details class="faq"><summary>Can we use DORA metrics to assess individual engineers?</summary><p>No. They describe a team's delivery system, and turning them into personal targets distorts them quickly: work gets split to inflate deployment counts and incidents get relabeled.</p></details>
 <details class="faq"><summary>How do we use DORA to judge an AI rollout?</summary><p>Take a baseline from the months before, track throughput and instability together through the pilot, add a few agent-specific numbers, and compare the team with its own baseline at the end. Rising deployments with rising rework means the agents added repair work, not value.</p></details>
 <div class="next">
-<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div></div>
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
 <div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-impact-metrics.html"><small>Metrics · 7 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3>Measuring AI&#x27;s effect</h3><p>Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI&#x27;s real effect, which AI metrics to add and how to set up a pilot measurement.</p></a><a class="mcard" href="adoption-plan.html"><small>Adoption · 11 min read · <time datetime="2026-11-30">30 Nov 2026</time></small><h3>A 13-week adoption plan</h3><p>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="pilot-templates.html"><small>Adoption · 10 min read · <time datetime="2026-12-02">2 Dec 2026</time></small><h3>Pilot templates</h3><p>Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.</p></a></div></div>
 </div>
 </main>

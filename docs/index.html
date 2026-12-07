@@ -152,6 +152,7 @@ section#start{padding:14px 0}
    links beside them; pages.css carries the same rules. */
 .nav-pages{display:flex;gap:8px}
 .nav-pages + .nav-info,.nav-info + .nav-about{margin-left:-12px}
+@media (max-width:480px){.nav-pages + .nav-info,.nav-info + .nav-about{margin-left:0}}
 .nav-go{position:relative;display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 12px;border-radius:999px;font:700 13.5px/1.2 var(--sans);color:#06131F;white-space:nowrap;transition:transform .15s,box-shadow .15s,filter .15s}
 .nav-go:hover{text-decoration:none;transform:translateY(-1px);filter:saturate(1.15) brightness(1.05)}
 .nav-go i{font-style:normal;font-size:14px;line-height:1}
@@ -1194,7 +1195,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 </script>
 <script src="screens.js" defer></script>
 <script src="about.js" defer></script>
-<script src="glossary.js?v=054a4239" defer></script>
+<script src="glossary.js?v=5913ab01" defer></script>
 <!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

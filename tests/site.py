@@ -21,6 +21,7 @@
   and the page of the same sheet are whole.
 """
 import csv
+import datetime
 import json
 import os
 import re
@@ -42,6 +43,16 @@ run = subprocess.run([sys.executable, os.path.join(ROOT, "site", "build.py"), "-
                      capture_output=True, text=True)
 if run.returncode != 0:
     fail("site/build.py --check:\n" + run.stdout + run.stderr)
+
+# security.txt (RFC 9116) goes stale on its Expires date, and scanners then
+# ignore its contacts: a month ahead, renew it.
+with open(os.path.join(DOCS, ".well-known", "security.txt")) as f:
+    expires = next((line.split(":", 1)[1].strip() for line in f if line.startswith("Expires:")), None)
+if not expires:
+    fail("docs/.well-known/security.txt: no Expires line")
+elif datetime.datetime.fromisoformat(expires.replace("Z", "+00:00")) < \
+        datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=30):
+    fail(f"docs/.well-known/security.txt: expires {expires} — move it a year ahead")
 
 built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "materials.html"),
          os.path.join(DOCS, "tools", "pilot-baseline.html"), os.path.join(DOCS, "help", "index.html"),

@@ -2,10 +2,15 @@
    pages site/build.py writes link docs/glossary.js, which the build makes
    from this file and site/glossary.html):
 
-   - the nav's i button (data-glossary) opens "In plain words", a panel
-     over the page; #about-ai-sdlc in the address opens it too. On a first
-     visit to the site it opens by itself, once; closed, it shrinks into
-     the i button, which then pulses, so the reader knows where it lives;
+   - the nav's i button (data-glossary) opens "AI SDLC in plain words", a
+     panel over the page; #about-ai-sdlc in the address opens it too. On a
+     first visit to the site it opens by itself, once, on a computer;
+     closed, it shrinks into the i button, which then pulses, so the reader
+     knows where it lives. On a phone or a tablet (a narrow screen, or a
+     touch one up to 1100px) it would cover most of the page, which Google ranks down as
+     an intrusive interstitial, so there a one-line note under the nav
+     offers it instead, and closed, it shrinks into the i button the same
+     way;
    - the first mention of each term on a page gets a dotted underline and a
      card with its definition on hover, focus or a tap.
 
@@ -48,7 +53,6 @@
     '.gl-panel .gl-in{padding:28px 40px 56px}',
     '.gl-panel .gl-close{position:sticky;top:12px;float:right;margin:-8px -20px 0 0;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,#E2DED5);background:var(--surface,#fff);color:var(--ink,#121826);font:400 22px/1 system-ui;cursor:pointer}',
     '.gl-panel .gl-close:hover{border-color:var(--accent,#0F766E)}',
-    '.gl-kicker{margin:0;font:600 12.5px var(--sans,Inter,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--accent,#0F766E)}',
     '.gl-panel h2{font:400 36px/1.1 var(--serif,"Instrument Serif",Georgia,serif);letter-spacing:-.01em;margin:8px 0 14px}',
     '.gl-panel h3{font:600 19px/1.3 var(--sans,Inter,sans-serif);margin:30px 0 8px}',
     '.gl-panel p,.gl-panel li{color:var(--ink-2,#3A4356)}',
@@ -71,6 +75,12 @@
     '.gl-terms summary span{font-size:14px;color:var(--muted,#5F6779)}',
     '.gl-terms dl{margin-top:0}',
     '.nav-info.gl-ping{animation:gl-ping 0.9s ease-out 3}',
+    '.gl-tip{position:fixed;left:0;right:0;z-index:55;box-shadow:0 6px 18px rgba(8,19,33,.12);display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;background:var(--accent-soft,#DDF0EC);color:var(--ink,#121826);border-bottom:1px solid var(--line,#E2DED5);font:500 14.5px/1.35 var(--sans,Inter,system-ui,sans-serif);overflow:hidden}',
+    '.gl-tip button{all:unset;cursor:pointer}',
+    '.gl-tip .gl-tip-go{flex:1;color:var(--accent-2,#0B5C56)}',
+    '.gl-tip .gl-tip-go b{font-weight:600;text-decoration:underline;text-underline-offset:3px}',
+    '.gl-tip .gl-tip-x{flex:none;width:32px;height:32px;border-radius:50%;text-align:center;font:400 22px/32px system-ui;color:var(--muted,#5F6779)}',
+    '.gl-tip button:focus-visible{outline:2px solid var(--accent,#0F766E);outline-offset:2px;border-radius:6px}',
     '@keyframes gl-ping{0%{box-shadow:0 0 0 0 rgba(0,240,200,.75);background:rgba(0,240,200,.35)}100%{box-shadow:0 0 0 14px rgba(0,240,200,0)}}',
     '.gl-panel .gl-toc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 8px;padding:0;list-style:none;font-size:14px}',
     '.gl-panel .gl-toc li{margin:0}',
@@ -79,7 +89,7 @@
     '.gl-panel .gl-toc li:last-child a{border-style:dashed}',
     'html.gl-open{overflow:hidden;scrollbar-gutter:stable}',
     '@media (max-width:600px){.gl-panel .gl-in{padding:22px 20px 48px}.gl-panel .gl-close{margin-right:-8px}.gl-panel h2{font-size:30px}}',
-    '@media print{.gl-card,.gl-veil,.gl-panel,.nav-info{display:none!important}.gl-term{text-decoration:none}}'
+    '@media print{.gl-card,.gl-veil,.gl-panel,.gl-tip,.nav-info{display:none!important}.gl-term{text-decoration:none}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -122,6 +132,7 @@
   }
   function open(at,quiet){
     build(); hide();
+    var note=document.querySelector('.gl-tip'); if(note) note.remove();
     if(panel.classList.contains('on')){ if(at)go(at); return; }
     opener=document.activeElement;
     if(!quiet&&location.hash!==HASH){ before=location.hash; try{ history.replaceState(null,'',location.pathname+location.search+HASH); }catch(e){} }
@@ -143,8 +154,7 @@
   // Closing: the panel shrinks into the i button in the nav and the button
   // pulses; with no button in view, or less motion wanted, it just slides out.
   function shrink(){
-    var b=[].slice.call(document.querySelectorAll('[data-glossary]')).filter(function(x){ return x.offsetParent; })[0];
-    var r=b&&b.getBoundingClientRect();
+    var b=infoButton(), r=b&&b.getBoundingClientRect();
     function done(){
       if(!panel.dataset.closing)return;
       panel.getAnimations({subtree:true}).forEach(function(x){ x.cancel(); });
@@ -153,20 +163,63 @@
     }
     if(!r||!r.width||reduce||!panel.animate){ panel.classList.remove('on'); ping(b); return; }
     var p=panel.getBoundingClientRect();
-    var tx=(r.left+r.width/2)-(p.left+p.width/2), ty=(r.top+r.height/2)-(p.top+p.height/2);
     panel.dataset.closing='1';
     panel.querySelector('.gl-in').animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});
-    var a=panel.animate([
+    fly(panel,p,r).onfinish=done;
+    setTimeout(done,900);  // a tab in the background holds animations back
+  }
+  // The visible i button (a page may hide one of its copies).
+  function infoButton(){ return [].slice.call(document.querySelectorAll('[data-glossary]')).filter(function(x){ return x.offsetParent; })[0]; }
+  // el, at box p, flies into box r: the panel when it closes, the note.
+  function fly(el,p,r){
+    var tx=(r.left+r.width/2)-(p.left+p.width/2), ty=(r.top+r.height/2)-(p.top+p.height/2);
+    return el.animate([
       {transform:'none',borderRadius:'0px',opacity:1},
       {transform:'translate('+tx+'px,'+ty+'px) scale('+(r.width/p.width)+','+(r.height/p.height)+')',borderRadius:'50%',opacity:.35}
     ],{duration:560,easing:'cubic-bezier(.65,0,.35,1)'});
-    a.onfinish=done;
-    setTimeout(done,900);  // a tab in the background holds animations back
   }
   function ping(b){
     if(!b)return;
     b.classList.remove('gl-ping'); void b.offsetWidth; b.classList.add('gl-ping');
     setTimeout(function(){ b.classList.remove('gl-ping'); },2700);
+  }
+  // On a phone or a tablet, a first visit: a note under the nav offers the
+  // panel. It is fixed, over the page rather than in it, so the page does
+  // not move when it comes or goes; it follows the nav in the document, for
+  // the reading and focus order. A tap on it opens the panel (as the i
+  // button does, which removes it too); its x flies it into the i button,
+  // which pulses. data-nosnippet keeps it out of search snippets.
+  function tip(){
+    var nav=document.querySelector('nav.nav'), b=infoButton();
+    if(!nav||!b) return false;
+    var t=document.createElement('div'); t.className='gl-tip'; t.setAttribute('data-nosnippet','');
+    t.innerHTML='<button type="button" class="gl-tip-go">New to AI SDLC? <b>Read it in plain words \u2192</b></button>'
+      +'<button type="button" class="gl-tip-x" aria-label="Close">\u00d7</button>';
+    t.style.top=nav.getBoundingClientRect().bottom+'px';
+    nav.parentNode.insertBefore(t,nav.nextSibling);
+    // Over the page, it would cover what scrolls under it: a scroll takes it
+    // away, and the i button pulses where the panel lives. It starts
+    // listening a second after it shows, so a flick already under way does
+    // not take it away unseen; a jump to an anchor in that second leaves it
+    // until the next scroll. A longer momentum scroll can still take it away
+    // nearly unseen, with the visit counted: left so at the author's word
+    // (2026-12-07), as the i button pulses where the panel lives anyway.
+    var y0;
+    function scrolled(){ if(!t.isConnected) return gone(); if(Math.abs(window.scrollY-y0)>40){ gone(); ping(b); } }
+    setTimeout(function(){ if(!t.isConnected) return; y0=window.scrollY; window.addEventListener('scroll',scrolled,{passive:true}); },1000);
+    function gone(){ window.removeEventListener('scroll',scrolled); t.remove(); }
+    t.querySelector('.gl-tip-go').addEventListener('click',function(){ b.focus({preventScroll:true}); open(); });
+    t.querySelector('.gl-tip-x').addEventListener('click',function(){
+      var r=t.getBoundingClientRect(), s=b.getBoundingClientRect();
+      if(reduce||!t.animate||!s.width){ gone(); ping(b); return; }
+      var c=t.cloneNode(true); c.removeAttribute('data-nosnippet');
+      c.style.cssText='position:fixed;z-index:140;margin:0;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;pointer-events:none';
+      document.body.appendChild(c);
+      fly(c,r,s).onfinish=function(){ c.remove(); ping(b); };
+      gone();
+      b.focus({preventScroll:true});
+    });
+    return true;
   }
   function buttons(on){ document.querySelectorAll('[data-glossary]').forEach(function(b){ b.setAttribute('aria-expanded',on); }); }
 
@@ -181,13 +234,19 @@
   window.addEventListener('hashchange',function(){ if(location.hash===HASH) open(); });
   if(location.hash===HASH) open();
   else{
-    // A first visit to the site: the panel opens by itself, once.
+    // A first visit to the site: the panel opens by itself, once (on a
+    // phone or a tablet a note under the nav offers it instead; see the top of
+    // this file).
     var SEEN='sclaude.glossary.seen', seen=true;
     try{ seen=!!localStorage.getItem(SEEN); }catch(e){}
     // Not over a form the visitor has already started on, nor over the
     // place a link opened the page at: a line sclaude printed sends one to an
     // entry of the help page (#<code>), and the panel would cover it.
-    if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')&&!document.activeElement.matches('input,textarea,select')){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} open(null,true); } },700);
+    if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')&&!document.activeElement.matches('input,textarea,select')){
+      // With nothing to show the note under, the visit does not count.
+      if(!window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1100px)').matches) open(null,true); else if(!tip()) return;
+      try{ localStorage.setItem(SEEN,'1'); }catch(e){}
+    } },700);
   }
 
   // --- the hints ------------------------------------------------------------

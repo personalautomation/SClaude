@@ -78,8 +78,8 @@ to it needs a rebuild too). The example's invented numbers are `EXAMPLE` in
 
 ## The glossary
 
-`docs/glossary.js` is built from `site/glossary.html` (the "In plain words"
-panel the nav's i button opens, and the terms) and `site/glossary.js` (the code
+`docs/glossary.js` is built from `site/glossary.html` (the "AI SDLC in plain
+words" panel the nav's i button opens, and the terms) and `site/glossary.js` (the code
 around them). The first mention of a term on a page gets a hint with its
 definition; a term's `data-match` is a regular expression matched as a whole
 word, case ignored. Every page loads the script: the built ones through

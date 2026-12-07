@@ -680,6 +680,8 @@ session_ended() {
   case "$said_key" in
     next)       SESSION_HOW="tab [n]" ;;
     next-later) SESSION_HOW="tab [N]" ;;
+    # Auto mode took the plan on screen as approved (session_watch_start).
+    next-auto)  SESSION_BY=sclaude SESSION_HOW="auto mode" ;;
     later)      SESSION_HOW="tab [R]" ;;
     *) if [[ -n "$SESSION_AUTO_CLOSED" ]]; then SESSION_BY=session SESSION_HOW="its done marker"
        else SESSION_HOW="/exit or Ctrl-C"; fi ;;
@@ -701,6 +703,10 @@ session_ended() {
       code_taken "$state" person "Accept in the session's dialog"
     elif [[ -z "$said_key" ]] && parts_unasked "$wt" && parts_committed "$wt"; then
       code_taken "$state" sclaude "part $(parts_now "$state"): asked once the parts are in"
+    # Auto mode: nobody is asked (code.md's <if:auto-run>), and the
+    # session's marker is its end; the regression still decides.
+    elif [[ -z "$said_key" ]] && declare -F auto_gates >/dev/null && auto_gates; then
+      code_taken "$state" sclaude "auto mode"
     fi
   fi
   # [n] or [N] in sclaude's tab is the same yes, and for step 1 the approval
@@ -907,8 +913,11 @@ after_step() {
         info "  Come back with: $SELF $slug"
         return 0
       fi
-      # The approval: in the session's dialog, or [n] in sclaude's tab.
-      if [[ "${SESSION_HOW:-}" == "tab ["* ]]; then
+      # The approval: in the session's dialog, or [n] in sclaude's tab, or
+      # auto mode's (session_watch_start).
+      if [[ "${SESSION_HOW:-}" == "auto mode" ]]; then
+        cycle_edge "$wt" approve plan_check sclaude "auto mode"
+      elif [[ "${SESSION_HOW:-}" == "tab ["* ]]; then
         cycle_edge "$wt" approve plan_check person "$SESSION_HOW"
       else
         cycle_edge "$wt" approve plan_check person "the plan approved in the session"
@@ -1131,7 +1140,10 @@ after_step() {
       accept_by="$(state_get "$state" steps.code.accept_by 2>/dev/null || true)"
       accept_how="$(state_get "$state" steps.code.accept_how 2>/dev/null || true)"
       [[ "$gate_only" == "gate" && -z "$accept_how" ]] || extend_acceptance "$wt"
-      if [[ "$gate" == "true" ]] && { [[ "$accept_by" != sclaude ]] || parts_unasked "$wt"; }; then
+      # Taken by auto mode, it goes on while auto mode drives the feature; a
+      # person who carries it on after auto mode stopped is asked.
+      if [[ "$gate" == "true" ]] && { [[ "$accept_by" != sclaude ]] || parts_unasked "$wt" \
+           || { declare -F auto_gates >/dev/null && auto_gates; }; }; then
         answer=y
         # Said only for a key in this terminal: an Accept in the session's
         # dialog is in the session's last message, printed just above, and the

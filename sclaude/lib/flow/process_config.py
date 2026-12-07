@@ -337,6 +337,7 @@ def example_config():
 COMMANDS = [
     ("sclaude", "", "always", "the menu: features in progress", ""),
     ("sclaude new [name]", "", "always", "a new feature at step 1", "new"),
+    ("sclaude auto [stop|status]", "", "always", "auto mode: the open issues one after another, ordered by their links; the gates answer themselves", "a_start"),
     ("sclaude <name>", "resume", "always", "continue: the current step, or the end of the cycle", "@here"),
     ("sclaude status", "", "always", "a table of every feature and its step", ""),
     ("sclaude doctor", "", "always", "what this machine lacks, with the fix", ""),
@@ -396,4 +397,5 @@ def node_sets():
             ("friction", process_model.FRICTION_LANES, process_model.FRICTION_NODES, process_model.FRICTION_EDGES),
             ("regression", process_model.REGRESSION_LANES, process_model.REGRESSION_NODES, process_model.REGRESSION_EDGES),
             ("sync", process_model.SYNC_LANES, process_model.SYNC_NODES, process_model.SYNC_EDGES),
-            ("parts", process_model.PARTS_LANES, process_model.PARTS_NODES, process_model.PARTS_EDGES)]
+            ("parts", process_model.PARTS_LANES, process_model.PARTS_NODES, process_model.PARTS_EDGES),
+            ("auto", process_model.AUTO_LANES, process_model.AUTO_NODES, process_model.AUTO_EDGES)]

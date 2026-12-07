@@ -697,7 +697,7 @@ remind_prod() {
     issue_close_done "$issue" nodeploy
     run_status "$slug" "$issue" "$pr" "${merged:-}" 0 0 "$wt"
     state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended "$(prod_pass_mark "$wt" nodeploy)"
-    if ! cmd_done "$slug"; then
+    if ! cycle_end_done "$slug" "$wt"; then
       info "Later: $SELF done $slug"
     fi
     return 0
@@ -1202,7 +1202,9 @@ remind_prod() {
   # A feature whose production regression failed keeps its tree either way: the
   # human answering "no" here is what the fixing session needs, and the hint
   # below is the way back.
-  if ! cmd_done "$slug"; then
+  #
+  # In auto mode the clean-up waits for auto mode's end (cycle_end_done).
+  if ! cycle_end_done "$slug" "$wt"; then
     info "Later: $SELF done $slug"
   fi
 }

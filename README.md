@@ -72,6 +72,10 @@ is actually better at — planning, writing and reviewing code.
 - **Room for personal add-ons.** The product describes itself in one file;
   the team and each developer add their own rules and prompts on top, and
   hand decisions — QA, merge, shipping — to the machine when they trust it.
+- **Auto mode for a backlog.** sclaude orders the open issues by their links —
+  and by a session that reads them — and takes them one after another through
+  the whole path, answering the gates itself; you stop it after the feature at
+  work or after its step, and clean the trees up once at the end.
 - **The core itself is open to change.** A lesson climbs as far as it proves
   itself: one developer's rule → the team's → sclaude's default for every
   product. A session that runs into a flaw in sclaude fixes it and sends the

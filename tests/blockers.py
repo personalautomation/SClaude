@@ -190,11 +190,14 @@ drawn = draw('BOLD=""; DIM="<d>"; GREEN=""; OFF="</>"; YELLOW="<y>"\n'
              'source "%s/core/picker.sh"\n'
              'ISSUE_ROWS=($\'1\\t61\\tAlpha\\tDev\\t\\tIn progress\')\n'
              'PICKER_COLS=80\n'
-             'draw_picker 0 1 2 > /dev/null\n' % LIB)
+             'draw_picker 0 2 3 > /dev/null\n' % LIB)
 line = next((l for l in drawn.splitlines() if "#61" in l), "")
 check("status drawn rightmost in yellow",
       line.rstrip().endswith("<d>Dev</>  <y>In progress</>"), True)
 
+# The rows before the issues are the name typed and auto mode (draw_picker's
+# `lead`), so the first issue is the third row.
+#
 # With PICK_START_CONFIG the settings are the last row, under a heading of
 # their own; without it they are not drawn at all.
 def draw_config(flag, cur):
@@ -202,15 +205,15 @@ def draw_config(flag, cur):
                 'source "%s/core/picker.sh"\n'
                 'ISSUE_ROWS=($\'1\\t61\\tAlpha\\tDev\\t\\t\')\n'
                 'PICKER_COLS=80; PICK_START_CONFIG=%s\n'
-                'draw_picker 0 %d 3 > /dev/null\n' % (LIB, flag, cur))
+                'draw_picker 0 %d 4 > /dev/null\n' % (LIB, flag, cur))
 
 
-drawn = draw_config("1", 2).splitlines()
+drawn = draw_config("1", 3).splitlines()
 config = [i for i, l in enumerate(drawn) if "config.json, explained" in l]
 check("the settings row is drawn", len(config), 1)
 check("under its heading", bool(config) and "── project" in drawn[config[0] - 1], True)
 check("the cursor stands on it", bool(config) and "<b>config</>" in drawn[config[0]], True)
-check("no settings row unasked", "config.json" in draw_config("", 1), False)
+check("no settings row unasked", "config.json" in draw_config("", 2), False)
 
 # With no issue list to show, the picker still offers the name and the
 # settings when asked for them; unasked, it goes straight to the name.
@@ -278,7 +281,7 @@ def draw_row(row, cols):
                  'source "%s/core/picker.sh"\n'
                  "ISSUE_ROWS=($'%s')\n"
                  'PICKER_COLS=%d\n'
-                 'draw_picker 0 1 2 > /dev/null\n' % (LIB, row, cols))
+                 'draw_picker 0 2 3 > /dev/null\n' % (LIB, row, cols))
     return next((l for l in drawn.splitlines() if "#62" in l), "").rstrip()
 
 

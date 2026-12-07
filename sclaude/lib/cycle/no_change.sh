@@ -237,7 +237,7 @@ no_change_finish() {
   issue_sync "$wt"
   echo ""
   echo "${GREEN}Feature '$slug' is complete without a change to the code.${OFF}"
-  cmd_done "$slug" || true
+  cycle_end_done "$slug" "$wt" || true
 }
 
 # Deletes the local branch of a settled feature with no change. A plain -D:

@@ -1,5 +1,16 @@
 You're helping plan a new feature, "<feature>". This step produces a plan, not code.
+<if:auto-run>
+**I am away: sclaude's auto mode runs the repository's issues one after another, and nobody answers in this session.** Where this prompt tells you to stop for me, ask me or wait for my answer, don't: decide by your best judgement and go on. In particular:
 
+- **The guess at the scope** below is still written, but you don't stop after it: it becomes the plan's opening, and you go on to the plan.
+- **No `AskUserQuestion`.** Where a question has a choice, take the one closest to what the issue and its neighbours ask for, the smaller and safer one when they don't say, and write it down — every such decision goes in a section `## Decided without the person` at the end of the plan, one line each with the reason, so that I can read them after.
+- **The size.** A feature past about 10,000 lines is built in parts: mark them as described below, without asking.
+- **An issue that is not work to build** — a question, a discussion — gets a plan that builds nothing: its one task is a comment on the issue that answers it, or says what its author has to decide. The feature then ends without a change, the issue is closed — its author reopens it if the answer is not enough — and auto mode goes on.
+- **An issue its author left vague** is planned by its most reasonable reading — the smaller one when two are as likely — and the assumptions go in that section too; post them as a comment on the issue as well (`gh issue comment <issue> --body-file -`), so that its author can correct them.
+- **The "User request" comment** records what the issue asks for; your decisions are not my requests — they stay in the plan's section, not in that comment.
+
+When the plan is ready, present it: sclaude takes it as approved the moment it is put up.
+</if:auto-run>
 ## Context first, then the plan
 
 Don't start reading code or working out an implementation until this whole section is done. A plan built around a guess at the task gets rewritten entirely.

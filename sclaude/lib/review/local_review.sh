@@ -696,6 +696,9 @@ REVIEW_GO_ON_PAUSE="${REVIEW_GO_ON_PAUSE:-60}"
 REVIEW_GO_ON_ROUNDS="${REVIEW_GO_ON_ROUNDS:-30}"
 
 review_go_on() {
+  # Auto mode: the person is away for the whole queue (auto_gates in
+  # auto_run.sh), whatever the box says.
+  declare -F auto_gates >/dev/null && auto_gates && return 0
   review_go_on_capped "$1" && return 1
   case "$(state_get "$1/.sclaude/local/feature/state.json" steps.review.go_on 2>/dev/null || true)" in
     true) return 0 ;;

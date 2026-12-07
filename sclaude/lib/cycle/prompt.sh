@@ -139,6 +139,16 @@ render_prompt() {
       fi
     fi
   fi
+  # Auto mode drives the feature (auto_gates in auto_run.sh): <if:auto-run>
+  # tells step 1 and step 2 that nobody answers — step 1's plan is taken as
+  # approved once it is put up, and step 2 ends on its marker, not on the
+  # Accept question (<if:asks-accept> off).
+  # <if:not-auto-run>: a line that asks the person, left out under it.
+  local -x SCLAUDE_V_AUTO_RUN="" SCLAUDE_V_NOT_AUTO_RUN=1
+  if declare -F auto_gates >/dev/null && auto_gates; then
+    SCLAUDE_V_AUTO_RUN=1 SCLAUDE_V_NOT_AUTO_RUN=""
+    SCLAUDE_V_ASKS_ACCEPT=""
+  fi
   # The polish round's scope (review_polish_base): <polish-base> is the head
   # step 2's /simplify left, and <if:polish-since> says so; otherwise the
   # whole change from origin/<base>.

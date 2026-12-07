@@ -24,7 +24,8 @@ def _rows(lo, hi):
 
 # A run and a sync come after step 1 and before the cycle ends; production's
 # part of the regression map only once it shipped.
-_SUB = list(process_model.REGRESSION_NODES) + list(process_model.SYNC_NODES) + list(process_model.PARTS_NODES)
+_SUB = list(process_model.REGRESSION_NODES) + list(process_model.SYNC_NODES) + list(process_model.PARTS_NODES) \
+    + list(process_model.AUTO_NODES)
 _PROD = ["r_prod", "prod_ok", "rollback", "hold_ways", "fix_prod"]
 WHEN = {
     "always": _rows(0, 34) + _SUB,
@@ -230,7 +231,8 @@ would only shrink each sheet without making fewer of them. Leave the dialog's ma
 SECTIONS = ["1. The cycle at a glance", "2. The whole process",
             "3. How a session changes sclaude", "4. The friction review",
             "5. A stage's regression", "6. Main and the branch",
-            "7. A feature built in parts", "8. Commands and where they lead"]
+            "7. A feature built in parts", "8. Auto mode: the issues one after another",
+            "9. Commands and where they lead"]
 
 
 def running_heads():
@@ -305,7 +307,13 @@ the sync session.</p>
 its parts inside step 2, each shown as it is built. Accepted, the parts become one branch, and the feature goes
 on as any other: one pull request into main, reviewed — at that size, in review blocks.</p>
 <div class="card">%s</div>
-</section><section style="page:s8" id="commands">
+</section><section style="page:s8" id="map-auto">
+<h2>%s</h2>
+<p class="muted">Above the cycle: the open issues read and ordered once, by their links and a short session's
+reading, then each taken through the whole process above — its gates answered by sclaude — before the next starts
+from the new main. The trees wait for one clean-up at the end.</p>
+<div class="card">%s</div>
+</section><section style="page:s9" id="commands">
 <h2>%s <button type="button" class="pin pin-head screen-only">📌 Pin</button></h2>
 <p class="muted">A feature's action list shows only those that apply to it now. A command lights the place it
 leads to; a block lights the commands open there.</p>
@@ -319,5 +327,6 @@ leads to; a block lights the commands open there.</p>
        process_diagram.esc(SECTIONS[2]), process_diagram.Diagram(*process_config.node_sets()[2]).svg(), process_diagram.esc(SECTIONS[3]), process_diagram.Diagram(*process_config.node_sets()[3]).svg(),
        process_diagram.esc(SECTIONS[4]), process_diagram.Diagram(*process_config.node_sets()[4]).svg(), process_diagram.esc(SECTIONS[5]), process_diagram.Diagram(*process_config.node_sets()[5]).svg(),
        process_diagram.esc(SECTIONS[6]), process_diagram.Diagram(*process_config.node_sets()[6]).svg(),
-       process_diagram.esc(SECTIONS[7]), commands_table(),
+       process_diagram.esc(SECTIONS[7]), process_diagram.Diagram(*process_config.node_sets()[7]).svg(),
+       process_diagram.esc(SECTIONS[8]), commands_table(),
        commands_dock(), INTERACT_SCRIPT.replace("/*MODEL*/", json.dumps(client_model())), PRINT_SCRIPT, DOCK_SCRIPT, URL_SCRIPT)

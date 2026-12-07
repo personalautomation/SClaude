@@ -26,10 +26,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/../core/procinfo.sh"
 stop_file() { printf '%s/sclaude-stop-%s-%s' "${TMPDIR:-/tmp}" "$$" "$(proc_start "$$")"; }
 
 stop_asked() {
-  [[ -e "$(stop_file)" ]] || return 1
-  rm -f "$(stop_file)"
+  local how="[N]"
+  if [[ -e "$(stop_file)" ]]; then
+    rm -f "$(stop_file)"
+  # Auto mode's stop after a step (`sclaude auto stop step`): the same stop.
+  elif declare -F auto_stop_step_taken >/dev/null && auto_stop_step_taken; then
+    how="auto mode: stop after the step"
+  else
+    return 1
+  fi
   echo ""
-  say_here "${BOLD}Stopped before $1, as you asked ([N]).${OFF}"
+  say_here "${BOLD}Stopped before $1, as you asked ($how).${OFF}"
   info "  Come back with: $SELF $2"
   return 0
 }
@@ -172,13 +179,19 @@ session_watch_start() {
   # the watcher tells claude_launch that it closed the session for the limit
   # rather than for good.
   local limit_file="${TMPDIR:-/tmp}/sclaude-limit-$session"
+  # Auto mode (auto_run.sh): nobody is there to approve step 1's plan, so the
+  # plan put up in its dialog is taken as approved, as [n] takes it — the
+  # session closed, the call it left open read as the approval
+  # (capture_plan). Not under [k]: a person kept the session open.
+  local auto_plan=""
+  [[ "$kind" == plan ]] && declare -F auto_gates >/dev/null && auto_gates && auto_plan=1
   local label
   label="${wt:-$cwd}"
   label="${label##*/}${kind:+ ($kind)}"
   rm -f "$limit_file"
   (
     marker="" since="" ended="" size="" seen="" verdict="" grace="" word=""
-    lseen="" hit="" told="" acted="" due=0
+    lseen="" hit="" told="" acted="" due=0 pseen=""
     # The process is found by any id the conversation has had: Claude Code
     # may carry it on under a new one while it runs, and the transcript with
     # it (session_transcript in state.sh); the process keeps the one it was
@@ -191,7 +204,7 @@ session_watch_start() {
     while sleep "${SESSION_POLL:-5}"; do
       kill -0 "$owner" 2>/dev/null || exit 0
       word="$(cat "$ctl" 2>/dev/null || true)"
-      if [[ "$word" == next || "$word" == next-later ]]; then
+      if [[ "$word" == next || "$word" == next-later || "$word" == next-auto ]]; then
         # [n] or [N]: the work is taken as done, so the marker is written
         # here, the way the session would have. Not for the retrospective,
         # whose marker says it has nothing to act on: it is closed as its
@@ -265,6 +278,18 @@ session_watch_start() {
         fi
         continue
       fi
+      if [[ -n "$auto_plan" && ! -e "$keep" ]]; then
+        size="$(stat -c %s "$transcript" 2>/dev/null || echo 0)"
+        if [[ "$size" != "$pseen" ]]; then
+          pseen="$size"
+          # grep first: no plan put up, no parse of the whole transcript.
+          if grep -q ExitPlanMode "$transcript" 2>/dev/null \
+             && [[ "$(python3 "$LIB/cycle/session_end.py" plan-open "$transcript" "$started" 2>/dev/null)" == yes ]]; then
+            echo next-auto > "$ctl"
+            continue
+          fi
+        fi
+      fi
       marker="" since=""
       [[ -s "$done" ]] && marker="$done"
       if [[ -n "$marker" ]]; then
@@ -307,7 +332,7 @@ session_watch_start() {
             # — [r] with [k] taken off between the two reads — it is the next
             # pass's to act on. Closed here as ended, the press was lost.
             case "$(cat "$ctl" 2>/dev/null || true)" in
-              next|next-later|restart) continue ;;
+              next|next-later|next-auto|restart) continue ;;
             esac
             wait_note session-grace closed "$(( $(date +%s) - ended ))" "${kind:--} grace $grace"
             # What session_ended looks for to know it was not a person's /exit.

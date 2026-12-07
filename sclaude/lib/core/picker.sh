@@ -61,6 +61,8 @@ read_key() {
 # Draws the list of the issues given — fetch_issues' lines — and returns the
 # choice on one line:
 #   manual                  — type a name by hand
+#   auto                    — auto mode: the issues one after another
+#                             (auto_run.sh), offered when there are issues
 #   issue<TAB><N><TAB><title>
 #   config                  — the project's settings (with PICK_START_CONFIG=1)
 # Empty output and exit code 1 mean the human declined.
@@ -93,6 +95,9 @@ pick_start() {
   ISSUE_ROWS=()
   [[ -n "$issues" ]] && mapfile -t ISSUE_ROWS <<< "$issues"
   rows_n=$(( ${#ISSUE_ROWS[@]} + 1 ))          # +1 for the "type a name" item
+  # And auto mode, second, when there are issues for it to take.
+  local lead=1
+  [[ "${#ISSUE_ROWS[@]}" -gt 0 ]] && { lead=2; rows_n=$((rows_n + 1)); }
   local config="${PICK_START_CONFIG:-}"
   [[ -n "$config" ]] && rows_n=$((rows_n + 1))  # and the settings, last
 
@@ -130,10 +135,12 @@ pick_start() {
         printf '\033[%dA\033[J' "$drawn" > /dev/tty
         if [[ "$cur" -eq 0 ]]; then
           echo "manual"
+        elif [[ "$lead" -eq 2 && "$cur" -eq 1 ]]; then
+          echo "auto"
         elif [[ -n "$config" && "$cur" -eq $((rows_n - 1)) ]]; then
           echo "config"
         else
-          local row="${ISSUE_ROWS[$((cur - 1))]}"
+          local row="${ISSUE_ROWS[$((cur - lead))]}"
           printf 'issue\t%s\t%s\n' \
             "$(cut -f2 <<< "$row")" "$(cut -f3 <<< "$row")"
         fi
@@ -208,20 +215,29 @@ def clip_blockers(numbers, room):
 TITLE_MIN = 20
 
 out, section = [''], None
-for idx in range(top, min(top + visible, len(rows) + 1 + config)):
+# The rows before the issues: the name typed, and auto mode when there are
+# issues for it.
+lead = 2 if rows else 1
+for idx in range(top, min(top + visible, len(rows) + lead + config)):
     mark = GREEN + '▸' + OFF if idx == cur else ' '
     if idx == 0:
         text = 'type a feature name'
         out.append('  %s %s' % (mark, BOLD + text + OFF if idx == cur else text))
         continue
-    if idx == len(rows) + 1:
+    if idx == 1 and lead == 2:
+        text = 'auto mode'
+        hint = 'sclaude orders the issues by their links and takes them one after another'
+        out.append('  %s %s  %s%s%s' % (mark, BOLD + text + OFF if idx == cur else text,
+                                       DIM, clip(hint, cols - 17), OFF))
+        continue
+    if idx == len(rows) + lead:
         out.append('%s  ── project %s%s' % (DIM, '─' * max(0, cols - 16), OFF))
         hint = "the project's .sclaude/config.json, explained"
         text = 'config'
         out.append('  %s %s  %s%s%s' % (mark, BOLD + text + OFF if idx == cur else text,
                                        DIM, clip(hint, cols - 14), OFF))
         continue
-    mine, number, title, labels, blocked, status = (rows[idx - 1] + [''] * 6)[:6]
+    mine, number, title, labels, blocked, status = (rows[idx - lead] + [''] * 6)[:6]
     want = 'assigned to me' if mine == '1' else 'other open issues'
     if want != section:
         section = want

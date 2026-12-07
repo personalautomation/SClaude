@@ -114,6 +114,7 @@ def _page(label, demo=None):
 <h2 class="first-map" id="map-detail">The whole process%s</h2>
 <div class="card detail-card">%s</div>
 <h2 id="map-overview">The cycle at a glance%s</h2><div class="card mini">%s</div>
+<h2 id="map-auto">Auto mode: the issues one after another</h2><div class="card mini">%s</div>
 <h2 id="map-workshop">How a session changes sclaude%s</h2><div class="card mini">%s</div>
 <h2 id="map-friction">The friction review%s</h2><div class="card mini">%s</div>
 <h2 id="map-regression">A stage's regression%s</h2><div class="card mini">%s</div>
@@ -144,6 +145,7 @@ def _page(label, demo=None):
        process_diagram.esc(label), process_diagram.LEGEND,
        play_head("detail", "The whole process"), detail.svg(),
        play_head("overview", "The cycle at a glance"), overview.svg(),
+       process_diagram.Diagram(*process_config.node_sets()[7]).svg(),
        play_head("workshop", "How a session changes sclaude", passes=True), process_diagram.Diagram(*process_config.node_sets()[2]).svg(),
        play_head("friction", "The friction review", passes=True), process_diagram.Diagram(*process_config.node_sets()[3]).svg(),
        play_head("regression", "A stage's regression", passes=True), process_diagram.Diagram(*process_config.node_sets()[4]).svg(),

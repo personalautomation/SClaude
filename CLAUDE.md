@@ -160,6 +160,24 @@ breaks the other silently — grep before you edit:
   sclaude.dev gives sclaude's messages a help page, its config a schema and
   its install one line. -->
 
+- Auto mode (`sclaude/lib/commands/auto_run.sh`): its record,
+  `.git/sclaude/auto.json` (`auto_record`), is written and read through
+  `sclaude/lib/github/auto_queue.py` (`rec`, `owns`, `next`), whose
+  `prompt` spells out the answer shape `answer_of`/`order` read. The word
+  the watcher writes for a plan auto mode takes as approved, `next-auto`
+  (`session_watch_start`, from `session_end.py plan-open`), is taken by
+  `session_ctl_take` in `pane.sh` and read by `session_ended` in `run.sh`
+  (`SESSION_HOW="auto mode"`); `<if:auto-run>` in `plan.md` and `code.md`, and
+  `<if:not-auto-run>` in `code.md`, are
+  set by `render_prompt` in `prompt.sh`, which turns `<if:asks-accept>` off
+  under it; the picker's `auto` choice (`pick_start`) is run by
+  `start_feature`; the stop words `feature`, `step`, `rebuild` are
+  written by `auto_stop_cmd` and [a] in `pane.sh` and read by `auto_loop`
+  and `stop_asked`. `tests/auto-run.py` checks each side, `tests/blockers.py`
+  the picker's rows.
+
+  <!-- Added by Claude on 2026-12-07 at the user's request, with auto mode. -->
+
 - `KeepAwake.ps1` and `keepawake/hold_loop.py` (the holding side of
   `keepawake-linux` and `keepawake-macos`) write hold-log lines that
   `bin/keepawake` greps for (`hold set|hold released|holding`);

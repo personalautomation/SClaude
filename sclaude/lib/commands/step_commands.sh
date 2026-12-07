@@ -428,6 +428,13 @@ cmd_session_ended() {
   [[ -n "$slug" && -n "$step" && -n "$session" ]] || die "usage: $SELF _session-ended <name> <step> <session>"
   wt="$(feature_worktree "$slug")" || die "no such feature: $slug"
   session_ended "$wt" "$slug" "$step" "$session"
+  # Auto mode ran in the process this replaced (same pid, the record says
+  # so): its queue goes on here, as the loop the reload cut off would have.
+  if declare -F auto_here >/dev/null && auto_here; then
+    local ASK_SLUG=""
+    auto_outcome "$slug" "$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null || true)" \
+      && auto_loop
+  fi
 }
 
 # The hand-off of a pull request QA has accepted, for the timer: it sees Done

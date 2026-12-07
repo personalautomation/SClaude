@@ -22,6 +22,10 @@
 #   session_end.py watch-said <transcript> <after> <line>
 #                                               → none | human | ended | working
 #   session_end.py approved <transcript>        → when the plan was approved
+#   session_end.py plan-open <transcript> <after> → yes | no: a plan put up at
+#                                                 or after <after> waits in its
+#                                                 dialog, unanswered (auto mode
+#                                                 takes it as approved)
 #   session_end.py accepted <transcript> <after> → yes | no: step 2's work
 #                                                 accepted in its own dialog
 #   session_end.py last <transcript> [<since>]  → the last message's text;
@@ -302,6 +306,26 @@ def approved(path):
         if any(yes for _, yes in calls.answers(entry)):
             moment = when(entry)
     return moment
+
+
+def plan_open(path, after):
+    """Whether the last plan the session put up (an ExitPlanMode call) still
+    waits for its answer, and was put up at or after `after`: what auto mode
+    takes as approved (session_watch_start), as [n] takes the plan on screen.
+    A call answered, or one an older launch left, is not open."""
+    calls, put = PlanCalls(), {}
+    for entry in entries(path):
+        calls.answers(entry)
+        content = (entry.get("message") or {}).get("content")
+        if entry.get("type") == "assistant" and isinstance(content, list):
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "tool_use" \
+                        and block.get("name") == "ExitPlanMode" and block.get("id"):
+                    put[block["id"]] = when(entry)
+    if calls.last_open() is None:
+        return False
+    moment = put.get(calls.latest)
+    return moment is not None and moment >= after
 
 
 # Step 2 ends on a question in the session's own dialog (prompts/code.md):
@@ -608,6 +632,12 @@ def main():
         except ValueError:
             after = 0.0
         sys.stdout.write(watch_said(args[1], after, args[3]) + "\n")
+    elif len(args) == 3 and args[0] == "plan-open":
+        try:
+            after = float(args[2])
+        except ValueError:
+            after = 0.0
+        sys.stdout.write(("yes" if plan_open(args[1], after) else "no") + "\n")
     elif len(args) == 2 and args[0] == "approved":
         moment = approved(args[1])
         if moment is not None:

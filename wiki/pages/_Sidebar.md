@@ -22,6 +22,7 @@
 - [Setting up](Setup)
 - [Using sclaude](Using-sclaude)
   - [A feature, start to finish](Using-A-feature-start-to-finish)
+  - [Auto mode](Using-Auto-mode)
   - [Environments and databases](Using-Environments-and-databases)
   - [Switches](Using-Switches)
   - [What sclaude writes](Using-What-sclaude-writes-and-where)

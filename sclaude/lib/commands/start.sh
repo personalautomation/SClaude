@@ -46,6 +46,7 @@ start_feature() {
     case "$choice" in
       config) cmd_config; continue ;;
       manual) cmd_new ;;
+      auto)   cmd_auto ;;
       issue*) cmd_new "" "$(cut -f2 <<< "$choice")" "$(cut -f3 <<< "$choice")" ;;
     esac
     return 0
@@ -315,7 +316,7 @@ cmd_resume() {
       return 0
     fi
     if [[ -n "$cleanup_left" ]]; then
-      cmd_done "$slug" || true
+      cycle_end_done "$slug" "$wt" || true
     else
       remind_prod "$wt" "$slug"
     fi

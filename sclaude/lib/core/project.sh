@@ -288,6 +288,9 @@ project_part_accept() {
 project_ship_mode() {
   local mode
   mode="$(project_get ship "${1:-}" 2>/dev/null || true)"
+  # Auto mode answers the question itself (auto_gates in auto_run.sh); a
+  # project that never ships stays so.
+  [[ "$mode" != off ]] && declare -F auto_gates >/dev/null && auto_gates && mode=auto
   case "$mode" in
     auto|off) echo "$mode" ;;
     *) echo ask ;;
@@ -430,6 +433,9 @@ project_sleep_mode() {
 project_flow_mode() {
   local key="$1" mode
   mode="$(project_get "$key" "${2:-}" 2>/dev/null || true)"
+  # Auto mode: QA and the merge go on without a person (auto_gates in
+  # auto_run.sh).
+  [[ "$mode" != auto ]] && declare -F auto_gates >/dev/null && auto_gates && mode=auto
   case "$mode" in
     github|both|auto) echo "$mode" ;;
     auto-own) [[ "$key" == qa ]] && echo "$mode" || echo both ;;

@@ -150,7 +150,7 @@ for _module in core/io core/ui core/procinfo core/launchd core/steps core/state 
                commands/actions commands/doctor improve/deferred core/terminal improve/retro \
                core/scratch cycle/no_change review/local_review review/review_blocks core/config tree/sync \
                improve/workshop improve/workbench commands/start commands/menu commands/step_commands commands/done \
-               commands/feature_commands; do
+               commands/feature_commands commands/auto_run; do
   # shellcheck source=/dev/null
   source "$LIB/$_module.sh" || {
     echo "sclaude: cannot load $LIB/$_module.sh" >&2
@@ -217,6 +217,11 @@ ${BOLD}$SELF${OFF} — an orchestrator for the feature development cycle
 
   $SELF                 menu: features in progress, arrows to choose
   $SELF new [name]      start a feature at step 1 (planning)
+  $SELF auto            auto mode: the open issues one after another, ordered by their links;
+                        the gates answer themselves, the trees are cleaned up at the end
+  $SELF auto stop [feature|step|rebuild|none]  how auto mode ends: after the feature at work,
+                        before its next session, or with the queue shown again; none takes it back
+  $SELF auto status     the queue and the feature at work
   $SELF <name>          continue a feature from its current step
   $SELF status          a table of every feature and its step
   $SELF doctor          what this machine has and lacks, with the fix for each gap
@@ -347,6 +352,7 @@ main() {
     # Once a month the deferred friction is offered first: see deferred.sh.
     "")            deferred_offer; cmd_menu ;;
     new)           shift; new_from_args "$@" ;;
+    auto)          shift; cmd_auto "$@" ;;
     status|ls)     cmd_status ;;
     doctor)        doctor_run ;;
     config)        shift; cmd_config "$@" ;;

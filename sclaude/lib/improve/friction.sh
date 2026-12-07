@@ -203,7 +203,8 @@ run_friction() {
   # review nobody is there to answer. Owed still, as a review that did not take place is.
   if [[ -n "$reread" || -n "$pending" ]] && [[ -z "${FRICTION_NO_HOLD:-}" ]] \
      && ! [[ -t 0 && -t 1 ]] && declare -F review_go_on >/dev/null && review_go_on "$wt" \
-     && [[ "$(state_get "$state" step 2>/dev/null || true)" == review ]]; then
+     && { [[ "$(state_get "$state" step 2>/dev/null || true)" == review ]] \
+          || { declare -F auto_gates >/dev/null && auto_gates; }; }; then
     info "  The friction review $key waits for you at the terminal: $SELF friction $slug"
     return 1
   fi
@@ -818,19 +819,29 @@ friction_carry() {
 #
 #   friction_hold <wt> <key> <step>   → 0 when held
 friction_hold() {
-  local wt="$1" key="$2" step="$3" state="$1/.sclaude/local/feature/state.json" n
-  [[ -z "${FRICTION_NO_HOLD:-}" && "$(state_get "$state" step 2>/dev/null || true)" == review ]] \
-    && declare -F review_go_on >/dev/null && review_go_on "$wt" || return 1
+  local wt="$1" key="$2" step="$3" state="$1/.sclaude/local/feature/state.json" n why="[g]"
+  # Auto mode holds them at every step: the person is away for the whole
+  # queue, and its clean-up at the end reads them (friction_before_retro).
+  if [[ -z "${FRICTION_NO_HOLD:-}" ]] && declare -F auto_gates >/dev/null && auto_gates; then
+    why="auto mode"
+  else
+    [[ -z "${FRICTION_NO_HOLD:-}" && "$(state_get "$state" step 2>/dev/null || true)" == review ]] \
+      && declare -F review_go_on >/dev/null && review_go_on "$wt" || return 1
+  fi
   state_set "$state" steps.review.friction_held "$key" 2>/dev/null || return 1
   # For the issue's Friction column: held, not "never got this far".
   state_set "$state" "friction.$key.held" true 2>/dev/null || true
   state_set "$state" "friction.$key.read_in" null 2>/dev/null || true
   history_add "$state" "friction.$key" held
-  history_edge "$state" f_rules f_away setting "[g] in step 4" key="$key"
+  history_edge "$state" f_rules f_away setting "$([[ "$why" == "[g]" ]] && echo "[g] in step 4" || echo "$why")" key="$key"
   n="$(grep -cE '^20[0-9]{2}-' "$wt/.sclaude/local/feature/friction.log" 2>/dev/null)" || n="${n:-0}"
-  info "  [g] go on by itself is ticked: the friction review waits for you, $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept;"
+  if [[ "$why" == "[g]" ]]; then
+    info "  [g] go on by itself is ticked: the friction review waits for you, $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept;"
+  else
+    info "  Auto mode: the friction review waits for you, $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept;"
+  fi
   info "  the next friction review reads them, and whatever later sessions add — at the latest, before the retrospective."
-  ask_feed say "Friction review held for you ([g]): $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept, read before the retrospective at the latest."
+  ask_feed say "Friction review held for you ($why): $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept, read before the retrospective at the latest."
   return 0
 }
 

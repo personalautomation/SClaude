@@ -68,6 +68,14 @@ comments from 16% to 54% of pull requests.
 QA, the merge and shipping are settings of the product. Start with a person at
 each, and hand one to SClaude when the evidence says it is safe.
 
+**Auto mode** hands it all of them for a backlog. SClaude reads the open
+issues, orders them by their links — a blocker first, an epic's sub-issues
+rather than the epic — and by a short session that reads them and says why;
+you take the queue once. Then each issue goes through this whole path, its
+gates answered by SClaude, and the next starts from the new main. Stop it after
+the feature at work, or after its step; the trees are cleaned up once, at the
+end. [How to run and stop it →](Using-Auto-mode)
+
 ## Read more
 
 - [Big features, built in parts](Big-Features-in-Parts)

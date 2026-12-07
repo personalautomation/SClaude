@@ -375,6 +375,9 @@ named_with_icon() {
 #       plan's approval; pressed again, it does. A state rather than a word
 #       about the end, so it has a file of its own (session_keep_file), which
 #       [r] leaves standing.
+#   [a] while auto mode runs (auto_run.sh): finish the feature at work, then
+#       stop auto mode; pressed again, taken back. A state of the run, kept
+#       in its record (`stop`), as `sclaude auto stop feature` keeps it.
 #
 # Every key is pressed twice within five seconds: a stray one changes
 # nothing. [n], [N], [R] and [k] need the watcher, which writes the marker and
@@ -398,7 +401,9 @@ session_keep_file()    { printf '%s/sclaude-keep-%s' "${TMPDIR:-/tmp}" "$1"; }
 session_watched_file() { printf '%s/sclaude-watch-%s' "${TMPDIR:-/tmp}" "$1"; }
 
 # The word the person gave for a session that has ended, taken: next,
-# next-later or later (a restart is taken by claude_launch). Empty when none.
+# next-later or later, or next-auto, auto mode's for a plan it took as
+# approved (session_watch_start); a restart is taken by claude_launch. Empty
+# when none.
 #
 #   session_ctl_take <session>
 session_ctl_take() {
@@ -406,7 +411,7 @@ session_ctl_take() {
   file="$(session_ctl_file "$1")"
   word="$(cat "$file" 2>/dev/null || true)"
   rm -f "$file"
-  case "$word" in next|next-later|later) printf '%s' "$word" ;; esac
+  case "$word" in next|next-later|next-auto|later) printf '%s' "$word" ;; esac
 }
 
 # Whether a watcher runs beside this session: its mark names its pid.
@@ -421,6 +426,7 @@ session_key_has() {
   case "$1" in
     r) return 0 ;;
     n|N|R|k) session_watcher_alive ;;
+    a) [[ -n "${SESSION_KEYS_AUTO:-}" ]] ;;
     *) return 1 ;;
   esac
 }
@@ -432,6 +438,8 @@ session_key_words() {
     r) echo "again, now: close it and reopen the same conversation" ;;
     R) echo "again, later: close it; sclaude stops, and opens this conversation next time" ;;
     k) echo "keep it open: no closing by itself (again to undo)" ;;
+    a) [[ -n "$(auto_stop_wanted)" ]] && echo "auto mode: take back the stop asked" \
+         || echo "auto mode: finish this feature, then stop (again to undo)" ;;
   esac
 }
 
@@ -444,6 +452,8 @@ session_key_label() {
     r) echo "reopen" ;;
     R) echo "reopen, not now" ;;
     k) echo "keep it open" ;;
+    a) [[ -n "$(auto_stop_wanted)" ]] && echo "auto mode: take back the stop" \
+         || echo "auto mode: stop after this feature" ;;
   esac
 }
 
@@ -458,7 +468,7 @@ session_keys_say() {
 # feature stood; what a key does in full is said when it is pressed.
 session_keys_legend() {
   local k line=""
-  for k in n N r R; do
+  for k in n N r R a; do
     session_key_has "$k" && line+="${line:+ · }${BOLD:-}[$k]${OFF:-} $(session_key_label "$k")"
   done
   # Once a run: the keys stay the same from round to round. The mark is a
@@ -485,6 +495,14 @@ session_keys_tail() {
       out=" · ${GREEN:-}☑${OFF:-} ${BOLD:-}[k]${OFF:-} ${GREEN:-}kept open${OFF:-}"
     else
       out=" · ☐ ${BOLD:-}[k]${OFF:-} keep open"
+    fi
+  fi
+  if session_key_has a; then
+    local stop; stop="$(auto_stop_wanted)"
+    if [[ -n "$stop" ]]; then
+      out+=" · ${GREEN:-}☑${OFF:-} ${BOLD:-}[a]${OFF:-} ${GREEN:-}auto mode: $(auto_stop_words "$stop")${OFF:-}"
+    else
+      out+=" · ☐ ${BOLD:-}[a]${OFF:-} stop auto mode after it"
     fi
   fi
   now="$(date +%s)"
@@ -521,6 +539,13 @@ session_keys() {
     return 0
   fi
   SESSION_KEYS_ARMED=""
+  if [[ "$key" == a ]]; then
+    # Its box on the status line says it (session_keys_tail).
+    # No stop asked: finish the feature and stop. Any stop asked, from here
+    # or elsewhere: taken back.
+    aq rec "$(auto_record)" toggle stop feature
+    return 0
+  fi
   if [[ "$key" == k ]]; then
     local keep; keep="$(session_keep_file "$SESSION_KEYS_ID")"
     # Its box on the status line says it (session_keys_tail).
@@ -697,6 +722,10 @@ claude_launch_once() {
   # launches with an id; a key they take is not handed on.
   local keys=""
   [[ -n "${PANE_KEYS[*]:-}" || -n "${SESSION_KEYS_ID:-}" ]] && keys_usable && keys=1
+  # Whether auto mode runs in this process, for [a]: asked once a wait, not
+  # once a second.
+  SESSION_KEYS_AUTO=""
+  [[ -n "$keys" ]] && declare -F auto_here >/dev/null && auto_here && SESSION_KEYS_AUTO=1
   [[ -n "$keys" && -n "${SESSION_KEYS_ID:-}" ]] && session_keys_legend
   # No echo meanwhile: a key pressed while the caller reads its state, between
   # two reads, would land on its status line. The mode is saved and given

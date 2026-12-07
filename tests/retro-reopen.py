@@ -446,7 +446,9 @@ check("fresh-run-keeps-the-code", '_done)         shift; cmd_done "${1:-}" ;;' i
 m = re.search(r"^cmd_resume\(\) \{\n.*?^\}\n", src, re.S | re.M)
 resume = m.group(0) if m else ""
 left_at = resume.find('[[ "$ended" == "$(prod_pass_mark "$wt")" ]]')
-done_at = resume.find('if [[ -n "$cleanup_left" ]]; then\n      cmd_done "$slug"')
+# cycle_end_done (auto_run.sh) is cmd_done, unless auto mode holds the
+# clean-up for its own end.
+done_at = resume.find('if [[ -n "$cleanup_left" ]]; then\n      cycle_end_done "$slug"')
 check("resume-done-goes-to-the-clean-up", 0 < left_at < done_at
       and '"$ended" == "$(prod_pass_mark "$wt" nodeploy)"' in resume, True)
 # A production gone red since is not taken to the clean-up: remind_prod holds it.
@@ -459,7 +461,7 @@ deploy_src = "".join(open(os.path.join(LIB, _m)).read()
 m = re.search(r"^remind_prod\(\) \{\n.*?^\}\n", deploy_src, re.S | re.M)
 remind = m.group(0) if m else ""
 mark_at = remind.rfind("prod_pass.ended")
-last_done_at = remind.rfind('if ! cmd_done "$slug"; then')
+last_done_at = remind.rfind('if ! cycle_end_done "$slug" "$wt"; then')
 check("pass-marked-before-the-clean-up", 0 < mark_at < last_done_at
       and '[[ "$prod_live" -eq 1 ]] && state_set' in remind
       and remind.count("prod_pass.ended") == 2, True)

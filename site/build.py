@@ -6,6 +6,10 @@
                                     the pilot's sheet in docs/tools/ (pilot_sheet.py)
     python3 site/build.py --check   write nothing; exit 1 when a built file is
                                     not what the sources write (tests/site.py)
+    python3 site/build.py --published-today
+                                    write nothing; print the address of each
+                                    material whose day is today, for the
+                                    deploy's IndexNow ping
 
 `docs/schema/config.json` — the schema a product's .sclaude/config.json names in
 "$schema" — is what sclaude/lib/core/config_schema.py writes.
@@ -555,7 +559,11 @@ def llms_txt(materials, releases=None):
              f"- [Your roadmap]({BASE}roadmap.html): moving a team to AI agents",
              f"- [Glossary]({BASE}glossary.html): the terms of an AI SDLC in plain words",
              f"- [Source code]({REPO})",
-             f"- [Full text of the materials]({BASE}llms-full.txt); each material also as Markdown, its address ending in .md", ""]
+             f"- [Full text of the materials]({BASE}llms-full.txt); each material also as Markdown, its address ending in .md",
+             f"- [MCP server]({BASE}mcp): search and read these materials and sclaude's help from an agent"
+             f" (Streamable HTTP; tools search, fetch, list_materials, ask); its card is {BASE}mcp/server-card",
+             f"- [Ask in plain words]({BASE}ask): NLWeb; any page comes as Markdown when asked for with"
+             " Accept: text/markdown", ""]
     for name, _ in GROUPS:
         items = in_group(materials, name)
         if items:
@@ -749,15 +757,17 @@ def check_day(materials):
     return min(max(days) if days else UPDATED, datetime.date.today().isoformat())
 
 
+def sources():
+    folder = os.path.join(SRC, "materials")
+    return {name[:-5]: read_source(os.path.join(folder, name))
+            for name in sorted(os.listdir(folder)) if name.endswith(".html")}
+
+
 def outputs(releases=None, today=None):
     global GLOSSARY_VERSION
     releases = releases or {}
     GLOSSARY_VERSION = pilot_sheet.short_hash(glossary().encode("utf-8"))
-    folder = os.path.join(SRC, "materials")
-    materials = {}
-    for name in sorted(os.listdir(folder)):
-        if name.endswith(".html"):
-            materials[name[:-5]] = read_source(os.path.join(folder, name))
+    materials = sources()
     for slug, (meta, _) in materials.items():
         missing = {"title", "description", "group", "order", "minutes", "lede"} - set(meta)
         if missing:
@@ -835,6 +845,12 @@ def sheet_page():
 
 def main():
     args = sys.argv[1:]
+    if "--published-today" in args:
+        today = datetime.date.today().isoformat()
+        for slug, (meta, _) in sources().items():
+            if published_of(meta) == today:
+                print(f"{BASE}materials/{slug}.html")
+        return
     check = "--check" in args
     releases = read_releases(args[args.index("--releases") + 1]) if "--releases" in args else None
     # --preview builds the scheduled materials too, to read them locally;

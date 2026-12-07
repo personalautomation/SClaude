@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.sclaude/sclaude",
+  "title": "SClaude",
+  "description": "Search and read SClaude's open playbook for an AI SDLC, and the help for sclaude's messages.",
+  "version": "1.0.0",
+  "websiteUrl": "https://sclaude.dev",
+  "repository": { "url": "https://github.com/personalautomation/SClaude", "source": "github", "subfolder": "site/agents" },
+  "remotes": [ { "type": "streamable-http", "url": "https://sclaude.dev/mcp" } ]
+}

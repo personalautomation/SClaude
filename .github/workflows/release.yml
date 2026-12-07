@@ -1,7 +1,8 @@
 # A push to main that changes sclaude itself makes a release — a minor
 # version for a feature, a patch for anything else (.github/release.py) — and
 # every push, and every morning, deploys the site: a page for each release
-# (site/build.py --releases), and the materials whose date has come. Nothing here gates the push or the machines' auto-sync from main.
+# (site/build.py --releases), and the materials whose date has come, with an
+# IndexNow ping for those out today. Nothing here gates the push or the machines' auto-sync from main.
 name: Release and site
 
 on:
@@ -69,3 +70,13 @@ jobs:
           path: docs
       - id: deploy
         uses: actions/deploy-pages@v4
+      # A material whose day is today has just gone out: Bing and Yandex hear
+      # of it now rather than at their next crawl. A failed ping fails nothing.
+      - name: Tell search engines about the materials out today
+        run: |
+          urls=$(python3 site/build.py --published-today)
+          if [ -z "$urls" ]; then echo "No material out today."; exit 0; fi
+          key=$(ls docs | grep -E '^[0-9a-f]{32}\.txt$' | sed 's/\.txt$//')
+          python3 -c 'import json, sys; urls = sys.argv[2].split() + ["https://sclaude.dev/materials.html", "https://sclaude.dev/feed.xml"]; print(json.dumps({"host": "sclaude.dev", "key": sys.argv[1], "urlList": urls}))' "$key" "$urls" > indexnow.json
+          curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'content-type: application/json; charset=utf-8' --data @indexnow.json || true

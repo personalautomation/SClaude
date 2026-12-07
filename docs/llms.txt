@@ -7,6 +7,8 @@
 - [Glossary](https://sclaude.dev/glossary.html): the terms of an AI SDLC in plain words
 - [Source code](https://github.com/personalautomation/SClaude)
 - [Full text of the materials](https://sclaude.dev/llms-full.txt); each material also as Markdown, its address ending in .md
+- [MCP server](https://sclaude.dev/mcp): search and read these materials and sclaude's help from an agent (Streamable HTTP; tools search, fetch, list_materials, ask); its card is https://sclaude.dev/mcp/server-card
+- [Ask in plain words](https://sclaude.dev/ask): NLWeb; any page comes as Markdown when asked for with Accept: text/markdown
 
 ## Adoption
 

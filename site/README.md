@@ -113,8 +113,9 @@ numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
   run a plain build before committing.
 - `docs/f9d28adb9cbaff8e963a6aa8ccafdf30.txt` is the site's IndexNow key: it
   proves that a ping telling Bing and Yandex about changed pages comes from
-  the site's owner. Keep the file; after a push that adds or changes pages,
-  the ping is `curl "https://api.indexnow.org/indexnow?url=<page>&key=<key>"`.
+  the site's owner. Keep the file. The morning deploy pings for the materials
+  whose day it is (`build.py --published-today`); after a push that adds or
+  changes other pages, the ping is `curl "https://api.indexnow.org/indexnow?url=<page>&key=<key>"`.
 - The landing page's structured data (`SoftwareApplication`, `WebSite`,
   `Organization`, a `VideoObject` per video) is written by hand in
   `index.html`; a video added or replaced there takes its entry too.
@@ -143,6 +144,14 @@ What it searches is `docs/agents/index.json`, built by `agents_index` in
 guide that has an `<a id>`. The discovery documents live in the Worker, not
 in `docs/`, so none is published before the endpoints it names.
 `tests/agents.py` runs the Worker under node against the built `docs/`.
+
+The server is listed in the official MCP Registry as `dev.sclaude/sclaude`
+from `site/agents/server.json`. The registry trusts the domain by
+`docs/.well-known/mcp-registry-auth`, an Ed25519 public key; its private half
+is the maintainer's, kept off the repository. A new entry takes a new
+`version` in `server.json`, then `mcp-publisher login http --domain
+sclaude.dev` (the private key in `MCP_PRIVATE_KEY`) and `mcp-publisher
+publish` from `site/agents/`.
 
 ## Releases
 

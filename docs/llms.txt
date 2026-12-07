@@ -17,7 +17,7 @@
 
 ## Approach
 
-- [AI SDLC: agents across the whole development cycle](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.
+- [AI SDLC: what it is, maturity levels and how to start](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.
 - [Harness engineering: building the environment agents write code in](https://sclaude.dev/materials/harness-engineering.html): What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.
 - [Spec-driven development with AI agents](https://sclaude.dev/materials/spec-driven-development.html): Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.
 - [Agentic development: how a team works with AI agents](https://sclaude.dev/materials/agentic-development.html): What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.

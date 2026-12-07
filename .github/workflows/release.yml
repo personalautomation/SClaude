@@ -73,6 +73,7 @@ jobs:
       # A material whose day is today has just gone out: Bing and Yandex hear
       # of it now rather than at their next crawl. A failed ping fails nothing.
       - name: Tell search engines about the materials out today
+        continue-on-error: true
         run: |
           urls=$(python3 site/build.py --published-today)
           if [ -z "$urls" ]; then echo "No material out today."; exit 0; fi

@@ -1,26 +1,11 @@
 # The Worker that serves sclaude.dev to AI agents (worker.js; site/README.md,
 # "For AI agents"). Deploy with `npx wrangler deploy` from this folder.
 #
-# The routes are only the addresses it answers or changes (worker.js: /mcp,
-# /ask, the discovery documents, and the pages with a Markdown twin), so a
-# picture, a stylesheet or a deck never counts against the free plan's daily
-# requests. They need the zone's records for sclaude.dev proxied (orange
-# cloud) with SSL/TLS set to Full: GitHub Pages stays the origin. Each route
-# fails open: past the daily requests the site is served straight from GitHub.
-# A route pattern takes a "*" only at its end; one without matches the path
-# exactly.
+# The routes are set by routes.py, not here: `wrangler deploy` rewrites the
+# routes it is given and sets each to fail closed. The zone's records for
+# sclaude.dev are proxied (orange cloud) with SSL/TLS set to Full: GitHub
+# Pages stays the origin.
 name = "sclaude-agents"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
-routes = [
-  { pattern = "sclaude.dev/", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/index.html", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/help/", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/help/index.html", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/materials/*", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/mcp*", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/ask*", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/.well-known/*", zone_name = "sclaude.dev" },
-  { pattern = "sclaude.dev/openapi.json", zone_name = "sclaude.dev" },
-]

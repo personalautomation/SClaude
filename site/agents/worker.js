@@ -435,10 +435,12 @@ async function ask(request, url, origin) {
 export function serverCard() {
   return {
     $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-    name: "dev.sclaude/site",
+    // Name, version and description are the MCP Registry entry's, server.json
+    // beside this file; tests/agents.py compares them.
+    name: "dev.sclaude/sclaude",
     version: VERSION,
     title: "SClaude",
-    description: "Search and read sclaude.dev: materials on an AI SDLC for teams on coding agents, and the help for sclaude's messages.",
+    description: "Search and read SClaude's open playbook for an AI SDLC, and the help for sclaude's messages.",
     websiteUrl: SITE,
     repository: { url: "https://github.com/personalautomation/SClaude", source: "github", subfolder: "site/agents" },
     icons: [{ src: `${SITE}/media/og.jpg`, mimeType: "image/jpeg" }],
@@ -449,7 +451,7 @@ export function serverCard() {
 export function aiCatalog() {
   return {
     specVersion: "1.0",
-    entries: [{ identifier: "urn:air:sclaude.dev:mcp:site", type: "application/mcp-server-card+json", url: `${SITE}/mcp/server-card` }],
+    entries: [{ identifier: "urn:air:sclaude.dev:mcp:sclaude", type: "application/mcp-server-card+json", url: `${SITE}/mcp/server-card` }],
   };
 }
 

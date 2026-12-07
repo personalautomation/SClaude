@@ -217,7 +217,10 @@ breaks the other silently — grep before you edit:
   `text`), and map a page to its Markdown
   twin by the addresses the build gives them (`twin`); its Server Card, AI
   Catalog, agents.json and OpenAPI name `/mcp` and `/ask` and are checked
-  against them. `tests/agents.py` runs the Worker on the built `docs/`.
+  against them. The Server Card (`serverCard`, `VERSION`) repeats the MCP Registry
+  entry, `site/agents/server.json`. `tests/agents.py` runs the Worker on the built `docs/` and fails on an
+  address no route of `site/agents/routes.py` takes and on a card that
+  differs from the entry.
 - The release a push makes and its page: `.github/release.py` answers the
   workflow (`.github/workflows/release.yml`: `next`, then `notes`, the title
   on the first line), and the workflow hands GitHub's releases JSON to

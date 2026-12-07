@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI SDLC: agents across the whole development cycle — SClaude</title>
+<title>AI SDLC: what it is, maturity levels and how to start — SClaude</title>
 <meta name="description" content="What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.">
-<meta property="og:title" content="AI SDLC: agents across the whole development cycle">
+<meta property="og:title" content="AI SDLC: what it is, maturity levels and how to start">
 <meta property="og:description" content="What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.">
 <meta property="og:image" content="https://sclaude.dev/media/og/ai-sdlc.jpg">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <link rel="alternate" type="text/markdown" href="ai-sdlc.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI SDLC: agents across the whole development cycle", "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.", "url": "https://sclaude.dev/materials/ai-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-sdlc.jpg", "dateModified": "2026-12-07", "datePublished": "2026-09-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI SDLC: what it is, maturity levels and how to start", "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.", "url": "https://sclaude.dev/materials/ai-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-sdlc.jpg", "dateModified": "2026-12-07", "datePublished": "2026-09-04", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI SDLC", "item": "https://sclaude.dev/materials/ai-sdlc.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is an AI SDLC different from giving everyone Copilot or Cursor?", "acceptedAnswer": {"@type": "Answer", "text": "An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team."}}, {"@type": "Question", "name": "How long does it take to get there?", "acceptedAnswer": {"@type": "Answer", "text": "A pilot on one team typically runs about three months: a few weeks to take a baseline and build a first harness, then two to three months of real work with weekly adjustments. Later teams go faster because they start from what the first one built."}}, {"@type": "Question", "name": "Do agents decide what goes to production?", "acceptedAnswer": {"@type": "Answer", "text": "They should not, at least not at first. Agents plan, write, test and review; people approve the plan, accept the behavior and make the merge and release calls. Autonomy can grow step by step where the numbers show it is safe."}}, {"@type": "Question", "name": "Which metrics show whether it worked?", "acceptedAnswer": {"@type": "Answer", "text": "DORA's delivery metrics against a baseline taken before the change, rework, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per task. Pull request and line counts do not show it."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
@@ -52,7 +52,7 @@
 </nav>
 <header class="phero mat"><div class="wrap">
 <p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
-<h1>AI SDLC: agents across the whole development cycle</h1>
+<h1>AI SDLC: what it is, maturity levels and how to start</h1>
 <p class="lede">Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.</p>
 <p class="meta"><span>11 min read</span><span>7 Dec 2026</span><span>Ilia Poliakov</span></p>
 </div></header>

@@ -1,4 +1,4 @@
-# AI SDLC: agents across the whole development cycle
+# AI SDLC: what it is, maturity levels and how to start
 
 https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-07
 

@@ -123,8 +123,11 @@ numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
 ## For AI agents
 
 `site/agents/worker.js` is a Cloudflare Worker in front of the addresses it
-answers (`wrangler.toml` beside it: the routes, and what the zone needs); a
-route added to `twin` or to its paths goes into `wrangler.toml` too.
+answers. `npx wrangler deploy` in `site/agents/` uploads it (`wrangler.toml`
+says what the zone needs); `python3 site/agents/routes.py` sets its routes,
+each failing open, so past the free plan's daily requests the pages come
+straight from GitHub. An address added to `twin` or to the Worker's paths
+goes into `ROUTES` there too; `tests/agents.py` fails on one left out.
 A browser sees nothing of it: what it does not answer goes to GitHub Pages as
 it came.
 
@@ -149,7 +152,8 @@ The server is listed in the official MCP Registry as `dev.sclaude/sclaude`
 from `site/agents/server.json`. The registry trusts the domain by
 `docs/.well-known/mcp-registry-auth`, an Ed25519 public key; its private half
 is the maintainer's, kept off the repository. A new entry takes a new
-`version` in `server.json`, then `mcp-publisher login http --domain
+`version` in `server.json` and the same `VERSION` in `worker.js` (the
+Server Card repeats the entry; `tests/agents.py` compares them), then `mcp-publisher login http --domain
 sclaude.dev` (the private key in `MCP_PRIVATE_KEY`) and `mcp-publisher
 publish` from `site/agents/`.
 

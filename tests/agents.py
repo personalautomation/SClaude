@@ -180,6 +180,10 @@ def main():
     check(card_url == "https://sclaude.dev/mcp/server-card", f"the catalog names the card: {card_url}")
     card = o["/mcp/server-card"]["body"]
     check(card == o["/.well-known/mcp/server-card.json"]["body"], "both card addresses serve one card")
+    with open(os.path.join(ROOT, "site", "agents", "server.json")) as f:
+        entry = json.load(f)
+    check(all(card.get(k) == entry.get(k) for k in ("name", "version", "description", "title", "websiteUrl", "repository")),
+          "the card repeats the registry entry (server.json)")
     check(card["remotes"][0]["url"] == "https://sclaude.dev/mcp" and card["remotes"][0]["type"] == "streamable-http",
           "the card names /mcp")
     check(init["protocolVersion"] in card["remotes"][0]["supportedProtocolVersions"], "the card's versions are the server's")
@@ -191,17 +195,22 @@ def main():
     check(o["preflight"] == 204, "CORS preflight")
     check(o["indexFetches"] == 1, f"the index is fetched once and kept: {o['indexFetches']}")
 
-    # The routes in wrangler.toml are the only requests that reach the
+    # The routes in routes.py are the only requests that reach the
     # Worker: every address it answers needs one.
     import re
+    sys.path.insert(0, os.path.join(ROOT, "site", "agents"))
+    import routes as routes_py
+    routes = [p[len("sclaude.dev"):] for p in routes_py.ROUTES]
     with open(os.path.join(ROOT, "site", "agents", "wrangler.toml")) as f:
-        routes = [p[len("sclaude.dev"):] for p in re.findall(r'pattern = "([^"]+)"', f.read())]
+        config = "\n".join(line for line in f if not line.lstrip().startswith("#"))
+    check(not re.search(r"^\s*(\[\[)?routes?\b", config, re.M),
+          "wrangler.toml names no route: wrangler deploy would set it to fail closed")
     with open(WORKER) as f:
         answered = re.findall(r'^  "(/[^"]*)": \[', f.read(), re.M) + [
             "/mcp", "/ask", "/", "/index.html", "/help/", "/help/index.html", "/materials/ai-sdlc.html"]
     for path in answered:
         check(any(path.startswith(r[:-1]) if r.endswith("*") else path == r for r in routes),
-              f"no route in wrangler.toml takes {path}")
+              f"no route in routes.py takes {path}")
     check("sclaude.dev/*" not in routes, "the Worker is not routed in front of every file")
 
     for f in failures:

@@ -3,8 +3,12 @@
   "name": "dev.sclaude/sclaude",
   "title": "SClaude",
   "description": "Search and read SClaude's open playbook for an AI SDLC, and the help for sclaude's messages.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://sclaude.dev",
   "repository": { "url": "https://github.com/personalautomation/SClaude", "source": "github", "subfolder": "site/agents" },
+  "icons": [
+    { "src": "https://sclaude.dev/media/brand/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] },
+    { "src": "https://sclaude.dev/media/brand/apple-touch-icon.png", "mimeType": "image/png", "sizes": ["180x180"] }
+  ],
   "remotes": [ { "type": "streamable-http", "url": "https://sclaude.dev/mcp" } ]
 }

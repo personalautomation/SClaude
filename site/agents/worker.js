@@ -17,7 +17,7 @@
 // docs/, so that none of them is published before the endpoints it names.
 
 const SITE = "https://sclaude.dev";
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const NLWEB = "0.55";
 const TTL = 300_000; // ms an index fetched from the site is kept
@@ -435,7 +435,7 @@ async function ask(request, url, origin) {
 export function serverCard() {
   return {
     $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-    // Name, version and description are the MCP Registry entry's, server.json
+    // Name, version, description and icons are the MCP Registry entry's, server.json
     // beside this file; tests/agents.py compares them.
     name: "dev.sclaude/sclaude",
     version: VERSION,
@@ -443,7 +443,10 @@ export function serverCard() {
     description: "Search and read SClaude's open playbook for an AI SDLC, and the help for sclaude's messages.",
     websiteUrl: SITE,
     repository: { url: "https://github.com/personalautomation/SClaude", source: "github", subfolder: "site/agents" },
-    icons: [{ src: `${SITE}/media/og.jpg`, mimeType: "image/jpeg" }],
+    icons: [
+      { src: `${SITE}/media/brand/favicon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+      { src: `${SITE}/media/brand/apple-touch-icon.png`, mimeType: "image/png", sizes: ["180x180"] },
+    ],
     remotes: [{ type: "streamable-http", url: `${SITE}/mcp`, supportedProtocolVersions: PROTOCOLS }],
   };
 }

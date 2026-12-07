@@ -182,7 +182,7 @@ def main():
     check(card == o["/.well-known/mcp/server-card.json"]["body"], "both card addresses serve one card")
     with open(os.path.join(ROOT, "site", "agents", "server.json")) as f:
         entry = json.load(f)
-    check(all(card.get(k) == entry.get(k) for k in ("name", "version", "description", "title", "websiteUrl", "repository")),
+    check(all(card.get(k) == entry.get(k) for k in ("name", "version", "description", "title", "websiteUrl", "repository", "icons")),
           "the card repeats the registry entry (server.json)")
     check(card["remotes"][0]["url"] == "https://sclaude.dev/mcp" and card["remotes"][0]["type"] == "streamable-http",
           "the card names /mcp")

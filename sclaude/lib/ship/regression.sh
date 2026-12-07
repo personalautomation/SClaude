@@ -726,7 +726,7 @@ regression_serve_build() {
   # is a server that will not come.
   while (( waited < 120 )); do
     if curl -s -o /dev/null -m 2 "http://127.0.0.1:$port/" 2>/dev/null \
-       && [[ "$(dev_cwd "$(dev_pid "$port")")" == "$wt" ]]; then
+       && dev_in_tree "$(dev_cwd "$(dev_pid "$port")")" "$wt"; then
       return 0
     fi
     sleep 0.5

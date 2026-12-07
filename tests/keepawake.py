@@ -2526,7 +2526,7 @@ def bash_dev(active, around):
         'grew() { return %d; }' % (0 if active else 1),
         'someone_around() { return %d; }' % (0 if around else 1),
     ])
-    return bash_fn(["count_dev"], stubs, "count_dev")
+    return bash_fn(["count_dev", "dev_log_above"], stubs, "count_dev")
 
 
 check("the log is growing and a person is around — we hold", bash_dev(True, True), "1")
@@ -2538,10 +2538,12 @@ check("the log was not touched — we do not hold even with a person", bash_dev(
 # One server per feature: any of them being worked with holds, whatever port it
 # sits on — and a port outside sclaude's ranges is somebody else's (a database,
 # say) and holds nothing.
-def bash_devs(listeners):
-    wt = tempfile.mkdtemp(prefix="keepawake-test-devs-")
-    os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
-    open(os.path.join(wt, ".sclaude/local/feature", "dev.log"), "w").write("GET / 200\n")
+def bash_devs(listeners, sub=""):
+    root = tempfile.mkdtemp(prefix="keepawake-test-devs-")
+    os.makedirs(os.path.join(root, ".sclaude/local/feature"))
+    open(os.path.join(root, ".sclaude/local/feature", "dev.log"), "w").write("GET / 200\n")
+    wt = os.path.join(root, sub) if sub else root
+    os.makedirs(wt, exist_ok=True)
     lines = "\n".join("%d %d" % (port, pid) for port, pid in listeners)
     stubs = "\n".join([
         'DEV_PORT=3000', 'DEV_PORT_FIRST=3100', 'DEV_PORT_LAST=3199',
@@ -2556,11 +2558,88 @@ def bash_devs(listeners):
         'grew() { return 0; }',
         'someone_around() { return 0; }',
     ])
-    return bash_fn(["count_dev"], stubs, "count_dev")
+    return bash_fn(["count_dev", "dev_log_above"], stubs, "count_dev")
 
 
 check("a feature's own server in the range holds", bash_devs([(3000, 7), (3142, 42)]), "1")
 check("a listener outside the dev ports holds nothing", bash_devs([(5432, 42)]), "0")
+# A monorepo's dev command runs the server from a package directory of the
+# tree: the log is found above it, not missed.
+check("a server working below its tree holds by the tree's log",
+      bash_devs([(3142, 42)], sub="apps/web"), "1")
+
+
+# The walk stops at a checkout of its own nested in the tree, and finds
+# nothing below the tree's .sclaude/: a server there is not judged by the
+# outer tree's log. A submodule is the tree's own and is passed. Real
+# repositories, since git is what tells them apart.
+def above_fixture():
+    root = os.path.realpath(tempfile.mkdtemp(prefix="keepawake-test-above-"))
+
+    def git(*args, cwd=None):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                        "-c", "protocol.file.allow=always", "-c", "init.defaultBranch=main"]
+                       + list(args), cwd=cwd, check=True, capture_output=True)
+    lib = os.path.join(root, "lib")
+    git("init", "-q", lib)
+    git("commit", "-q", "--allow-empty", "-m", "lib", cwd=lib)
+    sup = os.path.join(root, "sup")
+    git("init", "-q", sup)
+    git("submodule", "add", "-q", lib, "vendor/worktrees/lib", cwd=sup)
+    git("commit", "-q", "-m", "sup", cwd=sup)
+    t = os.path.join(root, "t")
+    git("worktree", "add", "-q", t, cwd=sup)
+    git("submodule", "update", "-q", "--init", cwd=t)
+    git("worktree", "add", "-q", "-b", "nested", os.path.join(t, "nested"), cwd=sup)
+    os.makedirs(os.path.join(root, "modules"), exist_ok=True)
+    git("init", "-q", "--separate-git-dir", os.path.join(root, "modules", "sep.git"),
+        os.path.join(t, "sep"))
+    os.makedirs(os.path.join(t, ".sclaude/local/feature"))
+    open(os.path.join(t, ".sclaude/local/feature", "dev.log"), "w").write("GET / 200\n")
+    git("clone", "-q", lib, os.path.join(t, "clone"))
+    for d in ("vendor/worktrees/lib/pkg", "nested/pkg", "sep/pkg", ".sclaude/local/instruments",
+              "clone/pkg", "emptydir/.git", "emptydir/pkg", "junk/pkg"):
+        os.makedirs(os.path.join(t, d), exist_ok=True)
+    open(os.path.join(t, "junk", ".git"), "w").close()
+    return t
+
+
+ABOVE = above_fixture()
+
+
+def dev_log_found(sub):
+    stubs = 'DEV_LOG_REL=".sclaude/local/feature/dev.log"'
+    got = bash_fn(["dev_log_above"], stubs,
+                  "dev_log_above %s" % shlex.quote(os.path.join(ABOVE, sub)))
+    return got == os.path.join(ABOVE, ".sclaude/local/feature/dev.log")
+
+
+check("a nested worktree's server is not judged by the tree's log",
+      dev_log_found("nested/pkg"), False)
+check("a submodule's server in a linked worktree is judged by the tree's log",
+      dev_log_found("vendor/worktrees/lib/pkg"), True)
+check("a separate git dir's server is not judged by the tree's log",
+      dev_log_found("sep/pkg"), False)
+check("a server below the tree's .sclaude/ is judged by no log",
+      dev_log_found(".sclaude/local/instruments"), False)
+check("a cloned repository's server is not judged by the tree's log",
+      dev_log_found("clone/pkg"), False)
+check("an empty .git directory does not stop the walk", dev_log_found("emptydir/pkg"), True)
+check("an empty .git file does not stop the walk", dev_log_found("junk/pkg"), True)
+
+
+# A tree that itself sits below a .sclaude/ (a workshop) keeps its own log.
+def nested_tree_log():
+    root = tempfile.mkdtemp(prefix="keepawake-test-inner-")
+    inner = os.path.join(root, ".sclaude", "local", "instruments")
+    os.makedirs(os.path.join(inner, ".sclaude/local/feature"))
+    open(os.path.join(inner, ".sclaude/local/feature", "dev.log"), "w").write("x\n")
+    stubs = 'DEV_LOG_REL=".sclaude/local/feature/dev.log"'
+    return bash_fn(["dev_log_above"], stubs, "dev_log_above %s" % shlex.quote(inner)) \
+        == os.path.join(inner, ".sclaude/local/feature/dev.log")
+
+
+check("a tree below a .sclaude/ keeps its own log", nested_tree_log(), True)
 # Compared as numbers: as text, "31234" sorts below "3199" and passed.
 check("a port that only looks like the range as text holds nothing",
       bash_devs([(31234, 42)]), "0")

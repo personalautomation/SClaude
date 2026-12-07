@@ -147,12 +147,20 @@ marker_gone() {
 # one: no marker, nothing before the reopening counted.
 #
 # SESSION_POLL and SESSION_GRACE are seconds, overridable for the tests.
+#
+# Its arguments are kept in SESSION_WATCH_ARGS until session_watch_stop: a
+# session the workshop reopens inside the same launch (workshop_after_session)
+# is watched again with them, since the watcher ends once it has closed the
+# session on its marker, and a reopened session nobody watched waited for the
+# person's /exit with its marker written.
 session_watch_start() {
   local wt="$1" session="$2" done="${3:-}" cwd="${4:-$1}" kind="${5:-}" said="${6:-}"
   local transcript ctl
   SESSION_WATCHER=""
   SESSION_WATCHED=""
+  SESSION_WATCH_ARGS=()
   [[ -n "$session" ]] || return 0
+  SESSION_WATCH_ARGS=("$@")
   [[ -n "$done" ]] || done="$(done_marker "$wt")"
   rm -f "$done"
   # The person's word from sclaude's tab (session_keys in pane.sh): [n] closes
@@ -354,14 +362,10 @@ session_watch_start() {
   return 0
 }
 
-session_watch_stop() {
-  local kind="" word="" ctl=""
-  if [[ -n "${SESSION_WATCHED:-}" ]]; then
-    # From the variable: the watcher takes its mark off as it closes the session.
-    kind="${SESSION_WATCHED_KIND:-}"
-    ctl="$(session_ctl_file "$SESSION_WATCHED_ID")"
-    word="$(cat "$ctl" 2>/dev/null || true)"
-  fi
+# The watcher and its marks, and nothing of the person's word in sclaude's
+# tab: that is session_watch_stop's to act on, once, where the session was
+# launched (workshop_relaunch stops a watcher of its own with this alone).
+session_watch_kill() {
   if [[ -n "${SESSION_WATCHER:-}" ]]; then
     # The watcher goes before its files do: with [k]'s file taken away while
     # it still polled, its next pass found an ended turn and nothing keeping
@@ -385,6 +389,18 @@ session_watch_stop() {
     rm -f "$SESSION_WATCHED" "$(session_keep_file "$SESSION_WATCHED_ID")"
   fi
   SESSION_WATCHED=""
+}
+
+session_watch_stop() {
+  local kind="" word="" ctl=""
+  if [[ -n "${SESSION_WATCHED:-}" ]]; then
+    # From the variable: the watcher takes its mark off as it closes the session.
+    kind="${SESSION_WATCHED_KIND:-}"
+    ctl="$(session_ctl_file "$SESSION_WATCHED_ID")"
+    word="$(cat "$ctl" 2>/dev/null || true)"
+  fi
+  session_watch_kill
+  SESSION_WATCH_ARGS=()
   # The person's word from sclaude's tab about when to go on (session_keys
   # in pane.sh). [N]: everything after this session runs as on its own end,
   # and sclaude stops where the next step would begin (stop_asked).

@@ -802,6 +802,48 @@ dev_cwd() {
   proc_cwd "$pid"
 }
 
+# Whether a server working in <cwd> is this tree's: the tree itself or a
+# directory below it. Not the root alone: a monorepo's dev command runs the
+# server from a package directory (`pnpm --filter`, `npm --prefix`, a `cd`
+# first), and an exact match took the tree's own server for another's — the
+# feature moved to a new port, the new start died on the framework's
+# one-server-per-directory lock, and the old server was left running where
+# nothing pointed and nothing stopped it. Not below the tree's `.sclaude/`,
+# where sclaude's own files and its workshop live, and not inside another
+# checkout nested in the tree (dev_other_checkout, such as an agent's
+# worktree): that serves other code. A submodule is the tree's own code and
+# counts. <cwd> comes resolved from proc_cwd, so the tree is resolved here too.
+dev_in_tree() {
+  local cwd="$1" wt d
+  [[ -n "$cwd" && -n "${2:-}" ]] || return 1
+  wt="$(readlink -f "$2" 2>/dev/null)" && [[ -n "$wt" ]] || return 1
+  [[ "$cwd" == "$wt" ]] && return 0
+  [[ "$cwd" == "$wt/"* ]] || return 1
+  [[ "$cwd" == "$wt/.sclaude" || "$cwd" == "$wt/.sclaude/"* ]] && return 1
+  d="$cwd"
+  while [[ "$d" != "$wt" ]]; do
+    dev_other_checkout "$d" && return 1
+    d="${d%/*}"
+  done
+  return 0
+}
+
+# Whether a directory holding a `.git` is the root of a checkout of its own —
+# a nested worktree, a clone, a `--separate-git-dir` repository — rather than
+# a submodule, which is its superproject's code. Asked of git rather than read
+# from the gitdir's path: a submodule's path may hold any word (`worktrees`,
+# `modules`), and so may a separate git directory's. A `.git` git cannot read
+# (empty, broken) is no checkout at all — git then answers for the enclosing
+# repository, which is why its top level must be the directory itself.
+# bin/keepawake's dev_log_above asks the same.
+dev_other_checkout() {
+  local top
+  [[ -e "$1/.git" ]] || return 1
+  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" && [[ -n "$top" ]] || return 1
+  [[ "$(readlink -f "$top")" == "$(readlink -f "$1")" ]] || return 1
+  [[ -z "$(git -C "$1" rev-parse --show-superproject-working-tree 2>/dev/null)" ]]
+}
+
 # A log of its own for every run, and the usual name a link to the latest.
 #
 # `log_new <wt> <name> <prefix>` makes `.sclaude/local/feature/logs/<name
@@ -919,7 +961,7 @@ ensure_dev() {
   pid="$(dev_pid "$port")"
   if [[ -n "$pid" ]]; then
     cwd="$(dev_cwd "$pid")"
-    if [[ "$cwd" == "$wt" ]]; then
+    if dev_in_tree "$cwd" "$wt"; then
       # Our own server, but started before the switch: it read the environment
       # at start-up, and leaving it means looking into the old database through a
       # page that looks correct.
@@ -1132,7 +1174,7 @@ stop_own_dev() {
     pid="$(dev_pid "$port")"
     [[ -n "$pid" ]] || continue
     cwd="$(dev_cwd "$pid")"
-    [[ "$cwd" == "$wt" ]] || continue
+    dev_in_tree "$cwd" "$wt" || continue
     stop_dev_pid "$pid" "$port"
     stopped=0
   done

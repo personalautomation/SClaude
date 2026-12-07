@@ -463,6 +463,70 @@ export SCLAUDE_SESSION=%(session)s
     check("red-log-beside-the-workshop", os.path.exists(ws + "-tests.log"), True)
     check("red-twice-then-asked", (out.count("RELAUNCH"), "Send, reopen or drop?" in out), (2, True))
     check("red-then-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
+    # The reopened session is watched as its first launch was, with the same
+    # marker: the first watcher ended when it closed the session, and a
+    # reopened session nobody watched waited for /exit with its marker written.
+    # It is told the marker is gone; a usage limit reopens it as any launch's;
+    # the person's [N] from the first session is left for the caller.
+    tmpd = tempfile.mkdtemp(prefix="sclaude-rewatch-")
+    watch = ('export TMPDIR=%s; source "$LIB/cycle/session_watch.sh"; '
+             'session_watch_start() { echo "WATCH $*"; SESSION_WATCH_ARGS=(); SESSION_WATCHER=new; '
+             'SESSION_WATCHED=$TMPDIR/new-mark; rm -f "$(session_ctl_file s1)"; }; '
+             'session_watch_kill() { echo "KILL $SESSION_WATCHER"; SESSION_WATCHER=""; SESSION_WATCHED=""; }; '
+             'session_watch_stop() { echo "STOP"; }; '
+             'SESSION_WATCH_ARGS=("" s1 /tmp/marker.done /w); SESSION_WATCHER=first; '
+             'SESSION_WATCHED=$TMPDIR/first-mark; ' % tmpd)
+    with open(os.path.join(tmpd, "sclaude-ctl-s1"), "w") as fh:
+        fh.write("next-later\n")
+    out = sh(fix + watch + 'workshop_after_session s1 --session-id s1 -n x p; '
+             'echo "AFTER $SESSION_WATCHER $SESSION_WATCHED"', answer="0")
+    check("red-reopen-watched",
+          (out.count("WATCH  s1 /tmp/marker.done /w"), out.count("KILL new"), "STOP" in out), (2, 2, False))
+    check("red-reopen-watched-before-launch",
+          out.index("WATCH  s1") < out.index("RELAUNCH") < out.index("KILL new"), True)
+    check("red-reopen-told-marker-gone", "No marker closes this session now" in out
+          and "`/tmp/marker.done`" in out, True)
+    check("red-reopen-word-left-for-the-caller",
+          open(os.path.join(tmpd, "sclaude-ctl-s1")).read().strip(), "next-later")
+    check("red-reopen-first-watcher-restored", "AFTER first %s/first-mark" % tmpd in out, True)
+    # The first session's [N] outranks an [n] said in the reopened one.
+    with open(os.path.join(tmpd, "sclaude-ctl-s1"), "w") as fh:
+        fh.write("next-later\n")
+    pressed = fix.replace('echo "RELAUNCH $*";', 'echo "RELAUNCH $*"; echo next > "$(session_ctl_file s1)";')
+    sh(pressed + watch + 'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("red-reopen-first-N-outranks-n",
+          open(os.path.join(tmpd, "sclaude-ctl-s1")).read().strip(), "next-later")
+    # [R] said in the reopened session: nothing is reopened again or asked.
+    pressed = fix.replace('echo "RELAUNCH $*";', 'echo "RELAUNCH $*"; echo later > "$(session_ctl_file s1)";')
+    out = sh(pressed + watch + 'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("red-reopen-R-stops", (out.count("RELAUNCH"), "Send, reopen or drop?" in out), (1, False))
+    # And the session is still recorded to be reopened at the next opening.
+    ws_py("put", record, "reopen", "null")
+    with open(os.path.join(tmpd, "sclaude-ctl-s1"), "w") as fh:
+        fh.write("later\n")
+    out = sh(fix + watch + 'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("first-R-stops-and-records-reopen",
+          ("RELAUNCH" in out, (json.load(open(record)).get("reopen") or {}).get("session")), (False, "s1"))
+    os.remove(os.path.join(tmpd, "sclaude-ctl-s1"))
+    # A usage limit that closed the reopened session reopens it once more.
+    limit = ('claude_launch_once() { echo "RELAUNCH $*"; if [[ ! -e $TMPDIR/limited ]]; then '
+             ': > $TMPDIR/limited; echo reset > $TMPDIR/sclaude-limit-s1; fi; '
+             'git -C "%s" commit -q --allow-empty -m "fix: try"; '
+             'workshop_py ready "%s" s1 "$(git -C "%s" rev-parse HEAD)" sreview; }; ' % (ws, record, ws))
+    out = sh(limit + watch + 'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("red-reopen-limit-resumed", ("usage limit has reset" in out, out.count("RELAUNCH")), (True, 3))
+    # A first watcher still watching (its mark stands: the session ended by
+    # /exit): no second one.
+    open(os.path.join(tmpd, "first-mark"), "w").close()
+    out = sh(fix + watch + 'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("red-reopen-live-watcher-kept", "WATCH  s1" in out, False)
+    check("red-reopen-live-watcher-marker-gone-told", "No marker closes this session now" in out, True)
+    os.remove(os.path.join(tmpd, "first-mark"))
+    # Nothing was watched (a launch with no watcher): none is started.
+    out = sh(fix + 'session_watch_start() { echo "WATCH $*"; }; '
+             'workshop_after_session s1 --session-id s1 -n x p', answer="0")
+    check("red-reopen-unwatched-stays", "WATCH" in out, False)
+    shutil.rmtree(tmpd, ignore_errors=True)
     git(ws, "reset", "-q", "--hard", "origin/main")
     ws_py("put", record, "ready", "null")
     with open(os.path.join(ws, "sclaude", "lib", "tool.sh"), "a") as fh:

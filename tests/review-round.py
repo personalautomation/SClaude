@@ -72,7 +72,7 @@ RUN = "".join(open(os.path.join(LIB, m), encoding="utf-8").read()
                     "improve/friction.sh"))
 WATCH = 'source "%s/core/state.sh"\nsource "%s/core/pane.sh"\nsource "%s/core/procinfo.sh"\nLIB="%s"\n' \
     % (LIB, LIB, LIB, LIB) + functions(
-    ["done_marker", "wait_note", "session_watch_start", "session_watch_stop", "stop_file"])
+    ["done_marker", "wait_note", "session_watch_start", "session_watch_kill", "session_watch_stop", "stop_file"])
 END = os.path.join(LIB, "cycle", "session_end.py")
 
 tmp = tempfile.mkdtemp()

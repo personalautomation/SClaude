@@ -328,6 +328,87 @@ def main():
                     server.kill()
                 server.wait()
 
+        # A server working below the tree is the tree's own: a monorepo's dev
+        # command runs it from a package directory. Taken for another's, the
+        # feature moved to a new port, the new start died on the framework's
+        # one-server-per-directory lock, and the old server was left running
+        # where nothing pointed and nothing stopped it.
+        def dev_in_tree(cwd, wt):
+            return bash(root, 'dev_in_tree "%s" "%s" && echo yes || echo no' % (cwd, wt))
+        # Real repositories: a superproject with a submodule, its linked
+        # worktree as a feature's tree (where git writes the submodule's
+        # gitdir under the worktree's own), a worktree nested in that tree,
+        # a clone with a separate git dir under a directory named `modules`,
+        # and a `.git` no git can read.
+        def git(*args, cwd=None):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                            "-c", "protocol.file.allow=always", "-c", "init.defaultBranch=main"]
+                           + list(args), cwd=cwd, check=True, capture_output=True)
+        lib = os.path.join(root, "gitlib")
+        git("init", "-q", lib)
+        git("commit", "-q", "--allow-empty", "-m", "lib", cwd=lib)
+        sup = os.path.join(root, "gitsup")
+        git("init", "-q", sup)
+        git("submodule", "add", "-q", lib, "vendor/worktrees/lib", cwd=sup)
+        git("commit", "-q", "-m", "sup", cwd=sup)
+        t = os.path.realpath(os.path.join(root, "t"))
+        git("worktree", "add", "-q", t, cwd=sup)
+        git("submodule", "update", "-q", "--init", cwd=t)
+        git("worktree", "add", "-q", "-b", "nested", os.path.join(t, "nested"), cwd=sup)
+        os.makedirs(os.path.join(root, "modules"), exist_ok=True)
+        git("init", "-q", "--separate-git-dir", os.path.join(root, "modules", "sep.git"),
+            os.path.join(t, "sep"))
+        git("clone", "-q", lib, os.path.join(t, "clone"))
+        for d in ("apps/web", ".sclaude/local/x", "vendor/worktrees/lib/pkg", "nested/pkg",
+                  "sep/pkg", "junk/pkg", "clone/pkg", "emptydir/.git", "emptydir/pkg"):
+            os.makedirs(os.path.join(t, d), exist_ok=True)
+        os.makedirs(os.path.join(sup, "vendor/worktrees/lib/pkg"), exist_ok=True)
+        os.makedirs(t + "-other")
+        open(os.path.join(t, "junk", ".git"), "w").close()
+        os.symlink(t, os.path.join(root, "t-link"))
+        check("the tree itself is its own", dev_in_tree(t, t), "yes")
+        check("a package below it is its own", dev_in_tree(t + "/apps/web", t), "yes")
+        check("a tree named through a link knows its own",
+              dev_in_tree(t + "/apps/web", os.path.join(root, "t-link")), "yes")
+        check("a sibling sharing the prefix is not", dev_in_tree(t + "-other", t), "no")
+        check("sclaude's folder in it is not", dev_in_tree(t + "/.sclaude/local/x", t), "no")
+        check("a submodule of the linked worktree is its own, whatever its path",
+              dev_in_tree(t + "/vendor/worktrees/lib/pkg", t), "yes")
+        check("a worktree nested in it is not", dev_in_tree(t + "/nested/pkg", t), "no")
+        check("a separate git dir is not, wherever it lives", dev_in_tree(t + "/sep/pkg", t), "no")
+        check("a .git no git reads is no checkout", dev_in_tree(t + "/junk/pkg", t), "yes")
+        check("an empty .git directory is no checkout", dev_in_tree(t + "/emptydir/pkg", t), "yes")
+        check("a repository cloned into it is not", dev_in_tree(t + "/clone/pkg", t), "no")
+        check("a submodule of the main checkout is its own",
+              dev_in_tree(os.path.realpath(sup) + "/vendor/worktrees/lib/pkg", sup), "yes")
+        check("an unknown directory is not", dev_in_tree("", t), "no")
+        sub = tree(root, "sub", "14-monorepo")
+        os.makedirs(os.path.join(sub, "apps", "web"))
+        port_s = int(bash(root, 'feature_port "%s"' % sub))
+        server = subprocess.Popen(
+            [sys.executable, "-m", "http.server", str(port_s), "--bind", "127.0.0.1"],
+            cwd=os.path.join(sub, "apps", "web"), stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            for _ in range(40):
+                if bash(root, 'dev_pid %d' % port_s):
+                    break
+                subprocess.run(["sleep", "0.1"])
+            out = bash(root, 'source "%s/core/project.sh"\nforce_env() { return 0; }\n'
+                             'DEV_START_WAIT=0 ensure_dev "%s" 2>&1' % (LIB, sub))
+            check("a server below the tree keeps the port", state(sub)["dev"]["port"], port_s)
+            check("and no move is announced", "moves to" in out, False)
+            bash(root, 'stop_own_dev "%s"' % sub)
+            for _ in range(40):
+                if server.poll() is not None:
+                    break
+                subprocess.run(["sleep", "0.1"])
+            check("stop_own_dev stops a server below the tree", server.poll() is not None, True)
+        finally:
+            if server.poll() is None:
+                server.kill()
+            server.wait()
+
         # The PATH left for sclaude-proxy's lazy starts is kept only when the
         # product's dev command is on it. A start without it wrote its PATH
         # over a good one; every lazy start read that back, failed on the

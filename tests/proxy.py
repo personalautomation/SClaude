@@ -936,7 +936,10 @@ def main():
               (status, "could not run" in body), ("HTTP/1.1 502 Bad Gateway", True))
 
         # A clean start whose server was stopped later, with no request through
-        # the proxy in between, is started again — once.
+        # the proxy in between, is started again — once. The wait outlasts the
+        # grace by seconds, not fractions: the proxy measures on the wall clock,
+        # which WSL steps back by most of a second every half minute, and a
+        # margin under a second went red whenever a step fell inside it.
         grace_proxy, grace_port = start_proxy(registry, stub, log, idle=100000, tick=100,
                                               grace=0.5)
         procs.append(grace_proxy)
@@ -948,7 +951,7 @@ def main():
         wait_for(lambda: answers_on(k_port), 5)
         stop_k()
         wait_for(lambda: not answers_on(k_port), 5)
-        time.sleep(0.8)
+        time.sleep(2.5)
         status, _, _ = request(grace_port, "k.localhost:%d" % grace_port)
         wait_for(lambda: len([c for c in calls_for(log, "k") if "--no-browser" in c]) == 2, 5)
         check("a long-finished clean start is started again",
@@ -957,7 +960,7 @@ def main():
         wait_for(lambda: answers_on(k_port), 5)
         stop_k()
         wait_for(lambda: not answers_on(k_port), 5)
-        time.sleep(0.8)
+        time.sleep(2.5)
         status, _, _ = request(grace_port, "k.localhost:%d" % grace_port)
         check("but not a second time", status, "HTTP/1.1 502 Bad Gateway")
 

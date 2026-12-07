@@ -138,32 +138,8 @@ claude_launch() {
   local ctl; ctl="$(session_ctl_file "$session")"
   [[ -n "$session" && "$(cat "$ctl" 2>/dev/null)" == restart* ]] && rm -f "$ctl"
   claude_launch_once "$@"
+  claude_launch_resumes "$session" "$?" "$@"
   status=$?
-  # Closed by the session watcher because the usage limit had reset, or by
-  # [r] in sclaude's tab (session_keys), not ended: opened again where it
-  # stopped (claude_again_args). After the limit with a word to carry on; after
-  # [r] silently, so that the reopening costs no turn of its own.
-  local limit_file="${TMPDIR:-/tmp}/sclaude-limit-$session"
-  while [[ -n "$session" ]]; do
-    local word=()
-    if [[ -s "$limit_file" ]]; then
-      rm -f "$limit_file"
-      echo ""
-      info "   The usage limit has reset — resuming the session where it stopped."
-      word=("$CLAUDE_LIMIT_RESUME")
-    elif [[ "$(cat "$ctl" 2>/dev/null)" == restarting ]]; then
-      rm -f "$ctl"
-      echo ""
-      info "   Reopening the same conversation, as you asked ([r])."
-    else
-      break
-    fi
-    claude_again_args "$@"
-    resume_latest "${CLAUDE_AGAIN[@]}"
-    CLAUDE_AGAIN=("${CLAUDE_LATEST[@]}")
-    claude_launch_once "${CLAUDE_AGAIN[@]}" "${word[@]}"
-    status=$?
-  done
   # What it changed in sclaude, in the tree's workshop: published, or the
   # session offered back to finish it.
   [[ -n "$session" ]] && declare -F workshop_after_session >/dev/null \
@@ -286,6 +262,44 @@ claude_again_args() {
       *) CLAUDE_AGAIN+=("$arg") ;;
     esac
   done
+}
+
+# Opens a launched session again for as long as it was closed to be reopened
+# rather than ended: by the session watcher because the usage limit had reset,
+# or by [r] in sclaude's tab (session_keys). Where it stopped
+# (claude_again_args); after the limit with a word to carry on, after [r]
+# silently, so that the reopening costs no turn of its own. Returns the last
+# launch's status, <status> when there was none. claude_launch runs it after
+# its launch, and the workshop after its own reopening (workshop_relaunch).
+#
+#   claude_launch_resumes <session> <status> <the launch's arguments…>
+claude_launch_resumes() {
+  local session="$1" status="$2" limit_file ctl
+  shift 2
+  [[ -n "$session" ]] || return "$status"
+  limit_file="${TMPDIR:-/tmp}/sclaude-limit-$session"
+  ctl="$(session_ctl_file "$session")"
+  while :; do
+    local word=()
+    if [[ -s "$limit_file" ]]; then
+      rm -f "$limit_file"
+      echo ""
+      info "   The usage limit has reset — resuming the session where it stopped."
+      word=("$CLAUDE_LIMIT_RESUME")
+    elif [[ "$(cat "$ctl" 2>/dev/null)" == restarting ]]; then
+      rm -f "$ctl"
+      echo ""
+      info "   Reopening the same conversation, as you asked ([r])."
+    else
+      break
+    fi
+    claude_again_args "$@"
+    resume_latest "${CLAUDE_AGAIN[@]}"
+    CLAUDE_AGAIN=("${CLAUDE_LATEST[@]}")
+    claude_launch_once "${CLAUDE_AGAIN[@]}" "${word[@]}"
+    status=$?
+  done
+  return "$status"
 }
 
 # What a session reopened after a usage limit is told.

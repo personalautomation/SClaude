@@ -309,6 +309,69 @@ workshop_drop() {
   info "  Dropped. It is kept as $ref: git -C $INSTRUMENTS log $ref"
 }
 
+# How strongly a word in sclaude's tab stops sclaude: [R] 2, [N] 1, any
+# other 0 (workshop_relaunch).
+workshop_word_rank() {
+  case "$1" in later) echo 2 ;; next-later) echo 1 ;; *) echo 0 ;; esac
+}
+
+# Opens the session again, watched as its first launch was. The watcher
+# session_watch_start began for it ends once it has closed the session on its
+# marker, so a session reopened here — told what is red, or what is missing —
+# was watched by nobody: it wrote its marker and then waited for the person's
+# /exit. One is started for the reopened launch with the first one's
+# arguments (SESSION_WATCH_ARGS), unless the first is still watching (its mark
+# stands: the session ended by the person's /exit, or [R]), and:
+#
+#  - the session is told its marker is gone (marker_gone): the new watcher
+#    takes it off, and a session that remembers writing one would not write
+#    it again;
+#  - a usage limit or [r] reopens it as any launch's does
+#    (claude_launch_resumes);
+#  - the person's word in sclaude's tab ([N], [R]) is left for the caller's
+#    session_watch_stop, the one that acts on it where the session was
+#    launched: a word from the first session is put back after the new
+#    watcher cleared it, and this watcher is only killed (session_watch_kill).
+#
+#   workshop_relaunch <session> <claude_launch_once's arguments…>
+workshop_relaunch() {
+  local session="$1" mine="" status watch=() ctl word="" marker args saved=()
+  shift
+  args=("$@")
+  [[ -n "${SESSION_WATCH_ARGS[*]+x}" ]] && watch=("${SESSION_WATCH_ARGS[@]}")
+  ctl="$(session_ctl_file "$session")"
+  if [[ ${#watch[@]} -gt 0 ]] && declare -F marker_gone >/dev/null; then
+    # Told in either case: a new watcher takes the marker off as it starts,
+    # and the first one, still watching, takes it off at the reopening's
+    # message, which it reads as a person's turn.
+    marker="${watch[2]:-}"
+    [[ -n "$marker" ]] || marker="$(done_marker "${watch[0]}")"
+    args[-1]+=$'\n\n'"$(marker_gone "$marker")"
+  fi
+  if [[ ${#watch[@]} -gt 0 ]] && declare -F session_watch_start >/dev/null \
+     && ! [[ -n "${SESSION_WATCHED:-}" && -e "$SESSION_WATCHED" ]]; then
+    word="$(cat "$ctl" 2>/dev/null || true)"
+    saved=("${SESSION_WATCHER:-}" "${SESSION_WATCHED:-}" "${SESSION_WATCHED_ID:-}" "${SESSION_WATCHED_KIND:-}")
+    session_watch_start "${watch[@]}"
+    mine=1
+  fi
+  claude_launch_once "${args[@]}"
+  claude_launch_resumes "$session" "$?" "${args[@]}"
+  status=$?
+  if [[ -n "$mine" ]]; then
+    session_watch_kill
+    # The first session's word to stop outranks a weaker one said in the
+    # reopened session: [R] (later) over [N] (next-later) over the rest.
+    if (( $(workshop_word_rank "$word") > $(workshop_word_rank "$(cat "$ctl" 2>/dev/null || true)") )); then
+      printf '%s\n' "$word" > "$ctl"
+    fi
+    SESSION_WATCHER="${saved[0]}" SESSION_WATCHED="${saved[1]}"
+    SESSION_WATCHED_ID="${saved[2]}" SESSION_WATCHED_KIND="${saved[3]}"
+    SESSION_WATCH_ARGS=("${watch[@]}")
+  fi
+  return "$status"
+}
+
 # After a session, from claude_launch: what it made in the workshop goes out,
 # or the person decides what becomes of it.
 #
@@ -324,11 +387,22 @@ workshop_after_session() {
   ws="$(workshop_dir "$tree")"
   while :; do
     state="$(workshop_state "$tree")"
-    workshop_history "$tree" "$state" "$session"
-    [[ "$state" == none ]] && { workshop_py put "$rec" reopen null; return 0; }
+    if [[ "$state" == none ]]; then
+      workshop_history "$tree" "$state" "$session"
+      workshop_py put "$rec" reopen null
+      return 0
+    fi
     # The session to reopen, now or at a later opening: the last that worked
     # on the change.
     workshop_py reopen "$rec" "$session" "$PWD" "$@"
+    # [R] said in the session, the first or a reopened one: sclaude stops, as
+    # the caller's session_watch_stop says next; nothing is published, reopened
+    # or asked first, and no pass through the gate goes into the history. The
+    # change waits for the tree's next opening (workshop_pending), which checks
+    # it again or asks about it, and reopens this session, recorded above, if
+    # the checks or the person decide so.
+    [[ "$(cat "$(session_ctl_file "$session")" 2>/dev/null)" == later ]] && return 0
+    workshop_history "$tree" "$state" "$session"
     if [[ "$state" == ready ]]; then
       workshop_edge "$tree" w_ready w_exit sclaude "the session ended"
     else
@@ -347,12 +421,12 @@ workshop_after_session() {
           workshop_history "$tree" sent-back "$session"
           claude_again_args "$@"
           resume_latest "${CLAUDE_AGAIN[@]}"
-          claude_launch_once "${CLAUDE_LATEST[@]}" "$WORKSHOP_RED_WORD ${WORKSHOP_RED[*]}. Their output: $WORKSHOP_RED_LOG"
+          workshop_relaunch "$session" "${CLAUDE_LATEST[@]}" "$WORKSHOP_RED_WORD ${WORKSHOP_RED[*]}. Their output: $WORKSHOP_RED_LOG"
           continue ;;
         reopen)
           claude_again_args "$@"
           resume_latest "${CLAUDE_AGAIN[@]}"
-          claude_launch_once "${CLAUDE_LATEST[@]}" "$WORKSHOP_REOPEN_WORD $WORKSHOP_WHY"
+          workshop_relaunch "$session" "${CLAUDE_LATEST[@]}" "$WORKSHOP_REOPEN_WORD $WORKSHOP_WHY"
           continue ;;
       esac
       return 0
@@ -362,7 +436,8 @@ workshop_after_session() {
     workshop_decide "$tree" "not finished" "$missing" reopen drop
     if [[ "$WORKSHOP_CHOICE" == reopen ]]; then
       claude_again_args "$@"
-      claude_launch_once "${CLAUDE_AGAIN[@]}" "$WORKSHOP_RESUME $missing"
+      resume_latest "${CLAUDE_AGAIN[@]}"
+      workshop_relaunch "$session" "${CLAUDE_LATEST[@]}" "$WORKSHOP_RESUME $missing"
       continue
     fi
     return 0

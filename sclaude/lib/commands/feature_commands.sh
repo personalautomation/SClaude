@@ -316,7 +316,7 @@ cmd_dev() {
       cwd="$(dev_cwd "$pid")"
       # Before anything is stopped: refusing after the database had gone down
       # would say nothing was stopped while this feature's database was.
-      [[ "$cwd" == "$wt" ]] || die "port $port is held by ${cwd:-an unknown directory}, not by $wt — leaving it"
+      dev_in_tree "$cwd" "$wt" || die "port $port is held by ${cwd:-an unknown directory}, not by $wt — leaving it"
     fi
     # The database goes to sleep with the server: it holds memory and is of no
     # use without it, and the next start brings both back. Also when the server

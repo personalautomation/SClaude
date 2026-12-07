@@ -1177,7 +1177,11 @@ covers lines it did not show. In the feature's history these are `red`,
 `asked`, `reopened` and `dropped`, beside `sent-back`, `main` and `pr`.
 
 **Publishing**, from `claude_launch` once the session exits
-(`workshop_after_session`): with the head ready, `workshop_publish` fetches
+(`workshop_after_session`) — unless it ended on `R`, which stops sclaude
+there: the change then waits for the tree's next opening
+(`workshop_pending`), which checks it again or asks about it, and reopens
+that session, kept in the record, if the checks or the person decide so.
+With the head ready, `workshop_publish` fetches
 `origin/main`; for a maintainer it rebases onto it and squashes it into one
 commit (`squash-message`: the first commit that is not a review round leads,
 the rest are listed, the trailers merged) — main out of reach or a conflict
@@ -1203,7 +1207,14 @@ the output goes to `.sclaude/local/instruments-tests.log` beside the
 workshop, one file per tree). Red right after the session that made the
 change reopens that session, unasked (`WORKSHOP_RED_WORD`, with the red files
 and the log): it still has the change in mind, and a flaky test or one red on
-the base is as much its to fix. Twice at most; then it is the question. Green,
+the base is as much its to fix. Twice at most; then it is the question. A
+session reopened so — or by the question's reopen — is watched as its first
+launch was (`workshop_relaunch`): the watcher that closed it on its marker
+has ended, so one is started with the first one's arguments, the session is
+told its marker is gone (`marker_gone`), a usage limit or `r` reopens it as
+any launch's does (`claude_launch_resumes`), and a key's word (`N`, `R`) is
+left for the caller's `session_watch_stop`. Without it the reopened session
+wrote its marker and waited for `/exit`. Green,
 it is asked when there is something to ask — a hit, or `sclaude.contribute`
 other than `send` — and otherwise goes on unasked. A maintainer's goes to
 `HEAD:main`; where `sclaude.update` is `auto`, the live checkout is
@@ -1468,7 +1479,15 @@ shows it beside the dev server's state.
 
 A port found held by a process from another directory is not ours to take back:
 the feature moves to another port and says so, rather than offering to kill
-somebody else's server.
+somebody else's server. "Another directory" is one outside the tree: a server
+working in a directory below it (a monorepo's dev command runs it from a
+package, `pnpm --filter`, `npm --prefix`) is the tree's own, kept, stopped and
+restarted like one started at the root — except below the tree's `.sclaude/`,
+which holds sclaude's files, not the product, and inside another checkout
+nested in the tree, such as an agent's worktree or a repository with its
+own git directory; a submodule is the tree's own, as git itself answers
+(`dev_in_tree`, `dev_other_checkout`). keepawake finds such a server's log in the nearest
+directory above it that holds one, with the same two exceptions.
 
 **Every feature on the local database has a Supabase of its own.** Two features
 on one local stack see each other's schema — a migration written in one lands
@@ -2496,8 +2515,9 @@ off; so is `k`'s box, which turns green when ticked. `n`, `N`, `R` and `k` need 
 `session_watch_start` marks one with `$TMPDIR/sclaude-watch-<session>`
 (`session_watched_file`), which holds its kind and its pid. The watcher takes
 the mark off when it closes the session itself, and a mark whose pid is gone
-offers nothing: a launch after the close (the workshop's reopening) or after
-a sclaude that was killed is not offered keys that nothing would carry out.
+offers nothing: a launch after a sclaude that was killed is not offered keys
+that nothing would carry out. The workshop's reopening has a watcher of its
+own (`workshop_relaunch`), and its keys with it.
 A watcher whose sclaude is gone goes too (`kill -0` on it each pass), and the
 phone hears of a usage limit once whichever watcher saw it: the first one to
 make `$TMPDIR/sclaude-limit-told-<entry>` sends it.

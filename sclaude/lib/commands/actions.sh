@@ -198,7 +198,7 @@ feature_action_items() {
   pid="$(dev_pid "$port")"
   if [[ -n "$pid" ]]; then
     cwd="$(dev_cwd "$pid")"
-    if [[ "$cwd" == "$wt" ]]; then
+    if dev_in_tree "$cwd" "$wt"; then
       labels+=("Dev server (dev)"$'\t'"running on $(dev_address "$wt")")
     else
       labels+=("Dev server (dev)"$'\t'"port $port held by $(basename "${cwd:-elsewhere}") — moves on start")

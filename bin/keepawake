@@ -602,6 +602,35 @@ count_vscode() {
 # lying for.
 DEV_LOG_REL=".sclaude/local/feature/dev.log"
 
+# The dev log of the tree a server works in: at its directory or the nearest
+# one above it, under either name (an older sclaude logged in `.feature/`).
+# A monorepo's dev command runs the server from a package directory of the
+# tree, where no log is. The walk stops at the root of a checkout of its own
+# — one git reads and that is not a submodule (see dev_other_checkout in
+# sclaude's worktree.sh, which asks git the same) —
+# so a server in a worktree nested in a feature's tree is not judged by the
+# outer tree's log; and it finds nothing once it climbs out of a `.sclaude/`,
+# which is sclaude's and not the product. Prints nothing when none is found.
+dev_log_above() {
+  local d="$1" name top
+  while [[ -n "$d" && "$d" != "/" ]]; do
+    for name in "$DEV_LOG_REL" .feature/dev.log; do
+      [[ -f "$d/$name" ]] && { printf '%s\n' "$d/$name"; return 0; }
+    done
+    [[ "${d##*/}" == .sclaude ]] && return 0
+    # The top-level check: for a `.git` it cannot read, git answers for the
+    # enclosing repository.
+    if [[ -e "$d/.git" ]] \
+       && top="$(git -C "$d" rev-parse --show-toplevel 2>/dev/null)" && [[ -n "$top" ]] \
+       && [[ "$(readlink -f "$top")" == "$(readlink -f "$d")" ]] \
+       && [[ -z "$(git -C "$d" rev-parse --show-superproject-working-tree 2>/dev/null)" ]]; then
+      return 0
+    fi
+    d="${d%/*}"
+  done
+  return 0
+}
+
 count_dev() {
   local -A prev=()
   read_snapshot prev
@@ -624,9 +653,7 @@ count_dev() {
     [[ -n "$pid" && -z "${seen[$pid]:-}" ]] || continue
     seen[$pid]=1
     cwd=$(proc_cwd "$pid")
-    log="$cwd/$DEV_LOG_REL"
-    # A server an older sclaude started logs in the old place.
-    [[ -f "$log" ]] || log="$cwd/.feature/dev.log"
+    log="$(dev_log_above "$cwd")"
     if [[ -n "$cwd" && -f "$log" ]]; then
       # -L: dev.log is a link to the run's own file (log_new in sclaude).
       mtime=$(stat -L -c %Y "$log" 2>/dev/null || echo 0)

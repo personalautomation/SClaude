@@ -100,7 +100,8 @@ numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
   see llmstxt.org) and `docs/llms-full.txt` (every material's text) are built
   from the materials by `build.py`. So is a Markdown twin of every material,
   `docs/materials/<slug>.md` (`md_out.py`), which its page names as
-  `rel="alternate"`: GitHub Pages cannot answer `Accept: text/markdown`.
+  `rel="alternate"` for a client that reads the HTML; one that asks with
+  `Accept: text/markdown` gets the twin from the Worker ("For AI agents").
 - `docs/glossary.html` is the glossary's terms as a page: elsewhere they live
   in the i panel, which only a script shows, and AI crawlers run none.
 - A fragment's `published` is its first date, for the structured data;
@@ -118,6 +119,31 @@ numbers are in the Cloudflare dashboard, Analytics & Logs → Web Analytics.
   `Organization`, a `VideoObject` per video) is written by hand in
   `index.html`; a video added or replaced there takes its entry too.
 
+## For AI agents
+
+`site/agents/worker.js` is a Cloudflare Worker in front of the addresses it
+answers (`wrangler.toml` beside it: the routes, and what the zone needs); a
+route added to `twin` or to its paths goes into `wrangler.toml` too.
+A browser sees nothing of it: what it does not answer goes to GitHub Pages as
+it came.
+
+- A page asked for with `Accept: text/markdown` (named, and liked at least as
+  much as HTML) gets its Markdown twin: a material's `.md`, the help's
+  `troubleshooting.md`, `llms.txt` for the main page. Those pages, when
+  the site has them, say `Vary: Accept` and name the twin and NLWeb in a `Link` header.
+- `/mcp` is an MCP server (Streamable HTTP, stateless) with the tools
+  `search`, `fetch` (the shape OpenAI's connectors read too),
+  `list_materials` and `ask`; `/mcp/server-card` is its Server Card, also at
+  `/.well-known/mcp/server-card.json`, named by `/.well-known/ai-catalog.json`.
+- `/ask` answers NLWeb (v0.55, `conversational_search`); `/openapi.json` and
+  `/.well-known/agents.json` describe it.
+
+What it searches is `docs/agents/index.json`, built by `agents_index` in
+`build.py`: the materials with their Markdown, and every entry of the help
+guide that has an `<a id>`. The discovery documents live in the Worker, not
+in `docs/`, so none is published before the endpoints it names.
+`tests/agents.py` runs the Worker under node against the built `docs/`.
+
 ## Releases
 
 A push to `main` makes a release when a commit since the last tag changed
@@ -126,6 +152,11 @@ minor version when one of them is a `feat`, a patch otherwise; commits of the
 site, the docs, the tests or CI alone make none. Deciding from the commits
 since the tag, not from the push alone, means a run cancelled in the queue or
 a force push leaves nothing unreleased.
+The tag is created with the repository secret `RELEASE_TOKEN`, an admin's
+fine-grained token (Contents: read and write, this repository only): the
+repository lets only admins create tags. It is set in the repository's
+Settings → Secrets and variables → Actions; when it expires, releases fail
+until it is renewed.
 Its notes are the commits' messages without their trailers, so a commit's
 body is written to be read by a user too. The same workflow deploys the site
 on every push (Pages' source is GitHub Actions): it hands GitHub's releases to

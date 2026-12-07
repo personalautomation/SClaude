@@ -210,6 +210,14 @@ breaks the other silently — grep before you edit:
 
   <!-- Added by Claude on 2026-11-17 at the user's request, finishing the
   macOS port taken in from a contributor's branch. -->
+- The site's endpoints for AI agents, `site/agents/worker.js`, read
+  `docs/agents/index.json` as `agents_index` in `site/build.py` writes it
+  (`materials` with `id`, `title`, `description`, `url`, `markdown`,
+  `text`…; `help` with `code`, `title`, `description`, `url`,
+  `text`), and map a page to its Markdown
+  twin by the addresses the build gives them (`twin`); its Server Card, AI
+  Catalog, agents.json and OpenAPI name `/mcp` and `/ask` and are checked
+  against them. `tests/agents.py` runs the Worker on the built `docs/`.
 - The release a push makes and its page: `.github/release.py` answers the
   workflow (`.github/workflows/release.yml`: `next`, then `notes`, the title
   on the first line), and the workflow hands GitHub's releases JSON to

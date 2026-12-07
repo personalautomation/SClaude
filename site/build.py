@@ -458,11 +458,12 @@ def md_inline(text):
 
 
 def md_blocks(source):
-    """(title, lede, body html, anchors) of a guide: `#` the title, the first
+    """(title, lede, body html, entries) of a guide — entries maps each
+    paragraph's `<a id>` to its Markdown text: `#` the title, the first
     paragraph the lede, `##` the sections, paragraphs and `-` lists below them.
     Nothing else is read: a fence, a table or a nested list comes out as a
     paragraph."""
-    title, lede, out, used, headings = "", "", [], set(), set()
+    title, lede, out, used, headings = "", "", [], {}, set()
     for block in re.split(r"\n\s*\n", source.strip()):
         lines = block.strip().splitlines()
         first = lines[0]
@@ -484,13 +485,13 @@ def md_blocks(source):
                 ident, text = m.group(1), text[m.end():]
                 if ident in used:
                     sys.exit(f"docs/troubleshooting.md: the anchor {ident!r} twice")
-                used.add(ident)
+                used[ident] = text
             if not lede and not out:
                 lede = md_inline(text)
                 continue
             out.append('<p%s>%s</p>' % (' id="%s" class="entry"' % ident if ident else "", md_inline(text)))
-    if used & headings:  # sections() would rename the section, and its links land on the entry
-        sys.exit(f"docs/troubleshooting.md: the anchor {sorted(used & headings)[0]!r} is a section's id")
+    if used.keys() & headings:  # sections() would rename the section, and its links land on the entry
+        sys.exit(f"docs/troubleshooting.md: the anchor {sorted(used.keys() & headings)[0]!r} is a section's id")
     return title, lede, "\n".join(out) + "\n", used
 
 
@@ -591,6 +592,31 @@ def llms_full(materials, mds):
     for name, _ in GROUPS:
         parts += [mds[s] for s in in_group(materials, name)]
     return "\n---\n\n".join(parts)
+
+
+def agents_index(materials, mds):
+    """docs/agents/index.json: what the agents' endpoints (site/agents/worker.js)
+    search and hand out — every material with its Markdown, and every entry of
+    the help guide that has an address."""
+    items = []
+    for name, _ in GROUPS:
+        for s in in_group(materials, name):
+            m = materials[s][0]
+            items.append({"id": s, "title": m["title"], "description": m["description"], "group": name,
+                          "url": f"{BASE}materials/{s}.html", "markdown": f"{BASE}materials/{s}.md",
+                          "published": published_of(m), "updated": m.get("updated", UPDATED),
+                          "text": mds[s]})
+    with open(os.path.join(DOCS, "troubleshooting.md"), encoding="utf-8") as f:
+        entries = md_blocks(f.read())[3]
+    help_items = [{"id": f"help:{code}", "code": code, "title": f"Help: {code}", "url": f"{BASE}help/#{code}",
+                   "description": re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"\*\*|`|\*", "", text.replace("\\`", "`")))[:200],
+                   "text": text}
+                  for code, text in entries.items()]
+    data = {"site": BASE, "name": "SClaude",
+            "description": "An open-source AI SDLC for teams on Claude Code: materials on bringing AI agents "
+                           "into development, and the help for the messages sclaude prints.",
+            "materials": items, "help": help_items}
+    return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
 
 def feed(materials, releases=None):
@@ -751,7 +777,9 @@ def outputs(releases=None, today=None):
     out[os.path.join(DOCS, "roadmap.html")] = roadmap()
     out[os.path.join(DOCS, "sitemap.xml")] = sitemap(materials, releases)
     out[os.path.join(DOCS, "llms.txt")] = llms_txt(materials, releases)
-    out[os.path.join(DOCS, "llms-full.txt")] = llms_full(materials, {s: out[os.path.join(DOCS, "materials", f"{s}.md")] for s in materials})
+    mds = {s: out[os.path.join(DOCS, "materials", f"{s}.md")] for s in materials}
+    out[os.path.join(DOCS, "llms-full.txt")] = llms_full(materials, mds)
+    out[os.path.join(DOCS, "agents", "index.json")] = agents_index(materials, mds)
     out[os.path.join(DOCS, "feed.xml")] = feed(materials, releases)
     out[os.path.join(DOCS, "glossary.html")] = glossary_page()
     out[os.path.join(DOCS, "glossary.js")] = glossary()

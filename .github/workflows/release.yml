@@ -31,12 +31,17 @@ jobs:
       - name: Release when sclaude itself changed
         if: github.event_name == 'push'
         env:
-          GH_TOKEN: ${{ github.token }}
+          # The tag ruleset lets only admins create tags, and in a repository
+          # of a personal account the Actions app cannot be exempted from it:
+          # RELEASE_TOKEN is an admin's fine-grained token (this repository,
+          # Contents: read and write).
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
           next=$(python3 .github/release.py next)
           if [ -z "$next" ]; then echo "No release: nothing of sclaude changed since the last tag."; exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then echo "::error::No release of $next: the secret RELEASE_TOKEN is not set (site/README.md, Releases)."; exit 1; fi
           python3 .github/release.py notes > notes.md
           title=$(head -n 1 notes.md)
           tail -n +3 notes.md > body.md

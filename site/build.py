@@ -108,7 +108,7 @@ HEAD = """<!doctype html>
 # decision, 2026-12-04).
 NAV = """<nav class="nav">
   <div class="wrap">
-    <a class="brand" aria-label="SClaude" href="{up}./"><img src="{up}media/brand/mark.svg" alt="" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <a class="brand" aria-label="SClaude" href="{up}./"><img src="{up}media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
     <ul>
       <li><a href="{up}./#problem">Why</a></li>
       <li><a href="{up}./#solves">What it solves</a></li>
@@ -129,7 +129,7 @@ NAV = """<nav class="nav">
 
 FOOT = """<footer>
   <div class="wrap">
-    <span class="foot-brand"><a class="foot-home" href="{up}./" aria-label="SClaude, the main page"><picture><source srcset="{up}media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="{up}media/brand/mark-ink.svg" alt="" width="26" height="24"></picture></a><span><a class="foot-home" href="{up}./">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span class="foot-brand"><a class="foot-home" href="{up}./" aria-label="SClaude, the main page"><picture><source srcset="{up}media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="{up}media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href="{up}./">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
     <span><a href="{up}./">Main</a> · <a href="{up}roadmap.html">Your roadmap</a> · <a href="{up}materials.html">Materials</a> · <a href="{up}contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>

@@ -213,8 +213,8 @@ cmd_regression() {
       return 0
     fi
     if [[ "$rc" -eq 2 ]] && project_prod_suite_declined "$wt"; then
-      # No suite for production by the project's word (`prodRegression: none`
-      # or no list; project_prod_suite_declined): the person
+      # No suite for production by the project's word (`prodRegression: none`,
+      # no list, or no siteUrl; project_prod_suite_declined): the person
       # chose to check nothing there, so the red held of an earlier run goes,
       # as remind_prod drops it after a ship.
       state_set "$state" regression.prod.status null 2>/dev/null || true

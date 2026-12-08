@@ -217,6 +217,16 @@ remind_prod() {
   # and nothing for production to ship: of all below, only the merge is left.
   local no_deploy=0
   no_deploy_feature "$wt" && no_deploy=1
+  # A product with nowhere to put a preview (preview_deploy_named): no
+  # preview and no QA on one, as for a change nothing deploys, but the merge
+  # is followed by production as usual — or by its end, where none is named.
+  local no_preview=0
+  [[ "$no_deploy" -eq 0 ]] && ! preview_deploy_named "$wt" && no_preview=1
+  # Either way, merge_offer's mode: no QA to wait for.
+  local offer_mode="" offer_why=""
+  [[ "$no_deploy" -eq 1 ]] && offer_mode=nodeploy offer_why="nothing here deploys"
+  [[ "$no_preview" -eq 1 ]] && offer_mode=nopreview \
+    offer_why="the product names no preview deploy, so no preview and no QA on one"
 
   echo ""
   if [[ "${merged:-}" == "MERGED" ]]; then
@@ -227,12 +237,12 @@ remind_prod() {
     # A sync left open is over with the merge: it was for a merge that has
     # happened (on GitHub, past it), and the issue's summary stops naming it.
     sync_close_open "$wt/.sclaude/local/feature/state.json"
-  elif [[ "$no_deploy" -eq 1 ]]; then
+  elif [[ -n "$offer_mode" ]]; then
     echo "${BOLD}Feature $slug: PR #$pr is open.${OFF}"
     if [[ "$(project_flow_mode merge)" == auto ]]; then
-      echo "${DIM}Next: the merge, which sclaude makes (\`merge\` is auto) — nothing here deploys.${OFF}"
+      echo "${DIM}Next: the merge, which sclaude makes (\`merge\` is auto) — $offer_why.${OFF}"
     else
-      echo "${DIM}Next: the merge, which is yours to do — nothing here deploys.${OFF}"
+      echo "${DIM}Next: the merge, which is yours to do — $offer_why.${OFF}"
     fi
   else
     echo "${BOLD}Feature $slug: PR #$pr is open.${OFF}"
@@ -316,6 +326,10 @@ remind_prod() {
   # returns before it.
   if [[ "$no_deploy" -eq 1 ]]; then
     no_deploy_say "No preview, no QA on one, no production: the merge is what is left."
+  elif [[ "$no_preview" -eq 1 ]]; then
+    echo ""
+    info "No preview: the product names no preview deploy (deploy.preview in .sclaude/config.json),"
+    info "  and is not on Vercel — no preview regression, no QA on one."
   elif deploy_unchanged "$wt" preview \
      && [[ "$(regression_status "$wt" preview)" == "passed" ]]; then
     echo ""
@@ -417,7 +431,7 @@ remind_prod() {
       info "  Carry on with: $SELF $slug"
       return 0
     fi
-  elif [[ "$no_deploy" -ne 1 ]] && qa_missed "$issue" "${merged:-}" "$wt"; then
+  elif [[ -z "$offer_mode" ]] && qa_missed "$issue" "${merged:-}" "$wt"; then
     qa_skipped=1
   fi
 
@@ -508,7 +522,18 @@ remind_prod() {
     # QA said yes — to this issue. The pull request is handed over only when
     # every issue it closes is in Done, and until then it stays a draft, which
     # is what holds the merge offer below back (see pr_qa_handoff).
-    if [[ "$qa_verdict" -eq 0 ]]; then
+    #
+    # Unless nothing will carry QA's word (QA_UNBOARDED, qa_wait): no
+    # hand-off can come, so the draft is made ready now, and the merge
+    # question below says nobody signed off.
+    if [[ "$qa_verdict" -eq 0 && -n "${QA_UNBOARDED:-}" ]]; then
+      local unboarded="nothing carries QA's word"
+      pr_undraft "$pr"
+      qa_said="nothing says whether QA looked → PR #$pr ready for an unchecked merge"
+      QA_BY=sclaude QA_HOW="$unboarded" qa_yes_edge "$wt"
+      once_edge "$wt" qa_verdict handoff sclaude "$unboarded" note="draft made ready"
+      once_edge "$wt" handoff merge sclaude "pr_undraft" note="PR #$pr ready"
+    elif [[ "$qa_verdict" -eq 0 ]]; then
       local handed=0
       # QA's yes, once in this pass of QA: a run while the merge waits takes
       # no way again, one after a way back does. The way into the hand-off
@@ -552,19 +577,15 @@ remind_prod() {
     ask_feed say "🚀 Preview${preview_url:+ $preview_url}${qa_said:+ → $qa_said}"
     MERGE_READY_FED="$qa_ready"
   fi
-  # Without a deploy no QA hand-off makes the pull request ready, so it is
-  # made ready here: a draft cannot be merged.
-  local offer_mode=""
-  if [[ "$no_deploy" -eq 1 ]]; then
-    offer_mode=nodeploy
-    if [[ "${merged:-}" != "MERGED" ]]; then pr_undraft "$pr"; fi
-  fi
+  # Without a deploy, or a preview, no QA hand-off makes the pull request
+  # ready, so it is made ready here: a draft cannot be merged.
+  if [[ -n "$offer_mode" && "${merged:-}" != "MERGED" ]]; then pr_undraft "$pr"; fi
   if [[ "${merged:-}" != "MERGED" ]] && merge_offer "$slug" "$pr" "$issue" "$offer_mode" "$wt"; then
     merged="MERGED"
   fi
   # Declined, or GitHub named something in the way: the merge is then done on
   # GitHub, and this notices it rather than ending the run with an errand.
-  if [[ "${merged:-}" != "MERGED" ]] && [[ "$preview_live" -eq 1 || "$no_deploy" -eq 1 ]]; then
+  if [[ "${merged:-}" != "MERGED" ]] && [[ "$preview_live" -eq 1 || -n "$offer_mode" ]]; then
     local wait_rc=0
     merge_wait "$slug" "$issue" "$pr" "$branch" "$offer_mode" "$wt" || wait_rc=$?
     [[ "$wait_rc" -eq 0 ]] && merged="MERGED"
@@ -651,9 +672,9 @@ remind_prod() {
     # Reached with no green preview up — the waits above need one — or with
     # no branch for merge_wait to ask about. Without a preview the next thing
     # is not the merge but the preview itself, since QA has nothing to look at.
-    if [[ "$no_deploy" -eq 1 ]]; then
+    if [[ -n "$offer_mode" ]]; then
       info "Waiting for the merge of PR #$pr${issue:+ (issue #$issue)}."
-      info "  Merge it, then run: $SELF done $slug"
+      info "  Merge it, then run: $SELF $([[ "$no_deploy" -eq 1 ]] && echo "done ")$slug"
     elif [[ "$preview_live" -ne 1 ]]; then
       info "No green preview is up, so QA has nothing to look at yet."
       info "  QA and the merge come after it. Once the cause is fixed: $SELF $slug"
@@ -1065,7 +1086,8 @@ remind_prod() {
       regression_clear_mark "$wt" prod
     elif [[ "$prod_rc" -eq 2 ]] && project_prod_suite_declined "$wt"; then
       # No suite for production by the project's word — `prodRegression:
-      # none`, or no list declared — said by regression_run, and not a suite
+      # none`, no list declared, or production with no siteUrl — said by
+      # regression_run, and not a suite
       # that failed to run (project_prod_suite_declined: an unreadable config
       # empties the list too, and must not drop a red). The cycle goes on to its end, the
       # retrospective and the clean-up; a red mark left by an earlier run
@@ -1177,7 +1199,8 @@ remind_prod() {
   # and the feature's card said the retrospective was next, then went back.
   state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue true 2>/dev/null || true
   qa_settle "$wt" "$issue"
-  [[ "$QA_MODE" == auto ]] && demo_refresh "$wt" epilogue
+  # No preview: nobody did QA on one either, and the demo before it never ran.
+  [[ "$QA_MODE" == auto || "$no_preview" -eq 1 ]] && demo_refresh "$wt" epilogue
   run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_live" "$wt"
   state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue null 2>/dev/null || true
   # The merge is in: the branch goes onto main's tip for a fix after it.
@@ -1190,6 +1213,11 @@ remind_prod() {
   # standing apart.
   [[ "$prod_live" -eq 1 ]] && state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended \
     "$(prod_pass_mark "$wt")"
+  # Nothing ships from here (ship off, or no production deploy named): the
+  # pass is over all the same, and the next opening goes to the clean-up
+  # rather than through the epilogue again.
+  [[ "$prod_live" -ne 1 && "$ship_mode" == off ]] && state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended \
+    "$(prod_pass_mark "$wt" nodeploy)"
 
   # The merge is in main now, its migrations too, and the main local database
   # is what the next feature's stack is filled from (db_main_up).

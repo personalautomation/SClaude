@@ -422,6 +422,8 @@ preview_deploy() {
       "$cmd"
     return
   fi
+  # The same rule as preview_deploy_named, by which remind_prod skips the
+  # preview before it gets here.
   if ! product_uses vercel; then
     warn "  No preview deploy: the product names none (deploy.preview in .sclaude/config.json)."
     return 4
@@ -433,6 +435,17 @@ preview_deploy() {
     "" \
     "cd $REPO" \
     "vercel $wt$(vercel_project_flag)"
+}
+
+# Whether the product has a preview to deploy to: a deploy.preview it names,
+# or Vercel. One with neither — no hosting, or development only on this
+# machine — skips the preview and QA on one (remind_prod), and goes to the
+# merge. Presets that cannot be read read as no Vercel here as everywhere;
+# no step starts on them anyway (policy_rules).
+#
+#   preview_deploy_named <wt>
+preview_deploy_named() {
+  [[ -n "$(project_get deploy.preview "$1" 2>/dev/null)" ]] || product_uses vercel
 }
 
 # The command that ships the main checkout to production: the product's own

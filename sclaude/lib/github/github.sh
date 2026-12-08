@@ -236,6 +236,8 @@ issue_close_done() {
       info "Issue #$issue closed — the feature changed nothing in the code, so it had no pull request."
     elif [[ "$outcome" == nodeploy ]]; then
       info "Issue #$issue closed — merged; the change is one nothing deploys."
+    elif [[ "$outcome" == shipoff && -z "$(prod_deploy_command)" ]]; then
+      info "Issue #$issue closed — merged and accepted; the product names no production deploy."
     elif [[ "$outcome" == shipoff ]]; then
       info "Issue #$issue closed — merged and accepted; sclaude does not deploy production here (ship: off)."
     elif [[ "$outcome" == nosuite ]]; then

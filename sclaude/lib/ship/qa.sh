@@ -395,9 +395,10 @@ qa_accept_offer() {
 # and the wait goes on. With no worktree given that check is skipped.
 #
 # Returns 0 when the issue is in Done — or when there is nothing to wait for:
-# no issue, no Done column declared, the issue on no board or gh silent. The
-# merge question that follows reads the column itself and words itself for
-# each of those, so this does not need to tell them apart.
+# no issue, no Done column declared, the issue on no board or gh silent. For
+# those it sets QA_UNBOARDED, by which remind_prod makes the draft ready
+# instead of handing it over on QA's yes: the hand-off would wait for a Done
+# that never comes. Every early `return 0` of that kind sets it.
 #
 # Returns 2 when the feature was returned to development: the issue left In QA for In
 # progress or Backlog. The caller puts the cycle back on the review step.
@@ -422,14 +423,14 @@ qa_accept_offer() {
 # board refuses the move, the wait goes on as with `github`; `auto-own` is
 # `auto` for an issue its worker opened and `github` otherwise (qa_settle).
 qa_wait() {
-  QA_BY=qa QA_HOW="the board"
+  QA_BY=qa QA_HOW="the board" QA_UNBOARDED=""
   local slug="$1" issue="$2" pr="$3" branch="${4:-}" wt="${5:-}"
   local now prev said="" waited=0 logged=0 announced=0 unticked start=$SECONDS
   local mode set_as author login auto_tried=0 keys="" armed_said=0
 
-  [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]] || return 0
-  now="$(issue_status_now "$issue" 2>/dev/null || true)"
-  [[ -n "$now" ]] || return 0
+  [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]] \
+    && now="$(issue_status_now "$issue" 2>/dev/null || true)"
+  [[ -n "${now:-}" ]] || { QA_UNBOARDED=1; return 0; }
 
   # The timer may have seen the hand-back before this session did. Its verdict
   # is the record of that, and the column it recorded then is where the issue

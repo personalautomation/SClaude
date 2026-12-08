@@ -410,8 +410,8 @@ breaks the other silently — grep before you edit:
   `demo_refresh` in `sclaude/lib/ship/demo.sh` asks `demo.py stale` (exit 0 with
   `stale:` — record again) once the preview's regression is green, before
   `issue_qa_ready`, where `project_flow_mode qa` is not `auto` (a delta and
-  the whole demo), or before the last `run_status` where it is (the whole
-  demo), with `SCLAUDE_DEMO_STAGE`, which `stage` in demo.py reads into the
+  the whole demo), or before the last `run_status` where it is or where the
+  product has no preview (the whole demo), with `SCLAUDE_DEMO_STAGE`, which `stage` in demo.py reads into the
   history (`history.json` beside the demos, the feature's page written from
   it and served by `demo_file` at `/__sclaude/demo/<feature>/`); it starts a
   session with the

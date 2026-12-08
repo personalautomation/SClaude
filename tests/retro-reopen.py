@@ -464,7 +464,9 @@ mark_at = remind.rfind("prod_pass.ended")
 last_done_at = remind.rfind('if ! cycle_end_done "$slug" "$wt"; then')
 check("pass-marked-before-the-clean-up", 0 < mark_at < last_done_at
       and '[[ "$prod_live" -eq 1 ]] && state_set' in remind
-      and remind.count("prod_pass.ended") == 2, True)
+      # Nothing ships from here (ship off, no production deploy): over too.
+      and '[[ "$prod_live" -ne 1 && "$ship_mode" == off ]] && state_set' in remind
+      and remind.count("prod_pass.ended") == 3, True)
 # Marked once the epilogue ran, before anything else can stop the pass.
 check("pass-marked-after-the-epilogue",
       remind.rfind("run_status ") < mark_at < remind.rfind("db_main_up"), True)

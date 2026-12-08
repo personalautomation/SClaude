@@ -66,6 +66,12 @@ NEEDS = {
     # ship: off never deploys: the yes and what follows it go.
     ("ship", "prod"): ("ship", {"ask", "auto"}),
     "prod": ("ship", {"ask", "auto"}),
+    # No preview to deploy to (preview_deploy_named): the preview, QA on it
+    # and the hand-off go, and the review's close leads to the merge; the
+    # ways back to a preview go with it.
+    **{key: ("hosting.preview", {True}) for key in (
+        "preview", "handoff", "o_preview", ("qa_verdict", "preview"), ("handoff", "preview"),
+        ("merge_wait", "preview"), ("o_qa", "o_preview"), ("o_merge", "o_preview"))},
 }
 
 # Where the flow goes on when a block is taken out: an arrow into it is
@@ -76,6 +82,7 @@ PASS = {
     "qa_check": "qa_verdict", "qa_verdict": "handoff", "prod_ok": "epilogue",
     "merge": "merge_wait",
     "o_ghreview": "o_review", "o_qa": "o_merge",
+    "preview": "preview_ok", "handoff": "merge", "o_preview": "o_qa",
 }
 
 # The words, and for a few the lane, a setting changes: block -> [(name,
@@ -131,14 +138,21 @@ VARIANTS = {
         "details": "Green: on somebody else's issue, when the product's code changed since the feature's demo, it is recorded again for QA — what changed, then the whole feature (or kept, when nothing a user meets changed) — and the issue goes to In QA; on your own issue it goes to In QA with no demo, which waits for the epilogue. Red: no label is claimed, the cycle goes back to step 4 and a fixing session opens there."})],
     "epilogue": [("demo", {"off"}, {
         "details": "A short session writes a Current status comment on the issue and on every parent up the chain, and Current behaviour where the product now differs from a description. Labels deployed-preview and deployed-prod are set by how each stage ended."}),
+                 ("hosting.preview", {False}, {
+        "details": "A short session writes a Current status comment on the issue and on every parent up the chain, and Current behaviour where the product now differs from a description. Labels deployed-preview and deployed-prod are set by how each stage ended. With no preview nobody did QA on one, so before the last one, when the product's code changed since the feature's demo, the demo is recorded again for the issue — or kept, when nothing a user meets changed — and what it found wrong in the product is printed."}),
                  ("qa", {"auto"}, {
         "details": "A short session writes a Current status comment on the issue and on every parent up the chain, and Current behaviour where the product now differs from a description. Labels deployed-preview and deployed-prod are set by how each stage ended. Nobody does QA here, so before the last one, when the product's code changed since the feature's demo, the demo is recorded again for the issue — or kept, when nothing a user meets changed — and what it found wrong in the product is printed."}),
                  ("qa", {"auto-own"}, {
         "details": "A short session writes a Current status comment on the issue and on every parent up the chain, and Current behaviour where the product now differs from a description. Labels deployed-preview and deployed-prod are set by how each stage ended. On your own issue nobody did QA, so before the last one, when the product's code changed since the feature's demo, the demo is recorded again for the issue — or kept, when nothing a user meets changed — and what it found wrong in the product is printed."})],
-    "o_prod": [("ship", {"off"}, {"kind": "task", "title": "Not shipped from here", "text": "ship: off — production is yours to deploy"}),
+    "o_prod": [("hosting.prod", {False}, {"kind": "task", "title": "Not shipped from here", "text": "no production deploy named"}),
+               ("ship", {"off"}, {"kind": "task", "title": "Not shipped from here", "text": "ship: off — production is yours to deploy"}),
                ("regression.prod", {False}, {"kind": "task", "text": "shipped; no suite runs there"}),
                ("ship", {"auto"}, {"text": "shipped by sclaude; a red suite, not rolled back: held here"})],
-    "ship": [("ship", {"auto"}, {
+    "ship": [("hosting.prod", {False}, {
+        "title": "Not shipped from here",
+        "text": "no production deploy named — the issue closes as merged and accepted",
+        "details": "The product names no production deploy (deploy.prod) and is not on Vercel: once the merge is in the issue closes as merged and accepted, and the epilogue and the clean-up follow."}),
+             ("ship", {"auto"}, {
         "lane": "sclaude", "title": "Ship to Prod?",
         "text": "ship: auto — asked only when a gate was passed over, or others' code rides along",
         "details": "With ship set to auto, sclaude ships once the merge is in without asking — the deployment production runs now is recorded first, for a rollback. The question comes back where QA or a check was passed over on the way (merged before the preview went green or QA accepted it, or merged as a change nothing deploys that carried more), and where other features' code between production and main would go out with it."}),
@@ -174,7 +188,19 @@ def setting(cfg, name):
     if name in ("previewRegression", "prodRegression"):
         return cfg.get(name) if cfg.get(name) in ("smoke", "none") else "full"
     if name == "ship":
+        # No production deploy: never offered, as with off (remind_prod).
+        if not setting(cfg, "hosting.prod"):
+            return "off"
         return cfg.get("ship") if cfg.get("ship") in ("auto", "off") else "ask"
+    if name in ("hosting.preview", "hosting.prod"):
+        # As preview_deploy_named and prod_deploy_command: the product's own
+        # command, or Vercel (_integrations, config_of). No tree — the
+        # example's map — is drawn hosted.
+        deploy = cfg.get("deploy")
+        if isinstance(deploy, dict) and deploy.get(name.split(".", 1)[1]):
+            return True
+        names = cfg.get("_integrations")
+        return names is None or "vercel" in names
     if name == "demo":
         return "off" if cfg.get("demo") == "off" else "on"
     if name == "partAccept":
@@ -188,6 +214,14 @@ def setting(cfg, name):
         # Nothing ships under ship: off, so production's suite never runs.
         if stage == "prod" and setting(cfg, "ship") == "off":
             return False
+        if stage == "preview" and not setting(cfg, "hosting.preview"):
+            return False
+        # Production singled out with no address to run against
+        # (project_prod_suite_declined), read as envs.py reads it.
+        if stage == "prod" and isinstance(cfg.get("environments"), dict):
+            import envs
+            if envs.production(None, cfg) and not envs.production_site(None, cfg):
+                return False
         if stage in ("preview", "prod"):
             mode = setting(cfg, stage + "Regression")
             if mode == "none":
@@ -197,7 +231,9 @@ def setting(cfg, name):
         return bool(lists.get(stage))
     if name in ("board.qa", "board.done"):
         # done is what QA is waited for by (qa_wait); qa only where the issue
-        # is moved to before it (issue_qa_ready).
+        # is moved to before it (issue_qa_ready). No preview, no QA on one.
+        if not setting(cfg, "hosting.preview"):
+            return False
         columns = (cfg.get("board") or {}).get("columns") or {}
         return bool(columns.get("done") and (name == "board.done" or columns.get("qa")))
     if name == "board.verdict":
@@ -304,6 +340,13 @@ def config_of(tree):
     import config_menu
     first.update(config_menu.overrides(os.path.join(main, ".sclaude", "config.json")))
     cfg = fill(first, second)
+    # What the product is hosted on, for hosting.*: policy.py's integrations
+    # (the team's, or told from the repository), as product_uses reads them.
+    try:
+        import policy
+        cfg["_integrations"] = list(policy.merged(main)["integrations"])
+    except Exception:  # noqa: BLE001 — unreadable: no Vercel, as product_uses reads it
+        cfg["_integrations"] = []
     # A section read whole (project_config_with): the board's, from the file
     # that has it.
     if "board" in first or "board" in second:

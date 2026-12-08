@@ -242,9 +242,11 @@ project_stage_regression() {
 }
 
 # Whether production has no suite by the project's own word: prodRegression
-# none, or a config that reads and declares no list for it. Not when the
-# config is missing or is not JSON: the list is empty then too, with nobody
-# having said so, and a red must not be dropped on that (remind_prod and
+# none, no list declared for it, or a production environment with no address
+# (`siteUrl`) to run one against — a project with no production, or one only
+# developed locally. Not when the config is missing or is not JSON, nor where
+# no environment is singled out as production (environment_production):
+# nobody said so then, and a red must not be dropped on that (remind_prod and
 # `sclaude regression <name> prod` ask this before they do).
 #
 #   project_prod_suite_declined [wt]
@@ -253,7 +255,8 @@ project_prod_suite_declined() {
   [[ "$(project_stage_regression prod "$wt")" == none ]] && return 0
   file="$(project_config "$wt")" || return 1
   python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$file" 2>/dev/null || return 1
-  [[ -z "$(project_regression_parts prod "$wt" 2>/dev/null)" ]]
+  [[ -z "$(project_regression_parts prod "$wt" 2>/dev/null)" ]] && return 0
+  [[ -n "$(environment_production "${wt:-${REPO:-.}}")" && -z "$(project_prod_url "$wt")" ]]
 }
 
 # Which list of `regression` a stage runs: its own, `smoke`, or nothing

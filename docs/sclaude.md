@@ -748,12 +748,14 @@ to it; an arrow's two ends and why it is taken.
 sclaude can run a cycle; `for_config` in `process_config.py` draws one config's:
 `NEEDS` names the blocks and arrows a setting decides (the review on CI or on
 this machine, the gates of the regression parts a project has, QA where the
-board has its columns, the merge offer), `PASS` carries an arrow past a block
+board has its columns, the merge offer, the preview and production where the
+product has somewhere to deploy them), `PASS` carries an arrow past a block
 taken out, and `VARIANTS` gives the words a setting changes (who merges, who
 accepts). `setting` reads each one as sclaude does (`project_review_mode`,
 `project_flow_mode`, `project_regression_parts`), and `config_of` finds the
 config as `project_get` does: the main checkout's, a key it lacks taken from
-the tree's copy. The proxy draws a feature's map and main's whole map by it,
+the tree's copy, and what the product is hosted on from its integrations
+(`policy.py`, as `product_uses` reads them). The proxy draws a feature's map and main's whole map by it,
 `_flow` plays the history on the same map, and the printed page is drawn for
 `config.example.json`. `tests/process.py` draws every combination of
 `review`, `qa` and `merge`, and a config with none of the sections: every
@@ -2831,6 +2833,10 @@ there is no merger to hand it to: the PR is marked ready and summarised, but
 stays in its column and assigned to its author, because sclaude merges it next.
 Where that merge does not go through, the PR is the author's to finish. The
 line `remind_prod` opens with says who makes the merge by the same setting.
+Where no column will ever carry QA's word — no issue, an issue on no board,
+a board with no `Done` column — there is nothing to hand over: the draft is
+marked ready as soon as the preview is green (`remind_prod`), and the merge
+question says that nobody signed off.
 
 The hand-off does not need anybody at a terminal. sclaude runs it while it
 waits for QA. The QA timer runs it too, through `sclaude _handoff <feature>` in

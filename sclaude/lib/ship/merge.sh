@@ -250,11 +250,13 @@ merge_offer() {
   #
   # `nodeploy` is a change nothing deploys (no_change.sh): there is no preview
   # for QA to look at, so their column is not waited for, and the review is
-  # what the merge rests on.
+  # what the merge rests on. `nopreview` is a product with no preview to
+  # deploy to (preview_deploy_named): the same, with the local regression
+  # beside the review.
   local qa_checked=0
   # No `board.columns.done` in the project means no column will ever carry
   # QA's word — the same as an issue on no board, and treated the same.
-  if [[ "$mode" == nodeploy ]]; then
+  if [[ -n "$mode" ]]; then
     :
   elif [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]]; then
     column="$(issue_status_now "$issue" 2>/dev/null || true)"
@@ -326,6 +328,11 @@ merge_offer() {
     say "${DIM}It $clean${OFF}"
     say "${DIM}The review is what this rests on.${OFF}"
     prompt="Merge it now?"
+  elif [[ "$mode" == nopreview ]]; then
+    say "${BOLD}The product names no preview deploy — no preview, no QA on one.${OFF}"
+    say "${DIM}PR #$pr $clean${OFF}"
+    say "${DIM}The review, and the local regression where there is one, are what this rests on.${OFF}"
+    prompt="Merge it now?"
   elif [[ "$qa_checked" -eq 1 && "${QA_ACCEPT_SAID:-}" == "$pr" ]]; then
     # Said a moment ago, as this pull request was handed over for the merge
     # (QA_ACCEPT_SAID, remind_prod).
@@ -378,7 +385,7 @@ merge_offer() {
       echo ""
       say "All $(grep -c . <<<"$criteria") acceptance criteria in issue #$issue are ticked."
     fi
-    if [[ -n "$unticked" && "$mode" == nodeploy ]]; then
+    if [[ -n "$unticked" && -n "$mode" ]]; then
       prompt="Not ticked in issue #$issue: $unticked. Merge anyway?"
     elif [[ -n "$unticked" && "$qa_checked" -eq 1 ]]; then
       prompt="QA passed it, but not ticked in issue #$issue: $unticked. Merge anyway?"
@@ -389,12 +396,12 @@ merge_offer() {
   echo ""
   say "  gh pr merge $pr $method"
   echo ""
-  # Auto answers only on QA's word (or for a change nothing deploys, where
-  # the review is the whole check). Without it — no issue, no board, gh
+  # Auto answers only on QA's word (or for a change nothing deploys, or a
+  # product with no preview, where there is no QA to wait for). Without it — no issue, no board, gh
   # silent about the column — the question is put to a person as before:
   # an empty answer about the board is not a pass.
   local merge_by=setting merge_how="merge=auto"
-  if [[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || "$mode" == nodeploy ]]; then
+  if [[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || -n "$mode" ]]; then
     say "${BOLD}Merging: \`merge\` is auto in the project config (\`$SELF config\`).${OFF}"
   else
     if [[ "$who" == auto && "$built" -ne 0 ]]; then

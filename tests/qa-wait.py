@@ -100,6 +100,7 @@ branch_pr_state() {
 %s
 qa_wait demo 71 208 feat/demo
 echo "rc=$?"
+echo "unboarded=${QA_UNBOARDED:-}"
 ''' % (seq, seq, seq, seq, seq, merged_after or "", merged_after or 0, extra)
     env = dict(os.environ, HOME=home, QA_POLL="1")
     try:
@@ -220,14 +221,18 @@ try:
     out, rc, _ = run(tmp, ["In QA"], watch=dict(armed), board=False)
     check("no-board-returns-zero", rc, 0)
     check_true("no-board-is-quiet", "Waiting for QA" not in out)
+    # remind_prod makes the draft ready by it rather than wait for a hand-off.
+    check_true("no-board-is-unboarded", "unboarded=1" in out)
 
     # gh silent: nothing known is not a column, and not a reason to wait.
     out, rc, _ = run(tmp, [""], watch=dict(armed))
     check("no-answer-returns-zero", rc, 0)
+    check_true("no-answer-is-unboarded", "unboarded=1" in out)
 
     # gh silent in the middle of a wait is not a change.
     out, rc, _ = run(tmp, ["In QA", "", "", "Done"], watch=dict(armed))
     check("silence-mid-wait-keeps-waiting", rc, 0)
+    check_true("done-is-not-unboarded", "unboarded=\n" in out)
     check_true("silence-is-not-unexpected", "unexpected" not in out)
 
     # --- accepted from sclaude (`qa`) ---------------------------------------

@@ -424,7 +424,7 @@ def _past_steps(state, pr_state, epilogue):
             return "merge_wait", "QA accepted it; the pull request waits for the merge"
         if qa.get("sha"):
             return "qa_check", "the preview is with QA"
-        return "preview", "next: the preview, then QA"
+        return "preview", ""
     if pr_state == "MERGED":
         # As remind_prod holds: only once the pull request is merged. A fix
         # going round on a pull request of its own is not held, though the

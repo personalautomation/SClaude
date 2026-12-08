@@ -120,8 +120,8 @@ could not run in a broken environment — sclaude holds the feature, and the men
 `steps done, production held`: nothing is shipped, closed or cleaned up, and it says which
 way out fits. `sclaude regression <name> prod`
 runs the production tests again and, green, lifts the hold — as it does when
-the project has no production tests (`prodRegression` set to `none`, or no
-list for production);
+the project has no production tests (`prodRegression` set to `none`, no
+list for production, or no `siteUrl` for production to run them against);
 `sclaude rollback <name>` puts the previous release back and sends the fix to
 the review step; `sclaude return <name>` sends the fix forward from the review
 where going back is not possible. The bot's action list offers the production

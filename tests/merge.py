@@ -119,7 +119,7 @@ if ready_src:
            "^(ready|excused)$" in deploy,
            '[[ "$ready" == excused ]]' in offer_body,
            offer_body.count("$clean")),
-          (True, True, True, 4))
+          (True, True, True, 5))
     # QA accepted here a moment ago: its pass and its ticked criteria are not
     # said again over the merge; criteria listed only when one is not ticked.
     check("merge-says-qa-once",
@@ -297,7 +297,7 @@ if offer:
                offer.find('"$ready" != "ready"') < offer.find('"$who" == auto'))
     # Auto answers only on QA's word: an empty column is asked about.
     check_true("auto-needs-qa-word",
-               '[[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || "$mode" == nodeploy ]]' in offer)
+               '[[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || -n "$mode" ]]' in offer)
     # And on the merge with the newer main having built: red is not offered,
     # and before anything is asked or merged.
     check_true("red-merge-build-is-not-offered",
@@ -579,6 +579,25 @@ def run_fn(name, setup, *args):
                          timeout=30, env=dict(os.environ, WT="/w"))
     return out.returncode, out.stdout
 
+
+# A product with nowhere to put a preview skips the preview and QA and goes
+# to the merge; the preview stage once failed at once on it, and the fixing
+# sessions it opened could never deploy what nothing names.
+_vercel = open(os.path.join(ROOT, "sclaude/lib/ship/vercel.sh"), encoding="utf-8").read()
+_named = "preview_deploy_named() {%s}\n" % body_of(_vercel, "preview_deploy_named")
+for _cmd, _uses, _want in (("vercel deploy", 1, 0), ("", 0, 0), ("", 1, 1)):
+    _out = subprocess.run(["bash", "-c", 'project_get() { echo "%s"; }\nproduct_uses() { return %d; }\n%s'
+                           'preview_deploy_named /w' % (_cmd, _uses, _named)],
+                          capture_output=True, text=True, timeout=30)
+    check("preview-deploy-named %r vercel=%s" % (_cmd, not _uses), _out.returncode, _want)
+if remind:
+    check_true("no-preview-skips-before-the-deploy",
+               '! preview_deploy_named "$wt" && no_preview=1' in remind
+               and -1 < remind.find('elif [[ "$no_preview" -eq 1 ]]; then\n    echo ""')
+               < remind.find('elif deploy_unchanged "$wt" preview'))
+    check_true("no-preview-goes-to-the-merge",
+               '[[ "$no_preview" -eq 1 ]] && offer_mode=nopreview' in remind
+               and '[[ "$preview_live" -eq 1 || -n "$offer_mode" ]]' in remind)
 
 # qa_accepted_now: QA accepted the preview last sent, and nothing else.
 # A preview deployed after the yes, whose run went red, left `qa.sha` on the

@@ -932,7 +932,8 @@ with tempfile.TemporaryDirectory() as _t:
     _fd = os.path.join(_t, ".sclaude", "local", "feature")
     os.makedirs(_fd)
     with open(os.path.join(_t, ".sclaude", "config.json"), "w") as _fh:
-        json.dump({"review": "local"}, _fh)
+        # A preview to deploy to: without one the map draws no QA at all.
+        json.dump({"review": "local", "deploy": {"preview": "deploy-it"}}, _fh)
     with open(os.path.join(_fd, "state.json"), "w") as _fh:
         _fh.write("{}")
     with open(os.path.join(_fd, process.process_history.HISTORY_FILE), "w") as _fh:
@@ -949,6 +950,28 @@ with tempfile.TemporaryDirectory() as _t:
     _vs = json.loads(_cli.stdout or "{}").get("visits", [])
     check("process.py history stands where the project's map goes on",
           [v["n"] for v in _vs if v.get("here")] == ["handoff"], _cli.stdout[-300:] + _cli.stderr[-300:])
+    # No preview at all: no QA, no hand-off; it stands at the merge.
+    with open(os.path.join(_t, ".sclaude", "config.json"), "w") as _fh:
+        json.dump({"review": "local"}, _fh)
+    _cli = subprocess.run([sys.executable, os.path.join(ROOT, "sclaude", "lib", "flow", "process.py"), "history",
+                           os.path.join(_fd, "state.json"), "preview"], capture_output=True, text=True, timeout=60)
+    _vs = json.loads(_cli.stdout or "{}").get("visits", [])
+    check("process.py history without a preview stands at the merge",
+          [v["n"] for v in _vs if v.get("here")] == ["merge"], _cli.stdout[-300:] + _cli.stderr[-300:])
+# Production's suite as project_prod_suite_declined reads it: production
+# singled out with no address is none; an address on another environment
+# does not count, and a deploy that is not an object is no deploy.
+import process_config  # noqa: E402
+_local = {"env": ".env.local", "siteUrl": "http://localhost:3000"}
+_prod = {"env": ".env.prod", "protected": True}
+_suite = {"regression": {"prod": ["e2e"]}, "deploy": {"prod": "ship-it"}}
+check("map: production with no address runs no suite",
+      process_config.setting(dict(_suite, environments={"local": _local, "prod": _prod}), "regression.prod") is False)
+check("map: production with an address runs its suite",
+      process_config.setting(dict(_suite, environments={"prod": dict(_prod, siteUrl="https://x.example")}),
+                             "regression.prod") is True)
+check("map: a deploy that is not an object is no deploy",
+      process_config.setting({"deploy": "vercel", "_integrations": []}, "hosting.preview") is False)
 # One review session resumed round after round shares its friction key: each
 # round that logged something is followed by a review of its own, and the
 # one after the second changes sclaude. Each review is a pass, so the change

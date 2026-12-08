@@ -138,7 +138,19 @@ try:
     stage_parts({"prodRegression": "none"}, "prod")
     out, _, _ = run_bash('REPO=%s; project_prod_suite_declined && echo yes || echo no' % modes, tmp)
     check("prod-declined-none", out.strip(), "yes")
-    stage_parts({}, "prod")
+    # A list, but production has no address to run it against: nothing can
+    # run there, and the feature goes on to its end as with none.
+    stage_parts({"environments": {"prod": {"env": ".env.prod", "protected": True}}}, "prod")
+    out, _, _ = run_bash('REPO=%s; project_prod_suite_declined && echo yes || echo no' % modes, tmp)
+    check("prod-declined-without-a-site", out.strip(), "yes")
+    # No production singled out at all: nobody said there is none.
+    for envs, name in (({}, "none"),
+                       ({"a": {"env": ".env.a", "protected": True}, "b": {"env": ".env.b", "protected": True}}, "two")):
+        stage_parts({"environments": envs}, "prod")
+        out, _, _ = run_bash('REPO=%s; project_prod_suite_declined && echo yes || echo no' % modes, tmp)
+        check("prod-not-declined-no-production-%s" % name, out.strip(), "no")
+    stage_parts({"environments": {"prod": {"env": ".env.prod", "protected": True,
+                                           "siteUrl": "https://example.com"}}}, "prod")
     out, _, _ = run_bash('REPO=%s; project_prod_suite_declined && echo yes || echo no' % modes, tmp)
     check("prod-not-declined-with-a-list", out.strip(), "no")
     nosmoke = {"previewRegression": "smoke",

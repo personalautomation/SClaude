@@ -883,6 +883,16 @@ regression_run_body() {
   if [[ "$stage" != "local" && -z "$base" ]]; then
     warn "  no address for the $stage regression — skipping it."
     [[ "$stage" == "preview" ]] && info "  It is written by the preview deploy; deploy first."
+    # Said so the person can tell a project with no production from a
+    # siteUrl forgotten: project_prod_suite_declined goes on past the first.
+    if [[ "$stage" != "preview" ]]; then
+      local prod_env; prod_env="$(environment_production "$wt")"
+      if [[ -n "$prod_env" ]]; then
+        info "  '$prod_env', production in .sclaude/config.json, has no siteUrl; set one if that is not on purpose."
+      else
+        info "  .sclaude/config.json singles out no production environment: mark one protected (of several, the one on https)."
+      fi
+    fi
     # 2, not 1: "could not run" is not "ran and failed". The gate tells them
     # apart because only the second is worth a fixing session — a missing
     # address means the deploy did not happen, and no amount of editing the

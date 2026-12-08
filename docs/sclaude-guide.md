@@ -328,7 +328,13 @@ whether to check its fixes — or checks them, with `[g]` ticked.
 
 **QA, merge, production.** The issue moves to `In QA`, and sclaude waits — you
 can close the terminal; a background timer keeps watching the board. QA checks
-the criteria on the preview and ticks them in the issue.
+the criteria on the preview and ticks them in the issue. A product with
+nowhere to put a preview (no `deploy.preview`, not on Vercel — one built only
+on your machine) skips the preview and QA: the pull request goes straight to
+the merge, and after it production where one is named, else the end.
+An issue on no board, or a board with no `Done` column, has no column to
+carry QA's word: the pull request is marked ready and the merge question says
+nobody signed off.
 
 - QA moves the issue to `Done`: the pull request is marked ready and gets a
   summary for whoever merges, and sclaude goes on to the merge.

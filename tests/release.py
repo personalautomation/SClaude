@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""The release a push to main makes (.github/release.py), on a repository of
-its own: no release while the commits since the last tag touch only the
+"""The release a maintainer's session makes (.github/release.py), on a
+repository of its own: no release while the commits since the last tag touch only the
 site, docs or tests; a minor version for a feature, a patch otherwise; none
 for a tagged head; a file moved out of sclaude counts; the notes are the
 commits without their trailer block (a body line that looks like a trailer
-stays), the features first; and the workflow calls the script the way it
-answers."""
+stays), the features first; `pending` says what it would hold, `publish`
+tags origin's main through `gh` and refuses a head not pushed; and the
+workflow holds no token that may create a tag."""
 import os
 import subprocess
 import sys
@@ -94,11 +95,49 @@ with tempfile.TemporaryDirectory() as tmp:
     if "A paragraph wrapped in two." not in body or "- one more\n- two" not in body:
         fail("release.py notes: a paragraph and a list item are not unwrapped:\n" + body)
 
+    # pending and publish, against an origin and a stand-in for gh that keeps its call
+    pending = release(tmp, "pending")
+    if not pending.startswith("v1.3 would hold, since v1.2.3:") or "  feat(auto): auto mode" not in pending:
+        fail("release.py pending: the next tag and the subjects since the last tag:\n" + pending)
+    origin = os.path.join(tmp, ".git", "origin.git")  # inside the bench's own directory
+    subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+    # origin named as GitHub, fetched from the bare repository: gh is told which repository
+    git(tmp, "remote", "add", "origin", "git@github.com:x/y.git")
+    git(tmp, "config", f"url.{origin}.insteadOf", "git@github.com:x/y.git")
+    git(tmp, "push", "-q", "origin", "main", "--tags")
+    fake = os.path.join(tmp, ".fakebin")
+    os.makedirs(fake)
+    log = os.path.join(tmp, ".gh-call")
+    with open(os.path.join(fake, "gh"), "w") as f:
+        f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > {log}\ncat >> {log}\n')
+    os.chmod(os.path.join(fake, "gh"), 0o755)
+    env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"])
+    run = lambda: subprocess.run([sys.executable, SCRIPT, "publish"], cwd=tmp, env=env, capture_output=True, text=True)
+    commit(tmp, "bin/c", "fix: not pushed yet")
+    if run().returncode == 0 or os.path.exists(log):
+        fail("release.py publish: a head that is not origin's main must be refused, before gh")
+    git(tmp, "push", "-q", "origin", "main")
+    r = run()
+    call = open(log).read() if os.path.exists(log) else ""
+    head = git(tmp, "rev-parse", "HEAD")
+    if r.returncode or not call.startswith(f"release\ncreate\nv1.3\n--repo\nx/y\n--target\n{head}\n--title\nAuto mode\n") \
+            or "## Auto mode" not in call:
+        fail(f"release.py publish: gh release create v1.3 at origin's head with the title and notes:\n{r.stderr}{call}")
+
+    git(tmp, "tag", "v1.3")
+    git(tmp, "push", "-q", "origin", "v1.3")
+    os.remove(log)
+    r = run()
+    if r.returncode == 0 or "the tag v1.3 already" not in r.stderr or os.path.exists(log):
+        fail(f"release.py publish: a head tagged already must say its tag, before gh:\n{r.stderr}")
+
 with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
     workflow = f.read()
-for needed in ("release.py next)", "release.py notes", "site/build.py --releases"):
+for needed in ("site/build.py --releases", "types: [published]"):
     if needed not in workflow:
         fail(f".github/workflows/release.yml: lacks {needed}")
+if "secrets." in workflow or "contents: write" in workflow:
+    fail(".github/workflows/release.yml: a secret or a write to contents, which a tag needs no more")
 
 for f in failures:
     print("FAIL:", f)

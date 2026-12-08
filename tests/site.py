@@ -119,6 +119,18 @@ for path in built + DECKS + [os.path.join(DOCS, "index.html"), os.path.join(DOCS
 # one h1, a meta description of at most 160 characters, and a title of at
 # most 65. The build refuses a material over the limits; this holds the
 # hand-written pages, the decks and the process map to them too.
+TITLE_MAX = 65
+
+
+def title_fault(text):
+    """What is wrong with a page's <title>, or None."""
+    m = re.search(r"<title>(.*?)</title>", text, re.S)
+    title = html.unescape(m.group(1).strip()) if m else ""
+    if not title:
+        return "no <title>"
+    return f"the title is {len(title)} characters, over {TITLE_MAX}" if len(title) > TITLE_MAX else None
+
+
 PAGES = sorted(p for p in glob.glob(os.path.join(DOCS, "**", "*.html"), recursive=True)
                if os.sep + os.path.join("presentations", "src") + os.sep not in p)
 for path in PAGES:
@@ -133,11 +145,9 @@ for path in PAGES:
         fail(f"{rel}: no meta description")
     elif len(html.unescape(m.group(1))) > 160:
         fail(f"{rel}: the meta description is {len(html.unescape(m.group(1)))} characters, over 160")
-    m = re.search(r"<title>(.*?)</title>", text, re.S)
-    if not m or not m.group(1).strip():
-        fail(f"{rel}: no <title>")
-    elif len(html.unescape(m.group(1).strip())) > 65:
-        fail(f"{rel}: the title is {len(html.unescape(m.group(1).strip()))} characters, over 65")
+    fault = title_fault(text)
+    if fault:
+        fail(f"{rel}: {fault}")
 
 with tempfile.TemporaryDirectory() as tmp:
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
@@ -246,12 +256,19 @@ with tempfile.TemporaryDirectory() as tmp:
                    {"tag_name": "v9.10", "name": "Same day, later", "published_at": "2099-02-01T12:00:00Z",
                     "html_url": "https://github.com/x/y/releases/tag/v9.10",
                     "body": "It escapes `</script>` in a deck."},
+                   {"tag_name": "v9.4", "name": "A release named after a commit subject far longer than a search result shows",
+                    "published_at": "2099-01-15T10:00:00Z", "html_url": "https://github.com/x/y/releases/tag/v9.4",
+                    "body": "Its title is cut in the tab."},
                    {"tag_name": "v9.3", "name": "Draft", "published_at": "2099-03-01T10:00:00Z", "draft": True,
                     "html_url": "", "body": ""}], f)
     releases = build.read_releases(fixture)
     out = build.outputs(releases)
-if set(releases) != {"v9.1", "v9.2", "v9.10"}:
-    fail(f"site/build.py --releases: read {sorted(releases)}, not the three published releases")
+if set(releases) != {"v9.1", "v9.2", "v9.4", "v9.10"}:
+    fail(f"site/build.py --releases: read {sorted(releases)}, not the four published releases")
+for tag in releases:  # built only in the deploy, so the title check above never sees them
+    fault = title_fault(out.get(os.path.join(DOCS, "releases", tag + ".html"), ""))
+    if fault:
+        fail(f"docs/releases/{tag}.html (built from a release): {fault}")
 page = out.get(os.path.join(DOCS, "releases", "v9.2.html"), "")
 for needed in ("SClaude v9.2: Newest thing", '<p class="lede">First paragraph of the newest release.',
                '<aside class="note"><p><strong>Updated:</strong>', "<h2", "on GitHub"):

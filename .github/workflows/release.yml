@@ -1,20 +1,23 @@
-# A push to main that changes sclaude itself makes a release — a minor
-# version for a feature, a patch for anything else (.github/release.py) — and
-# every push, and every morning, deploys the site: a page for each release
-# (site/build.py --releases), and the materials whose date has come, with an
-# IndexNow ping for those out today. Nothing here gates the push or the machines' auto-sync from main.
+# Every push to main, every release published and every morning deploy the
+# site: a page for each release (site/build.py --releases), and the materials
+# whose date has come, with an IndexNow ping for those out today. The releases
+# themselves are made by a maintainer's session (.github/release.py publish):
+# no workflow here holds a token that may create a tag. Nothing here gates the
+# push or the machines' auto-sync from main.
 name: Release and site
 
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   # Every morning: a material scheduled for today (its `published` date) goes out.
   schedule:
     - cron: "0 5 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -23,34 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Release when sclaude itself changed
-        if: github.event_name == 'push'
-        env:
-          # The tag ruleset lets only admins create tags, and in a repository
-          # of a personal account the Actions app cannot be exempted from it:
-          # RELEASE_TOKEN is an admin's fine-grained token (this repository,
-          # Contents: read and write).
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          AFTER: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          next=$(python3 .github/release.py next)
-          if [ -z "$next" ]; then echo "No release: nothing of sclaude changed since the last tag."; exit 0; fi
-          if [ -z "$GH_TOKEN" ]; then echo "::error::No release of $next: the secret RELEASE_TOKEN is not set (site/README.md, Releases)."; exit 1; fi
-          python3 .github/release.py notes > notes.md
-          title=$(head -n 1 notes.md)
-          tail -n +3 notes.md > body.md
-          gh release create "$next" --target "$AFTER" --title "$title" --notes-file body.md
-
   site:
-    needs: release
-    if: always()
     runs-on: ubuntu-latest
     environment:
       name: github-pages

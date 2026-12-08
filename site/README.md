@@ -162,20 +162,20 @@ publish` from `site/agents/`.
 
 ## Releases
 
-A push to `main` makes a release when a commit since the last tag changed
-sclaude itself (`.github/workflows/release.yml`, `.github/release.py`): a
-minor version when one of them is a `feat`, a patch otherwise; commits of the
-site, the docs, the tests or CI alone make none. Deciding from the commits
-since the tag, not from the push alone, means a run cancelled in the queue or
-a force push leaves nothing unreleased.
-The tag is created with the repository secret `RELEASE_TOKEN`, an admin's
-fine-grained token (Contents: read and write, this repository only): the
-repository lets only admins create tags. It is set in the repository's
-Settings → Secrets and variables → Actions; when it expires, releases fail
-until it is renewed.
+A maintainer's session makes a release after a push to `main`
+(`.github/release.py`, CLAUDE.md "Releases"): `release.py pending` says what
+one would hold — the next tag and the commits since the last tag that changed
+sclaude itself — and `release.py publish` tags origin's `main` with the
+maintainer's own `gh`. A minor version when one of the commits is a `feat`, a
+patch otherwise; commits of the site, the docs, the tests or CI alone make
+none. Several pushes may go into one release: what was left unreleased — a
+workshop's change sclaude pushed, say — goes into the next. No workflow holds a token that may create a tag — the
+repository lets only admins create tags, and a token in its secrets would
+reach a workflow on any branch a collaborator pushes.
 Its notes are the commits' messages without their trailers, so a commit's
-body is written to be read by a user too. The same workflow deploys the site
-on every push (Pages' source is GitHub Actions): it hands GitHub's releases to
+body is written to be read by a user too. The workflow
+(`.github/workflows/release.yml`) deploys the site on every push and every
+release published (Pages' source is GitHub Actions): it hands GitHub's releases to
 `build.py --releases <file>`, which writes a page for each under
 `docs/releases/`, a "Release notes" section at the foot of the hub, at most one
 card among its latest, and their entries in the sitemap, the feed and

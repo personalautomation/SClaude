@@ -728,7 +728,10 @@ def read_releases(path):
         body = VIDEO.sub(r'<figure><video controls preload="none" playsinline src="\1"></video></figure>', body)
         lede = lede or html.escape(name)
         words = len(text_of(lede + body).split())
+        # The tab, under the page's " — SClaude", is the version and the name cut to
+        # TAB_MAX: a release is named after its first commit, often a long line.
         out[tag] = ({"title": f"SClaude {tag}: {name}", "short": f"{tag}: {name}",
+                     "tab": cut(f"{tag}: {name}", TAB_MAX),
                      "description": cut(text_of(lede)), "group": RELEASES, "order": 0,
                      "minutes": max(1, round(words / 200)), "lede": lede,
                      "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"]}, body)

@@ -221,12 +221,14 @@ breaks the other silently — grep before you edit:
   entry, `site/agents/server.json`. `tests/agents.py` runs the Worker on the built `docs/` and fails on an
   address no route of `site/agents/routes.py` takes and on a card that
   differs from the entry.
-- The release a push makes and its page: `.github/release.py` answers the
-  workflow (`.github/workflows/release.yml`: `next`, then `notes`, the title
-  on the first line), and the workflow hands GitHub's releases JSON to
+- A release and its page: `.github/release.py publish` hands `gh release
+  create` the title (the first line of `notes`) and the notes, and the
+  workflow (`.github/workflows/release.yml`) hands GitHub's releases JSON to
   `site/build.py --releases`, read by `read_releases` (`tag_name`, `name`,
   `body`, `published_at`, `html_url`, `draft`). `tests/release.py` checks the
-  script and the workflow's calls, `tests/site.py` a build with releases.
+  script, and that the workflow holds no token for tags, still builds with
+  `--releases` and runs on `release: published`; `tests/site.py` a build
+  with releases.
 - `keepawake status` prints the section headings `HOLD` and `HEALTH`; both
   halves of `docs.py` quote them, and `tests/keepawake.py` asserts on them.
 - `OWN_MARKERS` in `sclaude/hooks/collect-denials.py` must match the text the
@@ -919,11 +921,31 @@ exception for commit messages. Conventional Commits subject, a body explaining
 *why*, and an unbroken trailer block at the end. `githooks/commit-msg` refuses
 a message whose trailer block is broken.
 
-A push to `main` that changes sclaude makes a release whose notes are the
-pushed commits' messages, trailers off (`.github/release.py`), and the site
-gives each release a page: write the body so a user of sclaude can read it,
-and make a pushed feature's subject `feat(...)`, which is what makes it a
-minor version.
+A release's notes are the messages of the commits it holds, trailers off
+(`.github/release.py`), and the site gives each release a page: write the body
+so a user of sclaude can read it, and make a pushed feature's subject
+`feat(...)`, which is what makes it a minor version.
+
+## Releases
+
+No workflow makes a release: a token that may create a tag, kept in the
+repository's secrets, would reach a workflow on any branch a collaborator
+pushes. The session that pushes `main` decides instead, with the
+maintainer's own `gh` (only an admin may create a tag):
+
+- after the push, run `python3 .github/release.py pending`; nothing printed,
+  nothing to release;
+- release (`python3 .github/release.py publish`) when it holds a `feat`, or
+  fixes a user would notice; leave a few small fixes for the next push, which
+  takes them in;
+- say the decision in the report: the version released, or what waits and
+  since which tag.
+
+What sclaude pushes to `main` from a maintainer's workshop is not released
+then: it waits for the next session that pushes by hand, whose `pending`
+takes it in.
+
+The site rebuilds a release's page when it is published.
 
 ## Where things live in sclaude/lib
 

@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""The release a push to main makes, for .github/workflows/release.yml.
+"""sclaude's releases, made by a maintainer's session after a push to main
+(CLAUDE.md, "Releases", says when and why no workflow makes them).
 
-    release.py next                    the next tag, or nothing: no release when
-                                       no commit since the last tag changed
-                                       sclaude (only the site, the docs, the
-                                       tests or CI), or HEAD is tagged already
-    release.py notes                   the release's title, a blank line, then its
-                                       notes, from the commits since the last tag
+    release.py pending   what a release would hold now: the next tag and the
+                         subjects since the last tag, or nothing
+    release.py publish   make it: tag origin's main with that version and the
+                         notes, with the maintainer's own `gh`
+    release.py next      the next tag alone, or nothing
+    release.py notes     the title, a blank line, then the notes
 
-A `feat` commit among them makes a minor version (v1.2 after v1.1), anything
-else a patch (v1.2.1). The commits since the last tag decide, not the push
-alone: a run cancelled in the queue, a failed one or a force push leaves
-nothing unreleased for the next to miss. The notes are the commits' messages without their
-trailers: one commit gives its body, several give a section each. The site
-turns each release into a page (`--releases` in site/build.py).
+No release when no commit since the last tag changed sclaude (only the site,
+the docs, the tests or CI), or HEAD is tagged already. A `feat` commit among
+them makes a minor version (v1.2 after v1.1), anything else a patch (v1.2.1).
+The notes are the commits' messages without their trailers: one commit gives
+its body, several give a section each. The site turns each release into a
+page (`--releases` in site/build.py).
 """
 
 import re
@@ -69,16 +70,15 @@ def is_feat(subject):
     return bool(m) and m.group(1) == "feat"
 
 
-def cmd_next():
+def plan():
+    """(the last tag, the next one or "", the commits since the last tag)."""
     tag = last_tag()
     if tag and git("rev-list", "-n1", tag) == git("rev-parse", "HEAD"):
-        return ""
+        return tag, "", []
     found = commits(tag)
     if not found:
-        return ""
-    if not tag:
-        return "v1.0"
-    return bump(tag, any(is_feat(s) for s, _ in found))
+        return tag, "", []
+    return tag, bump(tag, any(is_feat(s) for s, _ in found)) if tag else "v1.0", found
 
 
 def title_of(subject):
@@ -106,23 +106,59 @@ def unwrap(body):
     return "\n\n".join(b for b in out if b)
 
 
-def cmd_notes():
-    found = commits(last_tag())
-    if not found:
-        return ""
+def notes_of(found):
+    """(title, notes) of a release holding `found`."""
     lead = next((c for c in found if is_feat(c[0])), found[0])
     if len(found) == 1:
-        return f"{title_of(lead[0])}\n\n{unwrap(lead[1]) or title_of(lead[0])}\n"
+        return title_of(lead[0]), unwrap(lead[1]) or title_of(lead[0])
     ordered = sorted(found, key=lambda c: not is_feat(c[0]))  # the features first
-    return (f"{title_of(lead[0])}\n\n"
-            + "\n\n".join(f"## {title_of(s)}\n\n{unwrap(b)}".rstrip() for s, b in ordered) + "\n")
+    return title_of(lead[0]), "\n\n".join(f"## {title_of(s)}\n\n{unwrap(b)}".rstrip() for s, b in ordered)
+
+
+def cmd_pending():
+    last, tag, found = plan()
+    if not tag:
+        return ""
+    return "\n".join([f"{tag} would hold, since {last or 'the start'}:"] + [f"  {s}" for s, _ in found]) + "\n"
+
+
+def cmd_publish():
+    """Tag main's head as pushed: what is on GitHub is what is released."""
+    if subprocess.run(["git", "fetch", "-q", "--tags", "origin", "main"]).returncode:
+        sys.exit("release.py publish: could not fetch origin's main and tags (git's words above)")
+    head = git("rev-parse", "HEAD")
+    if head != git("rev-parse", "FETCH_HEAD"):
+        sys.exit("release.py publish: HEAD is not origin's main; push first, or check main out")
+    tagged = [t for t in git("tag", "--points-at", head).splitlines() if TAG.match(t)]
+    if tagged:
+        sys.exit(f"release.py publish: main's head carries the tag {tagged[0]} already")
+    _, tag, found = plan()
+    if not tag:
+        sys.exit("release.py publish: nothing of sclaude changed since the last tag")
+    title, body = notes_of(found)
+    # gh picks a repository by its own rules, and a checkout may have more than
+    # one GitHub remote: the release goes where the check above looked.
+    url = git("config", "--get", "remote.origin.url")
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    if not m:
+        sys.exit("release.py publish: origin is not a GitHub repository")
+    subprocess.run(["gh", "release", "create", tag, "--repo", m.group(1), "--target", head,
+                    "--title", title, "--notes-file", "-"], input=body + "\n", text=True, check=True)
+    print(f"released {tag}: {title}")
 
 
 def main(argv):
     if argv == ["next"]:
-        print(cmd_next())
+        print(plan()[1])
+    elif argv == ["pending"]:
+        sys.stdout.write(cmd_pending())
+    elif argv == ["publish"]:
+        cmd_publish()
     elif argv == ["notes"]:
-        sys.stdout.write(cmd_notes())
+        found = plan()[2]
+        if found:
+            title, body = notes_of(found)
+            print(f"{title}\n\n{body}")
     else:
         sys.exit(__doc__)
 

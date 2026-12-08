@@ -327,11 +327,21 @@ doctor_project() {
   done
   doctor_environments "$root"
   if [[ -n "$(environment_site "$root")" ]] && command -v vercel >/dev/null 2>&1; then
-    if (cd "$root" && timeout 20 vercel whoami >/dev/null 2>&1); then
-      doctor_ok "vercel is logged in"
-    else
-      doctor_warn "vercel is not logged in — previews and production cannot ship" "vercel login"
-    fi
+    # With the product's own key, as its deploys run (secrets_export): 0
+    # logged in, 2 the product's key refused, 1 no login at all. A token from
+    # the person's own shell is not the product's.
+    local vrc=0
+    (shell="${VERCEL_TOKEN:-}"; unset VERCEL_TOKEN
+     REPO="$root" secrets_export 2>/dev/null; own="${VERCEL_TOKEN:+1}"
+     [[ -z "$own" && -n "$shell" ]] && export VERCEL_TOKEN="$shell"
+     cd "$root" && timeout 20 vercel whoami >/dev/null 2>&1 && exit 0
+     [[ -n "$own" ]] && exit 2; exit 1) || vrc=$?
+    case "$vrc" in
+      0) doctor_ok "vercel is logged in" ;;
+      2) doctor_warn "vercel does not accept the product's key (secrets) — previews and production cannot ship" \
+           "a valid VERCEL_TOKEN in the product's secrets file" ;;
+      *) doctor_warn "vercel is not logged in — previews and production cannot ship" "vercel login" ;;
+    esac
   fi
   doctor_project_checks "$root"
   doctor_scratch "$root"

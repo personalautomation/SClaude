@@ -62,6 +62,8 @@ FILES = [
     ("e2e-server.log", "the server the end-to-end part ran against"),
     ("serving-build", "a production build serves the dev port: the proxy starts no dev server meanwhile"),
     ("deploy.at", "the command a deploy failed at, for the session that fixes it"),
+    ("deploy.log", "everything the last preview deploy printed, every try (preview_ship)"),
+    ("deploy.masked.log", "deploy.log with the product's secrets masked, for the session that fixes the deploy"),
     ("preview.url", "the preview's address as the deploy printed it"),
     ("merge-check.log", "git merge-tree's output from the last merge check"),
     ("merge-ready.md", "the merge-ready comment posted for the merger"),

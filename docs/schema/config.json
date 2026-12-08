@@ -133,6 +133,71 @@
       "additionalProperties": false,
       "description": "how the product is put on hosting: `preview` runs in a feature's tree and the last URL it prints is the preview's address; `prod` runs in the main checkout once it is pulled. Absent, Vercel's where the product uses it (`integrations` in .sclaude/team/policy.json, or a .vercel link), and none otherwise: the preview stage then fails at once naming the missing key, and production is never offered, as with ship off. A rollback of production is known for Vercel alone."
     },
+    "secrets": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "A file of KEY=value lines, relative to the main checkout, given to the hosting and database commands alone."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "The file of KEY=value lines, relative to the main checkout."
+            },
+            "keys": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "service": {
+                    "enum": [
+                      "vercel",
+                      "supabase"
+                    ],
+                    "description": "The service the key is for."
+                  },
+                  "rights": {
+                    "enum": [
+                      "read",
+                      "write"
+                    ],
+                    "description": "What the key can do."
+                  },
+                  "var": {
+                    "type": "string",
+                    "description": "Its variable in the file."
+                  },
+                  "as": {
+                    "type": "string",
+                    "description": "The variable its CLI reads; VERCEL_TOKEN or SUPABASE_ACCESS_TOKEN when absent."
+                  },
+                  "scope": {
+                    "type": "string",
+                    "description": "The environment it reaches; a protected one, or prod, keeps it from sessions."
+                  },
+                  "broker": {
+                    "type": "boolean",
+                    "description": "false: sessions use it as asked, outside the per-step rules."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "service",
+                  "var"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "file"
+          ]
+        }
+      ],
+      "description": "a file of the product's own tokens, KEY=value lines, relative to the main checkout (never committed: keep it in .gitignore). Its variables go to the commands sclaude runs on hosting and databases — the deploys, the migrations, a rollback. Sessions are not handed them, though until they run in a sandbox they can read the file. For a machine whose CLIs are logged into another account: VERCEL_TOKEN and SUPABASE_ACCESS_TOKEN there are what the CLIs read first. Absent, the machine's own logins are used. Sessions reach them through `sclaude vercel|supabase`, as their step allows. Several keys of different rights for one service: {\"file\": …, \"keys\": {name: {service, rights, var, as, scope, broker}}} (docs/config.md)."
+    },
     "manuals": {
       "type": "array",
       "items": {

@@ -332,6 +332,66 @@ otherwise: the preview stage then fails at once naming the missing key, and
 production is never offered, as with `ship: off`. A rollback of production is
 known for Vercel alone.
 
+### secrets
+
+```json
+"secrets": ".secrets/env"
+```
+
+A file of the product's own tokens, `KEY=value` lines, relative to the main
+checkout. Keep it out of git. Its variables are given to the commands sclaude
+runs on your hosting and databases — the preview and production deploys, the
+migrations, a rollback. A session is not handed them, but until sessions run
+in a sandbox it can still read the file itself, so keep production's keys out
+of it where you can.
+
+Use it when the machine's `vercel` or `supabase` is logged into another
+account than the product's: `VERCEL_TOKEN` and `SUPABASE_ACCESS_TOKEN` in the
+file are what those CLIs use first. Absent, the machine's own logins are used.
+
+Sessions reach Vercel and Supabase with these keys through sclaude:
+`sclaude vercel …` and `sclaude supabase …` (with `--write` for a command that
+changes something). Each step may do what it needs and no more. Planning and
+the pull request only read; development and review may also write. Deploys,
+rollbacks and migrations stay sclaude's own; on Vercel that is every command
+but the reads (`ls`, `inspect`, `env ls`, `logs` and the like), as for a
+session's plain `vercel`. Supabase commands on the local stack (`db reset`,
+`migration up` without `--linked`) need no key and run as they are. A step that only reads never
+receives a key that can write. sclaude runs the reads it knows to be safe
+itself, and gives such a step a read-only key for anything else. A refusal,
+and a key with more rights than a command asked for, go to the friction log.
+So does a session's plain `vercel` or `supabase` call, which still runs, under
+the machine's login.
+
+When a service has keys with different rights, name each one:
+
+```json
+"secrets": {
+  "file": ".secrets/env",
+  "keys": {
+    "vercel":       { "service": "vercel",   "rights": "write", "var": "VERCEL_TOKEN" },
+    "supabase-ro":  { "service": "supabase", "rights": "read",  "var": "SUPABASE_RO" },
+    "supabase-dev": { "service": "supabase", "rights": "write", "var": "SUPABASE_DEV", "scope": "dev" },
+    "supabase-prod":{ "service": "supabase", "rights": "write", "var": "SUPABASE_PROD", "scope": "prod" }
+  }
+}
+```
+
+- `var` is the key's variable in the file. `as` is the variable its CLI reads,
+  `VERCEL_TOKEN` or `SUPABASE_ACCESS_TOKEN` when left out.
+- `rights` is `read` or `write`.
+- `scope` is the environment the key reaches. A key for `prod`, or for an
+  environment marked `protected`, is used by sclaude's own deploys alone, never
+  by a session.
+- `"broker": false` turns the per-step rules off for that key: a session's
+  `sclaude supabase` runs with it as asked, and its plain CLI calls are not
+  logged. Deploys and migrations are still refused, and on Vercel a session
+  still only reads.
+
+Supabase can issue read-only tokens: start from "No access" and switch on what
+is needed, since its "Read-only" preset includes API keys. Vercel cannot: its
+tokens can be limited to a team or a project, never to reading.
+
 ## Environments: environments, envLink, envKeys, buildCache
 
 ### environments

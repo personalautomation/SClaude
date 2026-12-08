@@ -6,23 +6,42 @@
 # Part of sclaude; pulled in with source from bin/sclaude.
 # It does not run on its own.
 
-# ` --project <name>` from the main repository's link, or empty. Without it
-# `vercel <path>` does not find .vercel/ in a worktree and creates a new project
-# instead of deploying to the existing one — verified, and the spare project had
-# to be deleted by hand.
+# ` --project <name> --scope <team>` from the main repository's link, or
+# empty. Without the project `vercel <path>` does not find .vercel/ in a
+# worktree and creates a new project instead of deploying to the existing one —
+# verified, and the spare project had to be deleted by hand. The scope is the
+# link's team: a login that can reach more than one team otherwise deploys to
+# the one its CLI last chose.
 vercel_project_flag() {
-  local name
+  local name org
   # The path goes as an argument rather than into the source: an apostrophe in
   # it would otherwise close the literal, and that was the only way of
   # substituting anything here.
-  name="$(python3 -c '
+  { read -r name; read -r org; } < <(python3 -c '
 import json, sys
 try:
     with open(sys.argv[1]) as fh:
-        print(json.load(fh)["projectName"])
+        link = json.load(fh)
+    print(link.get("projectName") or "")
+    print(link.get("orgId") or "")
 except Exception:
-    pass' "$REPO/.vercel/project.json" 2>/dev/null)"
-  [[ -n "$name" ]] && printf ' --project %s' "$name"
+    pass' "$REPO/.vercel/project.json" 2>/dev/null)
+  [[ -n "$name" ]] || return 0
+  printf ' --project %s' "$name"
+  [[ -n "$org" ]] && printf ' --scope %s' "$org"
+  return 0
+}
+
+# A deploy command's whole output into SCLAUDE_DEPLOY_LOG, when the caller
+# keeps one (preview_ship, the production block): for the session that fixes
+# a failed deploy (regression_fix.sh reads it).
+#
+#   deploy_log_add <command> <exit> <file…>
+deploy_log_add() {
+  [[ -n "${SCLAUDE_DEPLOY_LOG:-}" ]] || return 0
+  local cmd="$1" rc="$2"; shift 2
+  mkdir -p "$(dirname "$SCLAUDE_DEPLOY_LOG")" 2>/dev/null || true
+  { echo "== $cmd (exit $rc)"; cat "$@"; echo; } >> "$SCLAUDE_DEPLOY_LOG" 2>/dev/null || true
 }
 
 # Runs vercel so that the URL and the result remain while the tail of
@@ -122,6 +141,9 @@ else:
     print((data.get('error') or {}).get('message') or message or 'the deploy failed')
 PY
 
+  # Whole, for the session that fixes a failed deploy: the lines above are
+  # eight at most, and they stay in the terminal.
+  deploy_log_add "$cmd --json" "$rc" "$err" "$out"
   rm -f "$out" "$err"
   return "$rc"
 }
@@ -174,6 +196,8 @@ run_block() {
     # We check openability rather than existence: under a pipeline /dev/tty
     # exists but does not open, and a bare exec would print the error itself.
     if : < /dev/tty 2>/dev/null; then exec < /dev/tty; fi
+    # The product's own tokens, for this block's commands alone.
+    secrets_export
     for cmd in "$@"; do
       echo ""
       echo "${BLUE}\$ $cmd${OFF}"
@@ -190,7 +214,10 @@ run_block() {
         # In a subshell for the pipe, so only that line: a `cd` before it has
         # to stay.
         local seen; seen="$(mktemp)"
-        ( set -o pipefail; eval "$cmd" 2>&1 | tee "$seen" ) || { rm -f "$seen"; exit 1; }
+        local cmd_rc=0
+        ( set -o pipefail; eval "$cmd" 2>&1 | tee "$seen" ) || cmd_rc=$?
+        deploy_log_add "$cmd" "$cmd_rc" "$seen"
+        [[ "$cmd_rc" -eq 0 ]] || { rm -f "$seen"; exit 1; }
         sed -E 's/\x1b\][^\x1b]*\x1b\\//g; s/\x1b\[[0-9;?]*[a-zA-Z]//g' "$seen" \
           | grep -oE $'https?://[^][:space:]"<>()\x1b]+' \
           | sed -E 's/[.,;:!?]+$//' | tail -1 > "$SCLAUDE_VERCEL_URL_FILE.tmp" \
@@ -365,6 +392,7 @@ preview_apply_migrations() {
        # with nobody at the terminal the step would wait on it for good. The
        # CLI's own questions still reach the terminal.
        export npm_config_yes=true
+       secrets_export
        cd "$wt" && eval "$cmd" ); then
     say "${GREEN}✓ Preview database: the branch's migrations applied.${OFF}"
     return 0
@@ -435,13 +463,15 @@ prod_deploy_command() {
 preview_ship() {
   local wt="$1" url_file try state="$1/.sclaude/local/feature/state.json"
   local at="$1/.sclaude/local/feature/deploy.at"
+  local log="$1/.sclaude/local/feature/deploy.log"
   url_file="$wt/.sclaude/local/feature/preview.url"
-  rm -f "$url_file"
+  rm -f "$url_file" "$log"
   ask_feed say "$(phase_line started deploy preview)"
   history_add "$wt/.sclaude/local/feature/state.json" deploy.preview start
   for ((try = 1; try <= PREVIEW_TRIES; try++)); do
     local deploy_rc=0
-    SCLAUDE_BLOCK_AT="$at" SCLAUDE_VERCEL_URL_FILE="$url_file" preview_deploy "$wt" || deploy_rc=$?
+    SCLAUDE_BLOCK_AT="$at" SCLAUDE_VERCEL_URL_FILE="$url_file" SCLAUDE_DEPLOY_LOG="$log" \
+      preview_deploy "$wt" || deploy_rc=$?
     # None named (4): no retry would find one, and the session the gate opens
     # is told which key is missing rather than which command failed.
     if [[ "$deploy_rc" -eq 4 ]]; then
@@ -452,6 +482,7 @@ preview_ship() {
     fi
     if [[ "$deploy_rc" -eq 0 ]]; then
       deploy_remember "$wt" preview
+      state_set "$state" regression.preview.deploy_log null 2>/dev/null || true
       if [[ -s "$url_file" ]]; then
         state_set "$wt/.sclaude/local/feature/state.json" regression.preview.url "$(< "$url_file")"
       fi
@@ -476,6 +507,9 @@ preview_ship() {
   # The command that failed, for the session the gate opens on it
   # (regression_fix_block): the block's output stays in the terminal.
   state_set "$state" regression.preview.deploy_failed "$(cat "$at" 2>/dev/null || echo the deploy)" 2>/dev/null || true
+  # What the deploy printed, every try of it (run_vercel, run_block).
+  state_set "$state" regression.preview.deploy_log \
+    "$([[ -s "$log" ]] && echo "$log" || echo null)" 2>/dev/null || true
   # What the preview serves is not what was meant to go up: the gate deploys
   # again rather than run the suite against it (deploy_unchanged).
   state_set "$state" deploy.preview.sha null 2>/dev/null || true

@@ -101,12 +101,30 @@ regression_fix_block() {
   [[ "$dfail" == "null" ]] && dfail=""
   if [[ -n "$dfail" ]]; then
     # Not the suite: the deploy itself (preview_ship, remind_prod), whose
-    # output stayed in the terminal.
+    # output is kept in its log (deploy_log) when it printed any.
     printf '**The %s deploy failed at `%s`.**\n\n' "$stage" "$dfail"
-    printf 'Its output is not kept: run that command again from the main repository to see the error '
-    printf '(for a Vercel build, `vercel inspect --logs <url>` shows its log). Find the cause in the code, '
-    printf 'the build or a migration and fix it. A cause outside the code — the login to Vercel, the network, '
-    printf 'a limit — is not yours to fix: say so in `.sclaude/local/feature/regression.blocked`, and change nothing.\n\n'
+    local dlog; dlog="$(state_get "$state" "regression.$stage.deploy_log" 2>/dev/null || true)"
+    if [[ -n "$dlog" && "$dlog" != "null" && -s "$dlog" ]]; then
+      # The product's keys were in the deploy's environment: the session is
+      # shown a copy with them masked, never the log itself. A fence of its
+      # own, which a line of the output cannot close. The copy sits beside
+      # the log: .sclaude/local/feature/deploy.masked.log for a preview.
+      local shown="${dlog%.log}.masked.log"
+      if python3 "$LIB/core/product_secrets.py" mask "${REPO:-.}" < "$dlog" > "$shown" 2>/dev/null; then
+        printf 'What it printed is in `%s`, the product'"'"'s keys masked — read it first. Its last lines:\n\n' "$shown"
+        printf '~~~~~~\n%s\n~~~~~~\n\n' "$(tail -40 "$shown")"
+      else
+        rm -f "$shown"
+        printf 'What it printed is in `%s`. It could not be masked, so it may hold the product'"'"'s keys: ' "$dlog"
+        printf 'read it for the error, and copy no value from it anywhere. '
+      fi
+    else
+      printf 'Its output was not kept. Do not deploy to see it: the deploy is sclaude'"'"'s, not this session'"'"'s. '
+    fi
+    printf 'For a Vercel build that started, `vercel inspect --logs <url>` shows its log. Find the cause in the code, '
+    printf 'the build or a migration and fix it. A cause outside the code — the login or the account the hosting '
+    printf 'CLI deploys with, the network, a limit — is not yours to fix: say so in '
+    printf '`.sclaude/local/feature/regression.blocked`, and change nothing.\n\n'
     if [[ "$stage" == "prod" ]]; then
       printf 'Production still runs the release it had; if the promote ran, its database may already carry the new migrations.\n\n'
       # Its suite, run after the failure when the promote began (remind_prod).

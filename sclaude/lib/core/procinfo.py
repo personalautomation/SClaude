@@ -117,6 +117,44 @@ def environ_of(pid):
         return []
 
 
+def parent_of(pid):
+    """A process's parent pid, or None."""
+    try:
+        if DARWIN:
+            out = _run(["ps", "-o", "ppid=", "-p", str(int(pid))]).strip()
+            return int(out) if out.isdigit() else None
+        with open("/proc/%d/stat" % int(pid)) as fh:
+            # The title may hold spaces and parentheses: after the last ")".
+            return int(fh.read().rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def name_of(pid):
+    """A process's name as ps's comm shows it, the path's last part; "" when
+    it cannot be read."""
+    try:
+        if DARWIN:
+            return os.path.basename(_run(["ps", "-o", "comm=", "-p", str(int(pid))]).strip())
+        with open("/proc/%d/comm" % int(pid)) as fh:
+            return fh.read().strip()
+    except (OSError, ValueError):
+        return ""
+
+
+def ancestor_named(name, start=None):
+    """The nearest ancestor of this process (or of `start`) called `name`, or
+    None."""
+    pid = parent_of(start or os.getpid())
+    seen = set()
+    while pid and pid > 1 and pid not in seen:
+        seen.add(pid)
+        if name_of(pid) == name:
+            return pid
+        pid = parent_of(pid)
+    return None
+
+
 def user_pids():
     """This user's processes."""
     if not DARWIN:

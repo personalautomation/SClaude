@@ -55,6 +55,8 @@ About the `.sclaude/local/feature/` directory: it's a working directory, it's in
 
 <include:dev-server>
 
+<include:keys>
+
 <include:questions>
 
 <include:friction>

@@ -51,7 +51,7 @@ vercel_prod_deployments() {
   product_uses vercel || return 0
   # Bounded: the menu asks this before the picker, and with no internet the
   # CLI retries for minutes before it gives up.
-  json="$(cd "$REPO" && timeout 30 vercel ls --json --environment production --limit 20 \
+  json="$(cd "$REPO" && secrets_export 2>/dev/null && timeout 30 vercel ls --json --environment production --limit 20 \
             2>/dev/null)" || return 0
   [[ -n "$json" ]] || return 0
 
@@ -196,7 +196,7 @@ rollback_vercel() {
 
   echo ""
   echo "${BLUE}\$ vercel rollback $url --yes --timeout 3m${OFF}"
-  ( cd "$REPO" && vercel rollback "$url" --yes --timeout 3m 2>&1 ) | sed 's/^/  /'
+  ( cd "$REPO" && secrets_export && vercel rollback "$url" --yes --timeout 3m 2>&1 ) | sed 's/^/  /'
   rc="${PIPESTATUS[0]}"
 
   # Whatever the code said, ask hosting. A rollback still in progress is not a
@@ -215,7 +215,7 @@ rollback_vercel() {
   local settled=0
   while [[ "$waited" -lt 120 ]]; do
     local status status_rc
-    status="$(cd "$REPO" && vercel rollback status 2>&1)"; status_rc=$?
+    status="$(cd "$REPO" && secrets_export 2>/dev/null && vercel rollback status 2>&1)"; status_rc=$?
     if printf '%s' "$status" | grep -qi 'in progress\|pending'; then
       # Only where somebody is watching: under a pipe or a redirect to a log —
       # which is how this runs from the bot path — a rewriting line leaves raw
@@ -592,7 +592,7 @@ rollback_apply_sql() {
       # a promote leaves it: naming what was reverted is a sentence for a human
       # to write.
       if [[ -n "$schema_dump" ]]; then
-        ( cd "$REPO" && eval "$schema_dump" ) >/dev/null 2>&1 \
+        ( cd "$REPO" && secrets_export && eval "$schema_dump" ) >/dev/null 2>&1 \
           && info "  the schema snapshot was regenerated — it is uncommitted." \
           || warn "  could not regenerate the schema snapshot."
       fi

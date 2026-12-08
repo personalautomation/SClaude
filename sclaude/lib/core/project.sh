@@ -146,6 +146,42 @@ product_uses() {
   python3 "$(dirname "${BASH_SOURCE[0]}")/../improve/policy.py" uses "${2:-${REPO:-.}}" "$1" 2>/dev/null
 }
 
+# Exports the variables of the product's secrets file (`secrets` in its
+# config, a path in the main checkout) into the current shell. Call it only
+# inside the subshell that runs a hosting or database command — a deploy, a
+# migration, a rollback, a listing of deployments — never in sclaude's own
+# shell: what it exports would reach every session sclaude starts after it.
+#
+# The machine's CLIs keep one login each, and a machine that works for more
+# than one account deploys with the wrong one: the CLI fails before any
+# deployment exists. A product's own token (VERCEL_TOKEN,
+# SUPABASE_ACCESS_TOKEN…) is what its CLI reads first. No key: nothing is
+# exported, and the machine's logins are used as before. A key whose file is
+# missing is said, once per call, and the logins are used. Which key goes
+# where, when the product names several, is product_secrets.py's.
+secrets_export() {
+  local rec err line
+  grep -q '"secrets"' "${REPO:-.}/.sclaude/config.json" 2>/dev/null || return 0
+  # The values come through a pipe alone, never a file; what it says goes to
+  # a file of its own, and holds no value.
+  err="$(mktemp)" || return 0
+  # Each record whole, split at its first `=`: read with IFS='=' drops a
+  # trailing `=` from the value, the end of many a base64 token.
+  while IFS= read -r -d '' rec; do
+    [[ "$rec" == *=* && -n "${rec%%=*}" ]] && export "${rec%%=*}=${rec#*=}"
+  done < <(python3 "$(dirname "${BASH_SOURCE[0]}")/product_secrets.py" orchestrator "${REPO:-.}" 2> "$err")
+  while IFS= read -r line; do
+    line="${line#product_secrets.py: }"
+    if [[ "$line" == unreadable:* ]]; then
+      echo "  secrets: ${line#unreadable: } — the machine's own logins are used." >&2
+    else
+      echo "  secrets: $line" >&2
+    fi
+  done < "$err"
+  rm -f "$err"
+  return 0
+}
+
 # True when the project describes something under this key.
 project_has() {
   [[ -n "$(project_get "$1" "${2:-}" 2>/dev/null || true)" ]]

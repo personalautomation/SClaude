@@ -74,6 +74,20 @@ SHAPES = {
         "preview": said("Runs in the feature's tree; the last address it prints is the preview's."),
         "prod": said("Runs in the main checkout once it is up to date with main."),
     }),
+    "secrets": {"oneOf": [
+        said("A file of KEY=value lines, relative to the main checkout, given to the hosting and database commands alone."),
+        strict({
+            "file": said("The file of KEY=value lines, relative to the main checkout."),
+            "keys": {"type": "object", "additionalProperties": strict({
+                "service": {"enum": ["vercel", "supabase"], "description": "The service the key is for."},
+                "rights": {"enum": ["read", "write"], "description": "What the key can do."},
+                "var": said("Its variable in the file."),
+                "as": said("The variable its CLI reads; VERCEL_TOKEN or SUPABASE_ACCESS_TOKEN when absent."),
+                "scope": said("The environment it reaches; a protected one, or prod, keeps it from sessions."),
+                "broker": {"type": "boolean", "description": "false: sessions use it as asked, outside the per-step rules."},
+            }, required=["service", "var"])},
+        }, required=["file"]),
+    ]},
     "manuals": {"type": "array", "items": strict({
         "path": said("The page, relative to the repository's root."),
         "what": said("What it describes, in a few words."),

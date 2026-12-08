@@ -124,6 +124,8 @@ The orchestrator captured the PR state as of the start of this step — checks a
 
 <include:dev-server>
 
+<include:keys>
+
 <if:demo><include:demo-link></if:demo>
 
 <block:regression>

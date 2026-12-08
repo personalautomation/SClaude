@@ -60,6 +60,10 @@ is actually better at — planning, writing and reviewing code.
 - **Rules come in layers** — sclaude's core that nobody lifts, presets for the
   stack (Vercel, Supabase), the team's, the developer's. Tight by default,
   loosened by evidence: every refusal is logged and reviewed.
+- **Keys by rights, not by trust.** A product's tokens are kept apart from
+  the machine's own logins. A session reaches Vercel and Supabase through
+  a broker that picks the key its step may use: a step that only reads
+  never gets the key that ships.
 
 ### 2. Scale and repeatability — one core process, with room to bend it
 

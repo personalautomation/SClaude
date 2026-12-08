@@ -53,6 +53,14 @@ needs, nothing stale), the tools and permissions, the model and effort, and
 the instructions: SClaude's, the team's, the developer's. In planning, Claude
 cannot write code at all. *"Curation isn't approval. It is construction."*
 
+The same holds for keys. A product names its tokens in its config, and its
+deploys use them rather than whatever account the machine is logged in to. A
+session never holds them: it asks a key broker (`sclaude vercel …`,
+`sclaude supabase …`), which picks the key its step's rights allow. A step
+that only reads gets a read-only key, or its read run for it. Shipping stays
+the orchestrator's alone. Refusals and the calls that go around the broker
+reach the friction log, where they become rules.
+
 ### Control — rules apply as the action happens
 
 Refused at the moment a session tries them:

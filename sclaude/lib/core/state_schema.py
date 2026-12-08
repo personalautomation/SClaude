@@ -126,6 +126,7 @@ FIELDS = [
     ("regression.<stage>.fixes", (FEATURE,), "the fix sessions so far, by short id"),
     ("regression.<stage>.unrunnable", (FEATURE,), "the suite could not run at all: asked again, not rolled back"),
     ("regression.<stage>.deploy_failed", (FEATURE,), "the deploy before the run failed, and the command that did"),
+    ("regression.<stage>.deploy_log", (FEATURE,), "what that failed deploy printed, for the session that fixes it"),
     ("regression.<stage>.after_failure", (FEATURE,), "production shipped while a red was held"),
     ("regression.<stage>.intruded", (FEATURE,), "another release went to production on top of this one"),
     ("regression.preview.url", (FEATURE,), "the preview's address"),

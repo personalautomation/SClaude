@@ -318,7 +318,7 @@ main() {
     # started it: an update from here would move the checkout under both.
     # update fetches and merges by itself: the start's own sync first would
     # only say what update is about to take.
-    status|ls|dev|news|checks|doctor|update|"config set"|core-open|core-ready|_flow|_handoff|-h|--help|help|-*) unset ASK_DIR ;;
+    status|ls|dev|news|checks|doctor|update|"config set"|core-open|core-ready|vercel|supabase|_flow|_handoff|-h|--help|help|-*) unset ASK_DIR ;;
     *)
       # The same line decides what is recorded (terminal.sh): a conversation
       # is worth reading back, a report is not. First, so the record holds
@@ -397,6 +397,11 @@ main() {
     # Run by a session, to change sclaude in its tree's workshop (workshop.sh).
     core-open)     cmd_core_open ;;
     core-ready)    shift; cmd_core_ready "$@" ;;
+    # Run by a session: the product's hosting and provider APIs with its own
+    # keys, as its step allows (key_broker.py).
+    vercel|supabase) _svc="$1"; shift
+                   REPO="$(main_repo 2>/dev/null || true)" python3 "$LIB/core/key_broker.py" "$_svc" "$@"
+                   exit $? ;;
     review-stats)  cmd_review_stats ;;
     review-report) shift; cmd_review_report "$(slugify "${1:-}")" ;;
     # The verdict is the exit code (see wait_checks): no `|| true` here.

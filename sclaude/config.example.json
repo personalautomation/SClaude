@@ -68,6 +68,19 @@
     "            otherwise: the preview stage then fails at once naming the",
     "            missing key, and production is never offered, as with ship",
     "            off. A rollback of production is known for Vercel alone.",
+    "secrets   — a file of the product's own tokens, KEY=value lines,",
+    "            relative to the main checkout (never committed: keep it in",
+    "            .gitignore). Its variables go to the commands sclaude runs on",
+    "            hosting and databases — the deploys, the migrations, a",
+    "            rollback. Sessions are not handed them, though until they",
+    "            run in a sandbox they can read the file.",
+    "            For a machine whose CLIs are logged into another account:",
+    "            VERCEL_TOKEN and SUPABASE_ACCESS_TOKEN there are what the",
+    "            CLIs read first. Absent, the machine's own logins are used.",
+    "            Sessions reach them through `sclaude vercel|supabase`, as",
+    "            their step allows. Several keys of different rights for one",
+    "            service: {\"file\": …, \"keys\": {name: {service, rights, var,",
+    "            as, scope, broker}}} (docs/config.md).",
     "manuals   — the pages describing the product as a person sees it. Step 1",
     "            gets their contents before it guesses at the scope; step 3",
     "            updates them in the same pull request as the feature.",
@@ -278,6 +291,8 @@
 
   "review": "github",
   "reviewBlocks": {"from": 5000, "size": 3000},
+
+  "secrets": ".secrets/env",
 
   "commands": {
     "typecheck": "npm run typecheck",

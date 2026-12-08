@@ -1534,6 +1534,72 @@ def environments_data():
         return {}, True
 
 
+# A session's own call of vercel or supabase, past the key broker (`sclaude
+# vercel|supabase`, key_broker.py), where the product keeps that service's
+# keys in the broker: let through, and noted in the friction log, whose review
+# learns from it which commands the broker's list lacks. The supabase calls
+# noted are the ones that reach the provider's API, not the local stack.
+SUPABASE_API = {"projects", "branches", "functions", "secrets", "link", "orgs",
+                "storage", "sso", "domains", "snippets", "backups", "postgres-config",
+                "network-bans", "network-restrictions", "ssl-enforcement", "vanity-subdomains"}
+# Calls that reach the linked project with no flag.
+SUPABASE_LINKED = {("migration", "list"), ("inspect", "db"), ("db", "pull"), ("db", "dump")}
+OPERATOR = set(";&|()")
+LAUNCHERS = {"npx", "bunx", "dlx", "exec", "env", "command", "time", "timeout"}
+BYPASS_NOTE = ("ran {service} past the key broker, under the machine's own login; "
+               "`sclaude {service} …` runs it with the product's key — if the broker "
+               "refused it or lacks it, this is a command its list could take")
+
+
+def broker_bypassed(command):
+    """The services this command calls past the broker, in order."""
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        words = list(lexer)
+    except ValueError:
+        return []
+    found = []
+    for i, w in enumerate(words):
+        service = os.path.basename(w)
+        if service not in ("vercel", "supabase"):
+            continue
+        before = os.path.basename(words[i - 1]) if i else ""
+        if before == "sclaude":
+            continue
+        if i and before not in LAUNCHERS and not set(before) <= OPERATOR:
+            continue
+        if service == "supabase":
+            rest = words[i + 1:]
+            end = next((j for j, x in enumerate(rest) if set(x) <= OPERATOR), len(rest))
+            rest = rest[:end]
+            pair = tuple(x for x in rest if not x.startswith("-"))[:2]
+            if not (set(rest) & SUPABASE_API or "--linked" in rest or "--project-ref" in rest
+                    or (pair in SUPABASE_LINKED and "--local" not in rest)):
+                continue
+        if service not in found:
+            found.append(service)
+    return found
+
+
+def note_bypass(command, step):
+    # Every call of every session comes here: most name neither CLI.
+    if "vercel" not in command and "supabase" not in command:
+        return
+    try:
+        found = broker_bypassed(command)
+        if not found:
+            return
+        import product_secrets
+        _rel, _vars, keys = product_secrets.load(root or project_dir())
+        kept = {k["service"] for k in keys if k["broker"]}
+        for service in found:
+            if service in kept:
+                note(step, "key-broker", command, BYPASS_NOTE.format(service=service))
+    except Exception:  # noqa: BLE001 — a note is never worth a refusal (Unreadable among them)
+        pass
+
+
 try:
     payload = json.load(sys.stdin)
 except ValueError:
@@ -1559,6 +1625,7 @@ if payload.get("tool_name") == "Bash":
         deny(CORE_SEND_NO, step, command, CORE_OPEN_TAIL)
     if reason:
         deny(reason, step, command, tail_for(reason))
+    note_bypass(command, step)
     question = shared_schema_asks(command)
     if question:
         # Asked of the person at the terminal rather than refused: not our

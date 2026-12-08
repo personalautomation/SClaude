@@ -130,6 +130,21 @@ claude_launch() {
   # The session's id reaches its commands: `sclaude core-open` and
   # `core-ready` name the session they are run by (workshop.sh).
   [[ -n "$session" ]] && export SCLAUDE_SESSION="$session"
+  # Its step, as its hook is told it (`--step` in the settings): the key
+  # broker (key_broker.py) reads it from claude's own environment, which
+  # nothing the session runs can change. None for a session sclaude starts
+  # without a step's hook (step 1's): the broker reads such a session as
+  # one whose step is unknown, which only reads.
+  unset SCLAUDE_STEP_KIND
+  # Only in a --settings argument: a prompt may quote the words.
+  local arg_step prev_arg=""
+  for arg_step in "$@"; do
+    if [[ "$prev_arg" == --settings && "$arg_step" =~ --step\ ([a-z][a-z-]*) ]]; then
+      export SCLAUDE_STEP_KIND="${BASH_REMATCH[1]}"
+      break
+    fi
+    prev_arg="$arg_step"
+  done
   # The id the tab wait's session keys act on (session_keys): not
   # SCLAUDE_SESSION, which a sclaude run from inside a session inherits.
   SESSION_KEYS_ID="$session"

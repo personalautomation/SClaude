@@ -365,6 +365,8 @@ COMMANDS = [
     ("sclaude checks [pr]", "", "in a session", "wait for the checks of the pushed head", "review_close"),
     ("sclaude core-open", "", "in a session", "let the session write sclaude in its workshop", "w_open"),
     ("sclaude core-ready", "", "in a session", "mark the workshop's change ready to publish", "w_ready"),
+    ("sclaude vercel [--write] …", "", "in a session", "Vercel with the product's own key, as the step allows", ""),
+    ("sclaude supabase [--write] …", "", "in a session", "Supabase with the product's own key, as the step allows", ""),
     ("sclaude propose", "", "a developer's branch", "send dev/<name>'s commits to sclaude as a PR", "w_pr"),
     ("sclaude workshop", "", "always", "a session that changes sclaude with you, in a worktree of its own", ""),
     ("sclaude core-send", "", "a workshop change waiting", "answer send to the question the tree's workshop change waits on", "w_decide"),

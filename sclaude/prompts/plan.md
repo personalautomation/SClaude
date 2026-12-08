@@ -145,6 +145,8 @@ The next step, development, starts with a clean context, and `.sclaude/local/fea
 
 <include:dev-server-read>
 
+<include:keys>
+
 <include:questions>
 
 <include:friction>

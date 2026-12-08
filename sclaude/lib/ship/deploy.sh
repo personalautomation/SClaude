@@ -875,7 +875,7 @@ remind_prod() {
     local snapshot=""
     [[ -n "$promote_cmd" ]] && snapshot="$(environment_snapshot "$REPO")"
 
-    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
+    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
       "Production" \
       "$prod_red${prod_note:-$promote_note}" \
       "$prod_ask" \
@@ -895,7 +895,7 @@ remind_prod() {
     fi
   else
     write_vercelignore "$REPO"
-    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
+    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
       "Production" \
       "$prod_red${prod_note:-The branch adds no migrations.}" \
       "$prod_ask" \
@@ -958,6 +958,9 @@ remind_prod() {
     local began=""
     [[ -n "${promote_cmd:-}" && -n "$failed" && "$failed" != "cd $REPO" && "$failed" != git\ pull* ]] && began=1
     cycle_edge "$wt" prod review sclaude "the ship failed" note="at: ${failed:-?}"
+    # The block's whole output, for the session that looks into it.
+    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.deploy_log \
+      "$([[ -s "$ship_log" ]] && echo "$ship_log" || echo null)" 2>/dev/null || true
     ship_failed "$wt" "$slug" "$failed" "$began"
     return $?
   fi

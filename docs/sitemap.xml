@@ -10,12 +10,10 @@
   <url><loc>https://sclaude.dev/materials/agents-md.html</loc><lastmod>2026-10-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/agents-md-templates.html</loc><lastmod>2026-11-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-code-review.html</loc><lastmod>2026-10-21</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/ai-code-review-in-a-team.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-impact-metrics.html</loc><lastmod>2026-11-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html</loc><lastmod>2026-11-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-sdlc.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/ai-test-generation.html</loc><lastmod>2026-11-04</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/autonomy-and-standards.html</loc><lastmod>2026-10-19</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/big-features-in-parts.html</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/claude-code-sdlc.html</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/claude-md.html</loc><lastmod>2026-10-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -32,11 +30,8 @@
   <url><loc>https://sclaude.dev/materials/sclaude-in-depth.html</loc><lastmod>2026-10-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/sclaude-is-public.html</loc><lastmod>2026-11-09</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/spec-driven-development.html</loc><lastmod>2026-09-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/the-playbook-play-by-play.html</loc><lastmod>2026-11-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/transformation-without-a-program.html</loc><lastmod>2026-05-19</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/vibe-coding-story.html</loc><lastmod>2026-10-30</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/where-sclaude-came-from.html</loc><lastmod>2026-10-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/why-a-scripted-orchestrator.html</loc><lastmod>2026-10-12</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/glossary.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://sclaude.dev/tools/pilot-baseline.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://sclaude.dev/help/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

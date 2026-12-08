@@ -75,25 +75,34 @@
 <li><b>Run them before the implementation</b><span>New tests must fail on the code as it is. A test that passes before the feature exists checks nothing.</span></li>
 <li><b>Implement until green</b><span>The agent writes the code until the new tests pass, without changing them.</span></li>
 </ol>
-<p>For the renewal example the criteria and their tests might read:</p>
-<pre><code># AC-1: a monthly plan renews on the same day of the next month.
-# AC-2: when that day does not exist, it renews on the last day of the month.
-# AC-3: renewal dates are computed in the customer's billing time zone.
+<p>For the renewal example, the spec written in <a href="spec-driven-development.html">spec-driven development</a> gives the criteria and names the test for each; the tests follow it, with one more for its time-zone constraint:</p>
+<pre><code># AC1: started on 31 January, February's renewal is billed on 28 February
+#      (29 in a leap year).
+# AC2: the same subscription is billed on 31 March, not 28 March.
+# AC3: started on 15 May, every renewal is billed on the 15th.
+# Constraint: dates are computed in the customer's billing time zone.
 
-def test_ac1_same_day_next_month():
-    assert next_renewal(date(2026, 1, 15)) == date(2026, 2, 15)
-
-def test_ac2_short_month_takes_last_day():
+def test_short_month():                      # AC1
     assert next_renewal(date(2026, 1, 31)) == date(2026, 2, 28)
-
-def test_ac2_leap_year():
     assert next_renewal(date(2028, 1, 31)) == date(2028, 2, 29)
 
-def test_ac3_billing_time_zone():
-    # 23:30 on 31 March in Los Angeles is already 1 April in UTC.
-    paid_at = datetime(2026, 4, 1, 6, 30, tzinfo=timezone.utc)
+def test_back_to_anchor():                   # AC2
+    assert next_renewal(date(2026, 2, 28), anchor_day=31) == date(2026, 3, 31)
+
+def test_ordinary_day():                     # AC3: every renewal, not only the first
+    renewal = date(2026, 5, 15)
+    for month in range(6, 18):               # June 2026 to May 2027
+        renewal = next_renewal(renewal)
+        assert renewal == date(2026 + (month - 1) // 12, (month - 1) % 12 + 1, 15)
+
+def test_billing_time_zone():                # the constraint
+    # renewal_after is what the billing job calls: it takes the moment of
+    # payment, finds its date in the billing time zone, then next_renewal.
+    # 23:30 on 10 February in Los Angeles is already 11 February in UTC.
+    paid_at = datetime(2026, 2, 11, 7, 30, tzinfo=timezone.utc)
     tz = ZoneInfo("America/Los_Angeles")
-    assert renewal_after(paid_at, tz) == date(2026, 4, 30)</code></pre>
+    assert renewal_after(paid_at, tz) == date(2026, 3, 10)</code></pre>
+<p>AC2 is the test nobody would have written from the code. From 28 February alone the function cannot know the subscription started on the 31st, so the test asks for the start day before any implementation exists: a test from the spec changes the design, a test from the code only describes it.</p>
 <p>Every one of these fails on the 30-day version, which is the point: each failure is a requirement the code does not meet yet.</p>
 <aside class="in-sclaude"><h4>In SClaude</h4><p>Step 1 ends in a plan the person approves, with numbered acceptance criteria; the code step's instructions tell the session to see each test it wrote or changed fail once on the code before its change, since a test that was never red may pass whatever the code does. The step closes only on the person's yes and the product's tests passing, not on the model saying it is done.</p></aside>
 
@@ -176,7 +185,7 @@ fi</code></pre>
 <details class="faq"><summary>Which tests should we generate first?</summary><p>Unit tests for pure logic, boundary cases, contract tests from schemas and serialization tests. Integration and end-to-end tests need a written scenario and closer human control.</p></details>
 <div class="next">
 <div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-09-25">25 Sep 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 11 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-09-25">25 Sep 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="ai-code-review.html"><small>Practices · 12 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="agents-md.html"><small>Practices · 9 min read · <time datetime="2026-10-02">2 Oct 2026</time></small><h3>AGENTS.md</h3><p>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</p></a></div></div>
 </div>
 </main>
 </div>

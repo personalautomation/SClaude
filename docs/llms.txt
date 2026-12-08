@@ -33,7 +33,6 @@
 - [AI code review: agents reviewing code inside the team's process](https://sclaude.dev/materials/ai-code-review.html): Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.
 - [Generating tests with AI: tests that catch bugs](https://sclaude.dev/materials/ai-test-generation.html): How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.
 - [LLM gateway and on-premise models: a closed circuit for AI agents](https://sclaude.dev/materials/llm-gateway.html): What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.
-- [How a team does code review with AI agents: agents read, people merge](https://sclaude.dev/materials/ai-code-review-in-a-team.html): How a team splits code review between agents and people: what Anthropic reports from its own use, the review-fix loop, big PRs, and when to stop.
 
 ## Metrics
 
@@ -43,15 +42,11 @@
 ## Notes
 
 - [When code got cheap, review became the bottleneck](https://sclaude.dev/materials/review-bottleneck.html): What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.
-- [Why we scripted the orchestrator instead of trusting prompts](https://sclaude.dev/materials/why-a-scripted-orchestrator.html): A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.
 - [A transformation without a transformation program](https://sclaude.dev/materials/transformation-without-a-program.html): A real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy — and what it took to get there.
-- [Autonomy or standards: the same question beyond engineering](https://sclaude.dev/materials/autonomy-and-standards.html): When every team builds its own agents, freedom turns into a zoo. How to keep autonomy and still get one way of working — in development and in operations.
 - [A zoo of homemade tools, and how one startup became a team again](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html): One startup's AI adoption: champions each building the same tools, uneven spend, no sharing — and the shared tool, free metrics and replays that fixed it.
 - [Don't vibe-code a huge delta](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html): Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.
-- [Where SClaude came from](https://sclaude.dev/materials/where-sclaude-came-from.html): From a large corporation's AI programme to startups on one subscription: how SClaude began, what it does, and why the retrospective became its best teacher.
 - [SClaude is public: why it exists and what makes it different](https://sclaude.dev/materials/sclaude-is-public.html): SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.
 - [Big features, built in parts](https://sclaude.dev/materials/big-features-in-parts.html): When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.
-- [Anthropic's AI-native SDLC playbook, play by play in practice](https://sclaude.dev/materials/the-playbook-play-by-play.html): Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude runs each play of a Claude Code SDLC, from plan to maintain.
 - [A harness needs a developer's hands and a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html): An AI harness touches every process in a company, so it is not only a developer's tool. Why building one takes management and engineering in one head.
 - [AI code review that knows when to stop: what broke, and the recipes we kept](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html): Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.
 

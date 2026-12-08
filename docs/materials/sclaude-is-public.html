@@ -53,10 +53,10 @@
 <p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
 <h1>SClaude is public: why it exists and what makes it different</h1>
 <p class="lede">The first version of the AI-coding orchestrator I built with real teams is open source and free for any use. Why it exists, what it does, and the two pieces of advice that hold even if you never use it.</p>
-<p class="meta"><span>3 min read · 7 min video</span><span>9 Nov 2026</span><span>Ilia Poliakov</span></p>
+<p class="meta"><span>4 min read · 7 min video</span><span>9 Nov 2026</span><span>Ilia Poliakov</span></p>
 </div></header>
 <div class="wrap article">
-<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#why-it-exists">Why it exists</a></li><li><a href="#what-it-does">What it does</a></li><li><a href="#why-it-is-built-this-way">Why it is built this way</a></li><li><a href="#two-pieces-of-advice-even-without-sclaude">Two pieces of advice, even without SClaude</a></li></ol></nav>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#why-it-exists">Why it exists</a></li><li><a href="#what-it-does">What it does</a></li><li><a href="#why-it-is-built-this-way">Why it is built this way</a></li><li><a href="#the-retrospective-as-a-teacher">The retrospective as a teacher</a></li><li><a href="#two-pieces-of-advice-even-without-sclaude">Two pieces of advice, even without SClaude</a></li></ol></nav>
 <main class="prose">
 <figure>
   <video controls preload="none" playsinline poster="../media/overview.jpg">
@@ -68,9 +68,10 @@
 
 <h2 id="why-it-exists">Why it exists</h2>
 <p>In every company that moved to vibe coding we saw the same thing. The leaders built automation tools for themselves, only for themselves, and stopped talking to each other. Each spent about half their time on it. The result was a big cost, and a zoo of tools that all did the same thing, slightly differently.</p>
+<p>It started inside a large corporation, with the budget for several models and agents checking each other in one chat: pleasant to watch, and of little use by the end. One lesson survived: do not let the model run the flow. Then friends running startups asked me to adapt those practices to their reality: one AI subscription instead of a zoo of models, and a goal to ship fast and cheap, yet in a way that still scales and can be maintained a year later.</p>
 
 <h2 id="what-it-does">What it does</h2>
-<p>SClaude takes a feature from issue to production on one fixed path. The agent does the typing, the orchestrator keeps the process, and a person makes the decisions that matter.</p>
+<p>SClaude takes a feature from issue to production on one fixed path. The agent does the typing, the orchestrator keeps the process, and a person makes the decisions that matter. Around it sit a Telegram bot, so a feature keeps moving while you are away from the desk, and keepawake, which keeps the laptop that doubles as the build machine awake while work runs.</p>
 <p>What makes it different from the many other orchestrators? Most are built from skills and instruction files, which are read by the model, and a model can hallucinate. SClaude is scripted, not AI-driven, with three levels of customization so it stays flexible without going rigid, and three feedback loops that let the process adapt to reality with every feature.</p>
 
 <h2 id="why-it-is-built-this-way">Why it is built this way</h2>
@@ -81,6 +82,9 @@
   <li><strong>One copy and one standard for the whole team.</strong> Tools, prompts and lessons live in the company's git, not in one person's head.</li>
 </ul>
 
+<h2 id="the-retrospective-as-a-teacher">The retrospective as a teacher</h2>
+<p>For a long time the friction log was what I was proudest of: every action the rules refused is recorded and reviewed, so the locks loosen on evidence, not by habit. Now it is the retrospective. A good retro with people takes real effort: everyone has to feel safe to speak up without fear of being criticized, and without fear of criticizing someone else. One-on-one with a machine, with every step recorded, that problem disappears. The retro reads the whole run, and once a month all of them together, and almost every time it finds something worth changing.</p>
+
 <h2 id="two-pieces-of-advice-even-without-sclaude">Two pieces of advice, even without SClaude</h2>
 <ol>
   <li>Build feedback loops into your process: a friction review after every step, a monthly review, a retrospective after each feature.</li>
@@ -89,7 +93,7 @@
 <p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7525577122170449920/">LinkedIn →</a></p>
 <div class="next">
 <div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="where-sclaude-came-from.html"><small>Notes · 3 min read · <time datetime="2026-10-20">20 Oct 2026</time></small><h3>Where SClaude came from</h3><p>From a large corporation&#x27;s AI programme to startups on one subscription: how SClaude began, what it does, and why the retrospective became its best teacher.</p></a><a class="mcard" href="big-features-in-parts.html"><small>Notes · 4 min read · 3 min video · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>Big features in parts</h3><p>When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="review-bottleneck.html"><small>Notes · 3 min read · <time datetime="2026-09-03">3 Sep 2026</time></small><h3>Review became the bottleneck</h3><p>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</p></a><a class="mcard" href="big-features-in-parts.html"><small>Notes · 4 min read · 3 min video · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>Big features in parts</h3><p>When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
 </div>
 </main>
 </div>

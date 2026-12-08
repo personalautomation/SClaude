@@ -28,28 +28,38 @@ When a feature has a written spec with numbered acceptance criteria (see [spec-d
 3. **Run them before the implementation**New tests must fail on the code as it is. A test that passes before the feature exists checks nothing.
 4. **Implement until green**The agent writes the code until the new tests pass, without changing them.
 
-For the renewal example the criteria and their tests might read:
+For the renewal example, the spec written in [spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) gives the criteria and names the test for each; the tests follow it, with one more for its time-zone constraint:
 
 ```
-# AC-1: a monthly plan renews on the same day of the next month.
-# AC-2: when that day does not exist, it renews on the last day of the month.
-# AC-3: renewal dates are computed in the customer's billing time zone.
+# AC1: started on 31 January, February's renewal is billed on 28 February
+#      (29 in a leap year).
+# AC2: the same subscription is billed on 31 March, not 28 March.
+# AC3: started on 15 May, every renewal is billed on the 15th.
+# Constraint: dates are computed in the customer's billing time zone.
 
-def test_ac1_same_day_next_month():
-    assert next_renewal(date(2026, 1, 15)) == date(2026, 2, 15)
-
-def test_ac2_short_month_takes_last_day():
+def test_short_month():                      # AC1
     assert next_renewal(date(2026, 1, 31)) == date(2026, 2, 28)
-
-def test_ac2_leap_year():
     assert next_renewal(date(2028, 1, 31)) == date(2028, 2, 29)
 
-def test_ac3_billing_time_zone():
-    # 23:30 on 31 March in Los Angeles is already 1 April in UTC.
-    paid_at = datetime(2026, 4, 1, 6, 30, tzinfo=timezone.utc)
+def test_back_to_anchor():                   # AC2
+    assert next_renewal(date(2026, 2, 28), anchor_day=31) == date(2026, 3, 31)
+
+def test_ordinary_day():                     # AC3: every renewal, not only the first
+    renewal = date(2026, 5, 15)
+    for month in range(6, 18):               # June 2026 to May 2027
+        renewal = next_renewal(renewal)
+        assert renewal == date(2026 + (month - 1) // 12, (month - 1) % 12 + 1, 15)
+
+def test_billing_time_zone():                # the constraint
+    # renewal_after is what the billing job calls: it takes the moment of
+    # payment, finds its date in the billing time zone, then next_renewal.
+    # 23:30 on 10 February in Los Angeles is already 11 February in UTC.
+    paid_at = datetime(2026, 2, 11, 7, 30, tzinfo=timezone.utc)
     tz = ZoneInfo("America/Los_Angeles")
-    assert renewal_after(paid_at, tz) == date(2026, 4, 30)
+    assert renewal_after(paid_at, tz) == date(2026, 3, 10)
 ```
+
+AC2 is the test nobody would have written from the code. From 28 February alone the function cannot know the subscription started on the 31st, so the test asks for the start day before any implementation exists: a test from the spec changes the design, a test from the code only describes it.
 
 Every one of these fails on the 30-day version, which is the point: each failure is a requirement the code does not meet yet.
 

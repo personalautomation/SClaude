@@ -552,7 +552,7 @@ Planning, coding, review and release are separate steps, each with its own instr
 
 ### Quality gates
 
-A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. [AI code review](https://sclaude.dev/materials/ai-code-review.html), [code review in a team](https://sclaude.dev/materials/ai-code-review-in-a-team.html) and [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) cover two of the gates.
+A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. [AI code review](https://sclaude.dev/materials/ai-code-review.html) and [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) cover two of the gates.
 
 ### Boundaries and enforcement
 
@@ -639,7 +639,7 @@ What a Claude Code SDLC is for and why, in seven minutes: the problems of AI cod
 
 ## Why a team needs one
 
-Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/review-bottleneck.html), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html) and is no longer one team. The question underneath is old: [autonomy or standards](https://sclaude.dev/materials/autonomy-and-standards.html). A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
+Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/review-bottleneck.html), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
 
 ## What Claude Code gives each step
 
@@ -676,11 +676,11 @@ Claude Code is the engine. A cycle is the road: the order of the steps, the gate
 
 1. **Conventions**A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.
 2. **Homemade scripts**Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.
-3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. [Why a script and not a prompt](https://sclaude.dev/materials/why-a-scripted-orchestrator.html) is a choice of its own; the approaches compared sets it next to agent swarms and a single agent.
+3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. The approaches compared sets it next to agent swarms and a single agent.
 
 ## A real feature through the cycle
 
-SClaude is an open-source orchestrator for exactly this: a Claude Code SDLC for a team. [It grew out of a startup's own work](https://sclaude.dev/materials/where-sclaude-came-from.html) and [is now public](https://sclaude.dev/materials/sclaude-is-public.html). Here is one feature taken through it, start to finish, on a demo project:
+SClaude is an open-source orchestrator for exactly this: a Claude Code SDLC for a team. It grew out of a startup's own work and [is now public](https://sclaude.dev/materials/sclaude-is-public.html). Here is one feature taken through it, start to finish, on a demo project:
 
 A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.
 
@@ -696,11 +696,24 @@ The same cycle at a glance, with a real feature played over it: each step lit in
 
 > #### In SClaude
 >
-> The rules are hooks, set per step: the planning session cannot write code, no session can push to main or touch production by itself, and every refusal is logged so the retrospective sees it. The questions a step asks reach the person's phone — [built on a laptop, run from a phone](https://sclaude.dev/materials/laptop-to-phone.html) — and the decisions behind each step are written down in [Anthropic's playbook, play by play](https://sclaude.dev/materials/the-playbook-play-by-play.html).
+> The rules are hooks, set per step: the planning session cannot write code, no session can push to main or touch production by itself, and every refusal is logged so the retrospective sees it. The questions a step asks reach the person's phone — [built on a laptop, run from a phone](https://sclaude.dev/materials/laptop-to-phone.html) — and the decisions behind each step follow [Anthropic's playbook, play by play](#anthropic-s-playbook-play-by-play).
+
+## Anthropic's playbook, play by play
+
+Anthropic's [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) puts the problem in one line: "Build is no longer the constraint — the human-speed steps around it are." It says how a team should work with coding agents, play by play, without how to build it. Here is how each play is built in SClaude:
+
+| Play | The playbook | How it is built |
+|---|---|---|
+| Plan | "With a solid plan, the implementation is often a single pass." | A person approves the plan and its criteria; the build starts fresh from it. Late changes update the issue, the plan and the criteria together. |
+| Build | "A skill is a control, though an advisory one." | So the rules live in hooks, in layers. Each feature gets its own worktree, dev server and, where the project has them, database and preview. |
+| Test | Claude checks its own work. | Regression is a script: the same result every time, at zero tokens. A step ends on green tests, not on a model saying "done". |
+| Evals | "When Claude makes a mistake twice, the correction goes into CLAUDE.md." | Nobody has to notice the second time: a friction review after each step and a retrospective after each feature count it. Hooks and prompts are tested on every change. |
+| Deploy | The agent "may act up to the production gate and cannot pass it." | Merge, deploy and rollback are done by the script, strictly by the project's rules. |
+| Maintain | Watch production. | Hosting and database platforms already do it well, so SClaude plugs into them instead of copying them. |
 
 ## Review you can see
 
-Review is where a Claude Code SDLC wins or loses its time. An AI review never runs out of things to say; the hard part is knowing when another round is worth it. [How a team does code review with agents](https://sclaude.dev/materials/ai-code-review-in-a-team.html) sets the rules — agents read, people merge — and SClaude draws every review as a map, so a person sees in a glance where the rounds went.
+Review is where a Claude Code SDLC wins or loses its time. An AI review never runs out of things to say; the hard part is knowing when another round is worth it. [AI code review](https://sclaude.dev/materials/ai-code-review.html) sets the rules — agents read, people merge — and SClaude draws every review as a map, so a person sees in a glance where the rounds went.
 
 ![The review map by file: columns are the changed files, rows are review rounds, and coloured icicles grow down where the review keeps finding things in one place](https://sclaude.dev/media/notes/review-map-by-file.jpg)
 
@@ -741,7 +754,7 @@ For one developer on one feature at a time, Claude Code with a good CLAUDE.md, a
 
 **Does Anthropic describe a Claude Code SDLC?**
 
-Anthropic's [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; [the playbook, play by play](https://sclaude.dev/materials/the-playbook-play-by-play.html) shows one way to build it.
+Anthropic's [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; [the playbook, play by play](#anthropic-s-playbook-play-by-play) above shows one way to build it.
 
 **How long does it take to bring a team onto it?**
 
@@ -2141,6 +2154,15 @@ Agent-written code makes the problem worse in a specific way: it looks finished.
 
 Size matters too. DORA's 2024 report found that AI adoption went together with lower delivery throughput and stability, and that small batches and robust testing remain important ([DORA 2024 report](https://dora.dev/research/2024/dora-report/)). An agent left alone tends to produce large pull requests, and a large pull request is the hardest thing to review well, for a person or a model.
 
+Anthropic describes the problem from inside. Announcing [Code Review for Claude Code](https://claude.com/blog/code-review), it reports that code output per engineer grew 200% in a year and that many pull requests got skims rather than deep reads. Its numbers from running agent review on nearly every internal pull request show what a deep first read adds:
+
+- before, 16% of pull requests got substantive review comments; with the agent, 54% do;
+- on pull requests over 1,000 changed lines, 84% get findings, 7.5 on average; under 50 lines, 31% do;
+- engineers mark less than 1% of the findings as incorrect;
+- a review takes about 20 minutes and costs $15–25 on average, more for a larger change.
+
+And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call".
+
 The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.
 
 ## Who checks what
@@ -2279,6 +2301,14 @@ Usually because it has no project rules. Give it a short file that says what blo
 
 Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more.
 
+**How many review rounds are normal?**
+
+It varies with the change, so a fixed number is the wrong rule. Watch where new findings land: while they hit the original change, keep going; once they mostly hit the last round's fixes, stop the search and settle what is open. [AI review that knows when to stop](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) goes through the signals.
+
+**What does agent review cost?**
+
+Anthropic reports $15–25 on average for its deep review, more for big changes. A lighter review costs less and finds less. Count the cost per finished feature next to the defects that did not reach production.
+
 **How do we review with AI without sending code to a vendor?**
 
 Run your own agent in your CI and point it at your company's LLM gateway, which routes to a provider account and region your security function has approved. See [LLM gateway and on-premise models](https://sclaude.dev/materials/llm-gateway.html).
@@ -2315,28 +2345,38 @@ When a feature has a written spec with numbered acceptance criteria (see [spec-d
 3. **Run them before the implementation**New tests must fail on the code as it is. A test that passes before the feature exists checks nothing.
 4. **Implement until green**The agent writes the code until the new tests pass, without changing them.
 
-For the renewal example the criteria and their tests might read:
+For the renewal example, the spec written in [spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) gives the criteria and names the test for each; the tests follow it, with one more for its time-zone constraint:
 
 ```
-# AC-1: a monthly plan renews on the same day of the next month.
-# AC-2: when that day does not exist, it renews on the last day of the month.
-# AC-3: renewal dates are computed in the customer's billing time zone.
+# AC1: started on 31 January, February's renewal is billed on 28 February
+#      (29 in a leap year).
+# AC2: the same subscription is billed on 31 March, not 28 March.
+# AC3: started on 15 May, every renewal is billed on the 15th.
+# Constraint: dates are computed in the customer's billing time zone.
 
-def test_ac1_same_day_next_month():
-    assert next_renewal(date(2026, 1, 15)) == date(2026, 2, 15)
-
-def test_ac2_short_month_takes_last_day():
+def test_short_month():                      # AC1
     assert next_renewal(date(2026, 1, 31)) == date(2026, 2, 28)
-
-def test_ac2_leap_year():
     assert next_renewal(date(2028, 1, 31)) == date(2028, 2, 29)
 
-def test_ac3_billing_time_zone():
-    # 23:30 on 31 March in Los Angeles is already 1 April in UTC.
-    paid_at = datetime(2026, 4, 1, 6, 30, tzinfo=timezone.utc)
+def test_back_to_anchor():                   # AC2
+    assert next_renewal(date(2026, 2, 28), anchor_day=31) == date(2026, 3, 31)
+
+def test_ordinary_day():                     # AC3: every renewal, not only the first
+    renewal = date(2026, 5, 15)
+    for month in range(6, 18):               # June 2026 to May 2027
+        renewal = next_renewal(renewal)
+        assert renewal == date(2026 + (month - 1) // 12, (month - 1) % 12 + 1, 15)
+
+def test_billing_time_zone():                # the constraint
+    # renewal_after is what the billing job calls: it takes the moment of
+    # payment, finds its date in the billing time zone, then next_renewal.
+    # 23:30 on 10 February in Los Angeles is already 11 February in UTC.
+    paid_at = datetime(2026, 2, 11, 7, 30, tzinfo=timezone.utc)
     tz = ZoneInfo("America/Los_Angeles")
-    assert renewal_after(paid_at, tz) == date(2026, 4, 30)
+    assert renewal_after(paid_at, tz) == date(2026, 3, 10)
 ```
+
+AC2 is the test nobody would have written from the code. From 28 February alone the function cannot know the subscription started on the 31st, so the test asks for the start day before any implementation exists: a test from the spec changes the design, a test from the code only describes it.
 
 Every one of these fails on the 30-day version, which is the point: each failure is a requirement the code does not meet yet.
 
@@ -2611,90 +2651,6 @@ Whichever open-weight code model performs best on a sample of your own tasks on 
 
 ---
 
-# How a team does code review with AI agents: agents read, people merge
-
-https://sclaude.dev/materials/ai-code-review-in-a-team.html · updated 2026-12-07
-
-When agents write most of the code, review is where the team either keeps its standards or quietly gives them up. This piece walks through how review works once an agent reads every pull request: who checks what, how findings get fixed, what to do with a change too big to read, and how to know the review has done its job.
-
-## Why review is the step that breaks
-
-Anthropic describes the problem from inside. In announcing [Code Review for Claude Code](https://claude.com/blog/code-review), it reports that code output per engineer grew 200% in a year, that review became a bottleneck, and that many pull requests got skims rather than deep reads. Across the industry the shape is the same: [Faros AI's 2025 telemetry](https://www.faros.ai/blog/ai-productivity-paradox-report-2025) shows teams with high AI adoption merging 98% more pull requests while review time grows 91%.
-
-A team has three ways out. Read less carefully, which lets defects through. Hire more reviewers, which does not scale with agents. Or let an agent do the first, deep read on every change and keep people for the decisions only people should make.
-
-## What Anthropic reports from its own use
-
-The same announcement gives numbers from running agent review on nearly every internal pull request:
-
-- before, 16% of pull requests got substantive review comments; with the agent, 54% do;
-- on large pull requests, over 1,000 changed lines, 84% get findings, 7.5 on average; on small ones under 50 lines, 31% do;
-- engineers mark less than 1% of the findings as incorrect;
-- a review takes about 20 minutes and costs on average $15–25, more for a larger change.
-
-And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call". The agent reads deeply and everywhere; a person decides what goes in.
-
-## Who checks what
-
-A working split has three layers, each doing what it is best at:
-
-| Layer | What it checks | When |
-|---|---|---|
-| Tools | Formatting, types, lint rules, tests, known vulnerable dependencies | Every push, before anyone reads |
-| Agent review | Bugs, missed cases, broken agreements, code that does not do what the spec says | Every pull request, every push to it |
-| People | Whether the behaviour is right, whether the change should go in at all, the merge | Once the agent's findings are settled |
-
-The reviewing agent should not be the one that wrote the code. A fresh session with no memory of the reasons behind a change reads it the way a colleague would, and does not defend choices it made an hour ago. [AI code review](https://sclaude.dev/materials/ai-code-review.html) covers how to write the reviewer's rules.
-
-## The review-fix loop
-
-Findings are only useful if something happens to each one. The loop that works: the review posts findings as threads on the pull request; a separate fixing session takes them, fixes what is right, and declines what is not with a reason in the thread; the next push is reviewed again. A person can read every thread and how it ended.
-
-Two things keep the loop honest:
-
-- **Severity on every finding.** Marking each one important, a nit, or a problem older than the change lets the fixing session weigh it. A nit is the readiest to leave with a reason; an old bug too big for this change becomes an issue of its own instead of growing the pull request.
-- **A record of each round.** What was found, what was fixed, what was declined, what it cost. Without it nobody can tell a review that is converging from one that is going in circles.
-
-## When the change is too big to read
-
-Past a few thousand changed lines, a single review reads part of the diff well and calls the rest clean. More rounds do not fix that; they read the same part again. The answer is to cut the change before reading it, and to cut it by behaviour rather than by folder: each block is one group of the spec's criteria with every file that carries it, from the database through the server to the screen, so that a rule is read end to end. Each block is read to a clean result before the next opens, and a last pass reads the seams between blocks. [Big features in parts](https://sclaude.dev/materials/big-features-in-parts.html) tells how we arrived at this, and what we tried first.
-
-## Knowing when to stop
-
-An agent reviewer never runs out of things to say. After the real bugs are gone, it finds style, then edge cases of edge cases, then problems in its own previous fixes. The signal to watch is where the findings land: when most new findings sit on the fixes of the last round rather than on the original change, review has stopped finding the change's problems and started feeding on itself. That is the moment to end the search for new findings and settle what is open. [AI review that knows when to stop](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) goes through the eleven problems we hit and what we do now.
-
-> #### In SClaude
->
-> Review is step 4 of every feature. The project's review, on GitHub or on the laptop, reads the pull request; a fresh session fixes or declines each finding by its severity; and after every round the review report shows what was found, how much of it sat on earlier fixes, and what the fix took and cost. When the fixes feed the review two rounds running, the report turns red and offers to end the search. A pull request past 5,000 changed lines is read in blocks by behaviour, and a map under the review step shows where each round sent the fixes and how each thread ended. The merge stays a person's: a hook refuses it to any session.
-
-![The review map by file: each row a review round, icicles growing down where the review keeps finding things in one place](https://sclaude.dev/media/notes/review-map-by-file.jpg)
-
-The map of one review: fourteen rounds, and the icicles where it kept finding things in one place. Where they stop growing, review has done its job. [How to read it](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html)
-
-![SClaude's process map with a feature played over it, the review step lit with its rounds](https://sclaude.dev/presentations/src/img/flow.webp)
-
-Review as one step of the cycle, with its rounds, time and cost. [The process map](https://sclaude.dev/materials/process-map.html)
-
-## Questions
-
-**Can an agent approve a pull request?**
-
-It can say it found nothing, and that is useful evidence. The approval and the merge should stay with a person, who answers for what goes in. Anthropic's own setup draws the same line.
-
-**Should the same agent write and review the code?**
-
-No. A reviewer that shares the author's context shares its blind spots and tends to defend its own choices. Use a fresh session, ideally with instructions written for reviewing.
-
-**How many review rounds are normal?**
-
-It varies with the change, so a fixed number is the wrong rule. Watch where new findings land: while they hit the original change, keep going; once they mostly hit the last round's fixes, stop the search and settle what is open.
-
-**What does agent review cost?**
-
-Anthropic reports $15–25 on average for its deep review, more for big changes. A lighter review costs less and finds less. Count the cost per finished feature next to the defects that did not reach production.
-
----
-
 # DORA metrics: measuring delivery speed and stability
 
 https://sclaude.dev/materials/dora-metrics.html · updated 2026-10-28
@@ -2961,37 +2917,6 @@ Building with AI this way is more like managing a project than writing code: you
 
 ---
 
-# Why we scripted the orchestrator instead of trusting prompts
-
-https://sclaude.dev/materials/why-a-scripted-orchestrator.html · updated 2026-10-12
-
-A walkthrough of one real feature, from the plan to production and the clean-up, and the reason the flow around the agent is a script rather than another prompt.
-
-## The walkthrough
-
-A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.
-
-## Why not agents and skills
-
-Because prompts are not guarantees. Even with explicit instructions and plenty of IMPORTANT warnings, a model can invent a new status, switch languages or ignore the options it was given. For a production workflow I need more than good intentions from an assistant:
-
-1. **Controlled context.** Separate sessions for planning, coding, documentation, the pull request, review, testing and deployment. Less irrelevant context means fewer tokens.
-2. **Controlled models.** A cheaper model for the stages that do not need the strongest one.
-3. **Hard constraints.** Protocols and allowed actions enforced, not only asked for in a prompt.
-4. **Feedback loops.** Find the friction, and adjust the flow where AI struggles.
-
-The result is lower token use and a more consistent process.
-
-## What you see in the second half
-
-On LinkedIn the walkthrough went out in two posts; this half is [part 2](https://www.linkedin.com/feed/update/urn:li:activity:7515284574118043649/).
-
-People decide at checkpoints, the review runs in sessions of its own, quality gates run by themselves, and the friction log records every time a rule stopped the agent, so the process can be adjusted where it gets in the way. The goal is not to hand development over to AI, but to run, and keep improving, a reliable process around it.
-
-This is what interests me about AI development: not only using AI to write code, but engineering the tools, constraints and flows that make it useful and predictable at scale. In many ways that is closer to project management than to programming: designing the process, managing the constraints and making the whole system work.
-
----
-
 # A transformation without a transformation program
 
 https://sclaude.dev/materials/transformation-without-a-program.html · updated 2026-05-19
@@ -3030,28 +2955,6 @@ More frequent releases, a lower cost per release, and a more confident team. Non
 The benefits look obvious once they are there. Getting there takes two things: the experience to see where the real growth points are, and, above all, the discipline to move towards them step by step. Keeping that direction alive under daily operational pressure is the hardest part.
 
 A product can be copied and a team can be hired away. So what remains as a company's real capital? I would say: the way it works.
-
----
-
-# Autonomy or standards: the same question beyond engineering
-
-https://sclaude.dev/materials/autonomy-and-standards.html · updated 2026-10-19
-
-Giving development teams the freedom to experiment with AI is great. But when everyone builds their own agents, automates their own tasks and picks their own tools, what happens next?
-
-## Freedom, and what it leaves behind
-
-New problems appear: fragmented workflows, inconsistent practices, no common standard. This is one of the problems SClaude was built for: helping development teams keep their autonomy while improving consistency, collaboration and a shared way of working.
-
-## Not only in engineering
-
-What is particularly interesting is that the same approach goes well beyond software. Auditing a process, standardizing it, finding its bottlenecks and choosing the right tools apply just as much to operations and other business functions. Start by understanding how people actually work: listen to them, find what gets in their way, and improve the process step by step with the right tools.
-
-The goal is not to transform people's roles but to give them better tools. When people fear that a transformation threatens their role, resistance is natural. Involving them, and helping them work better, makes the real difference.
-
-## Less hype, more practical improvements
-
-My principle is simple. If you talk about AI, you should be able to make real improvements with it yourself. The gap between AI evangelists and what actually happens on the ground needs closing, and the way to close it is with working changes, one at a time.
 
 ---
 
@@ -3118,35 +3021,6 @@ This discipline sits between management, technology and an understanding of what
 
 ---
 
-# Where SClaude came from
-
-https://sclaude.dev/materials/where-sclaude-came-from.html · updated 2026-10-20
-
-It started inside a large corporation and grew up in startups. This is how SClaude came to be, what is worth a look in it, and the feedback loop I am proudest of.
-
-## From a corporation to startups
-
-First, AI went into the product we were building. Then it took over many of our operations, built into the processes or watching over them. Then it reached how we built software: planning, review and, yes, vibe coding, where "manageable" also means control over what AI is doing. There we had the budget for several models and agents checking each other in one chat. Pleasant to watch, and of little use by the end. One lesson survived: do not let the model run the flow.
-
-Then friends running startups asked me to adapt those practices to their reality: one AI subscription instead of a zoo of models, and a goal to ship fast and cheap, yet in a way that still scales and can be maintained a year later.
-
-That became SClaude, an orchestrator for Claude Code, with a few tools around it: a Telegram bot, so a feature keeps moving while you are away from the desk, and keepawake, for the laptop that doubles as the build machine.
-
-## What is worth a look
-
-- **A fixed path for a feature:** issue, plan, code, pull request, review, sync with main, QA, merge, production. Each step closes on evidence, never on a model saying "done".
-- **Controlled context and models:** a fresh session per step, the strongest model only where judgement matters, scripts for everything that repeats.
-- **A friction log:** every action the rules refused is recorded and reviewed, so the locks loosen on evidence, not by habit.
-- **A retrospective after every feature.**
-
-## The retrospective as a teacher
-
-For a long time the friction log was what I was proudest of. Now it is the retrospective. A good retro with people takes real effort: everyone has to feel safe to speak up without fear of being criticized, and without fear of criticizing someone else. One-on-one with a machine, with every step recorded, that problem disappears. The retro reads the whole run, and once a month all of them together, and almost every time it finds something worth changing.
-
-It is open source under the MIT licence, so take what is useful, and tell me where it is wrong.
-
----
-
 # SClaude is public: why it exists and what makes it different
 
 https://sclaude.dev/materials/sclaude-is-public.html · updated 2026-11-09
@@ -3159,9 +3033,11 @@ What SClaude is and why, in seven minutes.
 
 In every company that moved to vibe coding we saw the same thing. The leaders built automation tools for themselves, only for themselves, and stopped talking to each other. Each spent about half their time on it. The result was a big cost, and a zoo of tools that all did the same thing, slightly differently.
 
+It started inside a large corporation, with the budget for several models and agents checking each other in one chat: pleasant to watch, and of little use by the end. One lesson survived: do not let the model run the flow. Then friends running startups asked me to adapt those practices to their reality: one AI subscription instead of a zoo of models, and a goal to ship fast and cheap, yet in a way that still scales and can be maintained a year later.
+
 ## What it does
 
-SClaude takes a feature from issue to production on one fixed path. The agent does the typing, the orchestrator keeps the process, and a person makes the decisions that matter.
+SClaude takes a feature from issue to production on one fixed path. The agent does the typing, the orchestrator keeps the process, and a person makes the decisions that matter. Around it sit a Telegram bot, so a feature keeps moving while you are away from the desk, and keepawake, which keeps the laptop that doubles as the build machine awake while work runs.
 
 What makes it different from the many other orchestrators? Most are built from skills and instruction files, which are read by the model, and a model can hallucinate. SClaude is scripted, not AI-driven, with three levels of customization so it stays flexible without going rigid, and three feedback loops that let the process adapt to reality with every feature.
 
@@ -3171,6 +3047,10 @@ What makes it different from the many other orchestrators? Most are built from s
 - **Whatever repeats moves into scripts**, at zero tokens. Thinking stays with AI, in a session with a context prepared just for it.
 - **Metrics come for free:** not a single field to fill in, no overhead for developers. Every finished feature replays like a game, and you compare yourself only with yourself.
 - **One copy and one standard for the whole team.** Tools, prompts and lessons live in the company's git, not in one person's head.
+
+## The retrospective as a teacher
+
+For a long time the friction log was what I was proudest of: every action the rules refused is recorded and reviewed, so the locks loosen on evidence, not by habit. Now it is the retrospective. A good retro with people takes real effort: everyone has to feel safe to speak up without fear of being criticized, and without fear of criticizing someone else. One-on-one with a machine, with every step recorded, that problem disappears. The retro reads the whole run, and once a month all of them together, and almost every time it finds something worth changing.
 
 ## Two pieces of advice, even without SClaude
 
@@ -3220,42 +3100,6 @@ So the review stopped following the order the parts were built in. A large pull 
 
 ---
 
-# Anthropic's AI-native SDLC playbook, play by play in practice
-
-https://sclaude.dev/materials/the-playbook-play-by-play.html · updated 2026-11-23
-
-Has anyone ever told you how things should be, but not how to get there? Anthropic's AI-native SDLC playbook can feel like that: a good guide to how a team should work with coding agents, without how to build it. Here is how one open-source tool does each play.
-
-Anthropic's [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) puts it in one line: "Build is no longer the constraint — the human-speed steps around it are." We are all on that road. SClaude is open source, so you can see how others have done it, and not repeat their mistakes while racing for speed. It is built on the same principles; here is each play.
-
-## Plan
-
-The playbook: "With a solid plan, the implementation is often a single pass." In SClaude a feature starts from a line typed in the terminal or on a phone, or from a GitHub issue the team already has. A person approves the plan, and the build starts fresh from it. Late changes are welcome: SClaude helps update the issue, the plan and the criteria.
-
-## Build
-
-The playbook: "A skill is a control, though an advisory one." So the rules live in hooks, in layers. Each feature gets its own worktree and dev server, and, where the project uses them, its own database and preview, so parallel features never get in each other's way.
-
-## Test
-
-Claude checks its own work. Regression is a script: the same result every time, at zero tokens. A step ends on green tests, not on a model saying "done".
-
-## Evals
-
-Hooks and prompts are tested on every change, and every real feature is a test too: a friction review after each step and a retrospective after each feature. The playbook: "When Claude makes a mistake twice, the correction goes into CLAUDE.md." In SClaude nobody has to notice the second time; the tool counts it.
-
-## Deploy
-
-The playbook: the agent "may act up to the production gate and cannot pass it." Merge, deploy and rollback are done by SClaude, by script, strictly by the rules.
-
-## Maintain
-
-Hosting and database platforms already watch production well. SClaude's users are small teams, so it plugs into the best of those tools instead of copying them.
-
-The playbook is the map. SClaude is a road built on it: [a Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) for a team. [The review recipes](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) are the part of the road that took the longest to build.
-
----
-
 # A harness needs a developer's hands and a manager's eyes
 
 https://sclaude.dev/materials/a-harness-needs-a-manager.html · updated 2026-11-23
@@ -3268,7 +3112,7 @@ A harness joins every step into one flow, and that is exactly where interests co
 
 - **Built by developers alone, it serves developers.** QA, the product owner or delivery quietly lose. A typical skew: perfectionist code, and a demand for perfect specs from the product owner. Neither makes the company more profitable.
 - **Someone has to see the whole picture and not take a side.** That takes management: knowing how organizations really work, and keeping the company's goal in mind.
-- **The opposite holds too.** A process that lives only in theory dies. It has to be the one the team accepts, and that takes real experience of rolling processes out, sometimes step by step: following the team's pains and needs while building something larger that scales.
+- **The opposite holds too.** A process that lives only in theory dies. It has to be the one the team accepts, and that takes real experience of rolling processes out, sometimes step by step: following the team's pains and needs while building something larger that scales. The goal is not to transform people's roles but to give them better tools: when people fear that a change threatens their role, resistance is natural, and involving them makes the real difference.
 
 Joining processes is where many roles conflict, so it is first of all a manager's job. But a manager without a technical background needs a second person to build it. Two roles cost more, two full-time roles are not always justified, and every handover loses information.
 

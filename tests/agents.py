@@ -174,7 +174,7 @@ def main():
     ask = o["ask"]
     check(ask["_meta"] == {"response_type": "answer", "response_format": "conversational_search", "version": "0.55"},
           f"NLWeb _meta: {ask.get('_meta')}")
-    check(ask["results"][0]["url"].endswith("/materials/ai-code-review-in-a-team.html")
+    check(ask["results"][0]["url"].endswith("/materials/ai-code-review.html")
           and ask["results"][0]["@type"] == "TechArticle", f"NLWeb's first result: {ask['results'][0].get('url')}")
     check(o["askEmpty"]["error"]["code"] == "INVALID_QUERY", "an empty question is INVALID_QUERY")
     check(o["askNone"]["error"]["code"] == "NO_RESULTS", "no match is NO_RESULTS")

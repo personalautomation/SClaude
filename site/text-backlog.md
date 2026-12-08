@@ -39,7 +39,7 @@ Anthropic's own product: "anthropic sdlc" searches want the official thing.
 ## Being written
 
 - The AI SDLC article refreshed (numbers, what changed in 2026, a FAQ).
-- New: code review in a team; cutting the token bill; hooks as guardrails;
+- New: cutting the token bill; hooks as guardrails;
   unattended agent work (worktrees, night and auto mode, recorded demos);
   three approaches to an AI SDLC compared, no products named.
 

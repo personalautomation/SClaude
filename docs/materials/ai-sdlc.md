@@ -59,7 +59,7 @@ Planning, coding, review and release are separate steps, each with its own instr
 
 ### Quality gates
 
-A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. [AI code review](https://sclaude.dev/materials/ai-code-review.html), [code review in a team](https://sclaude.dev/materials/ai-code-review-in-a-team.html) and [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) cover two of the gates.
+A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. [AI code review](https://sclaude.dev/materials/ai-code-review.html) and [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) cover two of the gates.
 
 ### Boundaries and enforcement
 

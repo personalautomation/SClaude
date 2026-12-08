@@ -101,7 +101,7 @@
 <h3>Specialized steps</h3>
 <p>Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. <a href="multi-agent-development.html">Multi-agent development</a> discusses when separate agents pay off, and comparing AI SDLC approaches weighs a scripted path against a swarm of agents.</p>
 <h3>Quality gates</h3>
-<p>A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. <a href="ai-code-review.html">AI code review</a>, <a href="ai-code-review-in-a-team.html">code review in a team</a> and <a href="ai-test-generation.html">AI test generation</a> cover two of the gates.</p>
+<p>A step closes on evidence, never on an agent saying "done": tests green, a pull request that exists, a review with no open findings, a person's acceptance. Tests run at several points, and failures have a defined way out instead of a loop. <a href="ai-code-review.html">AI code review</a> and <a href="ai-test-generation.html">AI test generation</a> cover two of the gates.</p>
 <h3>Boundaries and enforcement</h3>
 <p>What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: hooks as guardrails shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an <a href="llm-gateway.html">LLM gateway</a> for this.</p>
 <h3>A feedback loop</h3>

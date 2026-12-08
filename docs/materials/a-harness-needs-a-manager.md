@@ -10,7 +10,7 @@ A harness joins every step into one flow, and that is exactly where interests co
 
 - **Built by developers alone, it serves developers.** QA, the product owner or delivery quietly lose. A typical skew: perfectionist code, and a demand for perfect specs from the product owner. Neither makes the company more profitable.
 - **Someone has to see the whole picture and not take a side.** That takes management: knowing how organizations really work, and keeping the company's goal in mind.
-- **The opposite holds too.** A process that lives only in theory dies. It has to be the one the team accepts, and that takes real experience of rolling processes out, sometimes step by step: following the team's pains and needs while building something larger that scales.
+- **The opposite holds too.** A process that lives only in theory dies. It has to be the one the team accepts, and that takes real experience of rolling processes out, sometimes step by step: following the team's pains and needs while building something larger that scales. The goal is not to transform people's roles but to give them better tools: when people fear that a change threatens their role, resistance is natural, and involving them makes the real difference.
 
 Joining processes is where many roles conflict, so it is first of all a manager's job. But a manager without a technical background needs a second person to build it. Two roles cost more, two full-time roles are not always justified, and every handover loses information.
 

@@ -12,6 +12,15 @@ Agent-written code makes the problem worse in a specific way: it looks finished.
 
 Size matters too. DORA's 2024 report found that AI adoption went together with lower delivery throughput and stability, and that small batches and robust testing remain important ([DORA 2024 report](https://dora.dev/research/2024/dora-report/)). An agent left alone tends to produce large pull requests, and a large pull request is the hardest thing to review well, for a person or a model.
 
+Anthropic describes the problem from inside. Announcing [Code Review for Claude Code](https://claude.com/blog/code-review), it reports that code output per engineer grew 200% in a year and that many pull requests got skims rather than deep reads. Its numbers from running agent review on nearly every internal pull request show what a deep first read adds:
+
+- before, 16% of pull requests got substantive review comments; with the agent, 54% do;
+- on pull requests over 1,000 changed lines, 84% get findings, 7.5 on average; under 50 lines, 31% do;
+- engineers mark less than 1% of the findings as incorrect;
+- a review takes about 20 minutes and costs $15–25 on average, more for a larger change.
+
+And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call".
+
 The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.
 
 ## Who checks what
@@ -149,6 +158,14 @@ Usually because it has no project rules. Give it a short file that says what blo
 **Can the same model write and review the code?**
 
 Yes, if the review runs in a fresh session that sees only the diff, the spec and the rules, not the author's reasoning. A different model can add independence, but the clean context matters more.
+
+**How many review rounds are normal?**
+
+It varies with the change, so a fixed number is the wrong rule. Watch where new findings land: while they hit the original change, keep going; once they mostly hit the last round's fixes, stop the search and settle what is open. [AI review that knows when to stop](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) goes through the signals.
+
+**What does agent review cost?**
+
+Anthropic reports $15–25 on average for its deep review, more for big changes. A lighter review costs less and finds less. Count the cost per finished feature next to the defects that did not reach production.
 
 **How do we review with AI without sending code to a vendor?**
 

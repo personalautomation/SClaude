@@ -31,14 +31,6 @@
     <category term="Approach"/>
   </entry>
   <entry>
-    <title>How a team does code review with AI agents: agents read, people merge</title>
-    <link href="https://sclaude.dev/materials/ai-code-review-in-a-team.html"/>
-    <id>https://sclaude.dev/materials/ai-code-review-in-a-team.html</id>
-    <updated>2026-12-07T00:00:00Z</updated>
-    <summary>How a team splits code review between agents and people: what Anthropic reports from its own use, the review-fix loop, big PRs, and when to stop.</summary>
-    <category term="Practices"/>
-  </entry>
-  <entry>
     <title>Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter</title>
     <link href="https://sclaude.dev/materials/pilot-templates.html"/>
     <id>https://sclaude.dev/materials/pilot-templates.html</id>
@@ -69,14 +61,6 @@
     <updated>2026-11-25T00:00:00Z</updated>
     <summary>Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI's real effect, which AI metrics to add and how to set up a pilot measurement.</summary>
     <category term="Metrics"/>
-  </entry>
-  <entry>
-    <title>Anthropic's AI-native SDLC playbook, play by play in practice</title>
-    <link href="https://sclaude.dev/materials/the-playbook-play-by-play.html"/>
-    <id>https://sclaude.dev/materials/the-playbook-play-by-play.html</id>
-    <updated>2026-11-23T00:00:00Z</updated>
-    <summary>Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude runs each play of a Claude Code SDLC, from plan to maintain.</summary>
-    <category term="Notes"/>
   </entry>
   <entry>
     <title>A harness needs a developer's hands and a manager's eyes</title>
@@ -183,14 +167,6 @@
     <category term="Practices"/>
   </entry>
   <entry>
-    <title>Where SClaude came from</title>
-    <link href="https://sclaude.dev/materials/where-sclaude-came-from.html"/>
-    <id>https://sclaude.dev/materials/where-sclaude-came-from.html</id>
-    <updated>2026-10-20T00:00:00Z</updated>
-    <summary>From a large corporation's AI programme to startups on one subscription: how SClaude began, what it does, and why the retrospective became its best teacher.</summary>
-    <category term="Notes"/>
-  </entry>
-  <entry>
     <title>SClaude in depth: manageable, scalable AI coding</title>
     <link href="https://sclaude.dev/materials/sclaude-in-depth.html"/>
     <id>https://sclaude.dev/materials/sclaude-in-depth.html</id>
@@ -199,28 +175,12 @@
     <category term="Decks"/>
   </entry>
   <entry>
-    <title>Autonomy or standards: the same question beyond engineering</title>
-    <link href="https://sclaude.dev/materials/autonomy-and-standards.html"/>
-    <id>https://sclaude.dev/materials/autonomy-and-standards.html</id>
-    <updated>2026-10-19T00:00:00Z</updated>
-    <summary>When every team builds its own agents, freedom turns into a zoo. How to keep autonomy and still get one way of working — in development and in operations.</summary>
-    <category term="Notes"/>
-  </entry>
-  <entry>
     <title>Context engineering: giving an agent the context it needs</title>
     <link href="https://sclaude.dev/materials/context-engineering.html"/>
     <id>https://sclaude.dev/materials/context-engineering.html</id>
     <updated>2026-10-14T00:00:00Z</updated>
     <summary>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</summary>
     <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Why we scripted the orchestrator instead of trusting prompts</title>
-    <link href="https://sclaude.dev/materials/why-a-scripted-orchestrator.html"/>
-    <id>https://sclaude.dev/materials/why-a-scripted-orchestrator.html</id>
-    <updated>2026-10-12T00:00:00Z</updated>
-    <summary>A demo of SClaude from plan to production, and why its flow is code: prompts are not guarantees, and production needs more than good intentions.</summary>
-    <category term="Notes"/>
   </entry>
   <entry>
     <title>CLAUDE.md: Claude Code instructions in a team repository</title>
@@ -245,5 +205,37 @@
     <updated>2026-09-25T00:00:00Z</updated>
     <summary>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</summary>
     <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>Harness engineering: building the environment agents write code in</title>
+    <link href="https://sclaude.dev/materials/harness-engineering.html"/>
+    <id>https://sclaude.dev/materials/harness-engineering.html</id>
+    <updated>2026-09-18T00:00:00Z</updated>
+    <summary>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</summary>
+    <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>Agentic development: how a team works with AI agents</title>
+    <link href="https://sclaude.dev/materials/agentic-development.html"/>
+    <id>https://sclaude.dev/materials/agentic-development.html</id>
+    <updated>2026-09-11T00:00:00Z</updated>
+    <summary>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</summary>
+    <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>When code got cheap, review became the bottleneck</title>
+    <link href="https://sclaude.dev/materials/review-bottleneck.html"/>
+    <id>https://sclaude.dev/materials/review-bottleneck.html</id>
+    <updated>2026-09-03T00:00:00Z</updated>
+    <summary>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</summary>
+    <category term="Notes"/>
+  </entry>
+  <entry>
+    <title>A transformation without a transformation program</title>
+    <link href="https://sclaude.dev/materials/transformation-without-a-program.html"/>
+    <id>https://sclaude.dev/materials/transformation-without-a-program.html</id>
+    <updated>2026-05-19T00:00:00Z</updated>
+    <summary>A real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy — and what it took to get there.</summary>
+    <category term="Notes"/>
   </entry>
 </feed>

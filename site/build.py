@@ -72,12 +72,15 @@ TOOLS = [
      "The same sheet for Excel or Google Sheets: the changes worked out by formulas, an invented example, how to use it. Also as CSV."),
 ]
 
+# A page title is "<tab> — SClaude", 65 characters at most.
+TAB_MAX = 55
+
 HEAD = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} — SClaude</title>
+<title>{tab} — SClaude</title>
 <meta name="description" content="{description}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
@@ -225,10 +228,11 @@ def og_image(url):
     return BASE + "media/og.jpg"
 
 
-def head(title, description, url, up, ld="", og_type="article", theme="mat", alt=""):
+def head(title, description, url, up, ld="", og_type="article", theme="mat", alt="", tab=""):
     if len(description) > 160:  # search results and share cards cut it mid-word
         sys.exit(f"{title}: the description is {len(description)} characters, over 160")
-    return HEAD.format(title=html.escape(title), description=html.escape(description),
+    # the tab's text, shorter than the heading where the heading is long
+    return HEAD.format(title=html.escape(title), tab=html.escape(tab or title), description=html.escape(description),
                        url=url, base=BASE, up=up, ld=ld, alt=alt, og_type=og_type, theme=theme, image=og_image(url), css=css_version())
 
 
@@ -313,7 +317,8 @@ def article(slug, meta, body, materials, folder="materials"):
     if related:
         rel = ('<div class="related"><h3>Read next</h3><div class="cards">%s</div></div>'
                % "".join(card(s, materials[s][0], "") for s in related))
-    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), alt=alt)
+    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), alt=alt,
+                 tab=meta.get("tab", ""))
             + nav("../", "mat")
             + '<header class="phero mat"><div class="wrap">\n'
             + '<p class="crumbs"><a href="../materials.html">Materials</a> / %s</p>\n' % html.escape(meta["group"])
@@ -772,6 +777,10 @@ def outputs(releases=None, today=None):
         missing = {"title", "description", "group", "order", "minutes", "lede"} - set(meta)
         if missing:
             sys.exit(f"site/materials/{slug}.html: the header lacks {', '.join(sorted(missing))}")
+        tab = meta.get("tab") or meta["title"]
+        if len(tab) > TAB_MAX:  # search results cut a longer title, and Bing warns of it
+            sys.exit(f"site/materials/{slug}.html: the title is {len(tab)} characters in the tab, "
+                     f"over {TAB_MAX}; give the header a shorter \"tab\"")
         if meta["group"] not in dict(GROUPS):
             sys.exit(f"site/materials/{slug}.html: group {meta['group']!r} is none of {', '.join(dict(GROUPS))}")
     if today == "check":

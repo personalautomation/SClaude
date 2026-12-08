@@ -987,11 +987,22 @@ tests/run --changed
 ```
 
 Run them all before a push, which is what reaches every machine (auto-sync
-from `main`) — about two minutes in parallel, twelve one after another:
+from `main`) — about two minutes in parallel, twelve one after another; a
+push that changes the site alone, or sclaude alone and none of the files
+the site is built from (`SITE_SOURCES`), runs that side's set instead
+(below):
 
 ```bash
 tests/run
 ```
+
+The site is a test set of its own (`SITE` in `tests/run`): `--changed` on a
+change to `site/` or to the pages in `docs/` runs the site's benches and the
+benches that name the changed file by its path, and a change to sclaude runs
+the site's own benches only where the site is built from it
+(`SITE_SOURCES`). The sets whole: `tests/run --site`, `tests/run --sclaude`.
+`tests/site-mobile.py` opens every page at phone widths in a headless
+Chromium, and passes saying so where Playwright is not installed.
 
 The benches build their own temporary worlds and share nothing, which is what
 lets them run together; a new one keeps to that — no fixed port it listens on,
@@ -1084,6 +1095,9 @@ the wrong place, or a way out never drawn, passes it.
 A review of a change here — `/sreview`, or whatever review is used — reads
 the README, the guides, the docs and the process map against the change as part of it: a
 place they no longer describe the code is a finding.
+A change to the site is also read against `site/README.md`, "What a review
+of a site change checks": phone widths, the three copies of the nav and the
+footer, rule order, the search limits, robots.txt.
 
 <!-- Both paragraphs above were added by Claude on 2026-10-29 at the user's
 request ("if nothing in the instructions would update the process map, add
@@ -1093,7 +1107,8 @@ check, with no way out, and no test or review could see it. -->
 Shell files have no test runner of their own; check them with `bash -n`.
 `tests/lint.py` runs ruff's pyflakes rules over the Python and shellcheck's
 errors over the shell (both through `uvx`, skipped when it has not fetched
-them); `tests/run --changed` takes it on any change.
+them); `tests/run --changed` takes it on any change but pages, stylesheets,
+pictures and data (`NOT_CODE` in `tests/run`).
 `tests/coverage` runs benches with every bash traced and says how much of
 each long shell function they ran (`--show <function>` for the lines that
 never did) — the first look before rewriting one.

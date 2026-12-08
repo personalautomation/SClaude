@@ -5,10 +5,8 @@
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
+{{FONTS}}
 /* Layout: a 1280x720 slide canvas scaled to the window on desktop; below 820px the slides stack into one scrolling column. */
 :root {
   --paper: #EEF1F5;
@@ -63,7 +61,8 @@ body { background: var(--paper); color: var(--ink); font-family: var(--body); fo
 
 .eyebrow { font: 600 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--signal); }
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
-h1 { font-size: 76px; line-height: .98; font-weight: 800; }
+/* .h1: a heading set like the cover's, an h2 so that a deck has one h1 */
+h1, .h1 { font-size: 76px; line-height: .98; font-weight: 800; }
 h2 { font-size: 44px; line-height: 1.05; font-weight: 700; }
 h3 { font-size: 22px; line-height: 1.15; font-weight: 700; }
 p { margin: 0; }
@@ -185,10 +184,12 @@ table.t td:first-child { font-weight: 600; }
   .viewport { position: static; display: block; overflow: visible; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 24px; }
   .stage { position: static; width: auto; height: auto; transform: none !important; display: flex; flex-direction: column; gap: 16px; }
   .slide, .slide.on { display: flex; width: auto; height: auto; padding: 28px 20px 48px; font-size: 16px; gap: 18px; }
-  h1 { font-size: 44px; } h2 { font-size: 29px; } h3 { font-size: 19px; }
+  h1, .h1 { font-size: clamp(34px, 12vw, 44px); } h2 { font-size: 29px; } h3 { font-size: 19px; }
   .lede { font-size: 17px; } .punch { font-size: 22px; } .big { font-size: 44px; }
   .g2, .g3, .g4, .g5, .split { grid-template-columns: minmax(0, 1fr); }
   .row { flex-direction: column; }
+  .row > * { max-width: 100%; overflow-wrap: break-word; }
+  .chip { white-space: normal; }
   .lanes, .rows { grid-template-columns: minmax(0, 1fr); }
   .rowlabel { border-right: 0; padding-top: 8px; }
   .lanes > div:empty { display: none; }

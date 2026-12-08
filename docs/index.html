@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SClaude — scalable agentic AI SDLC for Claude Code teams</title>
 <script>document.documentElement.classList.add("js")</script>
-<meta name="description" content="An open playbook for a manageable, scalable AI SDLC in a team: free recipes, rules and 30+ materials, and an open-source orchestrator for Claude Code.">
+<meta name="description" content="An open playbook for a manageable, scalable AI SDLC: free recipes, rules, 30+ materials and an open-source orchestrator that runs a Claude Code SDLC.">
 <meta property="og:title" content="SClaude — scalable agentic AI SDLC for Claude Code teams">
 <meta property="og:description" content="Free and open: recipes, rules and 30+ materials on manageable, scalable AI coding in a team, and the orchestrator that runs them, from issue to production. MIT.">
 <meta property="og:image" content="https://sclaude.dev/media/og.jpg">
@@ -162,7 +162,9 @@ section#start{padding:14px 0}
 @media (max-width:1200px){.nav ul{gap:16px}.nav .wrap{gap:20px}}
 @media (max-width:1100px){.nav ul{display:none}}
 @media (max-width:480px){.brand span{display:none}}
-@media (max-width:400px){.nav-about,.nav-about + .nav-link{padding:5px 9px;font-size:13px}.nav .wrap{gap:8px}.nav-pages{gap:6px}}
+@media (max-width:430px){.nav-about,.nav-about + .nav-link{padding:5px 9px;font-size:13px}.nav .wrap{gap:8px}.nav-pages{gap:6px}}
+/* the narrowest phones: the nav fits without pushing the page sideways */
+@media (max-width:370px){.nav .wrap{gap:5px}.nav-pages{gap:5px}.nav-go{padding:6px 8px}.brand img{width:28px;height:auto}.nav-about,.nav-about + .nav-link{padding:5px 7px;font-size:12.5px}}
 
 
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;border:1px solid transparent;transition:transform .15s,background .15s}
@@ -410,6 +412,8 @@ pre .p{color:var(--glow);user-select:none}
 footer{padding:14px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 footer a{color:var(--ink-2)}
+/* on a phone the footer's lines are centred and closer together */
+@media (max-width:600px){footer .wrap{flex-direction:column;justify-content:center;gap:10px;text-align:center}.foot-brand{flex-direction:column;gap:6px}}
 .foot-social{display:inline-flex;gap:18px;align-items:center}
 .foot-social a{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .foot-social a:hover{color:var(--ink)}
@@ -451,7 +455,7 @@ section.dark h2 em{color:var(--glow)}
 @keyframes peek-ring{0%{box-shadow:0 0 0 0 rgba(0,240,200,.55)}70%,100%{box-shadow:0 0 0 18px rgba(0,240,200,0)}}
 .reel-track.nudge .slide{animation:reel-nudge 1.6s cubic-bezier(.45,0,.25,1) 1}
 @keyframes reel-nudge{0%,100%{translate:0}40%,60%{translate:-12% 0}}
-@media (max-width:600px){.slide{flex-basis:80%}.reel-track{gap:12px}.slide-cover{padding:0 8px}.slide-cover span{width:40px;height:40px;font-size:24px}.reel-tab{font-size:13px}}
+@media (max-width:600px){.slide{flex-basis:92%;min-width:0;overflow:visible}.slide video{border-radius:17px}.reel-track{gap:8px}.slide-cover{padding:0}.slide-cover span{width:40px;height:40px;font-size:24px}.slide:not(:first-child) .slide-cover span{margin-left:-30px}.slide:first-child .slide-cover span{margin-right:-30px}.slide:not(.on){z-index:1}.reel-tab{font-size:13px}}
 .stats{margin-top:44px}
 /* Each screen fits a short window too: the headlines and the gaps
    follow the height as well as the width. */
@@ -514,7 +518,9 @@ a.src:hover{color:var(--accent);text-decoration-color:var(--accent)}
 td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 
 @media (max-width:600px){
-  .eyebrow{letter-spacing:.03em;font-size:11px;padding:7px 11px;gap:8px;white-space:nowrap}
+  .eyebrow{letter-spacing:.03em;font-size:11px;line-height:1.35;padding:7px 11px;gap:8px;border-radius:14px}
+  .hero h1 .eyebrow{max-width:100%}
+  .eyebrow i{flex:none}
   /* The preview is small on a phone: one compact button in its corner. */
   .pv:not(.open) .pvbar{top:auto;bottom:8px;right:8px}
   .pv:not(.open) .pvbtn{font-size:12px;padding:6px 10px}

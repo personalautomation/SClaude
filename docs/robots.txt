@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+# The MCP endpoint takes POST from agents, and a crawler's GET gets 405;
+# its card stays open (the longest matching rule wins).
+Allow: /mcp/server-card
+Disallow: /mcp
+# The decks' sources, assembled into the decks beside them.
+Disallow: /presentations/src/*.html
 
 Sitemap: https://sclaude.dev/sitemap.xml

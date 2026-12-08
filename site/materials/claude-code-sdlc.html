@@ -1,0 +1,126 @@
+<!--{
+  "title": "Claude Code SDLC: a team's development cycle built on Claude Code",
+  "short": "Claude Code SDLC",
+  "tab": "Claude Code SDLC: a team's development cycle",
+  "description": "What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.",
+  "published": "2026-12-08",
+  "group": "Approach",
+  "order": 2,
+  "updated": "2026-12-08",
+  "minutes": 14,
+  "length": "14 min read · 2 videos, 14 min",
+  "lede": "Claude Code can plan, write, test and review. A team that wants a release cycle out of it still has to decide who starts each step, what a step hands the next, and where a person says yes. This guide maps Claude Code's features to the steps of a development cycle, shows what has to be built between them, and walks one open-source cycle through a real feature — with the videos, the review maps and the numbers.",
+  "related": ["ai-sdlc", "the-playbook-play-by-play", "ai-review-that-knows-when-to-stop", "why-a-scripted-orchestrator"]
+}-->
+<h2>What a Claude Code SDLC is</h2>
+<p>A Claude Code SDLC is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an <a href="ai-sdlc.html">AI SDLC</a> with one agent chosen: the same ideas, built from the parts Claude Code actually has.</p>
+<p>The difference from "the team uses Claude Code" is who owns the path. When each developer opens Claude Code in their own way, there are as many processes as developers: one plans first, another goes straight to code, a third reviews by eye. In a Claude Code SDLC the path is shared: every feature is planned, built, reviewed and released the same way, the rules are the same for everyone, and a person approves at the same points. That is <a href="agentic-development.html">agentic development</a> made a team's habit rather than a developer's.</p>
+<figure>
+  <video controls preload="none" playsinline poster="../media/overview.jpg">
+    <source src="https://github.com/user-attachments/assets/0f322031-5667-4bc7-a581-47819db40531" type="video/mp4">
+    <a href="https://github.com/personalautomation/SClaude/releases">Watch it in the releases</a>
+  </video>
+  <figcaption>What a Claude Code SDLC is for and why, in seven minutes: the problems of AI coding in a team, and one fixed path from issue to production.</figcaption>
+</figure>
+
+<h2>Why a team needs one</h2>
+<p>Agents made writing code fast; they did not make releases fast. When coding speeds up, <a href="review-bottleneck.html">review becomes the bottleneck</a>, changes grow, and <a href="dont-vibe-code-a-huge-delta.html">a huge delta vibe-coded in one go</a> lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has <a href="a-zoo-of-homemade-tools.html">a zoo of homemade tools</a> and is no longer one team. The question underneath is old: <a href="autonomy-and-standards.html">autonomy or standards</a>. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. <a href="vibe-coding-story.html">How SClaude began</a> tells that story from the inside, and <a href="transformation-without-a-program.html">a transformation, before and after</a> shows what changes in a team once the cycle runs.</p>
+
+<h2>What Claude Code gives each step</h2>
+<p>Claude Code already has a part for almost every step of the cycle. Most teams use a few of them; a cycle uses them together.</p>
+<table>
+  <thead>
+    <tr><th>Step</th><th>Claude Code's part</th><th>What it does there</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Context</td><td><a href="claude-md.html">CLAUDE.md</a>, <a href="agents-md.html">AGENTS.md</a>, MCP servers</td><td>The project's rules and conventions, read at every session; access to the issue tracker, the docs and the database. <a href="context-engineering.html">Context engineering</a> is the craft of choosing what goes in; <a href="agents-md-templates.html">the templates</a> are a start.</td></tr>
+    <tr><td>Plan</td><td>Plan mode</td><td>Claude reads the code and writes the plan without changing a file; a person approves it before the build. <a href="spec-driven-development.html">Spec-driven development</a> turns the plan into criteria the next steps are checked against.</td></tr>
+    <tr><td>Code</td><td>Subagents, skills, git worktrees</td><td>Focused agents for parts of the job, repeatable procedures as skills, and a separate working tree per feature, so parallel work does not collide. <a href="multi-agent-development.html">When a chain of agents pays off</a>, and when it does not.</td></tr>
+    <tr><td>Test</td><td>The agent runs the suite</td><td>Tests written with the code, run before the step may end. <a href="ai-test-generation.html">AI test generation</a> covers what to ask for and what to distrust.</td></tr>
+    <tr><td>Guardrails</td><td><a href="hooks-as-guardrails.html">Hooks</a>, permissions in <code>settings.json</code></td><td>A hook runs before an action and can refuse it; permissions allow and deny tools and commands. A rule in a hook holds where a rule in a prompt is only advice.</td></tr>
+    <tr><td>Review</td><td>A review skill, the GitHub Action</td><td>A fresh session reads the change and posts findings, on the developer's machine or on every pull request in CI. <a href="ai-code-review.html">AI code review</a> explains the setup.</td></tr>
+    <tr><td>Automation</td><td>Headless mode (<code>claude -p</code>)</td><td>Claude Code run from a script or a pipeline, with no one at the keyboard — also <a href="unattended-agent-work.html">at night, on a backlog</a>.</td></tr>
+    <tr><td>Models and cost</td><td>Model choice, an <a href="llm-gateway.html">LLM gateway</a></td><td>Which model does which step, and where the traffic goes. <a href="cutting-agent-token-costs.html">Six habits that cut token costs</a> add up over a cycle.</td></tr>
+    <tr><td>Learning</td><td>CLAUDE.md, skills, hooks again</td><td>A mistake made twice becomes a rule, a skill or a check that the next session starts with.</td></tr>
+  </tbody>
+</table>
+<p>Together these parts are the <a href="harness-engineering.html">harness</a>: the environment the agent writes code in. The harness decides more about the result than the model does.</p>
+
+<h2>What Claude Code leaves to the team</h2>
+<p>Each of those parts works inside one session. A cycle is everything between the sessions, and that is what Claude Code does not decide for you:</p>
+<ul>
+  <li><strong>Who starts the next step.</strong> A plan approved at six in the evening waits until somebody opens a terminal and asks for the code. Each hand-over that needs a person is a queue.</li>
+  <li><strong>What a step hands the next.</strong> The plan, the acceptance criteria, the branch, the review threads still open: if they live in one session's context, the next session starts without them.</li>
+  <li><strong>When a step is done.</strong> A model saying "done" is not a result. Green tests, a passed review and a person's acceptance are, and something has to check them before the next step starts.</li>
+  <li><strong>Which rules apply where.</strong> Planning should not write code; review should not merge; nobody's session should push to main. The same hook does not fit every step.</li>
+  <li><strong>Where people say yes.</strong> The plan, the accepted behaviour, the merge and the release are the team's calls. The cycle has to stop there, and ask on whatever device the person has with them.</li>
+  <li><strong>What it costs and what it gives.</strong> Tokens, time per step, how many times a person had to step in, and the delivery numbers before and after.</li>
+</ul>
+<p>Claude Code is the engine. A cycle is the road: the order of the steps, the gates between them and the record of what happened. And a road needs someone to look after it: <a href="a-harness-needs-a-manager.html">a harness needs a developer's hands and a manager's eyes</a>.</p>
+
+<h2>Three ways teams build it</h2>
+<ol class="steps">
+  <li><b>Conventions</b><span>A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.</span></li>
+  <li><b>Homemade scripts</b><span>Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.</span></li>
+  <li><b>A shared orchestrator</b><span>One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. <a href="why-a-scripted-orchestrator.html">Why a script and not a prompt</a> is a choice of its own; <a href="orchestrator-vs-agent-swarm.html">the approaches compared</a> sets it next to agent swarms and a single agent.</span></li>
+</ol>
+
+<h2>A real feature through the cycle</h2>
+<p>SClaude is an open-source orchestrator for exactly this: a Claude Code SDLC for a team. <a href="where-sclaude-came-from.html">It grew out of a startup's own work</a> and <a href="sclaude-is-public.html">is now public</a>. Here is one feature taken through it, start to finish, on a demo project:</p>
+<figure>
+  <video controls preload="none" playsinline poster="../presentations/src/img/flow.webp">
+    <source src="https://github.com/user-attachments/assets/74c2ccd0-c63f-4860-b814-7b8d606e01f9" type="video/mp4">
+    <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.0">Watch it in the v1.0 release</a>
+  </video>
+  <figcaption>A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.</figcaption>
+</figure>
+<p>A feature goes through the same steps every time, each one a Claude Code session started by the script:</p>
+<ol>
+  <li><strong>Plan</strong> — in plan mode, from a line typed in the terminal or on a phone, or from an issue the team already has. A person approves the plan and its acceptance criteria.</li>
+  <li><strong>Code</strong> — in the feature's own worktree, with its own dev server and, where the project has them, its own database and preview. The step ends on green tests and on the person's acceptance of the behaviour, not on Claude saying it is finished. A feature too big for one go is <a href="big-features-in-parts.html">built in parts</a>, shown part by part and accepted once.</li>
+  <li><strong>Pull request and review</strong> — a review on every change, on GitHub or on the developer's machine, round after round until it finds nothing substantive; the findings are fixed by fresh sessions.</li>
+  <li><strong>Merge and deploy</strong> — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.</li>
+  <li><strong>Retrospective</strong> — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.</li>
+</ol>
+<figure>
+  <video controls muted loop playsinline preload="none" poster="../media/cycle-played.jpg">
+    <source src="../media/cycle-played.mp4" type="video/mp4">
+  </video>
+  <figcaption>The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. <a href="process-map.html">The full process map</a> has every lane and every way back.</figcaption>
+</figure>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The rules are hooks, set per step: the planning session cannot write code, no session can push to main or touch production by itself, and every refusal is logged so the retrospective sees it. The questions a step asks reach the person's phone — <a href="laptop-to-phone.html">built on a laptop, run from a phone</a> — and the decisions behind each step are written down in <a href="the-playbook-play-by-play.html">Anthropic's playbook, play by play</a>.</p></aside>
+
+<h2>Review you can see</h2>
+<p>Review is where a Claude Code SDLC wins or loses its time. An AI review never runs out of things to say; the hard part is knowing when another round is worth it. <a href="ai-code-review-in-a-team.html">How a team does code review with agents</a> sets the rules — agents read, people merge — and SClaude draws every review as a map, so a person sees in a glance where the rounds went.</p>
+<figure>
+  <img src="../media/notes/review-map-by-file.jpg" alt="The review map by file: columns are the changed files, rows are review rounds, and coloured icicles grow down where the review keeps finding things in one place" width="956" height="816" loading="lazy">
+  <figcaption>The map by file, a treemap of the change: width is the code, file by file; each row down is a round, with its time, findings and cost. An icicle is one problem's lineage — a fix, then the fix of that fix — and a deep one means the place needs a decision, not another round. This feature: fourteen rounds for $23.55, 52 threads fixed, 3 declined, five times a person stepped in.</figcaption>
+</figure>
+<figure>
+  <img src="../media/notes/review-map-by-thread.png" alt="The review map by thread: each row a place in the code, each column a round, with lines showing which finding grew from which fix" width="956" height="956" loading="lazy">
+  <figcaption>The same idea by thread, on another feature. A short line that ends is a problem solved; a long line through ten rounds is the review circling one place; dotted links show a decision citing an earlier one.</figcaption>
+</figure>
+<p>What the maps taught us — cut the change into review blocks, put the manuals last, stop when the icicles stop growing — is in <a href="ai-review-that-knows-when-to-stop.html">AI review that knows when to stop</a>.</p>
+
+<h2>Measure it</h2>
+<p>A cycle that nobody measures is a belief. Two sets of numbers matter: the delivery numbers the team already knows — <a href="dora-metrics.html">DORA metrics</a>: lead time, deployment frequency, change failure rate, time to restore — and the numbers of the agent's work itself: <a href="ai-impact-metrics.html">the share of commits written by the agent, a person's minutes per hour of its work, actions between interventions, cost</a>.</p>
+<figure>
+  <img src="../presentations/src/img/dora.webp" alt="SClaude's metrics page: sessions, tokens, spend, lines edited, production deploys, features finished and a health index, counted without anyone filling a field" width="900" height="1000" loading="lazy">
+  <figcaption>SClaude's metrics page for one product: counted from the features themselves, with no field for anyone to fill in.</figcaption>
+</figure>
+
+<h2>Where to start</h2>
+<ol class="steps">
+  <li><b>Write the path down</b><span>The steps a feature goes through today, who decides at each one, and what counts as done. That is the cycle you will automate; inventing a new one at the same time doubles the risk.</span></li>
+  <li><b>Move the rules into hooks</b><span>Take the three rules that matter most — no push to main, no change to production, no code before an approved plan — and make them hooks, not lines in CLAUDE.md.</span></li>
+  <li><b>Join two steps first</b><span>Plan and code are the usual pair: an approved plan starts the build by itself, and the build ends on tests. Add review next, then the release.</span></li>
+  <li><b>Measure before and after</b><span>Lead time, change size, review time and rework, from git, before the first change to the process. <a href="adoption-plan.html">The 13-week adoption plan</a> lays out the whole pilot, and <a href="pilot-templates.html">the pilot templates</a> give the script, the table and the documents for it.</span></li>
+</ol>
+<p>To see the whole system before deciding, <a href="sclaude-in-depth.html">SClaude in depth</a> is the deck on how it works, and <a href="../roadmap.html">your roadmap</a> turns all of this into a plan for your team.</p>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Is a Claude Code SDLC different from an AI SDLC?</summary><p>An AI SDLC is the idea: agents at every step, joined into one process. A Claude Code SDLC is that idea built with one agent, so its parts are concrete — CLAUDE.md for context, plan mode for planning, hooks for rules, headless runs for automation. The same cycle could be built around another agent, with other parts.</p></details>
+<details class="faq"><summary>Do I need an orchestrator, or is Claude Code enough?</summary><p>For one developer on one feature at a time, Claude Code with a good CLAUDE.md, a few skills and hooks goes a long way. An orchestrator starts to pay when several people or several features run in parallel, when the steps should follow each other without someone starting each one, and when the team wants the same rules and the same numbers for everyone.</p></details>
+<details class="faq"><summary>Does Anthropic describe a Claude Code SDLC?</summary><p>Anthropic's <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">AI-native SDLC playbook</a> describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; <a href="the-playbook-play-by-play.html">the playbook, play by play</a> shows one way to build it.</p></details>
+<details class="faq"><summary>How long does it take to bring a team onto it?</summary><p>A pilot that proves it on real backlog tasks takes about thirteen weeks: two of diagnosis and a baseline, two to build the first harness, then real features through the whole cycle and the numbers before and after. <a href="adoption-plan.html">The adoption plan</a> lays it out week by week.</p></details>
+<details class="faq"><summary>Is SClaude free?</summary><p>Yes. It is open source under the MIT licence: use it for your company, your clients or a commercial product, and change it however you like. It needs Claude Code and a GitHub repository.</p></details>

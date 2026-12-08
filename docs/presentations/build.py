@@ -6,7 +6,8 @@ Each deck is src/head.html + the deck's slides + src/tail.html. The decks
 link to each other: by default through their sibling file names, so the
 pages work from a checkout; --stack-url and --sclaude-url replace those
 links when the pages are published somewhere else. A screenshot a deck
-shows is src/img/<name>, written {{IMG:<name>}} and inlined as a data URI.
+shows is src/img/<name>, written {{IMG:<name>}} and inlined as a data URI;
+the fonts, src/fonts/, are inlined the same way where head.html says {{FONTS}}.
 The full story, one deck picked from all three, is put together by
 full_story.py. It is a build product, linked from nowhere and not shared:
 the three decks are the sources.
@@ -58,11 +59,24 @@ DECKS = [
 ]
 
 
-def inline_images(page):
-    def data_uri(m):
-        img = SRC / "img" / m.group(1)
-        return "data:image/webp;base64," + base64.b64encode(img.read_bytes()).decode()
-    return re.sub(r"\{\{IMG:([\w.-]+\.webp)\}\}", data_uri, page)
+FONT_NOTICE = ("/* Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors. "
+               "IBM Plex: Copyright 2017 IBM Corp., with Reserved Font Name \"Plex\". "
+               "Licensed under the SIL Open Font License 1.1, https://openfontlicense.org */\n")
+
+
+def data_uri(path, mime):
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def inline_assets(page):
+    """The page with its screenshots and fonts in it as data URIs."""
+    # The notes for whoever edits fonts.css stay there; a deck carries the
+    # licence notice the fonts' OFL asks every copy to keep.
+    css = re.sub(r"/\*.*?\*/\s*", "", (SRC / "fonts" / "fonts.css").read_text(), flags=re.S)
+    fonts = FONT_NOTICE + re.sub(r"url\(([\w.-]+\.woff2)\)",
+                                 lambda m: f"url({data_uri(SRC / 'fonts' / m.group(1), 'font/woff2')})", css)
+    return re.sub(r"\{\{IMG:([\w.-]+\.webp)\}\}", lambda m: data_uri(SRC / "img" / m.group(1), "image/webp"),
+                  page).replace("{{FONTS}}", fonts)
 
 
 def main():
@@ -82,7 +96,7 @@ def main():
                 + tail.replace("{{MARK}}", mark).replace("{{OTHER}}", other))
         for key, url in links.items():
             page = page.replace(key, url)
-        page = inline_images(page)
+        page = inline_assets(page)
         (args.out / name).write_text(published(page))
         print(args.out / name)
     import full_story  # picks its slides from the decks above

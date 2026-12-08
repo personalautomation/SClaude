@@ -12,6 +12,8 @@
 - The glossary's links lead to the site's files; every page loads it.
 - Every page loads the Cloudflare Web Analytics beacon, the decks and the
   process map too (docs/presentations/build.py).
+- Every page has one h1, a meta description of at most 160 characters and
+  a title of at most 65.
 - The releases the deploy hands the build (--releases, GitHub's answer):
   a page each, a section at the hub's foot, at most one card among its
   latest, in the sitemap, the feed and llms.txt, and the landing footer
@@ -22,6 +24,8 @@
 """
 import csv
 import datetime
+import glob
+import html
 import json
 import os
 import re
@@ -110,6 +114,30 @@ for path in built + DECKS + [os.path.join(DOCS, "index.html"), os.path.join(DOCS
     with open(path, encoding="utf-8") as f:
         if BEACON not in f.read():
             fail(f"{os.path.relpath(path, ROOT)}: no Cloudflare Web Analytics beacon")
+
+# What search engines read on every page (Bing's site audit flags each):
+# one h1, a meta description of at most 160 characters, and a title of at
+# most 65. The build refuses a material over the limits; this holds the
+# hand-written pages, the decks and the process map to them too.
+PAGES = sorted(p for p in glob.glob(os.path.join(DOCS, "**", "*.html"), recursive=True)
+               if os.sep + os.path.join("presentations", "src") + os.sep not in p)
+for path in PAGES:
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    rel = os.path.relpath(path, ROOT)
+    h1 = len(re.findall(r"<h1[\s>]", text))
+    if h1 != 1:
+        fail(f"{rel}: {h1} <h1> elements — a page has one (a later heading set like it: <h2 class=\"h1\">)")
+    m = re.search(r'<meta name="description" content="([^"]*)"', text)
+    if not m or not m.group(1).strip():
+        fail(f"{rel}: no meta description")
+    elif len(html.unescape(m.group(1))) > 160:
+        fail(f"{rel}: the meta description is {len(html.unescape(m.group(1)))} characters, over 160")
+    m = re.search(r"<title>(.*?)</title>", text, re.S)
+    if not m or not m.group(1).strip():
+        fail(f"{rel}: no <title>")
+    elif len(html.unescape(m.group(1).strip())) > 65:
+        fail(f"{rel}: the title is {len(html.unescape(m.group(1).strip()))} characters, over 65")
 
 with tempfile.TemporaryDirectory() as tmp:
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",

@@ -1,0 +1,36 @@
+/* The decks' fonts, kept beside them rather than fetched from Google Fonts,
+   so that a deck depends on no host but its own: docs/presentations/build.py
+   inlines them into each deck as data URIs, as it does the screenshots.
+   Taken from fonts.googleapis.com (the latin subset; the decks are in
+   English): Bricolage Grotesque and IBM Plex Sans and Mono, under the SIL
+   Open Font License 1.1, whose text and copyrights are in OFL.txt beside
+   this file. Bricolage Grotesque and IBM Plex Sans are variable fonts:
+   one file holds every weight the decks use. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url(BricolageGrotesque-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(IBMPlexSans-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(IBMPlexMono-500-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(IBMPlexMono-600-latin.woff2) format('woff2');
+}

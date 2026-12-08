@@ -53,7 +53,7 @@ code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding
 @media (max-width:1200px){.nav ul{gap:16px}.nav .wrap{gap:20px}}
 @media (max-width:1100px){.nav ul{display:none}}
 @media (max-width:760px){.nav-go span{display:none}.nav-go{padding:7px 10px}}
-@media (max-width:480px){.nav .wrap{gap:10px}.nav-about,.nav-about + .nav-link{padding:6px 10px}.nav-about + .nav-link{margin-left:0}.brand span{display:none}}
+@media (max-width:480px){.nav .wrap{gap:10px}.nav-about,.nav-about + .nav-link{padding:6px 11px}.nav-about + .nav-link{margin-left:0}.brand span{display:none}}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:999px;font:600 15px var(--sans);border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s}
 .btn:hover{text-decoration:none;transform:translateY(-1px)}
@@ -101,6 +101,8 @@ footer a{color:var(--ink-2)}
 .foot-brand{display:inline-flex;align-items:center;gap:10px}
 .foot-brand img{width:26px;height:auto}
 .foot-home{display:inline-flex;color:inherit}.foot-home:hover{color:var(--ink)}
+/* on a phone the footer's lines are centred and closer together */
+@media (max-width:600px){footer .wrap{flex-direction:column;justify-content:center;gap:10px;text-align:center}.foot-brand{flex-direction:column;gap:6px}}
 
 /* ── the materials hub ── */
 .groups{display:grid;gap:56px}
@@ -256,7 +258,9 @@ a.mcard small{color:var(--muted);font-size:13px}
 .principles{margin-bottom:44px}
 .muted{color:var(--muted)}
 .prose :not(pre) > code{overflow-wrap:anywhere}
-@media (max-width:400px){.nav-about,.nav-about + .nav-link{padding:5px 9px;font-size:13px}.nav .wrap{gap:8px}}
+@media (max-width:430px){.nav-about,.nav-about + .nav-link{padding:5px 9px;font-size:13px}.nav .wrap{gap:8px}.nav-pages{gap:6px}}
+/* the narrowest phones: the nav fits without pushing the page sideways */
+@media (max-width:370px){.nav .wrap{gap:5px}.nav-pages{gap:5px}.nav-go{padding:6px 8px}.brand img{width:28px;height:auto}.nav-about,.nav-about + .nav-link{padding:5px 7px;font-size:12.5px}}
 
 /* Each page family leans a little its own way — the roadmap towards the
    blue of its nav button, the materials towards the orange of theirs —

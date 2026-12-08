@@ -13,6 +13,8 @@
 #   tests/run --changed       the benches that name a file changed against HEAD
 #                             (staged or not) — the check before a commit
 #   tests/run hooks io        the benches named
+#   tests/run --site          the site's benches alone (SITE)
+#   tests/run --sclaude       every bench but the site's own
 #   tests/run -j 4 ...        at most four at a time (default: the CPU count)
 #
 # Not named *.py, so that `tests/*.py` still means the benches and nothing else.
@@ -67,23 +69,60 @@ def all_benches():
     return sorted(f[:-3] for f in os.listdir(HERE) if f.endswith(".py"))
 
 
+# The site's benches: what a change to the site (site/, docs/ but its guides)
+# runs, with the benches that name the changed file by its whole path — not
+# by its bare name: the site's file names (index, pages, contact…) are
+# words half of sclaude's benches contain. The first three guard the site
+# alone and are left out of --sclaude; release and help-links guard a
+# meeting of the two and run for either.
+SITE_ONLY = {"site", "site-mobile", "agents"}
+SITE = sorted(SITE_ONLY) + ["release", "help-links"]
+# sclaude's files the site is built from too (the help page, the process
+# map, the config's schema): they run both sets.
+SITE_SOURCES = ("docs/troubleshooting.md", "sclaude/lib/flow/process", "sclaude/lib/core/cycle_steps.py",
+                "sclaude/lib/core/config_schema.py",
+                "sclaude/lib/core/config_menu.py", "sclaude/config.example.json")
+# What lint.py does not read: a change of these alone does not start it.
+NOT_CODE = (".html", ".css", ".js", ".mjs", ".md", ".json", ".xml", ".txt", ".jpg", ".jpeg", ".png", ".webp", ".svg",
+            ".mp4", ".woff2", ".csv", ".xlsx", ".yml", ".toml")
+
+
+def site_file(name):
+    """A file of the site: site/, and docs/ but for sclaude's guides (the
+    Markdown beside the pages, which the wiki is built from) and the config's
+    schema, which sclaude writes."""
+    if name.startswith("site/"):
+        return True
+    if not name.startswith("docs/") or name.startswith("docs/schema/"):
+        return False
+    return not (name.endswith(".md") and (name.count("/") == 1 or name == "docs/presentations/README.md"))
+
+
 def changed_benches():
     """The benches that name a changed file — a bench names what it guards."""
     names = set(git("diff", "--name-only", "HEAD").split())
     names |= set(git("diff", "--name-only", "--cached").split())
     # A new file, not yet added, is a change too.
     names |= set(git("ls-files", "--others", "--exclude-standard").split())
+    # The static checks read the Python and the shell, wherever they are; a
+    # page, a stylesheet or a picture alone is not theirs.
+    lint = any(not n.endswith(NOT_CODE) for n in names)
     # This file: no bench guards it, and its name is in every one of them.
     names.discard("tests/run")
-    words = {os.path.splitext(os.path.basename(n))[0] for n in names}
-    picked = set()
+    site = {n for n in names if site_file(n)}
+    picked = set(SITE) if site or any(n.startswith(SITE_SOURCES) for n in names) else set()
+    words = {os.path.splitext(os.path.basename(n))[0] for n in names - site}
     for bench in all_benches():
+        if bench in words:  # a bench changed runs itself
+            picked.add(bench)
+            continue
         with open(os.path.join(HERE, bench + ".py"), errors="replace") as fh:
             text = fh.read()
-        if bench in words or any(w and w in text for w in words):
+        # A file of the site is matched by its whole path (docs/install,
+        # site/build.py), not by a bare name every other bench has.
+        if any(n in text for n in site) or (bench not in SITE_ONLY and any(w and w in text for w in words)):
             picked.add(bench)
-    # The static checks read every file: any change to code is theirs.
-    if names:
+    if lint:
         picked.add("lint")
     return sorted(picked)
 
@@ -137,6 +176,8 @@ def main():
     ap = argparse.ArgumentParser(prog="tests/run")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--changed", action="store_true")
+    ap.add_argument("--site", action="store_true")
+    ap.add_argument("--sclaude", action="store_true")
     ap.add_argument("benches", nargs="*")
     args = ap.parse_args()
 
@@ -150,6 +191,10 @@ def main():
         if not benches:
             print("no bench names a changed file")
             return 0
+    elif args.site:
+        benches = SITE
+    elif args.sclaude:
+        benches = [b for b in all_benches() if b not in SITE_ONLY]
     else:
         benches = all_benches()
 

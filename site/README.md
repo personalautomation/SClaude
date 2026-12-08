@@ -29,6 +29,9 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   (short pieces from practice, many first posted on LinkedIn) and `Decks`;
   `order` sorts the cards inside a group. The hub's "Latest" shows the three
   newest by `updated`, which is also the date on the card and the page.
+- `tab` (optional) is the title in the browser tab and search results when
+  `title` is longer than 55 characters (the build refuses a longer one); the
+  page's heading and its share card keep `title`.
 - `length` (optional) replaces "N min read" on the card and the page:
   "17 slides", "3 min read · 7 min video".
 - `linkedin` (optional) is the address of the post a note first appeared in;
@@ -201,3 +204,43 @@ Three addresses on sclaude.dev are part of the tool, not of the site's story:
 
 Renaming or moving any of them breaks installed copies of sclaude, whose
 lines and files keep the old address.
+
+## What a review of a site change checks
+
+Besides the tests, a review of a change to the site — `/sreview` or any
+other — reads it against these. Each comes from a problem that reached the
+live site, or nearly did.
+
+- **Phones.** Every page the change touches, at 320, 360, 412 and 430 px:
+  nothing is wider than the screen (the page's `scrollWidth` equals the
+  viewport) and no text is cut. What did it before: the nav at 340–430 px;
+  a `white-space:nowrap` pill; a `fieldset`, which is as wide as its content
+  unless given `min-width:0`; a flex item with `overflow:visible`, whose
+  minimum width is then its content's (`min-width:0` again); children of a
+  column flex row aligned to one side, wider than the row (`max-width:100%`);
+  a long URL (`overflow-wrap:break-word`, not `anywhere`, which shrinks
+  tables and grids too); a wide table, which scrolls inside itself.
+  `tests/site-mobile.py` finds them all; a screenshot settles how the fix
+  looks.
+- **The three copies.** The nav and the footer are styled three times —
+  `docs/index.html`, `docs/contact.html` and `docs/pages.css` — and a
+  breakpoint, a padding or a gap changed in one changes in all three.
+- **Rule order.** These stylesheets are long and flat: a phone rule placed
+  before the base rule of the same specificity loses to it silently. Put
+  `@media` overrides after what they override.
+- **Something laid over a neighbour** (a negative margin, `overflow:visible`)
+  is drawn on top of it and takes the tap: check the element at that point,
+  not only the picture.
+- **Search.** One `<h1>` per page (a deck's later heading set like its
+  cover is `<h2 class="h1">`); a meta description on every page, 160
+  characters at most; a title of at most 65 in the tab (a material's `tab`,
+  55 before " — SClaude"). The build refuses a material over either limit,
+  and `tests/site.py` every page. A description cut to fit keeps the selling point
+  (policy P-18 of the review).
+- **robots.txt** matches by prefix and takes the query string in: a
+  `Disallow` is read against the Worker's routes and every address the AI
+  Catalog, `llms.txt` and the Server Card send agents to, which stay open.
+- **Built and drawn.** The built pages are rebuilt (`tests/site.py` fails on
+  a stale one), and a new material, or one whose title or length changed,
+  gets its share card drawn again: `site/og.mjs` draws only missing cards,
+  so delete the old one or pass `--all`.

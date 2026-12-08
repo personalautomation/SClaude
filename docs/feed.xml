@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-07T00:00:00Z</updated>
+  <updated>2026-12-08T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>Claude Code SDLC: a team's development cycle built on Claude Code</title>
+    <link href="https://sclaude.dev/materials/claude-code-sdlc.html"/>
+    <id>https://sclaude.dev/materials/claude-code-sdlc.html</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.</summary>
+    <category term="Approach"/>
+  </entry>
   <entry>
     <title>Big features, built in parts</title>
     <link href="https://sclaude.dev/materials/big-features-in-parts.html"/>
@@ -67,7 +75,7 @@
     <link href="https://sclaude.dev/materials/the-playbook-play-by-play.html"/>
     <id>https://sclaude.dev/materials/the-playbook-play-by-play.html</id>
     <updated>2026-11-23T00:00:00Z</updated>
-    <summary>Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.</summary>
+    <summary>Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude runs each play of a Claude Code SDLC, from plan to maintain.</summary>
     <category term="Notes"/>
   </entry>
   <entry>
@@ -236,14 +244,6 @@
     <id>https://sclaude.dev/materials/spec-driven-development.html</id>
     <updated>2026-09-25T00:00:00Z</updated>
     <summary>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Harness engineering: building the environment agents write code in</title>
-    <link href="https://sclaude.dev/materials/harness-engineering.html"/>
-    <id>https://sclaude.dev/materials/harness-engineering.html</id>
-    <updated>2026-09-18T00:00:00Z</updated>
-    <summary>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</summary>
     <category term="Approach"/>
   </entry>
 </feed>

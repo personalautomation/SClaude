@@ -30,4 +30,4 @@ The playbook: the agent "may act up to the production gate and cannot pass it." 
 
 Hosting and database platforms already watch production well. SClaude's users are small teams, so it plugs into the best of those tools instead of copying them.
 
-The playbook is the map. SClaude is a road built on it. [The review recipes](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) are the part of the road that took the longest to build.
+The playbook is the map. SClaude is a road built on it: [a Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) for a team. [The review recipes](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html) are the part of the road that took the longest to build.

@@ -18,6 +18,7 @@
 ## Approach
 
 - [AI SDLC: what it is, maturity levels and how to start](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.
+- [Claude Code SDLC: a team's development cycle built on Claude Code](https://sclaude.dev/materials/claude-code-sdlc.html): What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.
 - [Harness engineering: building the environment agents write code in](https://sclaude.dev/materials/harness-engineering.html): What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.
 - [Spec-driven development with AI agents](https://sclaude.dev/materials/spec-driven-development.html): Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.
 - [Agentic development: how a team works with AI agents](https://sclaude.dev/materials/agentic-development.html): What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.
@@ -50,7 +51,7 @@
 - [Where SClaude came from](https://sclaude.dev/materials/where-sclaude-came-from.html): From a large corporation's AI programme to startups on one subscription: how SClaude began, what it does, and why the retrospective became its best teacher.
 - [SClaude is public: why it exists and what makes it different](https://sclaude.dev/materials/sclaude-is-public.html): SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.
 - [Big features, built in parts](https://sclaude.dev/materials/big-features-in-parts.html): When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.
-- [Anthropic's AI-native SDLC playbook, play by play in practice](https://sclaude.dev/materials/the-playbook-play-by-play.html): Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude does each play: plan, build, test, evals, deploy, maintain.
+- [Anthropic's AI-native SDLC playbook, play by play in practice](https://sclaude.dev/materials/the-playbook-play-by-play.html): Anthropic's AI-native SDLC playbook says how a team should work with agents. How SClaude runs each play of a Claude Code SDLC, from plan to maintain.
 - [A harness needs a developer's hands and a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html): An AI harness touches every process in a company, so it is not only a developer's tool. Why building one takes management and engineering in one head.
 - [AI code review that knows when to stop: what broke, and the recipes we kept](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html): Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.
 

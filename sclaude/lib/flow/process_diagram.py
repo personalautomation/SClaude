@@ -607,6 +607,8 @@ background:var(--surface);color:var(--ink)}
 .sw{width:22px;height:14px;border-radius:4px;border:2px solid}
 table{border-collapse:collapse;width:100%;background:var(--surface);border-radius:12px;overflow:hidden}
 th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line);font-size:13.5px}
+/* on a phone the commands' table scrolls inside itself, not the page */
+@media (max-width:700px){table.cmds{display:block;overflow-x:auto}.lead code{overflow-wrap:break-word}}
 th{background:var(--lane-b);font-weight:600}
 td code{white-space:nowrap}
 a{color:var(--cloud)}

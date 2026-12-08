@@ -261,6 +261,7 @@ def _doc():
 <meta name="viewport" content="width=device-width,initial-scale=1">
 """ + page_asset.tab_icon("🗺") + """
 <title>sclaude Process Map</title>
+<meta name="description" content="SClaude's feature cycle as BPMN: who does what, in which order, every way back, and every command with the place it leads to.">
 <style>%s
 %s</style><style id="pagesize">@page{size:A4 landscape;margin:12mm 9mm 9mm}</style></head><body><main>
 <section style="page:s1" id="map-overview">

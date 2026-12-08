@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 sys.path.insert(0, str(HERE))
-from build import inline_images, published  # noqa: E402
+from build import inline_assets, published  # noqa: E402
 
 SECTION = re.compile(r'<section class="slide[^"]*"[^>]*>.*?</section>', re.S)
 
@@ -95,7 +95,7 @@ def divider(n, title, lede):
     return f'''<section class="slide cover">
   <div class="eyebrow">Part {n} of 3</div>
   <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:28px">
-    <h1 style="font-size:72px">{title}</h1>
+    <h2 class="h1" style="font-size:72px">{title}</h2>
     <p class="lede" style="max-width:56ch">{lede}</p>
   </div>
 </section>'''
@@ -153,7 +153,7 @@ PHONE = '''<section class="slide">
 CLOSE = '''<section class="slide cover">
   <div class="eyebrow">In summary</div>
   <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:34px">
-    <h1 style="font-size:60px">Find the flow everyone repeats.<br>Automate it once.<br>Keep people on the decisions.</h1>
+    <h2 class="h1" style="font-size:60px">Find the flow everyone repeats.<br>Automate it once.<br>Keep people on the decisions.</h2>
     <div class="g3">
       <div class="col"><h2 style="color:var(--signal)">Doable</h2><p class="muted">Runs on the laptops a team already has, on free tiers, installed with one script.</p></div>
       <div class="col"><h2 style="color:var(--signal)">Controllable</h2><p class="muted">A fixed path, gates on evidence, rules that hold, people at every decision.</p></div>
@@ -269,8 +269,8 @@ def write(out):
             .replace("{{MARK}}", "sclaude · the full story").replace("{{OTHER}}", ""))
     page = (GENERATED + head + "\n\n".join(deck) + "\n"
             + animations() + "\n" + tail)
-    assert "{{" not in page.replace("{{IMG:", "")
-    Path(out).write_text(published(inline_images(page)))
+    assert "{{" not in page.replace("{{IMG:", "").replace("{{FONTS}}", "")
+    Path(out).write_text(published(inline_assets(page)))
     return len(deck)
 
 

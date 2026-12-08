@@ -988,6 +988,21 @@ ensure_dev() {
     fi
   fi
 
+  # A server sclaude started for this tree on a port it no longer records
+  # holds the one-server-per-directory lock of Next-style frameworks, so
+  # every start dies on it (docs/sclaude.md). Ours by SCLAUDE_DEV_TREE.
+  local other_port other_pid
+  while read -r other_port other_pid; do
+    [[ -n "$other_pid" && "$other_port" != "$port" ]] || continue
+    proc_env_has "$other_pid" "SCLAUDE_DEV_TREE=$wt" || continue
+    # Started for the port recorded now: part of a start still compiling
+    # (an API beside the app, an inspector), not one left over.
+    proc_env_has "$other_pid" "PORT=$port" && continue
+    dev_in_tree "$(dev_cwd "$other_pid")" "$wt" || continue
+    info "  dev server: stopping this tree's own server left on :$other_port — it holds the one-server lock"
+    stop_dev_pid "$other_pid" "$other_port"
+  done < <(ports_pids | awk -v p="$port" '$1 != p && !seen[$2]++')
+
   # setsid takes the server into a session of its own, nohup detaches it from
   # the terminal: without this it dies along with sclaude, and until then holds
   # claude's session. --fork is essential: without it setsid does not create a

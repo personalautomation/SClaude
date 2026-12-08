@@ -1518,7 +1518,8 @@ def review_state(cwd, pr, repo):
              purpose (marked "not-reviewed"): nothing to answer, and nothing a
              session could do to have it run. `unreviewed: label` when the
              `no-review` label skipped it, which may be sclaude's own left
-             over (review_close_gate).
+             over (review_close_gate). `unreviewed: no workflow` when the
+             repository has no review workflow at all (no_review_workflow).
     unfinished  the review started on the pushed head and handed back before
              it finished (UNFINISHED_TITLE), with nothing else open: no
              session could answer it; the review is run again (the gate).
@@ -1557,10 +1558,15 @@ def review_state(cwd, pr, repo):
     # reviewed here, with Actions left out, may well have.
     if not rollup and recent(view.get("createdAt"), cwd):
         return "pending"
-    if not rollup and not local:
-        return "unknown"
     if any(running(c) for c in rollup):
         return "pending"
+    # No checks at all: a repository with no review workflow either, which
+    # the mark below reads (no_review_workflow), with what people said.
+    absent = no_review_workflow(cwd, pr, repo, rollup, view.get("createdAt"))
+    if absent == "wait":
+        return "pending"
+    if not rollup and not local and absent != "none":
+        return "unknown"
     # Somebody's own review — a person writing a comment — is not in the
     # findings check, and neither is a red build. The findings check itself is
     # judged below, where it can be told whether its red is still true.
@@ -1589,6 +1595,11 @@ def review_state(cwd, pr, repo):
         # skipped, review_label_lift). Said as the label's, which the gate
         # tells from the workflow's own skip.
         mark = "reviewed" if read_here(cwd, pr, head) else "label"
+    elif not latest and not reviews and absent == "none":
+        # A repository with no review workflow: no session can make one run,
+        # and one opened for it found nothing to do. Said as not reviewed —
+        # unless a pass here read the head.
+        mark = "reviewed" if read_here(cwd, pr, head) else "none"
     elif not latest:
         # The review job may still be about to write it; a project without the
         # workflow never will. A review check in the rollup tells them apart.
@@ -1616,7 +1627,7 @@ def review_state(cwd, pr, repo):
     # without "reviewed" (an older workflow, no mark) stays "unknown".
     if latest:
         mark = latest.get("external_id") or ""
-    if mark not in ("reviewed", "not-reviewed", "label"):
+    if mark not in ("reviewed", "not-reviewed", "label", "none"):
         return "unknown"
 
     # What people said. The bot's own words are covered by the findings check
@@ -1644,6 +1655,8 @@ def review_state(cwd, pr, repo):
         return "unfinished"
     if mark == "label":
         return "unreviewed: label"
+    if mark == "none":
+        return "unreviewed: no workflow"
     return "clean" if mark == "reviewed" else "unreviewed"
 
 
@@ -1814,7 +1827,8 @@ def close_state(cwd, pr, repo):
     """Whether step 4 may close, as one line: `ok`, `pending`, `open: <why>`,
     `yours: <n>` when only threads the person decided to keep are open,
     `unreviewed` when nothing is open but nobody reviewed the head
-    (skipped_unread; `unreviewed: label` when the label skipped it),
+    (skipped_unread; `unreviewed: label` when the label skipped it,
+    `unreviewed: no workflow` when nothing in Actions reviews it at all),
     `gone: merged` or `gone: closed` for a pull request no longer open, and
     `unknown` when GitHub did not answer about it.
 
@@ -1854,10 +1868,13 @@ def close_state(cwd, pr, repo):
     rollup = view.get("statusCheckRollup") or []
     if not rollup and recent(view.get("createdAt"), cwd):
         return "pending"
-    if not rollup and review_mode(cwd) != "local":
-        return "ok"
     if any(running(c) for c in rollup):
         return "pending"
+    absent = no_review_workflow(cwd, pr, repo, rollup, view.get("createdAt"))
+    if absent == "wait":
+        return "pending"
+    if not rollup and review_mode(cwd) != "local" and absent != "none":
+        return "ok"
     # The session no longer waits for the review: the gate does, here. A
     # fast CI finishes before the review's check even registers on the head,
     # and the findings check comes after the review — read as "nothing
@@ -1895,7 +1912,39 @@ def close_state(cwd, pr, repo):
     skip = review_mode(cwd) != "local" and skipped_unread(cwd, pr, repo, head, rollup)
     if skip:
         return "unreviewed: label" if skip == "label" else "unreviewed"
+    # Nothing in Actions reviews it at all: closed as `ok`, the step said the
+    # review had answered, and the pull request was merged unread.
+    if absent == "none" and not read_here(cwd, pr, head):
+        return "unreviewed: no workflow"
     return "ok"
+
+
+def no_review_workflow(cwd, pr, repo, rollup, created=None):
+    """Under `review: github`, whether nothing in Actions will review this
+    pull request: `none` when no active workflow has a review word in its
+    name or file and no review check is on any of its commits
+    (reviewed_before); `wait` for that within the grace after a push, when
+    the check may not be registered yet; empty otherwise, or when any of it
+    cannot be read."""
+    if review_mode(cwd) != "github":
+        return ""
+    if any(names_review(c.get("name") or c.get("context")) for c in rollup):
+        return ""
+    # The one call first: it settles most repositories, which have a review
+    # workflow, before the walk over the commits' checks.
+    flows = gh_list("repos/%s/actions/workflows" % repo, cwd, key="workflows")
+    if flows is None:
+        return ""
+    def a_review(w):
+        words = "%s %s" % (w.get("name") or "", os.path.basename(w.get("path") or ""))
+        return names_review(re.sub(r"[-_.]", " ", words))
+    if any((w.get("state") or "") == "active" and a_review(w)
+           for w in flows if isinstance(w, dict)):
+        return ""
+    before = reviewed_before(cwd, pr, repo)
+    if before is None or before[0]:
+        return ""
+    return "wait" if recent(created, cwd) else "none"
 
 
 def skipped_unread(cwd, pr, repo, head, rollup):

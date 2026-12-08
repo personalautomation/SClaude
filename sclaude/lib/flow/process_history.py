@@ -891,8 +891,15 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
             # Done is seen again on every look before the merge: a verdict is
             # one only after QA was sent to look.
             if op == "in":
-                places.point("in_qa", at)
-                places.enter("qa_check", at, "qa")
+                # A config with no board draws neither place (PASS carries
+                # the arrows past them): a QA hand-off is then no stay of
+                # its own, and adding them made a way the map does not have.
+                # Each on its own: a Done column with no QA column draws
+                # qa_check (board.done) without in_qa (board.qa).
+                if "in_qa" in process_model.NODES:
+                    places.point("in_qa", at)
+                if "qa_check" in process_model.NODES:
+                    places.enter("qa_check", at, "qa")
                 qa_open = True
             elif qa_open or op == "back":
                 places.leave("qa", at)

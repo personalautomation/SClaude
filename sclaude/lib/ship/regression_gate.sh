@@ -505,7 +505,9 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
       return 1
     fi
 
-    # 4 means the friction review after the session fixed the orchestrator.
+    # 4 means the friction review after the session committed to the branch —
+    # the session rules, a deferred entry — which may well be what was in the
+    # way, so the stage is tried again, said as what happened.
     # The stage is run again rather than reported: a red run must never be
     # something the cycle walks past, and "carry on with sclaude <feature>" was
     # exactly that. The attempt is given back — it was not the branch that was
@@ -536,9 +538,9 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
         state_set "$state" "regression.$stage.attempts" "$attempts"
       fi
       echo ""
-      info "  The friction review fixed the orchestrator — running $stage again."
+      info "  The friction review committed to the branch — running $stage again."
       if [[ "$stage" == "preview" ]]; then
-        info "  Restarting sclaude so the run uses the fixed code."
+        info "  Restarting sclaude so the run uses the code on disk now."
         regression_restart "$wt" "$slug" "$stage"
       fi
       continue

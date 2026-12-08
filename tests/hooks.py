@@ -696,6 +696,14 @@ FORBIDDEN = [
     ("vercel project inspect --yes", DENY),
     ("vercel project inspect --scope t", DENY),
     ("vercel projects inspect --cwd app", DENY),
+    # Help and the version print and stop: nothing is deployed. A flag's
+    # value is never one (`--cwd --help` names a directory).
+    ("vercel --help", ALLOW),
+    ("vercel -h", ALLOW),
+    ("vercel deploy --help", ALLOW),
+    ("vercel --version", ALLOW),
+    ("vercel --cwd --help --prod", DENY),
+    ("vercel deploy --prod -- --help", DENY),
     ("vercel project add app", DENY),
     ("vercel project rm app", DENY),
     # Writing to Vercel is still the human's step, subcommand or not.

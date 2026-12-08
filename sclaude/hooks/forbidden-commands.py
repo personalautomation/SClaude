@@ -159,6 +159,10 @@ VERCEL_VALUED = ("--cwd", "--scope", "-S", "--token", "-t", "--team", "-T",
                  "--local-config", "-A", "--global-config", "-Q")
 # The global options that take no value.
 VERCEL_GLOBAL_FLAGS = ("--debug", "-d", "--no-color", "--help", "-h", "--version", "-v")
+# Options that make the CLI print its help or its version and stop, before any
+# subcommand runs: `vercel --help` and `vercel deploy --help` deploy nothing.
+# Not `-v`, which a subcommand may read as something else.
+VERCEL_HELP = ("--help", "-h", "--version")
 # A subcommand whose whole work is reading: nothing after it can make it write.
 # Others name a group (projects, env), and a write follows them.
 VERCEL_ONE_WORD = (("inspect",), ("ls",), ("list",), ("logs",), ("whoami",))
@@ -195,6 +199,11 @@ def vercel_refuses(words, raw=None):
         if w.split("=", 1)[0] in VERCEL_VALUED:
             i += 1
             continue
+        # After `--` every word is positional: `-- --help` is a path.
+        if w == "--":
+            break
+        if w in VERCEL_HELP:
+            return None
         # Before the subcommand only global options: any other flag there
         # makes the call a deploy, `vercel --prod ls` deploying the directory
         # ls to production.

@@ -409,6 +409,46 @@ def main():
                 server.kill()
             server.wait()
 
+        # A server sclaude started for the tree on a port it no longer records
+        # holds the framework's one-server lock: every new start died on it.
+        # It is stopped — known by SCLAUDE_DEV_TREE, not by its directory
+        # alone: a server a session runs for its own tests stays.
+        old = tree(root, "old", "15-moved")
+        os.makedirs(os.path.join(old, "apps", "web"))
+        port_o = int(bash(root, 'feature_port "%s"' % old))
+        spare = free_block(3)
+        def serve(port, env):
+            return subprocess.Popen(
+                [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+                cwd=os.path.join(old, "apps", "web"), stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, **env))
+        stale = serve(spare, {"SCLAUDE_DEV_TREE": old})
+        own = serve(spare + 1, {})
+        sibling = serve(spare + 2, {"SCLAUDE_DEV_TREE": old, "PORT": str(port_o)})
+        try:
+            for _ in range(40):
+                if all(bash(root, 'dev_pid %d' % (spare + i)) for i in range(3)):
+                    break
+                subprocess.run(["sleep", "0.1"])
+            out = bash(root, 'source "%s/core/project.sh"\nforce_env() { return 0; }\n'
+                             'info() { echo "$*"; }\n'
+                             'DEV_START_WAIT=0 ensure_dev "%s" 2>&1' % (LIB, old))
+            for _ in range(40):
+                if stale.poll() is not None:
+                    break
+                subprocess.run(["sleep", "0.1"])
+            check("the tree's server on a port no longer recorded is stopped", stale.poll() is not None, True)
+            check("and it is said", "left on :%d" % spare in out, True)
+            check("a server of the tree that sclaude did not start stays", own.poll() is None, True)
+            check("a listener of the start for the recorded port stays", sibling.poll() is None, True)
+            check("the recorded port stays", state(old)["dev"]["port"], port_o)
+            bash(root, 'stop_dev "%s"' % old)
+        finally:
+            for s in (stale, own, sibling):
+                if s.poll() is None:
+                    s.kill()
+                s.wait()
+
         # The PATH left for sclaude-proxy's lazy starts is kept only when the
         # product's dev command is on it. A start without it wrote its PATH
         # over a good one; every lazy start read that back, failed on the

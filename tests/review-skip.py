@@ -291,6 +291,71 @@ try:
     # `unreviewed`; read by a pass here: the pass's threads decide. A red
     # `not-reviewed` (capped, unfinished) is no skip, and its red explained
     # away is `ok`.
+    # A repository with no review workflow at all: no review check on the
+    # head or its earlier commits, and no active workflow named a review.
+    # Read as `ok` the step closed as a clean review and the pull request was
+    # merged unread; on the way in it opened a session with nothing to do.
+    def no_flow(fn, flows, fresh=False):
+        names = ("reviewed_before", "gh_list", "review_mode", "recent")
+        saved = {k: getattr(pr_context, k) for k in names}
+        pr_context.reviewed_before = lambda cwd, pr, repo: (False, False)
+        pr_context.gh_list = lambda path, cwd=None, key=None: (
+            flows if path.endswith("/actions/workflows") else saved["gh_list"](path, cwd, key))
+        pr_context.review_mode = lambda cwd: "github"
+        pr_context.recent = lambda created, cwd: fresh
+        try:
+            return fn()
+        finally:
+            for k, v in saved.items():
+                setattr(pr_context, k, v)
+    ci_only = [green[0]]
+    ci_flow = [{"name": "Checks", "state": "active"}]
+    review_flow = ci_flow + [{"name": "Claude Code Review", "state": "active"}]
+    check("close-no-review-workflow", no_flow(lambda: close(ci_only, []), ci_flow),
+          "unreviewed: no workflow")
+    check("close-review-workflow-not-yet-on-the-head",
+          no_flow(lambda: close(ci_only, []), review_flow), "ok")
+    check("close-workflows-unread-is-no-verdict", no_flow(lambda: close(ci_only, []), None), "ok")
+    check("state-no-review-workflow",
+          no_flow(lambda: state(world(rollup=ci_only, findings=[])), ci_flow), "unreviewed: no workflow")
+    check("state-review-workflow-not-yet-on-the-head",
+          no_flow(lambda: state(world(rollup=ci_only, findings=[])), review_flow), "unknown")
+    # No checks at all — no CI either — is the plainest case of it.
+    check("close-no-checks-at-all", no_flow(lambda: close([], []), []), "unreviewed: no workflow")
+    check("close-no-checks-but-a-thread-open",
+          no_flow(lambda: close([], [], [thread]), []).startswith("open:"), True)
+    check("state-no-checks-at-all",
+          no_flow(lambda: state(world(rollup=[], findings=[])), []), "unreviewed: no workflow")
+    # Just after a push the review's check may not be registered yet.
+    check("close-within-the-grace-waits",
+          no_flow(lambda: close(ci_only, []), ci_flow, fresh=True), "pending")
+    check("state-within-the-grace-waits",
+          no_flow(lambda: state(world(rollup=ci_only, findings=[])), ci_flow, fresh=True), "pending")
+    # What people said still counts with no checks at all.
+    check("state-no-checks-but-a-person-spoke",
+          no_flow(lambda: state(world(rollup=[], findings=[],
+                                      comments=[{"user": person, "body": "please change x"}])), []),
+          "dirty")
+    # The @claude mention workflow reviews nothing.
+    check("close-mention-workflow-is-no-review",
+          no_flow(lambda: close(ci_only, []),
+                  ci_flow + [{"name": "Claude Code", "path": ".github/workflows/claude.yml", "state": "active"}]),
+          "unreviewed: no workflow")
+    # A head a pass here read is reviewed, on the way in as on the way out.
+    saved_read = pr_context.read_here
+    pr_context.read_here = lambda cwd, pr, h: True
+    try:
+        check("state-no-workflow-read-here", no_flow(lambda: state(world(rollup=ci_only, findings=[])), ci_flow),
+              "clean")
+        check("close-no-workflow-read-here", no_flow(lambda: close(ci_only, []), ci_flow), "ok")
+    finally:
+        pr_context.read_here = saved_read
+    # A review workflow named without the word, known by its file.
+    for name, path in (("AI check", ".github/workflows/claude-code-review.yml"),
+                       ("AI check", ".github/workflows/pr_review.yml")):
+        check("close-review-workflow-known-as-%s" % os.path.basename(path),
+              no_flow(lambda: close(ci_only, []),
+                      ci_flow + [{"name": name, "path": path, "state": "active"}]), "ok")
     check("close-skipped-by-label", close(labelled, []), "unreviewed: label")
     check("close-skipped-not-reviewed-mark", close(green, skipped), "unreviewed")
     saved_explained = pr_context.findings_explained

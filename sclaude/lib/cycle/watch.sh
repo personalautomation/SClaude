@@ -126,7 +126,8 @@ watch_start() {
   # column's move would be about a move nobody waits for. The watch is armed
   # all the same, for a person's wait, and said where it begins
   # (watch_armed_said, from qa_wait).
-  [[ "${QA_MODE:-}" == auto ]] || watch_armed_said "$issue"
+  # Nor where the issue was found on no board: no column of it will move.
+  [[ "${QA_MODE:-}" == auto || -z "$now" ]] || watch_armed_said "$issue"
   return 0
 }
 
@@ -134,6 +135,10 @@ watch_start() {
 #
 #   watch_armed_said <issue>
 watch_armed_said() {
+  # No QA column, no board: there is no column to move, and the merge's own
+  # check says a line later that nothing will report whether QA looked. A
+  # promise here that Telegram will tell of a move contradicted it.
+  [[ -n "${QA_TO:-}" ]] || return 0
   echo ""
   # One line: the feed takes no indented line, and a sentence carried on to
   # one reached the phone cut in half.

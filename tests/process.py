@@ -1172,6 +1172,16 @@ with process.configured({"qa": "auto", "merge": "auto",
 check("history: with qa auto the check goes on to the handoff, no way missing",
       not process.process_history.off_lines(_qa) and "qa_verdict" not in [v.get("n") for v in _qa["visits"]],
       process.process_history.off_lines(_qa) + str([v.get("n") for v in _qa["visits"]]))
+# No board: neither In QA nor QA's check is on the map. The hand-off to QA
+# is still recorded (`qa in`), and adds no place the map does not draw.
+with process.configured({"deploy": {"preview": "deploy-it"}}):
+    _nb = process.history({}, [edge("09:00", "preview", "in_qa", "sclaude"),
+                               {"at": at("09:00"), "what": "qa", "op": "in"},
+                               edge("09:01", "merge", "merge_wait", "github", note="it is still a draft")], "merge")
+check("history: with no board a QA hand-off makes no way the map lacks",
+      not process.process_history.off_lines(_nb)
+      and not {"in_qa", "qa_check"} & {v.get("n") for v in _nb["visits"]},
+      process.process_history.off_lines(_nb) + str([v.get("n") for v in _nb["visits"]]))
 # A status session run_status marked as the preview's (`about`) plays on
 # the epilogue's copy beside the preview, and the way on goes from the place
 # before it: no deviation. One with no mark is the cycle's own epilogue.

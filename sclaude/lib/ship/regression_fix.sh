@@ -400,7 +400,7 @@ regression_fix() {
   # would stop the next run with "has that been dealt with?" about a cause the
   # fix was for. If the fix did not help, the next red run writes a new one.
   if [[ "$(state_get "$state" "friction.fix-$stage-$number.fixed" 2>/dev/null || true)" == "true" ]]; then
-    blocked_note_keep "$wt" "$stage" "the friction review changed sclaude"
+    blocked_note_keep "$wt" "$stage" "the friction review committed to the branch"
     return 4
   fi
 

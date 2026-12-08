@@ -118,9 +118,11 @@ review_entry_place() {
 # Why nobody reviewed a head the review in Actions skipped, as the end of a
 # sentence: the config's `review: off`, or a skip of the workflow's own.
 #
-#   review_skip_words <wt>
+#   review_skip_words <wt> [word]   (the gate's word, for the reason)
 review_skip_words() {
-  if [[ "$(project_review_mode "$1")" == off ]]; then
+  if [[ "${2:-}" == "unreviewed: no workflow" ]]; then
+    echo "the repository has no review workflow, so nothing reviews it under review: github — add the workflow, or review on this machine ($SELF config set review local)."
+  elif [[ "$(project_review_mode "$1")" == off ]]; then
     echo "the project config turns the review off ($SELF config)."
   else
     echo "the review in Actions skipped it (the no-review label on the pull request, or the workflow marked it not-reviewed)."
@@ -232,7 +234,9 @@ review_close_gate() {
       # The review in Actions has answered this head: out of its block — by
       # the workflow only where it reviewed the head, not where it skipped it.
       if [[ "$word" != pending && "$edges" -eq 1 && "$local_due" -eq 0 ]]; then
-        if [[ "$word" == unreviewed* ]]; then
+        if [[ "$word" == "unreviewed: no workflow" ]]; then
+          review_leave_run "$wt" sclaude "no review workflow in Actions"
+        elif [[ "$word" == unreviewed* ]]; then
           review_leave_run "$wt" sclaude "the review in Actions skipped the head"
         else
           review_leave_run "$wt" github "the review workflow"
@@ -661,7 +665,7 @@ review_close_gate() {
       # the history keeps.
       [[ -n "$REVIEW_UNREVIEWED" ]] || {
         REVIEW_CLOSE_HOW="the review was skipped" REVIEW_CLOSE_NOTE="the head unreviewed" REVIEW_UNREVIEWED=1
-        warn "  PR #$pr was NOT reviewed at $(git -C "$wt" rev-parse --short HEAD 2>/dev/null): $(review_skip_words "$wt")"
+        warn "  PR #$pr was NOT reviewed at $(git -C "$wt" rev-parse --short HEAD 2>/dev/null): $(review_skip_words "$wt" "$word")"
       } ;;
     gone:*)
       REVIEW_CLOSE_HOW="the PR is ${word#gone: }"

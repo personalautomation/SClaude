@@ -74,7 +74,7 @@ ship_failed() {
   case "$fix_rc" in
     4)
       [[ -n "$moved" ]] || fix_status_set "$state" prod orchestrator-fixed
-      info "  The friction review fixed the orchestrator — restarting sclaude."
+      info "  The friction review committed to the branch — restarting sclaude."
       exec "$INSTRUMENTS/bin/sclaude" "$slug" ;;
     5)
       info "  Put it right and carry on: $SELF $slug"
@@ -410,7 +410,9 @@ remind_prod() {
       # The gate passes a project that runs no preview suite as well, and the
       # history said "green" for a run that never was (preview_suite_said).
       cycle_edge "$wt" preview in_qa sclaude "$(preview_suite_said "$wt")"
-      cycle_edge "$wt" in_qa qa_check sclaude "the issue moved to ${QA_TO:-QA}"
+      # Only where there is a column to move it to: with no board, the map
+      # has neither place, and the history claimed a move that never was.
+      [[ -n "$QA_TO" ]] && cycle_edge "$wt" in_qa qa_check sclaude "the issue moved to $QA_TO"
       qa_sent "$wt"
       qa_missed "$issue" "${merged:-}" "$wt" && qa_skipped=1
       watch_start "$wt" "$slug" "$issue" "$pr"

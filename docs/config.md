@@ -82,6 +82,12 @@ Where the pull request's review runs at step 4.
   minutes and its Claude token. When its Claude job cannot run (the
   subscription's limit, no Actions minutes, a runner without network), step 4
   stops and says why.
+  A repository with no review workflow at all — no review check on any commit
+  of the pull request, and no active workflow with a review word in its name
+  or its file's name (a workflow answering @claude mentions is not one) — is
+  not reviewed: step 4 closes with no session, saying the pull request was NOT
+  reviewed and how to have it reviewed. That holds with no checks at all too;
+  just after a push sclaude waits for the review's check before deciding.
 - `github-local` — the same, and when the workflow cannot run the feature moves
   to the review on this machine for the rest of its life, and other features
   for a while after.

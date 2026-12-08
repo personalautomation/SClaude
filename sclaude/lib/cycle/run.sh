@@ -339,7 +339,7 @@ run_step() {
     elif [[ "$review_mode" == "local" ]]; then
       say "${GREEN}✓ The review on this machine found nothing in PR #$pr; every check is green and nobody commented.${OFF}"
     else
-      warn "  PR #$pr was NOT reviewed: $(review_skip_words "$wt")"
+      warn "  PR #$pr was NOT reviewed: $(review_skip_words "$wt" "$review_word")"
       info "  Every check is green and nobody commented."
     fi
     info "  Nothing open on the pull request, so no review session is opened."

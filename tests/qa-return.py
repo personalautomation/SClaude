@@ -217,6 +217,12 @@ try:
     check_true("watch-armed-said-when-waited", "QA watch armed on issue #7" in out)
     out, _, _ = run_bash("QA_MODE=auto; " + armed, tmp)
     check("watch-armed-unsaid-under-auto", "QA watch armed" in out, False)
+    # No board, no QA column: no column will move, so nothing is promised.
+    out, _, _ = run_bash(armed.replace('QA_TO="In QA"', 'QA_TO=""'), tmp)
+    check("watch-armed-unsaid-without-a-board", "QA watch armed" in out, False)
+    # An issue found on no board: no column of it will move either.
+    out, _, _ = run_bash(armed.replace('echo "In QA"; }', 'echo ""; }'), tmp)
+    check("watch-armed-unsaid-for-an-issue-on-no-board", "QA watch armed" in out, False)
     out, _, _ = run_bash('HOME=%s; watch_run_mark demo; echo "run=[$(state_get "$(watch_dir)/demo.json" run)]"; echo "pid=[$$]"'
                          % os.path.join(tmp, "home"), tmp)
     lines = dict(line.split("=", 1) for line in out.split())

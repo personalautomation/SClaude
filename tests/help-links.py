@@ -16,6 +16,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDRESS = "https://sclaude.dev/help/#"
 LINK = re.compile(re.escape(ADDRESS) + r"([a-z0-9-]+)")
@@ -55,16 +58,18 @@ for code in anchors:
     if code not in named:
         fail(f"docs/troubleshooting.md: the anchor {code!r} is linked from no line the code prints")
 
-with open(os.path.join(ROOT, "docs", "help", "index.html"), encoding="utf-8") as f:
-    page = f.read()
-for code in anchors:
-    if f'id="{code}"' not in page:
-        fail(f"docs/help/index.html: no id {code!r} — run python3 site/build.py")
+# The built page and its build, where the site is here (benchlib.SITE_HERE).
+if benchlib.SITE_HERE:
+    with open(os.path.join(ROOT, "docs", "help", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    for code in anchors:
+        if f'id="{code}"' not in page:
+            fail(f"docs/help/index.html: no id {code!r} — run python3 site/build.py")
 
-with open(os.path.join(ROOT, "site", "build.py"), encoding="utf-8") as f:
-    build = f.read()
-if 'BASE = "https://sclaude.dev/"' not in build or 'os.path.join(DOCS, "help", "index.html")' not in build:
-    fail(f"site/build.py no longer writes the page at {ADDRESS}")
+    with open(os.path.join(ROOT, "site", "build.py"), encoding="utf-8") as f:
+        build = f.read()
+    if 'BASE = "https://sclaude.dev/"' not in build or 'os.path.join(DOCS, "help", "index.html")' not in build:
+        fail(f"site/build.py no longer writes the page at {ADDRESS}")
 
 for f in failures:
     print("FAIL:", f)

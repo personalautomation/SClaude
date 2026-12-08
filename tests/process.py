@@ -27,6 +27,8 @@ LIB = os.path.join(ROOT, "sclaude", "lib")
 sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import process  # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
 
 failed = 0
 
@@ -478,12 +480,14 @@ check("position from the command line", out.split("\t")[0] == "preview", out)
 
 # --- the printed map ---------------------------------------------------------
 
-committed = read("docs", "presentations", "bpmn_diagrams.html")
-sys.path.insert(0, os.path.join(ROOT, "docs", "presentations"))
-from build import published  # noqa: E402 — the site's visit counter, added as it is published
 doc = process.doc()
-check("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
-      committed == published(doc))
+# The published page, where the site is here (benchlib.SITE_HERE).
+if benchlib.SITE_HERE:
+    committed = read("docs", "presentations", "bpmn_diagrams.html")
+    sys.path.insert(0, os.path.join(ROOT, "docs", "presentations"))
+    from build import published  # noqa: E402 — the site's visit counter, added as it is published
+    check("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
+          committed == published(doc))
 check("the doc has the detailed map as print sheets", 'id="sheets" class="print-only"' in doc
       and doc.count('class="sheet"') > 1)
 check("the doc lets the paper be chosen", 'id="paper"' in doc and "cutSheets" in doc)

@@ -654,6 +654,19 @@ export SCLAUDE_SESSION=%(session)s
     check("rules-maintainer", "without a question" in mine and "/sreview" in mine, True)
     check("rules-other", "without a question" in theirs and "--review" in theirs, True)
     check("rules-no-tags", "<if:" in mine or "<if:" in theirs, False)
+
+    # A copy installed without the site: a maintainer's workshop takes the
+    # whole tree, in its own worktree alone; anybody else's stays as the copy.
+    sparse = os.path.join(tmp, "sparse")
+    git(tmp, "clone", "-q", "--no-checkout", origin, sparse)
+    git(sparse, "sparse-checkout", "set", "--no-cone", "/*", "!/tests/")
+    git(sparse, "checkout", "-q")
+    for name, maint in (("whole-m", True), ("whole-o", False)):
+        wt = os.path.join(tmp, name)
+        git(sparse, "worktree", "add", "-q", "-b", name, wt, "HEAD")
+        sh('workshop_whole "%s"' % wt, maintainer=maint)
+        check(name + "-tests", os.path.isdir(os.path.join(wt, "tests")), maint)
+    check("whole-copy-stays", os.path.isdir(os.path.join(sparse, "tests")), False)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

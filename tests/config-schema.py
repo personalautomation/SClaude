@@ -41,7 +41,8 @@ props = schema["properties"]
 
 with open(os.path.join(ROOT, "docs", "schema", "config.json"), encoding="utf-8") as f:
     if f.read() != config_schema.text():
-        fail("docs/schema/config.json is stale — run python3 site/build.py")
+        fail("docs/schema/config.json is stale — run python3 site/build.py "
+             "(python3 sclaude/lib/core/config_schema.py > docs/schema/config.json where the site is not checked out)")
 
 if schema.get("$id") != "https://sclaude.dev/schema/config.json" or schema.get("additionalProperties") is not False:
     fail("the schema's $id or its closed top level changed")

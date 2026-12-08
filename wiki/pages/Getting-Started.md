@@ -7,8 +7,9 @@ curl -fsSL https://sclaude.dev/install | bash
 sclaude doctor          # what this machine still lacks, and how to fix it
 ```
 
-The line clones this repository into `~/sclaude` over HTTPS and runs its
-`install.sh` ([Installation](Setup#installation) has the same by hand). The
+The line clones this repository into `~/sclaude` over HTTPS — without the
+files of the website, which sclaude does not run — and runs its `install.sh`
+([Installation](Setup#installation) has the same by hand). The
 installer asks how this machine takes updates from the public `main` and
 whether it sends fixes back; by default nothing is sent without your yes.
 `sclaude doctor` lists every gap with the command that fixes it.

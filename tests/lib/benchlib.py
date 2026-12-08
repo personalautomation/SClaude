@@ -21,6 +21,12 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
+# Whether the site is here: a copy installed by sclaude.dev/install leaves it
+# out (the sparse-checkout of docs/install), and its workshops with it. A bench
+# that reads the site checks it only where this is true, or a contributor's
+# change goes red on a file their copy never had.
+SITE_HERE = os.path.exists(os.path.join(ROOT, "site", "build.py"))
+
 # A function starts at `name() {` at the start of a line and ends at the first
 # `}` at the start of a line outside a heredoc — a `}` in a heredoc's text is
 # the text's — or is a whole function on its own line.

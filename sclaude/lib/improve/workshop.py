@@ -93,11 +93,14 @@ def product_paths(tree, workshop):
     """The product's own files, by a path long enough to tell. sclaude's own
     folders in a product (.sclaude/, the review workflow it reads) are left
     out: the orchestrator names those by design."""
+    # sclaude's own files by what git holds, not what is on disk: a copy
+    # installed by sclaude.dev/install leaves the site out of the tree.
+    own = set(git(workshop, "ls-files").splitlines())
     out = set()
     for path in git(tree, "ls-files").splitlines():
         if "/" not in path or len(path) < 10 or path.startswith((".sclaude/", ".github/")):
             continue
-        if os.path.exists(os.path.join(workshop, path)):
+        if path in own:
             continue
         out.add(path)
     return out

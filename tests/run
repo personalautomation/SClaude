@@ -80,7 +80,7 @@ SITE = sorted(SITE_ONLY) + ["release", "help-links"]
 # sclaude's files the site is built from too (the help page, the process
 # map, the config's schema): they run both sets.
 SITE_SOURCES = ("docs/troubleshooting.md", "sclaude/lib/flow/process", "sclaude/lib/core/cycle_steps.py",
-                "sclaude/lib/core/config_schema.py",
+                "sclaude/lib/core/config_schema.py", "tests/lib/benchlib.py",
                 "sclaude/lib/core/config_menu.py", "sclaude/config.example.json")
 # What lint.py does not read: a change of these alone does not start it.
 NOT_CODE = (".html", ".css", ".js", ".mjs", ".md", ".json", ".xml", ".txt", ".jpg", ".jpeg", ".png", ".webp", ".svg",

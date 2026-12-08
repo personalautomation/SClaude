@@ -156,6 +156,23 @@ breaks the other silently — grep before you edit:
   wiki's Home and Getting-Started and both halves of `keepawake/docs.py`;
   `tests/get-sclaude.py` runs it.
 
+  Its clone leaves the site out (`--filter=blob:none` and a sparse-checkout,
+  which the workshops' worktrees inherit): `site/` and `docs/` but its
+  guides (`docs/*.md`, `docs/presentations/README.md`), `docs/schema/` and
+  `docs/install`. So nothing sclaude runs, or a test outside the site's
+  needs, may live there; a test that reads the site checks it only where
+  `SITE_HERE` in `tests/lib/benchlib.py` says it is here, or a
+  contributor's workshop goes red on a file their copy never had. A maintainer's workshop, which
+  goes to main, takes the whole tree in its worktree (`workshop_whole` in
+  `workshop.sh`, called by `workshop_make` and the workbench);
+  `product_paths` in `workshop.py` reads sclaude's files from git, not the
+  disk. `tests/get-sclaude.py` applies the patterns with a real git,
+  `tests/workshop.py` runs `workshop_whole`.
+
+  <!-- Added by Claude on 2026-12-08 at the user's request: a future user
+  should not download files sclaude does not need — each one reads as a
+  risk — and the maintainer's whole checkout stays as it is. -->
+
   <!-- Added by Claude on 2026-12-05 at the user's request: the domain
   sclaude.dev gives sclaude's messages a help page, its config a schema and
   its install one line. -->

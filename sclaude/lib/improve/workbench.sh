@@ -108,6 +108,7 @@ cmd_workshop() {
           || git -C "$INSTRUMENTS" rev-parse HEAD)" || die "sclaude's checkout has no main"
   git -C "$INSTRUMENTS" worktree add -q -b "$branch" "$wt" "$base" 2>/dev/null \
     || die "could not make the workshop at $wt"
+  workshop_whole "$wt"
 
   prompt="$(W_DIR="$wt" W_BRANCH="$branch" W_LIVE="$INSTRUMENTS" \
     W_MAINTAINER="$(developer_is_maintainer && echo yes || echo no)" \

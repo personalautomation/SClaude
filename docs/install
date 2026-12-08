@@ -11,7 +11,7 @@
 # terminal. A folder already holding the clone is not touched: its install.sh
 # runs again, and sclaude updates itself from there.
 #
-# The same as by hand:
+# The same as by hand (a plain `git clone` brings the site's files too):
 #
 #   git clone https://github.com/personalautomation/SClaude.git ~/sclaude
 #   cd ~/sclaude && ./install.sh
@@ -36,7 +36,24 @@ sclaude_get() {
     exit 1
   else
     echo "sclaude: cloning $repo into $dir"
-    git clone --quiet "$repo" "$dir"
+    # sclaude without its site: the pages, pictures, videos and decks of
+    # sclaude.dev are neither downloaded nor checked out, in this tree or in
+    # history (--filter fetches a file's content only when it is checked out).
+    # The guides in docs/ stay. `git sparse-checkout disable` brings the rest.
+    # A git without `sparse-checkout --no-cone` (before 2.35) checks out
+    # everything. The files come down at the checkout, after the clone: cut
+    # short there — a lost connection, Ctrl-C, a closed terminal — the folder
+    # is taken away again, so that the next run clones afresh rather than
+    # refusing a half-made checkout.
+    # The path is written into the trap now: it runs after the function, when
+    # its locals are gone.
+    trap "rm -rf $(printf %q "$dir"); echo 'sclaude: the download was cut short; run the same line again' >&2" EXIT
+    git clone --quiet --filter=blob:none --no-checkout "$repo" "$dir"
+    git -C "$dir" sparse-checkout set --no-cone \
+        '/*' '!/site/' '!/docs/*' '/docs/*.md' '/docs/presentations/README.md' '/docs/schema/' '/docs/install' 2>/dev/null \
+      || git -C "$dir" sparse-checkout disable 2>/dev/null || true
+    git -C "$dir" checkout --quiet
+    trap - EXIT
   fi
 
   cd "$dir"

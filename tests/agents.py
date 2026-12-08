@@ -11,6 +11,11 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
+if not benchlib.SITE_HERE:
+    print("agents: skipped — the site is not checked out here")
+    sys.exit(0)
 WORKER = os.path.join(ROOT, "site", "agents", "worker.js")
 DOCS = os.path.join(ROOT, "docs")
 

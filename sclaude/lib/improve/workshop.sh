@@ -91,8 +91,24 @@ workshop_make() {
   fi
   mkdir -p "$(dirname "$ws")"
   git -C "$INSTRUMENTS" worktree add -q -b "$branch" "$ws" "$base" >/dev/null 2>&1 || return 1
+  workshop_whole "$ws"
   workshop_py put "$rec" start "\"$base\""
   workshop_py put "$rec" branch "\"$branch\""
+}
+
+# A copy installed by sclaude.dev/install leaves the site out (the
+# sparse-checkout of docs/install), and the worktrees made from it inherit
+# that. A maintainer's change goes to main itself, where the tests that read
+# the site and its built pages must pass: their workshop takes the whole
+# tree, in that worktree alone. Anybody else's goes as a pull request, which
+# is checked on a whole checkout before it merges.
+#
+#   workshop_whole <worktree>
+workshop_whole() {
+  developer_is_maintainer || return 0
+  [[ "$(git -C "$1" config --bool core.sparseCheckout 2>/dev/null)" == true ]] || return 0
+  git -C "$1" sparse-checkout disable >/dev/null 2>&1 \
+    || warn "  the workshop could not fetch the site's files ($1): the tests that read the site skip there"
 }
 
 # sclaude core-open: the session that runs it may change sclaude, in the

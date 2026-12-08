@@ -24,6 +24,11 @@ import tempfile
 import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
+if not benchlib.SITE_HERE:
+    print("site-mobile: skipped — the site is not checked out here")
+    sys.exit(0)
 DOCS = os.path.join(ROOT, "docs")
 WIDTHS = [320, 360, 412, 430]
 

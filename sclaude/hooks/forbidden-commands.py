@@ -137,12 +137,22 @@ DB_PUSH_REASON = ("this environment is protected (or could not be identified) �
 # two-word prefix before the one-word one, so it matches ahead of a bare
 # `rollback`, which stays banned. `crons ls` lists a project's cron jobs
 # and their schedule, and changes nothing.
+# `project inspect` shows a project's settings (its framework, build command,
+# root directory, Node version) and changes nothing: a session asking why a
+# deploy failed before any deployment existed has nothing else to look at.
+# Only with a project's name: with none it inspects the directory's linked
+# project, and in a tree with no link the CLI offers to link it, which `--yes`
+# accepts — a `.vercel/` written, a project perhaps created. A named project
+# is inspected directly, with no prompt. `project add` and `project rm` stay banned.
 VERCEL_READS = {
     ("env", "ls"), ("inspect",), ("ls",), ("list",), ("logs",),
     ("whoami",), ("teams", "ls"), ("project", "ls"), ("projects", "ls"),
+    ("project", "inspect"), ("projects", "inspect"),
     ("domains", "ls"), ("certs", "ls"), ("dns", "ls"),
     ("rollback", "status"), ("promote", "status"), ("crons", "ls"),
 }
+# Reads only when they name the project (above).
+VERCEL_INSPECT_PROJECT = (("project", "inspect"), ("projects", "inspect"))
 # The global options that take a value, which is never a subcommand's name:
 # `vercel --cwd ls --prod` deploys the directory ls to production.
 VERCEL_VALUED = ("--cwd", "--scope", "-S", "--token", "-t", "--team", "-T",
@@ -159,7 +169,7 @@ VERCEL_REASON = ("deploying is the human's step; the orchestrator offers "
                  "too — from the red-prod path or `sclaude rollback`, where "
                  "the deployment to go back to is on record and the branch's "
                  "migrations are classified first. Reading is allowed: env ls, "
-                 "inspect, ls, logs, rollback status")
+                 "inspect, ls, logs, rollback status, project inspect <name>")
 
 
 def vercel_refuses(words, raw=None):
@@ -193,6 +203,8 @@ def vercel_refuses(words, raw=None):
         if not w.startswith("-"):
             rest.append(w)
         i += 1
+    if tuple(rest[:2]) in VERCEL_INSPECT_PROJECT and len(rest) < 3:
+        return VERCEL_REASON
     if tuple(rest[:2]) in VERCEL_READS:
         return None
     if tuple(rest[:1]) in VERCEL_ONE_WORD:

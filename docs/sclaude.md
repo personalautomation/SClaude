@@ -2236,6 +2236,10 @@ read through `position`). Sessions cannot do it:
 already refused — `rollback status` was added beside the other reads, because a
 session looking at a red production has a reason to ask whether one is in flight.
 
+`project inspect` is a read too, for a deploy that failed before any deployment
+existed, but only with a project's name: with none it inspects the directory's
+linked project, and in a tree with no link the CLI offers to link it.
+
 ## Hand-backs from QA
 
 **Returning a feature to development is a transition, not a message.** Once the

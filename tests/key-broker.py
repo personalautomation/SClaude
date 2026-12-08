@@ -59,6 +59,10 @@ check("supabase-linked-eq-reset-ships", decided(["migration", "up", "--linked=tr
                                                 [key("s", "write", service="supabase")], service="supabase")[2], True)
 check("supabase-linked-reset-ships", decided(["db", "reset", "--linked"], "code",
                                              [key("s", "write", service="supabase")], service="supabase")[2], True)
+check("vercel-project-inspect-listed", decided(["project", "inspect", "app"], "plan", [RO]),
+      ("ro", "listed", False, None))
+check("vercel-project-inspect-unnamed-refused", decided(["project", "inspect"], "plan", [RO])[2], True)
+check("vercel-project-inspect-yes-unnamed-refused", decided(["projects", "inspect", "--yes"], "plan", [RO])[2], True)
 check("vercel-change-ships", decided(["env", "add", "X"], "code", [RW], write=True)[2], True)
 check("supabase-repair-ships", decided(["migration", "repair"], "code", [SB_RW := key("srw0", "write", service="supabase")],
                                        write=True, service="supabase")[2], True)

@@ -79,6 +79,7 @@ RIGHTS = {"plan": "read", "pr": "read", "status": "read", "friction": "read",
 LISTED = {
     "vercel": {("env", "ls"), ("inspect",), ("ls",), ("list",), ("whoami",), ("logs",),
                ("teams", "ls"), ("project", "ls"), ("projects", "ls"),
+               ("project", "inspect"), ("projects", "inspect"),
                ("domains", "ls"), ("certs", "ls"), ("dns", "ls"),
                ("rollback", "status"), ("promote", "status"), ("crons", "ls")},
     "supabase": {("projects", "list"), ("branches", "list"), ("migration", "list"),
@@ -241,6 +242,12 @@ def decide(service, args, write, step, keys):
     if flag:
         return None, "", "%s picks the account or the target, which is the broker's to set" % flag, None
     listed = matches(LISTED[service], words)
+    # A project is inspected only by its name: with none, in a directory with
+    # no link, the CLI offers to link it (VERCEL_INSPECT_PROJECT in
+    # forbidden-commands.py, the same rule).
+    if service == "vercel" and len(words) < 3 \
+            and matches({("project", "inspect"), ("projects", "inspect")}, words):
+        listed = False
     if service == "supabase" and matches(LOCAL_FIRST, words) \
             and "--linked" not in (a.split("=", 1)[0] for a in args):
         return None, "local", None, None

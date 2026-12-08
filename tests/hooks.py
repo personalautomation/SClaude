@@ -686,6 +686,18 @@ FORBIDDEN = [
     ("vercel rollback status agora", ALLOW),
     ("vercel crons ls", ALLOW),
     ("vercel crons add", DENY),
+    # `project inspect` shows a project's settings: a read like the rest.
+    ("vercel project inspect app", ALLOW),
+    ("npx --yes vercel@latest projects inspect app --scope t", ALLOW),
+    # Without a name it inspects the linked project, and in a tree with no
+    # link the CLI offers to link it, which `--yes` accepts. A flag's value
+    # is never the name.
+    ("vercel project inspect", DENY),
+    ("vercel project inspect --yes", DENY),
+    ("vercel project inspect --scope t", DENY),
+    ("vercel projects inspect --cwd app", DENY),
+    ("vercel project add app", DENY),
+    ("vercel project rm app", DENY),
     # Writing to Vercel is still the human's step, subcommand or not.
     ("vercel", DENY),
     ("vercel --prod", DENY),

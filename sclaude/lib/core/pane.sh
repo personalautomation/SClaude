@@ -81,6 +81,15 @@ pane_focus_keep() {
   exec {fd}<&-
 }
 
+# The session a claude command line names (--session-id or --resume), or
+# nothing.
+claude_args_session() {
+  while (( $# > 1 )); do
+    case "$1" in --session-id|--resume) printf '%s' "$2"; return ;; esac
+    shift
+  done
+}
+
 # claude, in a new tab where there can be one, in place otherwise.
 #
 #   claude_launch <claude args…>
@@ -106,15 +115,6 @@ pane_focus_keep() {
 # The session watcher (session_watch_start) needs nothing new: it finds claude
 # by its arguments, and both tabs live in the same distribution.
 #
-# The session a claude command line names (--session-id or --resume), or
-# nothing.
-claude_args_session() {
-  while (( $# > 1 )); do
-    case "$1" in --session-id|--resume) printf '%s' "$2"; return ;; esac
-    shift
-  done
-}
-
 claude_launch() {
   local session status
   session="$(claude_args_session "$@")"

@@ -972,13 +972,14 @@ def open_since(cwd, pr, repo, since):
     threads = split_yours(cwd, threads)[1]
     start = parse_time(since)
     newer = sum(1 for t in threads
-                if start and parse_time(t["created"]) and parse_time(t["created"]) >= start)
+                if start and (made := parse_time(t["created"])) and made >= start)
     return len(threads) - newer, newer
 
 
 def parse_time(t):
     """An ISO time, with Z or an offset, as an aware datetime; None. A time
-    without an offset is UTC."""
+    without an offset is UTC: GitHub's and the review journal's. parse_ts
+    reads one as local, for a state edited by hand."""
     import datetime
     try:
         d = datetime.datetime.fromisoformat((t or "").replace("Z", "+00:00"))

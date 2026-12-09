@@ -154,13 +154,13 @@ SCLAUDE_TERM= term_attach "%s"
 
     # --- the marks around a session in place: only in a recorded run ---
     marks = r'''
-source "%s/core/terminal.sh"
-SCLAUDE_TERM=/r/x.log term_skip begin 0123abcd-ef
+source "%s/core/terminal.sh"; source "%s/core/pane.sh"
+SCLAUDE_TERM=/r/x.log term_skip begin "$(claude_args_session --model opus --session-id 0123abcd-ef)"
 echo
 SCLAUDE_TERM=/r/x.log term_skip end
 echo
 SCLAUDE_TERM=off term_skip begin 0123
-''' % LIB
+''' % (LIB, LIB)
     text, _ = in_pty(["bash", "-c", marks], env)
     check("marks-begin", "\x1b]7771;sclaude-skip;begin;0123abcd-ef\x07" in text, True)
     check("marks-end", "\x1b]7771;sclaude-skip;end\x07" in text, True)

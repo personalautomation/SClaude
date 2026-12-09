@@ -36,6 +36,10 @@ session of the night:
   call (PostToolUse) — a session idle at its prompt stays idle;
 - `AskUserQuestion` is refused with the instruction to decide;
 - a turn that tries to end is asked once whether work is left;
+- a session the usage limit stopped is woken when the limit resets — at the
+  time its message names — to carry on: relaunch what the limit cut off (a
+  subagent, a background job) and note it in the log; a night that ended
+  meanwhile wakes nobody;
 - a prompt from the person, in any session, ends the night, and that
   session is told to give the morning summary first. Prompts that are not the
   person's are told apart and keep the night: a headless `claude -p`, the

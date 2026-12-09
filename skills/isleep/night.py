@@ -60,6 +60,12 @@ Hooks (registered globally by install.sh; with no night on, each does nothing):
   night.py hook stop     Stop: one nudge per turn to carry on if work is left
                          (not in a headless run: its last answer is its
                          output)
+  night.py hook limit    StopFailure on rate_limit, run in the background
+                         (asyncRewake): waits for the usage limit to reset —
+                         the time its message names — and wakes the session
+                         to carry on, unless the night ended meanwhile. A
+                         limit hit at midnight stood every session of the
+                         night until the person came back.
 
 Commands, for the skill:
 
@@ -76,9 +82,11 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # macOS has no /proc: what this reads of other processes comes from `ps`,
@@ -95,6 +103,13 @@ STOP_NUDGES = 40  # Stop nudges per session per night: a bound on the cost
 OVER_HOURS = 2    # how long sessions wait to be told the night is over
 ASLEEP_DAYS = 7   # how long a closed session waits for its resume to be told
 SKILL = "~/.claude/skills/isleep/SKILL.md"
+# Seconds past a limit's reset, and at least from now, before the session wakes
+# (the bench sets it short).
+LIMIT_MARGIN = int(os.environ.get("ISLEEP_LIMIT_MARGIN") or 120)
+LIMIT_UNKNOWN = 30 * 60   # a reset the message does not name: try again after this
+LIMIT_TICK = float(os.environ.get("ISLEEP_LIMIT_TICK") or 10)  # how often a waiting
+                          # hook looks whether the night ended (the bench sets it short)
+LIMIT_TIMEOUT = 13 * 3600 # the hook's timeout: past a five-hour window and a night
 
 
 def state_dir():
@@ -230,12 +245,27 @@ def reminder(night):
         f"when the person writes in any session. The rules in full: {SKILL}.")
 
 
+def sections(log):
+    """The headings of the sessions' sections in the night's log(s)."""
+    found = []
+    for path in log.split(" and "):
+        try:
+            text = Path(path).read_text()
+        except OSError:
+            continue
+        found += re.findall(r"^# (.+?) — started", text, re.M)
+    return found
+
+
 def morning(log, why):
+    heads = sections(log)
+    every = (f"every session's section — {'; '.join(heads)} — not only this one's"
+             if heads else "every session's sections, not only this one's")
     return (
         f"{why} {OVER_MARK}: the person is back. In this reply, give them "
         f"the morning summary of the night from {log}, as {SKILL} says under "
-        "'The morning summary' — every session's sections, not only this "
-        "one's — and answer their message, if it asks anything. The night "
+        f"'The morning summary' — {every} — "
+        "and answer their message, if it asks anything. The night "
         "ending does not end the work: do not stop for the summary — carry on "
         "with whatever you were doing in the same turn. Only questions change: "
         "they go to the person again from now on.")
@@ -392,12 +422,131 @@ def from_person(prompt):
                 and any(a.strip() == prompt for a in argv[1:]))
 
 
+MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul",
+                                       "aug", "sep", "oct", "nov", "dec"), 1)}
+# "You've hit your 5-hour limit · resets 2:10am (Europe/Lisbon)", "… resets
+# Dec 12, 3pm (…)", "resets at 14:00", and the older "Claude AI usage limit
+# reached|<epoch>".
+RESET = re.compile(
+    r"resets\s+(?:at\s+)?(?:(?P<mon>[a-z]{3})[a-z]*\s+(?P<day>\d{1,2}),?\s+(?:at\s+)?)?"
+    r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>[ap]m)?(?:\s*\((?P<tz>[^)]+)\))?",
+    re.I)
+JUST_PAST = dt.timedelta(hours=6)  # a time this far back has just passed, not tomorrow's
+EPOCH = re.compile(r"limit reached\|(\d{9,11})")
+
+
+def reset_at(text, t=None):
+    """When the limit a StopFailure's message names resets, or None."""
+    t = t or now()
+    m = EPOCH.search(text)
+    if m:
+        return dt.datetime.fromtimestamp(int(m.group(1))).astimezone()
+    m = RESET.search(text)
+    if not m or not (m["ap"] or m["m"]):  # "resets 2" is no time
+        return None
+    tz = t.tzinfo
+    if m["tz"]:
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(m["tz"])
+        except Exception:  # an unknown zone name: the machine's
+            pass
+    hour, minute = int(m["h"]), int(m["m"] or 0)
+    if m["ap"]:
+        if not 1 <= hour <= 12:
+            return None
+        hour = hour % 12 + 12 * (m["ap"].lower() == "pm")
+    if hour > 23 or minute > 59:
+        return None
+    local = t.astimezone(tz)
+    at = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    month = MONTHS.get((m["mon"] or "").lower())
+    if month:
+        at = at.replace(month=month, day=int(m["day"]))
+        if at < local - dt.timedelta(days=1):
+            at = at.replace(year=at.year + 1)
+    elif at <= local - JUST_PAST:
+        # Within a few hours back it has just passed — the limit hit a moment
+        # before its reset, or the hook started late — and the wait is short.
+        at += dt.timedelta(days=1)
+    return at
+
+
+def limit_wait(data, sid):
+    """StopFailure on a usage limit, in the background: wait for the reset,
+    then exit 2, which wakes the session (asyncRewake) with what stderr says.
+    Exit 0 — no wake — by day, for a session the night does not cover, a
+    headless run, a second waiter for the same session, and a night that ended
+    while it waited: the person is back, or its hours ran out."""
+    with locked():
+        night = load()
+        if night is None or not member(night, sid) or headless(argv_of(claude_pid())):
+            return 0
+        waiters = state_dir() / "limit"
+        waiters.mkdir(exist_ok=True)
+        mark = waiters / (sid or "none")
+        try:
+            other = int(mark.read_text())
+        except (OSError, ValueError):
+            other = None
+        # A mark left by a waiter killed before its `finally` may hold the pid
+        # this process now has: that is no other waiter.
+        if other and other != os.getpid() and alive(other):
+            return 0
+        text = " ".join(str(data.get(k) or "")
+                        for k in ("error_details", "last_assistant_message"))
+        t = now()
+        reset = reset_at(text, t)
+        # Never less than the margin from now: a reset named rounded down, or a
+        # clock running late, would otherwise wake the session into the same
+        # limit again and again.
+        until = (max(reset, t) + dt.timedelta(seconds=LIMIT_MARGIN) if reset
+                 else t + dt.timedelta(seconds=LIMIT_UNKNOWN))
+        # A reset past the night's end (a weekly limit), or past the hook's own
+        # timeout, wakes nobody: no use waiting to be killed.
+        if (until >= dt.datetime.fromisoformat(night["until"])
+                or (until - t).total_seconds() > LIMIT_TIMEOUT - 60):
+            return 0
+        mark.write_text(str(os.getpid()))
+    try:
+        while True:
+            left = (until - now()).total_seconds()
+            if left <= 0:
+                break
+            time.sleep(min(LIMIT_TICK, left))
+            if not night_file().exists():
+                return 0
+        with locked():
+            night = load()
+        if night is None or not member(night, sid):
+            return 0
+        sys.stderr.write(
+            f"Night mode (/isleep): the usage limit that stopped this session "
+            f"{'has reset' if reset else 'may have reset'} and the person is "
+            "still asleep. Carry on with the task where it stopped: relaunch "
+            "each subagent or background job the limit cut off, finish what it "
+            "left half-done (an uncommitted change, a run that never reported), "
+            f"and note in {night['log']} that the night went on after the limit. "
+            "If the limit is still on, end the turn: you will be woken again.\n")
+        return 2
+    finally:
+        with locked():
+            try:
+                if int(mark.read_text()) == os.getpid():
+                    mark.unlink()
+            except (OSError, ValueError):
+                pass
+
+
 def hook(kind):
     try:
         data = json.load(sys.stdin)
     except ValueError:
         return
     sid = data.get("session_id", "")
+    if kind == "limit":
+        # Sleeps for hours: never under the lock every other hook takes.
+        sys.exit(limit_wait(data, sid))
     with locked():
         hook_locked(kind, data, sid)
 
@@ -487,17 +636,21 @@ OVER = (
     "first one they write in.")
 
 
-# event: (matcher, kind, runs by day). The prompt hook runs with no night on —
-# it starts one, and gives the summary of one that ran out — and so does
-# SessionStart, rare enough, for a session closed during a night; the rest
-# stop at a test of the file, so a day costs every tool call nothing but that.
+# event: (matcher, kind, runs by day); MORE, fields of a hook beyond the usual. The prompt hook
+# runs with no night on — it starts one, and gives the summary of one that ran
+# out — and so does SessionStart, rare enough, for a session closed during a
+# night; the rest stop at a test of the file, so a day costs every tool call
+# nothing but that. The limit hook waits in the background for hours, and
+# its exit 2 wakes the session.
 HOOKS = {
     "UserPromptSubmit": (None, "prompt", True),
     "SessionStart": (None, "start", True),
     "PostToolUse": (None, "tool", False),
     "PreToolUse": ("AskUserQuestion", "ask", False),
     "Stop": (None, "stop", False),
+    "StopFailure": ("rate_limit", "limit", False),
 }
+MORE = {"StopFailure": {"asyncRewake": True, "timeout": LIMIT_TIMEOUT}}
 
 
 def install(path):
@@ -519,7 +672,7 @@ def install(path):
         for g in groups:
             g["hooks"] = [h for h in g.get("hooks", []) if me not in h.get("command", "")]
         groups[:] = [g for g in groups if g["hooks"]]
-        group = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
+        group = {"hooks": [{"type": "command", "command": command, "timeout": 10, **MORE.get(event, {})}]}
         if matcher:
             group["matcher"] = matcher
         groups.append(group)

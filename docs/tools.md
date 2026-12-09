@@ -248,7 +248,10 @@ keeps a night it starts to one. Hooks that `install.sh` adds to `~/.claude/setti
 bring the rules into a new, compacted or resumed session and into a running
 one at its next tool call, refuse `AskUserQuestion` with "decide and log", and
 ask a turn that ends whether work is left (once per turn, at most 40 times a
-night in each session). `/isleep 8h` sets how long the night lasts (12 hours by default).
+night in each session). A session that hits the usage limit at night is woken
+when the limit resets and goes on where it stopped, instead of waiting for you
+until morning (a machine installed before this came takes the hook when
+`install.sh` is run again). `/isleep 8h` sets how long the night lasts (12 hours by default).
 
 The night ends when you type anything in any session: that session gives
 you the summary, and every other session the night reached is told at its

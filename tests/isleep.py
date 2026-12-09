@@ -11,12 +11,16 @@
 # one, or one already running when it began.
 #
 # Run it with: python3 tests/isleep.py
+import datetime as dt
+import importlib.util
 import json
 import os
 import signal
 import subprocess
 import sys
 import tempfile
+import time
+from zoneinfo import ZoneInfo
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 NIGHT = os.path.join(ROOT, "skills", "isleep", "night.py")
@@ -43,12 +47,17 @@ LAUNCH = "Step 2: write the code"
 launched = stand_in("bash", "-c", "sleep 300; :", "claude", LAUNCH)
 
 
-def run(state, *args, data=None, pid=None, env=None):
+def env_for(state, pid=None, env=None):
     # Neither sclaude's nor Claude Code's session of whoever runs the bench:
     # a case that wants one names it.
     e = {k: v for k, v in os.environ.items()
          if k not in ("SCLAUDE_SESSION", "CLAUDE_CODE_SESSION_ID")}
     e.update(ISLEEP_STATE=state, CLAUDE_PID=str(pid or person.pid), **(env or {}))
+    return e
+
+
+def run(state, *args, data=None, pid=None, env=None):
+    e = env_for(state, pid, env)
     p = subprocess.run([sys.executable, NIGHT, *args], env=e, text=True,
                        input=json.dumps(data) if data is not None else "",
                        capture_output=True)
@@ -331,13 +340,19 @@ try:
         check("install keeps other keys", got.get("model") == "x")
         check("install keeps other hooks", got["hooks"]["Stop"][0]["hooks"] == [other])
         mine = {}
-        for event in ("UserPromptSubmit", "SessionStart", "PostToolUse", "PreToolUse", "Stop"):
+        for event in ("UserPromptSubmit", "SessionStart", "PostToolUse", "PreToolUse", "Stop",
+                      "StopFailure"):
             found = [g for g in got["hooks"][event]
                      if "isleep/night.py" in g["hooks"][0]["command"]]
             check(f"install: {event} once", len(found) == 1)
             mine[event] = found[0] if found else {}
         check("install: ask only on AskUserQuestion",
               mine["PreToolUse"].get("matcher") == "AskUserQuestion")
+        limit_hook = (mine["StopFailure"].get("hooks") or [{}])[0]
+        check("install: the limit hook on rate_limit, waking the session",
+              mine["StopFailure"].get("matcher") == "rate_limit"
+              and limit_hook.get("asyncRewake") is True
+              and limit_hook.get("timeout", 0) > 5 * 3600)
 
         # A hook the person put in the same group as ours stays.
         mine["Stop"]["hooks"].append(other)
@@ -357,7 +372,7 @@ try:
         check("install: bad JSON untouched", open(settings).read() == "{ broken,")
 
         # By day the guarded hooks stop at the file test, before python.
-        for event in ("PostToolUse", "PreToolUse", "Stop"):
+        for event in ("PostToolUse", "PreToolUse", "Stop", "StopFailure"):
             cmd = mine[event]["hooks"][0]["command"].replace(
                 "python3", "echo RAN")
             day = os.path.join(state, "day")
@@ -373,6 +388,85 @@ try:
         for event in ("UserPromptSubmit", "SessionStart"):
             cmd = mine[event]["hooks"][0]["command"]
             check(f"{event} runs by day", "|| exit 0" not in cmd)
+    # A usage limit stops a session mid-night: the limit hook waits for the
+    # reset its message names and wakes the session (exit 2), unless the night
+    # is over by then. A limit at midnight once stood every session of the
+    # night until morning.
+    with tempfile.TemporaryDirectory() as state:
+        spec = importlib.util.spec_from_file_location("night", NIGHT)
+        night_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(night_mod)
+        t = dt.datetime(2026, 12, 9, 0, 37, tzinfo=ZoneInfo("Europe/Lisbon"))
+        at = night_mod.reset_at
+        check("reset: a time today",
+              at("You've hit your 5-hour limit · resets 2:10am (Europe/Lisbon)", t)
+              == t.replace(hour=2, minute=10))
+        check("reset: a time hours past is tomorrow",
+              at("resets 1am (Europe/Lisbon)", t.replace(hour=8))
+              == t.replace(day=10, hour=1, minute=0))
+        check("reset: a date", at("resets Dec 12, 3pm (Europe/Lisbon)", t)
+              == t.replace(day=12, hour=15, minute=0))
+        check("reset: an epoch", at("Claude AI usage limit reached|1765247400", t)
+              == dt.datetime.fromtimestamp(1765247400).astimezone())
+        check("reset: none named", at("API Error: Rate limit reached", t) is None)
+        check("reset: a time just past is now, not tomorrow",
+              at("resets 12:30am (Europe/Lisbon)", t) == t.replace(minute=30))
+        check("reset: 'at' and a 24-hour time", at("resets at 14:00 (Europe/Lisbon)", t)
+              == t.replace(hour=14, minute=0))
+
+        # The morning summary names every session's section of the log: one
+        # session's summary once left out a repository the log had.
+        log = os.path.join(state, "x.md")
+        open(log, "w").write("# alpha — started 23:50\n\n## 00:10 alpha: q\n"
+                             "# beta (worktree ~/b) — started 23:53\n")
+        said = night_mod.morning(log, "Back.")
+        check("morning names each section", "alpha;" in said and "beta (worktree ~/b)" in said)
+
+        def limit(sid, text, pid=None, wait=True):
+            e = env_for(state, pid, {"ISLEEP_LIMIT_MARGIN": "1", "ISLEEP_LIMIT_TICK": "0.2"})
+            p = subprocess.Popen([sys.executable, NIGHT, "hook", "limit"], env=e, text=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE)
+            p.stdin.write(json.dumps({"session_id": sid, "error": "rate_limit",
+                                      "last_assistant_message": text}))
+            p.stdin.close()
+            if not wait:
+                return p
+            try:
+                p.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                return None, "still waiting"
+            return p.returncode, p.stderr.read()
+
+        gone = "Claude AI usage limit reached|1000000000"
+        later = f"Claude AI usage limit reached|{int(time.time()) + 3600}"
+        check("limit by day: no wake", limit("a", gone)[0] == 0)
+        hook(state, "prompt", "a", prompt="/isleep here")
+        code, said = limit("a", gone)
+        check("limit at night: wakes the session once it reset",
+              code == 2 and "usage limit" in said and "Carry on" in said)
+        check("limit: a session outside a `here` night is not woken", limit("b", gone)[0] == 0)
+        check("limit: a headless run is not woken", limit("a", gone, pid=headless.pid)[0] == 0)
+        after_night = int(time.time()) + int((night_mod.HOURS + 0.5) * 3600)
+        check("limit: a reset after the night's end wakes nobody",
+              limit("a", f"Claude AI usage limit reached|{after_night}")[0] == 0)
+        first = limit("a", later, wait=False)
+        mark = os.path.join(state, "limit", "a")
+        deadline = time.time() + 20
+        while not os.path.exists(mark) and time.time() < deadline:
+            time.sleep(0.1)
+        check("limit: the first waiter waits", os.path.exists(mark) and first.poll() is None)
+        check("limit: one waiter per session", limit("a", gone)[0] == 0)
+        run(state, "off")
+        try:
+            first.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            first.kill()
+        check("limit: the night ended meanwhile, no wake", first.returncode == 0)
+        check("limit: the waiter leaves no mark",
+              not os.listdir(os.path.join(state, "limit")))
+
     # sclaude's [g] follows the night under sleep_mode: the real review_go_on,
     # project_sleep_mode and night.py active, end to end.
     with tempfile.TemporaryDirectory() as tmp:

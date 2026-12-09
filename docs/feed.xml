@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-08T00:00:00Z</updated>
+  <updated>2026-12-09T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>DORA metrics: measuring delivery speed and stability</title>
+    <link href="https://sclaude.dev/materials/dora-metrics.html"/>
+    <id>https://sclaude.dev/materials/dora-metrics.html</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</summary>
+    <category term="Metrics"/>
+  </entry>
   <entry>
     <title>Claude Code SDLC: a team's development cycle built on Claude Code</title>
     <link href="https://sclaude.dev/materials/claude-code-sdlc.html"/>
@@ -27,7 +35,7 @@
     <link href="https://sclaude.dev/materials/ai-sdlc.html"/>
     <id>https://sclaude.dev/materials/ai-sdlc.html</id>
     <updated>2026-12-07T00:00:00Z</updated>
-    <summary>What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.</summary>
+    <summary>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</summary>
     <category term="Approach"/>
   </entry>
   <entry>
@@ -43,7 +51,7 @@
     <link href="https://sclaude.dev/materials/adoption-plan.html"/>
     <id>https://sclaude.dev/materials/adoption-plan.html</id>
     <updated>2026-11-30T00:00:00Z</updated>
-    <summary>A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.</summary>
+    <summary>How to roll out AI agents in a development team: a 13-week pilot plan with goals, the pilot team, roles, policy, tools, measurement and failure modes.</summary>
     <category term="Adoption"/>
   </entry>
   <entry>
@@ -59,7 +67,7 @@
     <link href="https://sclaude.dev/materials/ai-impact-metrics.html"/>
     <id>https://sclaude.dev/materials/ai-impact-metrics.html</id>
     <updated>2026-11-25T00:00:00Z</updated>
-    <summary>Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI's real effect, which AI metrics to add and how to set up a pilot measurement.</summary>
+    <summary>Measuring AI's effect and ROI in software development: why PR and line counts mislead, DORA, SPACE and DevEx, the AI metrics to add, a pilot measurement.</summary>
     <category term="Metrics"/>
   </entry>
   <entry>
@@ -133,14 +141,6 @@
     <updated>2026-10-30T00:00:00Z</updated>
     <summary>A deck for whoever decides: a team split by uneven AI skills, everyone building the same tools, the move to one shared tool, and metrics with no extra work.</summary>
     <category term="Decks"/>
-  </entry>
-  <entry>
-    <title>DORA metrics: measuring delivery speed and stability</title>
-    <link href="https://sclaude.dev/materials/dora-metrics.html"/>
-    <id>https://sclaude.dev/materials/dora-metrics.html</id>
-    <updated>2026-10-28T00:00:00Z</updated>
-    <summary>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</summary>
-    <category term="Metrics"/>
   </entry>
   <entry>
     <title>The process map: SClaude's cycle as BPMN</title>
@@ -235,7 +235,7 @@
     <link href="https://sclaude.dev/materials/transformation-without-a-program.html"/>
     <id>https://sclaude.dev/materials/transformation-without-a-program.html</id>
     <updated>2026-05-19T00:00:00Z</updated>
-    <summary>A real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy — and what it took to get there.</summary>
+    <summary>An AI transformation in a real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy, and what it took.</summary>
     <category term="Notes"/>
   </entry>
 </feed>

@@ -127,3 +127,11 @@ They should not, at least not at first. Agents plan, write, test and review; peo
 **Which metrics show whether it worked?**
 
 DORA's delivery metrics against a baseline taken before the change, rework, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per task. Pull request and line counts do not show it.
+
+**Why didn't AI speed up our releases?**
+
+Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's [2024 report](https://dora.dev/research/2024/dora-report/) found AI adoption going together with lower delivery throughput and stability. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.
+
+**How can AI help in software delivery, not only in coding?**
+
+At every step a change takes: turning a request into a spec with acceptance criteria, reviewing the change, writing tests from the spec, checking a preview, releasing and measuring the result. The gain comes from joining those steps into one process with gates between them, not from any single tool.

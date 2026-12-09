@@ -53,12 +53,18 @@ REPO = "https://github.com/personalautomation/SClaude"
 RELEASES = "Release notes"
 
 GROUPS = [
-    ("Adoption", "How to bring agents into a team: the plan, the pilot, the templates."),
+    ("Adoption", "How to roll AI out in a team: the plan, the pilot, the policy, the templates."),
     ("Approach", "The ideas an AI-driven development process is built on."),
     ("Practices", "Files, rules and checks to put into a repository this week."),
-    ("Metrics", "How to tell whether it worked: speed, stability, cost."),
+    ("Metrics", "Did it pay off: delivery speed, quality, cost and ROI."),
     ("Notes", "Short pieces from practice: what worked, what broke, and what we kept."),
     ("Decks", "Slides and the process map, to page through or to show your team."),
+]
+
+HUB_ASKS = [
+    ("Rolling AI out?", "adoption-plan", "The 13-week plan"),
+    ("Proving it paid off?", "ai-impact-metrics", "Measuring the effect"),
+    ("Where does your team stand?", "ai-sdlc", "The maturity levels"),
 ]
 
 TOOLS = [
@@ -377,7 +383,9 @@ def hub(materials, releases=None):
                     "url": url, "hasPart": [{"@type": "TechArticle", "headline": m["title"],
                                              "url": f"{BASE}materials/{s}.html"}
                                             for s, (m, _) in sorted(materials.items())]})
-    return (head("Materials: moving a development team to AI agents",
+    # Ways in by the question a reader brings; a material not out yet is left out.
+    asks = [f'{q} <a href="materials/{slug}.html">{name}</a>.' for q, slug, name in HUB_ASKS if slug in materials]
+    return (head("Materials: moving a development team to AI SDLC agents",
                  "Practical guides for engineering leaders: a 13-week adoption plan, harness engineering, specs, AGENTS.md and CLAUDE.md, AI code review, DORA and AI metrics.",
                  url, "", ld, "website")
             + nav("", "mat")
@@ -386,6 +394,7 @@ def hub(materials, releases=None):
             + '<span class="eyebrow"><i></i>Materials</span>\n'
             + "<h1>How teams move to agents — <em>written down</em>.</h1>\n"
             + '<p class="lede">What an AI-driven development process is made of, how to bring it into a team without a big bang, and how to tell whether it paid off. <strong>%d guides, notes and decks, and the tools</strong>, free to use and to pass on.</p>\n' % len(materials)
+            + ('<p class="lede">%s</p>\n' % " ".join(asks) if asks else "")
             + '<div class="cta"><a class="btn btn-primary" href="materials/adoption-plan.html">Start with the 13-week plan</a>'
             + '<a class="btn btn-ghost" href="roadmap.html#plan">Your roadmap →</a></div>\n'
             + "</div></header>\n"
@@ -563,6 +572,11 @@ def llms_txt(materials, releases=None):
              f"- [Main page]({BASE}): what SClaude solves, how it works, safety, metrics",
              f"- [Your roadmap]({BASE}roadmap.html): moving a team to AI agents",
              f"- [Glossary]({BASE}glossary.html): the terms of an AI SDLC in plain words",
+             f"- [Safety]({BASE}#safety): each feature in its own tree and dev server, with a database of its own where the product runs one locally; per-step"
+             " permissions and keys through a broker; hooks refuse forbidden commands; steps close on evidence",
+             f"- [Privacy]({BASE}#privacy): no telemetry; the work goes to the team's own services"
+             " (Anthropic, GitHub, the deploy target, its Telegram bot); from the public SClaude repository it takes"
+             f" updates, and sends back to it only the fixes it is set to send; the full account is {REPO}/blob/main/docs/privacy.md",
              f"- [Source code]({REPO})",
              f"- [Full text of the materials]({BASE}llms-full.txt); each material also as Markdown, its address ending in .md",
              f"- [MCP server]({BASE}mcp): search and read these materials and sclaude's help from an agent"

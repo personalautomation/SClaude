@@ -177,3 +177,11 @@ Compare the pilot team's delivery and quality figures with the baseline taken be
 **Should we train the whole company at once?**
 
 No. Train the pilot team on its own tasks. Company-wide training before a process exists teaches tools, not a way of working.
+
+**How do we roll out AI coding tools to developers without a big program?**
+
+Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licences for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.
+
+**What should an AI policy for developers cover?**
+
+One page: the permitted tools and how to get access, the data that must never reach an external model, who owns code an agent wrote (the author of the pull request, with the same review and checks), what is expected of people, how metrics are used, and whom to ask. A ready template is in the [pilot templates](https://sclaude.dev/materials/pilot-templates.html).

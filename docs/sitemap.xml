@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sclaude.dev/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://sclaude.dev/roadmap.html</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-09</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sclaude.dev/materials/a-harness-needs-a-manager.html</loc><lastmod>2026-11-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/a-zoo-of-homemade-tools.html</loc><lastmod>2026-11-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/adoption-plan.html</loc><lastmod>2026-11-30</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -19,7 +19,7 @@
   <url><loc>https://sclaude.dev/materials/claude-md.html</loc><lastmod>2026-10-07</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/context-engineering.html</loc><lastmod>2026-10-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html</loc><lastmod>2026-11-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://sclaude.dev/materials/dora-metrics.html</loc><lastmod>2026-10-28</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/materials/dora-metrics.html</loc><lastmod>2026-12-09</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/harness-engineering.html</loc><lastmod>2026-09-18</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/laptop-to-phone.html</loc><lastmod>2026-10-22</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/llm-gateway.html</loc><lastmod>2026-11-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>

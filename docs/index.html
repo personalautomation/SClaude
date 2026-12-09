@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SClaude — scalable agentic AI SDLC for Claude Code teams</title>
 <script>document.documentElement.classList.add("js")</script>
-<meta name="description" content="An open playbook for a manageable, scalable AI SDLC: free recipes, rules, 30+ materials and an open-source orchestrator that runs a Claude Code SDLC.">
+<meta name="description" content="An AI SDLC playbook from vibe coding to a team process: free recipes, rules, 30+ materials and an open-source orchestrator that runs a Claude Code SDLC.">
 <meta property="og:title" content="SClaude — scalable agentic AI SDLC for Claude Code teams">
 <meta property="og:description" content="Free and open: recipes, rules and 30+ materials on manageable, scalable AI coding in a team, and the orchestrator that runs them, from issue to production. MIT.">
 <meta property="og:image" content="https://sclaude.dev/media/og.jpg">
@@ -20,7 +20,7 @@
 <link rel="canonical" href="https://sclaude.dev/">
 <link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
 <meta name="theme-color" content="#081321">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SClaude", "alternateName": ["Sclaude", "S Claude", "SClaude AI SDLC"], "description": "An open playbook for manageable, scalable AI coding in a team: recipes, rules and free materials from practice, and an orchestrator that runs Claude Code on one fixed path from issue to production, with guardrails, metrics and retrospectives.", "url": "https://sclaude.dev/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, Windows (WSL2), macOS", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareHelp": "https://github.com/personalautomation/SClaude#readme", "image": "https://sclaude.dev/media/og.jpg", "sameAs": ["https://github.com/personalautomation/SClaude"], "keywords": "AI SDLC, agentic SDLC, Claude Code, spec-driven development, AI code review, AI agents, orchestrator, harness, AI agent security, DORA metrics", "codeRepository": "https://github.com/personalautomation/SClaude", "softwareRequirements": "Claude Code", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SClaude", "alternateName": ["Sclaude", "S Claude", "SClaude AI SDLC"], "description": "An AI SDLC playbook for manageable, scalable AI coding: recipes, rules and free materials from practice that take a team from vibe coding to a shared process, and an orchestrator that runs Claude Code on one fixed path from issue to production, with guardrails, metrics and retrospectives.", "url": "https://sclaude.dev/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, Windows (WSL2), macOS", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareHelp": "https://github.com/personalautomation/SClaude#readme", "image": "https://sclaude.dev/media/og.jpg", "sameAs": ["https://github.com/personalautomation/SClaude"], "keywords": "AI SDLC, agentic SDLC, Claude Code, spec-driven development, AI code review, AI agents, orchestrator, harness, AI agent security, DORA metrics", "codeRepository": "https://github.com/personalautomation/SClaude", "softwareRequirements": "Claude Code", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "SClaude", "alternateName": ["Sclaude", "sclaude.dev"], "url": "https://sclaude.dev/"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/", "logo": "https://sclaude.dev/media/brand/apple-touch-icon.png", "email": "hello@sclaude.dev", "sameAs": ["https://github.com/personalautomation/SClaude"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "SClaude: what it is and why", "description": "What SClaude is, the problems of AI coding in a team it handles, and why one fixed path from issue to production.", "thumbnailUrl": "https://sclaude.dev/media/overview.jpg", "uploadDate": "2026-11-09T00:00:00+00:00", "contentUrl": "https://github.com/user-attachments/assets/0f322031-5667-4bc7-a581-47819db40531"}</script>
@@ -183,12 +183,13 @@ section#start{padding:14px 0}
 .hero .wrap{position:relative;z-index:1}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--glow);padding:8px 14px;border:1px solid rgba(0,240,200,.3);border-radius:999px;background:rgba(0,240,200,.06)}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow)}
-.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(44px,6.4vw,82px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
-/* The label above the slogan is part of the H1, for search, and looks as it did on its own. */
-.hero h1 .eyebrow{display:flex;width:fit-content;max-width:none;margin-bottom:22px}
-.hero h1 em{font-style:italic;color:var(--glow)}
+.hero .hero-title{font-family:var(--serif);font-weight:400;font-size:clamp(44px,6.4vw,82px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+/* The label above the slogan; the H1 is the first sentence of the lede, set inline (.lede h1). */
+.hero .hero-title .eyebrow{display:flex;width:fit-content;max-width:none;margin-bottom:22px}
+.hero .hero-title em{font-style:italic;color:var(--glow)}
 .hero .lede{font-size:clamp(17px,1.5vw,19px);color:var(--hero-muted);max-width:680px;margin:0 0 28px}
-.hero .lede strong{color:var(--hero-ink);font-weight:600}
+.hero .lede strong,.hero .lede h1{color:var(--hero-ink);font-weight:600}
+.hero .lede h1{display:inline;font-size:inherit;font-family:inherit;line-height:inherit;letter-spacing:inherit;margin:0}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hero-line);border:1px solid var(--hero-line);border-radius:var(--radius);overflow:hidden;margin:72px 0 0}
 .stat{background:var(--hero);padding:18px 20px}
@@ -461,8 +462,8 @@ section.dark h2 em{color:var(--glow)}
    follow the height as well as the width. */
 @media (min-width:761px){
   .hero{padding:clamp(20px,3.5vh,48px) 0}
-  .hero h1{font-size:clamp(44px,min(6.4vw,9.2vh),82px);margin:0 0 clamp(12px,2vh,20px)}
-  .hero h1 .eyebrow{margin-bottom:clamp(12px,2.2vh,22px)}
+  .hero .hero-title{font-size:clamp(44px,min(6.4vw,9.2vh),82px);margin:0 0 clamp(12px,2vh,20px)}
+  .hero .hero-title .eyebrow{margin-bottom:clamp(12px,2.2vh,22px)}
   .hero .lede{margin-bottom:clamp(16px,2.6vh,28px)}
   .stats{margin-top:clamp(20px,4vh,44px)}
   section{padding:clamp(20px,3vh,36px) 0}
@@ -519,7 +520,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 
 @media (max-width:600px){
   .eyebrow{letter-spacing:.03em;font-size:11px;line-height:1.35;padding:7px 11px;gap:8px;border-radius:14px}
-  .hero h1 .eyebrow{max-width:100%}
+  .hero .hero-title .eyebrow{max-width:100%}
   .eyebrow i{flex:none}
   /* The preview is small on a phone: one compact button in its corner. */
   .pv:not(.open) .pvbar{top:auto;bottom:8px;right:8px}
@@ -560,8 +561,8 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
   <div class="wrap">
     <div class="hero-main">
     <img class="hero-mark" src="media/brand/mark.svg" alt="SClaude logo" aria-hidden="true" width="380" height="356">
-    <h1><span class="eyebrow"><i></i>The AI SDLC for Claude Code teams · open source</span>AI speed is easy to buy. <em>Control</em> has to be designed.</h1>
-    <p class="lede"><strong>SClaude is an open playbook for manageable, scalable AI coding in a team:</strong> recipes, rules, AI SDLC and 30+ free <a href="materials.html">materials</a> from practice — and the orchestrator that runs them, taking every feature from issue to production on <a href="materials/ai-sdlc.html">a fixed path</a>: the agent does the thinking; the <a href="materials/harness-engineering.html">harness</a> keeps the&nbsp;process.</p>
+    <p class="hero-title"><span class="eyebrow"><i></i>The AI SDLC for Claude Code teams · open source</span>AI speed is easy to buy. <em>Control</em> has to be designed.</p>
+    <div class="lede"><h1>SClaude is an AI SDLC playbook for manageable, scalable AI coding:</h1> recipes, rules and 30+ free <a href="materials.html">materials</a> from practice that take a team from vibe coding to a shared process — and the orchestrator that runs them, taking every feature from issue to production on <a href="materials/ai-sdlc.html">a fixed path</a>: the agent does the thinking; the <a href="materials/harness-engineering.html">harness</a> keeps the&nbsp;process.</div>
     <div class="cta">
       <a class="btn btn-primary" href="#watch">▶&nbsp; Watch the videos</a>
       <a class="btn btn-ghost" href="https://github.com/personalautomation/SClaude">Get it on GitHub</a>
@@ -719,6 +720,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
       <div class="card reveal">
         <div class="c-letter">C</div>
         <h3>Contain — the blast radius of a mistake</h3>
+        <!-- "a database of its own" stays without a condition, at the user's decision (2026-12-09): true on the stack SClaude is built on; the materials and llms.txt carry "where the product runs one locally". -->
         <p class="muted">Every feature gets its own copy of the repository, its own dev server at its own address, and a database of its own. A migration written for one feature cannot reach another, and a database reset wipes nobody else's data.</p>
       </div>
       <div class="card reveal">
@@ -729,7 +731,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
       <div class="card reveal">
         <div class="c-letter">C</div>
         <h3>Control — rules apply as the action happens</h3>
-        <p class="muted">Hooks refuse forbidden commands at the moment a session tries them, by rules in layers. Tight by default, loosened by evidence: every refusal is logged and reviewed.</p>
+        <p class="muted">Hooks refuse forbidden commands at the moment a session tries them, by rules in layers. Tight by default, loosened by evidence: every refusal is logged and reviewed. They catch mistakes, not a session set on getting round them, so where your GitHub plan offers it, turn on <a href="https://github.com/personalautomation/SClaude#control--the-rules-apply-as-the-action-happens">branch protection</a> for <code>main</code> as well.</p>
       </div>
     </div>
   </div>
@@ -898,7 +900,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
     </div>
     <div class="two compact three" style="margin-top:14px">
       <div class="card reveal"><h3>🎬 Demo videos, by the agent</h3><p class="muted">The agent clicks through each feature as its users would, with captions on what to look at, read aloud by a voice model run on the laptop. The video goes to the issue for QA. What a browser cannot show — a calendar file, a mail — it hands to you, with the steps, the file and links in.</p></div>
-      <div class="card reveal"><h3>🤖 Auto mode</h3><p class="muted">Hand it the backlog: SClaude orders the open issues by their links and takes them one after another through the whole path, answering the gates itself — on your word, given once when you start it. Stop it after the feature at work or after its step; the trees are cleaned up once, at the end.</p></div>
+      <div class="card reveal"><h3>🤖 Auto mode</h3><p class="muted">Hand it the backlog: SClaude orders the open issues by their links and takes them one after another through the whole path, answering the gates itself — on your word, given once when you start it — and writing each decision it took into the plan and the report. Stop it after the feature at work or after its step; the trees are cleaned up once, at the end.</p></div>
       <div class="card reveal"><h3>🌙 Night mode</h3><p class="muted">Go to sleep; SClaude carries on and answers its own small questions. It still cannot merge, push to main or ship — and in the morning you get a list of every decision it took.</p></div>
     </div>
   </div>

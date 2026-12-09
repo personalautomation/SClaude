@@ -72,6 +72,10 @@ code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow)}
 .phero h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5.6vw,72px);line-height:1;letter-spacing:-.02em;margin:20px 0 18px;max-width:18ch}
 .phero h1 em{font-style:italic;color:var(--glow)}
+.phero .phero-title{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5.6vw,72px);line-height:1;letter-spacing:-.02em;margin:20px 0 18px;max-width:18ch}
+.phero .phero-title em{font-style:italic;color:var(--glow)}
+.phero h1.eyebrow{font:500 13px/1 var(--sans);letter-spacing:.08em;margin:0;max-width:none}
+@media (max-width:600px){.eyebrow-wide{display:none}}
 .phero.mat h1 em{color:#FFB86B}
 .phero .lede{font-size:clamp(17px,1.5vw,19px);color:var(--hero-muted);max-width:720px;margin:0 0 26px}
 .phero .lede strong{color:var(--hero-ink)}
@@ -271,7 +275,7 @@ body.mat{--accent:#C2410C;--accent-2:#9A3412;--accent-soft:#FBEADF}
   body.road{--accent:#4CC9E6;--accent-2:#7DD8EE;--accent-soft:#0F2D38}
   body.mat{--accent:#FB923C;--accent-2:#FDBA74;--accent-soft:#3A2416}}
 body.road .phero::before{background:radial-gradient(760px 380px at 85% 0%,rgba(61,184,255,.18),transparent 60%),radial-gradient(640px 360px at 0% 100%,rgba(0,240,200,.11),transparent 60%)}
-body.road .phero h1 em,body.road .final h2 em{color:#5FD8F5}
+body.road .phero .phero-title em,body.road .final h2 em{color:#5FD8F5}
 body.road .eyebrow{color:#7FE3FF;border-color:rgba(61,184,255,.35);background:rgba(61,184,255,.08)}
 body.road .eyebrow i{background:#5FD8F5;box-shadow:0 0 12px #3DB8FF}
 body.road .btn-primary{background:linear-gradient(120deg,#00F0C8,#3DB8FF);color:#06131F}
@@ -370,7 +374,7 @@ body.road main > section{padding:44px 0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sp-score .good,:root:not([data-theme="light"]) .sp-delta.good{color:#4ADE80}
   :root:not([data-theme="light"]) .sp-score .bad,:root:not([data-theme="light"]) .sp-delta.bad{color:#F87171}}
 @media print{.nav,footer,.sp-bar,.sp-saved,.sp-how,.phero .meta{display:none!important}
-  .phero{background:none!important;color:#000;padding:0!important}.phero h1{color:#000}
+  .phero{background:none!important;color:#000;padding:0!important}.phero h1,.phero .phero-title{color:#000}
   .sp-scroll{box-shadow:none;overflow:visible}.sp-table{min-width:0;font-size:11px}
   .sp-in input,.sp-in textarea{border:0;padding:0;background:none}}
 
@@ -385,7 +389,7 @@ body.road main > section{padding:44px 0}
    1530×775): the heading, the lede and the gaps shrink with its height. */
 @media (min-height:701px){
   body.road .phero{padding:clamp(20px,3.5vh,40px) 0 clamp(18px,3vh,36px)}
-  body.road .phero h1{font-size:clamp(40px,min(5.6vw,8.2vh),72px);margin:clamp(12px,2vh,20px) 0 clamp(10px,1.8vh,18px);max-width:26ch}
+  body.road .phero .phero-title{font-size:clamp(40px,min(5.6vw,8.2vh),72px);margin:clamp(12px,2vh,20px) 0 clamp(10px,1.8vh,18px);max-width:26ch}
   body.road .phero .lede{font-size:clamp(16px,min(1.5vw,2.3vh),19px);max-width:820px;margin-bottom:clamp(14px,2.4vh,26px)}
   body.road .badges{margin-top:clamp(18px,4vh,56px)}
   body.road .badges b{font-size:clamp(22px,3vh,28px)}

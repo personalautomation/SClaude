@@ -113,7 +113,7 @@ GUIDE = {
         "gap.",
         "Under 10%.",
         "A production deploy counts when another deploy within the next 24 hours shipped "
-        "rework (as defined for the rework rate). Such deploys over all deploys, last 30 days.",
+        "a fix to production (a change the rework rate counts as one), alone or beside new work. Such deploys over all deploys, last 30 days.",
         lower(0.10, 0.20)),
     "Lead time, 90th percentile": (
         "The median hides the changes that got stuck; the tail is what users and stakeholders "

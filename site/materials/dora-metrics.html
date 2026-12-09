@@ -5,8 +5,8 @@
   "published": "2026-10-28",
   "group": "Metrics",
   "order": 1,
-  "updated": "2026-10-28",
-  "minutes": 8,
+  "updated": "2026-12-09",
+  "minutes": 11,
   "lede": "DORA's metrics are the most widely used way to say whether a team delivers faster without breaking more. This guide gives the current five, how to count each one from data you already have, the mistakes that make them lie, and how to use them to judge a move to agents.",
   "related": ["ai-impact-metrics", "adoption-plan", "ai-code-review", "pilot-templates"]
 }-->
@@ -40,7 +40,21 @@
 <p>For each failed deployment, the time from the failure starting, as near as your monitoring can tell, to production serving correctly again. Report the median. A one-step rollback is the cheapest way to improve it.</p>
 <h3>Deployment rework rate</h3>
 <p>The share of deployments that were unplanned fixes for something already in production. If deployment frequency climbs and rework rate climbs with it, the extra deployments are repairs, not value. That pattern is the first thing to look for after agents start writing most of the code.</p>
-<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude keeps one record per finished feature (time per step, test attempts, what failed, how far it shipped) and builds a metrics page from it under <code>main</code>: DORA's four keys with rework and hotfix rates and lead time by stage, counted from real cycles with nothing filled in by hand. Production deployments come from the hosting's list, which commits each one shipped from git, and failures from the incident comment SClaude writes on the issue when it rolls production back. Each figure shows on hover why it matters, what to aim for and how it is counted, and a closing list names what the page cannot measure, and why.</p></aside>
+
+<h2>How SClaude counts each one</h2>
+<p>SClaude builds a metrics page for each product from what its cycles left behind: the hosting's list of production deployments, git, the pull requests, and one record per finished feature. Nobody fills in a field. The figures cover the last 30 days, all but production suite green below, and take the median where they are a time; each one shows on hover why it matters, what to aim for and how it is counted. On the page three of the five go by their earlier names: lead time for changes, change failure rate and time to restore. The fifth is simply rework rate.</p>
+<table>
+<thead><tr><th>Metric</th><th>Counted from</th><th>How</th><th>Aim</th></tr></thead>
+<tbody>
+<tr><td>Deployment frequency</td><td>The hosting's production deployments</td><td>Deployments that went live, as a weekly rate. A build that failed, or was replaced before it went live, does not count.</td><td>Daily (Elite), weekly (High)</td></tr>
+<tr><td>Change lead time</td><td>Git, pull requests, deployments</td><td>For each commit a deployment shipped for the first time, from the first commit of its pull request (or the commit itself, if it went to <code>main</code> directly) to the deployment going live. Each deployment is compared with every earlier one, so a redeploy after a rollback ships nothing new. The median, with the 90th percentile beside it.</td><td>Under a day</td></tr>
+<tr><td>Change fail rate</td><td>Deployments and rollbacks</td><td>Deployments after which production was rolled back, over all production deployments. A rollback is found by the incident comment SClaude writes on the feature's issue when it rolls production back.</td><td>5% or less</td></tr>
+<tr><td>Failed deployment recovery time</td><td>Rollbacks</td><td>For each rollback, from the deployment that was serving production to the rollback's incident comment. No rollbacks leaves it blank, not zero.</td><td>Under an hour</td></tr>
+<tr><td>Deployment rework rate</td><td>Deployments, pull requests, commits</td><td>A deployment is rework when every change in it fixed what was already in production: a later pull request of a feature that had shipped, a pull request from a <code>fix/</code> branch, or a fix committed straight to <code>main</code>. A <code>fix:</code> commit inside a new feature's own pull request is that feature's work.</td><td>Under 10%</td></tr>
+</tbody>
+</table>
+<p>Beside the five, the page keeps the figures that explain them: the <strong>hotfix rate</strong> (deployments followed within 24 hours by one carrying a fix), <strong>batch size</strong> (commits a deployment put on production for the first time), <strong>days with a deploy</strong> and <strong>time between deploys</strong>, and <strong>production suite green</strong>, the share of production regressions that passed right after a feature shipped, over every finished feature, which stands in for DORA's reliability.</p>
+<p>Lead time is split into a pull request's stages, so the page says where the time went: <strong>coding</strong> (first commit to the pull request opening), <strong>pickup</strong> (to its first answer, a review bot's included), <strong>approval</strong>, <strong>merge</strong>, and <strong>deploy</strong> (merge to the first production deployment carrying it). A closing list on the page names what it cannot measure, and why.</p>
 <figure>
   <img src="../presentations/src/img/dora.webp" alt="SClaude's metrics page: sessions, tokens, spend, lines edited, production deploys, features finished and a health index, counted without anyone filling a field" width="900" height="1000" loading="lazy">
   <figcaption>SClaude's metrics page for one product: counted from the features themselves, with no field for anyone to fill in.</figcaption>
@@ -59,7 +73,7 @@
 <li><strong>Short-term rework</strong>: the share of new code rewritten or deleted within two or three weeks of merging.</li>
 <li><strong>CI duration</strong>: when agents push more often, a slow pipeline becomes the next bottleneck.</li>
 </ul>
-<aside class="in-sclaude"><h4>In SClaude</h4><p>The same page follows a pull request's way (coding, pickup, review, merge and deploy time), delivery (features shipped, cycle time, flow efficiency), and quality figures: escaped defects, reopened issues, work by commit type, regression green first time, review threads and acceptance criteria. Its rework rate counts a production deploy as rework when every change in it fixes what was already out; its hotfix rate counts deploys followed within a day by such a fix.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The same page follows delivery (features shipped, cycle time, flow efficiency) and quality: escaped defects, reopened issues, work by commit type, regression green first time, review threads and acceptance criteria.</p></aside>
 
 <h2>Mistakes that make the numbers lie</h2>
 <ol class="steps">

@@ -1,7 +1,7 @@
 <!--{
   "title": "AI SDLC: what it is, maturity levels and how to start",
   "short": "AI SDLC",
-  "description": "What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.",
+  "description": "What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.",
   "published": "2026-09-04",
   "group": "Approach",
   "order": 1,
@@ -96,3 +96,5 @@
 <details class="faq"><summary>How long does it take to get there?</summary><p>A pilot on one team typically runs about three months: a few weeks to take a baseline and build a first harness, then two to three months of real work with weekly adjustments. Later teams go faster because they start from what the first one built.</p></details>
 <details class="faq"><summary>Do agents decide what goes to production?</summary><p>They should not, at least not at first. Agents plan, write, test and review; people approve the plan, accept the behavior and make the merge and release calls. Autonomy can grow step by step where the numbers show it is safe.</p></details>
 <details class="faq"><summary>Which metrics show whether it worked?</summary><p>DORA's delivery metrics against a baseline taken before the change, rework, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per task. Pull request and line counts do not show it.</p></details>
+<details class="faq"><summary>Why didn't AI speed up our releases?</summary><p>Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's <a href="https://dora.dev/research/2024/dora-report/">2024 report</a> found AI adoption going together with lower delivery throughput and stability. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.</p></details>
+<details class="faq"><summary>How can AI help in software delivery, not only in coding?</summary><p>At every step a change takes: turning a request into a spec with acceptance criteria, reviewing the change, writing tests from the spec, checking a preview, releasing and measuring the result. The gain comes from joining those steps into one process with gates between them, not from any single tool.</p></details>

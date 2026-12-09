@@ -128,7 +128,7 @@ A [pilot](https://sclaude.dev/materials/pilot-templates.html) is the natural pla
 - **One giant instructions file.** Agents follow long files worse, and nobody maintains them. Keep the root file short, split by module, push detail into the knowledge base.
 - **Rules only in prose.** "Please never push to main" in capital letters is still advice. Anything whose violation costs real money or data needs a check that refuses it.
 - **A harness owned by one enthusiast.** When that person is busy or leaves, the harness rots. It needs one to three named owners with time set aside.
-- **Building tooling out of the agent.** A crew of agents checking agents is expensive and drifts. Deterministic work, such as running tests, checking a status or opening a pull request, belongs in a script that costs no tokens and behaves the same every time.
+- **Building tooling out of the agent.** A crew of agents checking agents is expensive and drifts. Deterministic work, such as running tests, checking a status or opening a pull request, belongs in a script that costs no tokens and behaves the same every time. A deterministic path, probabilistic execution: the script decides what happens next, the model how.
 - **No measurement.** Without before-and-after numbers the harness becomes a matter of taste. See [measuring AI's impact](https://sclaude.dev/materials/ai-impact-metrics.html).
 
 ## Questions

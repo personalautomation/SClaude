@@ -117,7 +117,8 @@ def dora_more(deploys, shipped, pulls, records, when, deploy_time, since, now):
     with_changes = [d for d in window if by_deploy.get(d["uid"])]
     rework = [d for d in with_changes if all(reworks(c) for c in by_deploy[d["uid"]])]
 
-    # A deploy followed within a day by one that ships rework needed a hotfix.
+    # A deploy followed within a day by one carrying a fix (any change reworks()
+    # counts, beside new work too) needed a hotfix.
     hotfixed = 0
     for i, d in enumerate(window):
         later = [e for e in window[i + 1:] if secs(deploy_time(d), deploy_time(e)) is not None

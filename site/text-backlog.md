@@ -15,8 +15,19 @@ page hardly appeared. Look again after a few weeks of data.
 - The landing page's title: "SClaude — scalable agentic AI SDLC for Claude
   Code teams"; its description names the AI SDLC, one fixed path, AI code
   review, QA, deploy, guardrails and metrics.
-- The label above the slogan is part of the H1 and reads "The AI SDLC for
-  Claude Code teams · open source"; the slogan and the lede stay.
+- The landing's H1 is the lede's first sentence, set inline: "SClaude is an
+  AI SDLC playbook for manageable, scalable AI coding" (2026-12-09); the
+  slogan stays the headline as a paragraph, and the label above it is no
+  longer part of the H1. The lede and the description name vibe coding.
+- The roadmap's H1 is its label, "Your AI transformation roadmap · 13-week
+  plan" ("Your roadmap · 13-week plan" on phones), under it the slogan "From
+  AI hype to a team that ships with agents" (2026-12-09).
+- The materials hub keeps its H1 "How teams move to agents — written down";
+  its tab reads "Materials: moving a development team to AI SDLC agents".
+- Leaders' searches (delivery, rollout, ROI, AI policy, the board, "will AI
+  replace developers"): answered as questions in adoption-plan,
+  ai-impact-metrics, ai-sdlc and the roadmap, and named in the descriptions
+  of those materials (2026-12-09).
 - Six sections' labels are part of their H2 and name what people search for:
   How the AI SDLC works, Claude Code guardrails, AI code review & quality
   gates, Claude Code token costs, DORA metrics without overhead, Autonomous
@@ -27,8 +38,12 @@ page hardly appeared. Look again after a few weeks of data.
 
 - "Claude Code" in the materials' titles: they are for teams on any agent,
   and naming one narrows them.
-- Comparison pages naming products: the site names and links no other
-  vendor's tool (2026-12-03). Approaches are compared instead, unnamed.
+- Links to other vendors' tools. Their names may appear, unlinked, where a
+  reader needs them to place an approach (2026-12-09, replacing the rule of
+  2026-12-03 that named none): the approaches compared name the tools of each
+  shape.
+- A "For leaders" group or label on the hub: the other readers would feel
+  left out; leaders' questions go into the existing materials instead.
 - The GitHub repository's description stays.
 
 ## Rule for new text

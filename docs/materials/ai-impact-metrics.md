@@ -101,3 +101,11 @@ A framework by Noda, Storey, Forsgren and Greiler that looks at developer experi
 **How long until the effect shows?**
 
 Plan on two to three months. The first weeks mix the learning curve with real change, and delivery figures need enough releases to be stable.
+
+**How do we calculate the ROI of AI coding tools?**
+
+Set what it cost against what changed, both against the baseline. The cost is model spend and licences, plus the team's time building and maintaining the harness. The return is in lead time and deployment frequency for speed, change fail rate and rework for quality, and the cost per delivered task. Pull requests and lines of code are not a return: they rise from the first day whatever happens to delivery.
+
+**What should we report to the board about AI in engineering?**
+
+Three answers, each against the baseline: did changes reach users sooner, did quality hold, and what did it cost. Then the share of changes agents now make, and what changed in the work itself. One page with these parts answers more than a dashboard of activity.

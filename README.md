@@ -368,7 +368,7 @@ The full account is in [Privacy](docs/privacy.md).
 
 | | |
 |---|---|
-| **Fits** | small teams with a product of their own — Next.js on Supabase and Vercel, developers on Linux, Windows with WSL2 or macOS ([the environment](docs/setup.md#the-environment-it-is-built-for)) |
+| **Fits** | small teams with a product of their own, on any stack the product describes in its config — the full cycle, with previews, production rollback and deploy metrics, runs on Vercel and Supabase today; developers on Linux, Windows with WSL2 or macOS ([the environment](docs/setup.md#the-environment-it-is-built-for)) |
 | **Infrastructure** | ≈ 0: free tiers carry a PoC, and the laptops are already paid for. No server in between |
 | **Main line item** | the Claude subscription per developer — which lean context per step keeps in check |
 | **Onboarding** | one script, then `sclaude doctor` lists what a machine still lacks and the command that fixes each gap |

@@ -5,6 +5,8 @@
 - [Main page](https://sclaude.dev/): what SClaude solves, how it works, safety, metrics
 - [Your roadmap](https://sclaude.dev/roadmap.html): moving a team to AI agents
 - [Glossary](https://sclaude.dev/glossary.html): the terms of an AI SDLC in plain words
+- [Safety](https://sclaude.dev/#safety): each feature in its own tree and dev server, with a database of its own where the product runs one locally; per-step permissions and keys through a broker; hooks refuse forbidden commands; steps close on evidence
+- [Privacy](https://sclaude.dev/#privacy): no telemetry; the work goes to the team's own services (Anthropic, GitHub, the deploy target, its Telegram bot); from the public SClaude repository it takes updates, and sends back to it only the fixes it is set to send; the full account is https://github.com/personalautomation/SClaude/blob/main/docs/privacy.md
 - [Source code](https://github.com/personalautomation/SClaude)
 - [Full text of the materials](https://sclaude.dev/llms-full.txt); each material also as Markdown, its address ending in .md
 - [MCP server](https://sclaude.dev/mcp): search and read these materials and sclaude's help from an agent (Streamable HTTP; tools search, fetch, list_materials, ask); its card is https://sclaude.dev/mcp/server-card
@@ -12,12 +14,12 @@
 
 ## Adoption
 
-- [Bringing AI agents into development: a 13-week plan](https://sclaude.dev/materials/adoption-plan.html): A week-by-week plan for a first AI agent pilot: research, goals, a readiness check, the pilot team, roles, policy, tools, measurement and failure modes.
+- [Bringing AI agents into development: a 13-week plan](https://sclaude.dev/materials/adoption-plan.html): How to roll out AI agents in a development team: a 13-week pilot plan with goals, the pilot team, roles, policy, tools, measurement and failure modes.
 - [Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter](https://sclaude.dev/materials/pilot-templates.html): Ready documents for an AI agent pilot: a git baseline script, a baseline table, an AI-use policy, a task spec, an edit log and a launch letter.
 
 ## Approach
 
-- [AI SDLC: what it is, maturity levels and how to start](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why faster coding rarely means faster releases, the four maturity levels, what the process is made of and how to start.
+- [AI SDLC: what it is, maturity levels and how to start](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.
 - [Claude Code SDLC: a team's development cycle built on Claude Code](https://sclaude.dev/materials/claude-code-sdlc.html): What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.
 - [Harness engineering: building the environment agents write code in](https://sclaude.dev/materials/harness-engineering.html): What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.
 - [Spec-driven development with AI agents](https://sclaude.dev/materials/spec-driven-development.html): Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.
@@ -37,12 +39,12 @@
 ## Metrics
 
 - [DORA metrics: measuring delivery speed and stability](https://sclaude.dev/materials/dora-metrics.html): The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.
-- [Measuring the effect of AI on development](https://sclaude.dev/materials/ai-impact-metrics.html): Why pull request and line counts mislead, how DORA, SPACE and DevEx measure AI's real effect, which AI metrics to add and how to set up a pilot measurement.
+- [Measuring the effect of AI on development](https://sclaude.dev/materials/ai-impact-metrics.html): Measuring AI's effect and ROI in software development: why PR and line counts mislead, DORA, SPACE and DevEx, the AI metrics to add, a pilot measurement.
 
 ## Notes
 
 - [When code got cheap, review became the bottleneck](https://sclaude.dev/materials/review-bottleneck.html): What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.
-- [A transformation without a transformation program](https://sclaude.dev/materials/transformation-without-a-program.html): A real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy — and what it took to get there.
+- [A transformation without a transformation program](https://sclaude.dev/materials/transformation-without-a-program.html): An AI transformation in a real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy, and what it took.
 - [A zoo of homemade tools, and how one startup became a team again](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html): One startup's AI adoption: champions each building the same tools, uneven spend, no sharing — and the shared tool, free metrics and replays that fixed it.
 - [Don't vibe-code a huge delta](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html): Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.
 - [SClaude is public: why it exists and what makes it different](https://sclaude.dev/materials/sclaude-is-public.html): SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.

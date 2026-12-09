@@ -1,6 +1,6 @@
 # DORA metrics: measuring delivery speed and stability
 
-https://sclaude.dev/materials/dora-metrics.html · updated 2026-10-28
+https://sclaude.dev/materials/dora-metrics.html · updated 2026-12-09
 
 DORA's metrics are the most widely used way to say whether a team delivers faster without breaking more. This guide gives the current five, how to count each one from data you already have, the mistakes that make them lie, and how to use them to judge a move to agents.
 
@@ -48,9 +48,21 @@ For each failed deployment, the time from the failure starting, as near as your 
 
 The share of deployments that were unplanned fixes for something already in production. If deployment frequency climbs and rework rate climbs with it, the extra deployments are repairs, not value. That pattern is the first thing to look for after agents start writing most of the code.
 
-> #### In SClaude
->
-> SClaude keeps one record per finished feature (time per step, test attempts, what failed, how far it shipped) and builds a metrics page from it under `main`: DORA's four keys with rework and hotfix rates and lead time by stage, counted from real cycles with nothing filled in by hand. Production deployments come from the hosting's list, which commits each one shipped from git, and failures from the incident comment SClaude writes on the issue when it rolls production back. Each figure shows on hover why it matters, what to aim for and how it is counted, and a closing list names what the page cannot measure, and why.
+## How SClaude counts each one
+
+SClaude builds a metrics page for each product from what its cycles left behind: the hosting's list of production deployments, git, the pull requests, and one record per finished feature. Nobody fills in a field. The figures cover the last 30 days, all but production suite green below, and take the median where they are a time; each one shows on hover why it matters, what to aim for and how it is counted. On the page three of the five go by their earlier names: lead time for changes, change failure rate and time to restore. The fifth is simply rework rate.
+
+| Metric | Counted from | How | Aim |
+|---|---|---|---|
+| Deployment frequency | The hosting's production deployments | Deployments that went live, as a weekly rate. A build that failed, or was replaced before it went live, does not count. | Daily (Elite), weekly (High) |
+| Change lead time | Git, pull requests, deployments | For each commit a deployment shipped for the first time, from the first commit of its pull request (or the commit itself, if it went to `main` directly) to the deployment going live. Each deployment is compared with every earlier one, so a redeploy after a rollback ships nothing new. The median, with the 90th percentile beside it. | Under a day |
+| Change fail rate | Deployments and rollbacks | Deployments after which production was rolled back, over all production deployments. A rollback is found by the incident comment SClaude writes on the feature's issue when it rolls production back. | 5% or less |
+| Failed deployment recovery time | Rollbacks | For each rollback, from the deployment that was serving production to the rollback's incident comment. No rollbacks leaves it blank, not zero. | Under an hour |
+| Deployment rework rate | Deployments, pull requests, commits | A deployment is rework when every change in it fixed what was already in production: a later pull request of a feature that had shipped, a pull request from a `fix/` branch, or a fix committed straight to `main`. A `fix:` commit inside a new feature's own pull request is that feature's work. | Under 10% |
+
+Beside the five, the page keeps the figures that explain them: the **hotfix rate** (deployments followed within 24 hours by one carrying a fix), **batch size** (commits a deployment put on production for the first time), **days with a deploy** and **time between deploys**, and **production suite green**, the share of production regressions that passed right after a feature shipped, over every finished feature, which stands in for DORA's reliability.
+
+Lead time is split into a pull request's stages, so the page says where the time went: **coding** (first commit to the pull request opening), **pickup** (to its first answer, a review bot's included), **approval**, **merge**, and **deploy** (merge to the first production deployment carrying it). A closing list on the page names what it cannot measure, and why.
 
 ![SClaude's metrics page: sessions, tokens, spend, lines edited, production deploys, features finished and a health index, counted without anyone filling a field](https://sclaude.dev/presentations/src/img/dora.webp)
 
@@ -74,7 +86,7 @@ DORA tells you the outcome. A few process metrics tell you why it moved, and the
 
 > #### In SClaude
 >
-> The same page follows a pull request's way (coding, pickup, review, merge and deploy time), delivery (features shipped, cycle time, flow efficiency), and quality figures: escaped defects, reopened issues, work by commit type, regression green first time, review threads and acceptance criteria. Its rework rate counts a production deploy as rework when every change in it fixes what was already out; its hotfix rate counts deploys followed within a day by such a fix.
+> The same page follows delivery (features shipped, cycle time, flow efficiency) and quality: escaped defects, reopened issues, work by commit type, regression green first time, review threads and acceptance criteria.
 
 ## Mistakes that make the numbers lie
 

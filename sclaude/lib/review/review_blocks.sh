@@ -61,6 +61,27 @@ blocks_base() {
   git -C "$1" merge-base origin/main HEAD 2>/dev/null
 }
 
+# The changed lines a block is cut and split against: `reviewBlocks.size`,
+# SIZE in review_blocks.py when the project sets none.
+blocks_size() {
+  local size
+  size="$(project_get reviewBlocks.size "$1" 2>/dev/null || true)"; [[ "$size" =~ ^[0-9]+$ ]] || size=3000
+  echo "$size"
+}
+
+# A read-only headless session that answers into <answer>: the cut and the
+# split of the blocks. 1 when claude failed.
+#
+#   blocks_claude <wt> <prompt> <answer>
+blocks_claude() {
+  ( cd "$1" && exec claude -p "$2" --model "$LOCAL_REVIEW_MODEL" \
+           --allowedTools "Read" "Grep" "Glob" \
+             "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
+           --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
+             "Bash(git push:*)" "Bash(git commit:*)" \
+           >"$3" 2>>"$(local_review_file "$1" .log)" </dev/null )
+}
+
 # The cut, once, as step 4 starts on a pull request: nothing when the
 # project has no review, when it is decided already, or when the diff is
 # small enough to read whole (`reviewBlocks.from` changed lines, generated
@@ -89,7 +110,7 @@ blocks_ensure() {
   base="$(blocks_base "$wt")" || return 0
   [[ -n "$base" ]] || return 0
   from="$(project_get reviewBlocks.from "$wt" 2>/dev/null || true)"; [[ "$from" =~ ^[0-9]+$ ]] || from=5000
-  size="$(project_get reviewBlocks.size "$wt" 2>/dev/null || true)"; [[ "$size" =~ ^[0-9]+$ ]] || size=3000  # SIZE in review_blocks.py
+  size="$(blocks_size "$wt")"
   lines="$(python3 "$LIB/review/review_blocks.py" size "$wt" "$base" 2>/dev/null || echo 0)"
   if (( lines <= from )); then
     state_set "$state" blocks.total 0
@@ -173,12 +194,7 @@ blocks_cut_session() {
   answer="$(local_review_file "$wt" -blocks.md)"
   text="$(blocks_cut_prompt "$base" "$head" "$size" "$listing" "$faults")"
   info "  A session cuts the blocks ($LOCAL_REVIEW_MODEL)…"
-  ( cd "$wt" && exec claude -p "$text" --model "$LOCAL_REVIEW_MODEL" \
-           --allowedTools "Read" "Grep" "Glob" \
-             "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
-           --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
-             "Bash(git push:*)" "Bash(git commit:*)" \
-           >"$answer" 2>>"$(local_review_file "$wt" .log)" </dev/null ) || return 1
+  blocks_claude "$wt" "$text" "$answer" || return 1
   python3 "$LIB/review/review_blocks.py" take "$answer" "$file" "$base" "$head" 2>>"$(local_review_file "$wt" .log)"
 }
 
@@ -226,7 +242,7 @@ blocks_split() {
   local answer text faults="" told="" judged="" try n parts rc
   k="$(blocks_now "$wt")"; total="$(blocks_total "$wt")"
   [[ "$k" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ ]] && (( k < total )) || return 1
-  limit="$(project_get reviewBlocks.size "$wt" 2>/dev/null || true)"; [[ "$limit" =~ ^[0-9]+$ ]] || limit=3000  # SIZE in review_blocks.py
+  limit="$(blocks_size "$wt")"
   file="$(blocks_file "$wt")"
   python3 "$LIB/review/review_blocks.py" outgrown "$wt" "$file" "$k" "$head" "$limit" 2>/dev/null || return 1
   id="$(blocks_id "$wt" "$k")"
@@ -240,12 +256,7 @@ blocks_split() {
   for try in 1 2; do
     text="$(blocks_split_prompt "$(python3 "$LIB/review/review_blocks.py" brief "$wt" "$file" "$k" "$head")" \
               "$(blocks_base "$wt")" "$head" "$limit" "$told")"
-    if ! ( cd "$wt" && exec claude -p "$text" --model "$LOCAL_REVIEW_MODEL" \
-             --allowedTools "Read" "Grep" "Glob" \
-               "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
-             --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
-               "Bash(git push:*)" "Bash(git commit:*)" \
-             >"$answer" 2>>"$(local_review_file "$wt" .log)" </dev/null ); then
+    if ! blocks_claude "$wt" "$text" "$answer"; then
       warn "  The session splitting block $id, try $try, failed."
       continue
     fi
@@ -416,7 +427,7 @@ blocks_stale() {
   pr="$(state_get "$wt/.sclaude/local/feature/state.json" pr 2>/dev/null || true)"
   whole_at="$(SCLAUDE_REVIEW_BLOCK="$(blocks_id "$wt" "$k")" python3 "$LIB/review/local_review.py" whole "$(review_journal "$wt")" "$pr" 2>/dev/null || true)"
   [[ -n "$whole_at" && "$whole_at" != "$head" ]] || return 1
-  limit="$(project_get reviewBlocks.size "$wt" 2>/dev/null || true)"; [[ "$limit" =~ ^[0-9]+$ ]] || limit=3000  # SIZE in review_blocks.py
+  limit="$(blocks_size "$wt")"
   python3 "$LIB/review/review_blocks.py" stale "$wt" "$(blocks_file "$wt")" "$k" "$whole_at" "$head" "$limit" 2>/dev/null
 }
 

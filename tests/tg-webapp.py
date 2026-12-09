@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib"))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import tg_webapp  # noqa: E402
+import envs  # noqa: E402 — the bot's env file is read with its read_env
 
 failures = []
 total = 0
@@ -78,11 +79,11 @@ check("a signed initData is no cookie",
 with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as fh:
     fh.write("# comment\nKEEPAWAKE_BOT_TOKEN='%s'\n\nKEEPAWAKE_CHAT_ID=%d\n" % (TOKEN, OWNER))
 try:
-    check("the env file is read", tg_webapp.read_env(fh.name),
+    check("the env file is read", envs.read_env(fh.name),
           {"KEEPAWAKE_BOT_TOKEN": TOKEN, "KEEPAWAKE_CHAT_ID": str(OWNER)})
 finally:
     os.unlink(fh.name)
-check("a missing env file is empty", tg_webapp.read_env("/nonexistent/env"), {})
+check("a missing env file is empty", envs.read_env("/nonexistent/env"), {})
 
 for name, want, got in failures:
     print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))

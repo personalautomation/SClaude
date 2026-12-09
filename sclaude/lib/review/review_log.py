@@ -11,18 +11,17 @@ which prints every message of the stream, the subagents' among them, each
 as a JSON object over many lines (docs/setup.md, "What sclaude reads from
 your review workflow").
 
-    review_log.py fetch <tree> <run> <attempt> [<tries>]
-
-finds the run's job that holds the stream, keeps its messages one per line
-in LOG_DIR/<run>-<attempt>.jsonl (the shape of a Claude Code transcript,
-which seen_files reads), and prints one JSON object: the checkout the run
-read from (`root`, to take paths relative), where its delta began (`base`,
-when the review read the reference workflow's open-findings.json: null for
-the whole pull request) and the review's own answer from its last `result`
-— `found`, `resolved`, `unthreaded`, `full_rerun`, `complete`. Exit 0
-with it; 1 when the log is not there yet, or not whole (no `result`: a job
-still writing, or a log GitHub has not finished storing) — try later; 3
-when GitHub no longer has it (logs are kept 90 days) or the run printed no
+fetch(tree, run, attempt, tries) (local_review.py's github_logs) finds the
+run's job that holds the stream, keeps its messages one per line in
+LOG_DIR/<run>-<attempt>.jsonl (the shape of a Claude Code transcript, which
+seen_files reads), and answers (summary, code): the checkout the run read
+from (`root`, to take paths relative), where its delta began (`base`, when
+the review read the reference workflow's open-findings.json: null for the
+whole pull request) and the review's own answer from its last `result` —
+`found`, `resolved`, `unthreaded`, `full_rerun`, `complete`. Code 0 with
+it; 1 when the log is not there yet, or not whole (no `result`: a job still
+writing, or a log GitHub has not finished storing) — try later; 3 when
+GitHub no longer has it (logs are kept 90 days) or the run printed no
 stream. A log is taken only whole: half a conversation would read as files
 never opened.
 """
@@ -31,7 +30,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 import time
 
 LOG_DIR = ".sclaude/local/feature/review-logs"
@@ -193,17 +191,3 @@ def fetch(tree, run, attempt, tries=1, repo=None):
             return said, code
         time.sleep(PAUSE)
     return None, 1
-
-
-def main(argv):
-    if len(argv) not in (4, 5) or argv[0] != "fetch":
-        print(__doc__, file=sys.stderr)
-        return 2
-    said, code = fetch(argv[1], argv[2], argv[3], int(argv[4]) if len(argv) > 4 else 1)
-    if said is not None:
-        print(json.dumps(said))
-    return code
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

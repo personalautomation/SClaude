@@ -564,7 +564,7 @@ local_review_run() {
 # takes that back. `g` goes round [g]'s three states, auto → on → off
 # (review_go_on_toggle). Both are drawn as boxes on the status line, ticked
 # until they apply, so a word given
-# minutes ago is still seen. `x` stops the pass now — what it had found is not posted,
+# minutes ago is still seen. `n` stops the pass now — what it had found is not posted,
 # since a finding exists only in the answer the pass ends with — and so wants
 # pressing twice. Either way what is open goes to the review session. Nothing
 # here asks Telegram: a question every round would be noise on the phone —
@@ -594,7 +594,7 @@ local_review_wait() {
     printf '\033[?25l' >&2
   fi
   while kill -0 "$pid" 2>/dev/null; do
-    # `x` once only arms the stop, for five seconds or until another key.
+    # `n` once only arms the stop, for five seconds or until another key.
     [[ "$armed" -eq 1 && $((SECONDS - armed_at)) -ge 5 ]] && armed=0
     if [[ -n "$tty" ]]; then
       t=$((SECONDS - began))
@@ -613,7 +613,7 @@ local_review_wait() {
     poll_pause 1
     # A press in the topic: as the keys, with no second press to wait for —
     # the phone asked for it already. A key pressed here in the same second
-    # is still taken after it — the first x of a stop, say. Not an `s`: it
+    # is still taken after it — the first n of a stop, say. Not an `s`: it
     # turns the last pass over, and would undo the word the phone just gave.
     if [[ -z "$verify" && -n "$said_file" && -f "$said_file" ]]; then
       case "$(review_said_take "$wt" wait)" in

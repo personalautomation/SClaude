@@ -140,7 +140,7 @@ tab_title() {
 
 # The marks around a Claude session running in place, in a recorded run.
 #
-#   term_skip begin <claude args…>
+#   term_skip begin <session id>
 #   term_skip end
 #
 # An OSC sequence of no meaning to any terminal, which every terminal drops
@@ -148,15 +148,8 @@ tab_title() {
 # the opening mark, so the line left in its place can name the transcript.
 term_skip() {
   [[ -n "${SCLAUDE_TERM:-}" && "$SCLAUDE_TERM" != "off" && -t 1 ]] || return 0
-  local what="$1" session="" i next
-  shift
-  for ((i = 1; i < $#; i++)); do
-    case "${!i}" in
-      --session-id|--resume) next=$((i + 1)); session="${!next}"; break ;;
-    esac
-  done
-  if [[ "$what" == "begin" ]]; then
-    printf '\033]7771;sclaude-skip;begin;%s\007' "$(printf '%s' "$session" | tr -cd '0-9a-f-')"
+  if [[ "$1" == "begin" ]]; then
+    printf '\033]7771;sclaude-skip;begin;%s\007' "$(printf '%s' "${2:-}" | tr -cd '0-9a-f-')"
   else
     printf '\033]7771;sclaude-skip;end\007'
   fi

@@ -276,7 +276,6 @@ state_file.write(path, data)
 # The same moment in the feature's history (history_add): runs keep one
 # entry per conversation, and a conversation entered three times leaves its
 # first start and its last end there — the history keeps every sitting.
-import os
 if os.path.basename(path) == "state.json":
     row = {"at": now, "what": dotted, "op": op}
     if session:
@@ -778,17 +777,25 @@ pending_epilogues() {
 
 # Every feature under sclaude's management: the worktrees that have a
 # .sclaude/local/feature/state.json. Prints "<slug>\t<worktree>\t<step>", one line per
-# feature.
+# feature. One python for every tree, where two state_get each cost the menu
+# and every command naming a feature two process starts per tree. A feature
+# with no name is left out and a missing step reads "?", as state_get has it.
 list_features() {
-  git -C "$REPO" worktree list --porcelain 2>/dev/null \
-    | awk '/^worktree /{print substr($0, 10)}' \
-    | while read -r wt; do
-        local_state="$wt/.sclaude/local/feature/state.json"
-        [[ -f "$local_state" ]] || continue
-        slug="$(state_get "$local_state" feature)" || continue
-        step="$(state_get "$local_state" step)" || step="?"
-        printf '%s\t%s\t%s\n' "$slug" "$wt" "$step"
-      done
+  git -C "$REPO" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' \
+    | python3 -c '
+import json, sys
+for wt in sys.stdin.read().splitlines():
+    try:
+        with open(wt + "/.sclaude/local/feature/state.json") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        continue
+    if not isinstance(data, dict) or data.get("feature") is None:
+        continue
+    step = data.get("step")
+    step = "?" if step is None else str(step).lower() if isinstance(step, bool) else step
+    print("%s\t%s\t%s" % (data["feature"], wt, step))
+' 2>/dev/null
 }
 
 # Also where a recorded run (terminal.sh) is tied to the feature it works on,

@@ -36,11 +36,15 @@ def _cookie_secret(token):
     return hmac.new(b"sclaude-gate-cookie", token.encode(), hashlib.sha256).digest()
 
 
+def _init_hash(fields, token):
+    # Telegram's rule: the fields but the hash, sorted, one `key=value` a line.
+    check = "\n".join("%s=%s" % (k, fields[k]) for k in sorted(fields))
+    return hmac.new(_webapp_secret(token), check.encode(), hashlib.sha256).hexdigest()
+
+
 def sign_init_data(fields, token):
     """initData for these fields, signed as Telegram signs it — for the tests."""
-    check = "\n".join("%s=%s" % (k, fields[k]) for k in sorted(fields))
-    digest = hmac.new(_webapp_secret(token), check.encode(), hashlib.sha256).hexdigest()
-    return urlencode(dict(fields, hash=digest))
+    return urlencode(dict(fields, hash=_init_hash(fields, token)))
 
 
 def verify_init_data(raw, token, owner_id, max_age=INIT_MAX_AGE, now=None):
@@ -49,9 +53,7 @@ def verify_init_data(raw, token, owner_id, max_age=INIT_MAX_AGE, now=None):
         return False
     fields = dict(parse_qsl(raw, keep_blank_values=True))
     given = fields.pop("hash", "")
-    check = "\n".join("%s=%s" % (k, fields[k]) for k in sorted(fields))
-    want = hmac.new(_webapp_secret(token), check.encode(), hashlib.sha256).hexdigest()
-    if not given or not hmac.compare_digest(want, given):
+    if not given or not hmac.compare_digest(_init_hash(fields, token), given):
         return False
     try:
         signed_at = int(fields.get("auth_date", ""))
@@ -80,19 +82,3 @@ def cookie_valid(value, token, now=None):
     if not hmac.compare_digest(want, mac):
         return False
     return int(expiry) > (time.time() if now is None else now)
-
-
-def read_env(path):
-    """{name: value} of a KEY=value file such as ~/.config/keepawake/env."""
-    out = {}
-    try:
-        with open(path) as fh:
-            for line in fh:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                name, _, value = line.partition("=")
-                out[name.strip()] = value.strip().strip("'\"")
-    except OSError:
-        pass
-    return out

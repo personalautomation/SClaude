@@ -85,13 +85,6 @@ environment_protected() {
   envs protected "$1" "$2"
 }
 
-# Whether an environment names a hosted Supabase project: its file's URL is a
-# project's. A local stack is reached by address and has none.
-environment_has_ref() {
-  [[ -n "$2" ]] || return 1
-  envs ref "$1" "$2" >/dev/null
-}
-
 # Whether an environment can be worked against from this machine: not
 # protected, not `deployed`, and with no siteUrl other than a loopback address
 # (envs.py). A deployed preview is perfectly safe to write to and still not

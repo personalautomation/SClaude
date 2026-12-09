@@ -965,24 +965,26 @@ def open_since(cwd, pr, repo, since):
     a fresh session. `since` is an ISO time; a thread with no readable date
     counts as old, where it is looked at again rather than dropped.
     """
-    import datetime
-
-    def parse(t):
-        try:
-            d = datetime.datetime.fromisoformat((t or "").replace("Z", "+00:00"))
-        except ValueError:
-            return None
-        return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
-
     threads, _ = open_threads(cwd, pr, repo)
     if threads is None:
         return None
     # The person's threads are nobody's work here: see YOURS_FILE.
     threads = split_yours(cwd, threads)[1]
-    start = parse(since)
+    start = parse_time(since)
     newer = sum(1 for t in threads
-                if start and parse(t["created"]) and parse(t["created"]) >= start)
+                if start and parse_time(t["created"]) and parse_time(t["created"]) >= start)
     return len(threads) - newer, newer
+
+
+def parse_time(t):
+    """An ISO time, with Z or an offset, as an aware datetime; None. A time
+    without an offset is UTC."""
+    import datetime
+    try:
+        d = datetime.datetime.fromisoformat((t or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
 
 
 def thread_counts(cwd, pr, repo, since=""):
@@ -991,19 +993,10 @@ def thread_counts(cwd, pr, repo, since=""):
     A thread is dated by its first comment. `since` is an ISO time with any
     offset; empty counts nothing as new.
     """
-    import datetime
-
-    def parse(t):
-        try:
-            d = datetime.datetime.fromisoformat((t or "").replace("Z", "+00:00"))
-        except ValueError:
-            return None
-        return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
-
     if not repo or "/" not in repo:
         return None
     owner, name = repo.split("/", 1)
-    start = parse(since) if since else None
+    start = parse_time(since) if since else None
     opened, new, after = 0, 0, None
     while True:
         args = ["api", "graphql", "-f", "query=%s" % THREADS_QUERY,
@@ -1020,7 +1013,7 @@ def thread_counts(cwd, pr, repo, since=""):
             if not t.get("isResolved"):
                 opened += 1
             first = ((t.get("comments") or {}).get("nodes") or [{}])[0]
-            when = parse(first.get("createdAt"))
+            when = parse_time(first.get("createdAt"))
             if start and when and when >= start:
                 new += 1
         info = page.get("pageInfo") or {}

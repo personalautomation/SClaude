@@ -41,14 +41,22 @@
 # a subshell: an assignment made there never reaches the caller, so a cache
 # would be refilled on every call anyway. `git config` costs a few milliseconds.
 
-# The raw address, from the orchestrator's own repository when it is known, so
-# a per-repository identity set there wins over the global one.
-developer_email() {
+# A git config value as sclaude's own checkout sees it when it is known, so
+# a per-repository setting there wins over the global one; else as the
+# current directory's repository does.
+#
+#   sclaude_git_config <key>
+sclaude_git_config() {
   if [[ -n "${INSTRUMENTS:-}" && -d "$INSTRUMENTS" ]]; then
-    git -C "$INSTRUMENTS" config user.email 2>/dev/null || true
+    git -C "$INSTRUMENTS" config "$1" 2>/dev/null
   else
-    git config user.email 2>/dev/null || true
+    git config "$1" 2>/dev/null
   fi
+}
+
+# The raw address.
+developer_email() {
+  sclaude_git_config user.email || true
 }
 
 # Reduces a name to what survives everywhere it is used: an email address
@@ -81,11 +89,7 @@ developer_person_email() {
 # The configured name, from the orchestrator's repository first, like the
 # address: `git config --global sclaude.developer <name>` is the usual way.
 developer_configured() {
-  if [[ -n "${INSTRUMENTS:-}" && -d "$INSTRUMENTS" ]]; then
-    git -C "$INSTRUMENTS" config sclaude.developer 2>/dev/null || true
-  else
-    git config sclaude.developer 2>/dev/null || true
-  fi
+  sclaude_git_config sclaude.developer || true
 }
 
 # The name, or nothing.
@@ -208,32 +212,21 @@ LEAKS_MODES="ask auto off"
 #
 #   sclaude_setting <update|contribute>
 sclaude_setting() {
-  local v
-  if [[ -n "${INSTRUMENTS:-}" && -d "$INSTRUMENTS" ]]; then
-    v="$(git -C "$INSTRUMENTS" config "sclaude.$1" 2>/dev/null)"
-  else
-    v="$(git config "sclaude.$1" 2>/dev/null)"
-  fi
-  printf '%s' "$v" | tr '[:upper:]' '[:lower:]'
+  local v; v="$(sclaude_git_config "sclaude.$1")"
+  printf '%s' "${v,,}"
 }
 
-# auto, notify, off, or ask when nothing valid is set.
-update_mode() {
-  local v; v="$(sclaude_setting update)"
-  [[ -n "$v" && " $UPDATE_MODES " == *" $v "* ]] && echo "$v" || echo ask
+# The setting when it is one of <modes>, or ask when nothing valid is set.
+#
+#   setting_mode <key> <modes>
+setting_mode() {
+  local v; v="$(sclaude_setting "$1")"
+  [[ -n "$v" && " $2 " == *" $v "* ]] && echo "$v" || echo ask
 }
 
-# send, ask or off; ask when nothing valid is set.
-contribute_mode() {
-  local v; v="$(sclaude_setting contribute)"
-  [[ -n "$v" && " $CONTRIBUTE_MODES " == *" $v "* ]] && echo "$v" || echo ask
-}
-
-# ask, auto or off; ask when nothing valid is set.
-leaks_mode() {
-  local v; v="$(sclaude_setting leaks)"
-  [[ -n "$v" && " $LEAKS_MODES " == *" $v "* ]] && echo "$v" || echo ask
-}
+update_mode()     { setting_mode update "$UPDATE_MODES"; }          # auto, notify, off
+contribute_mode() { setting_mode contribute "$CONTRIBUTE_MODES"; }  # send, ask, off
+leaks_mode()      { setting_mode leaks "$LEAKS_MODES"; }            # ask, auto, off
 
 # What each word means, for the question at install and at a start.
 update_modes_explain() {

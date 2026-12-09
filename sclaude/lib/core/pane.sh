@@ -105,13 +105,19 @@ pane_focus_keep() {
 #
 # The session watcher (session_watch_start) needs nothing new: it finds claude
 # by its arguments, and both tabs live in the same distribution.
-claude_launch() {
-  local session="" i next status
-  for ((i = 1; i < $#; i++)); do
-    case "${!i}" in
-      --session-id|--resume) next=$((i + 1)); session="${!next}"; break ;;
-    esac
+#
+# The session a claude command line names (--session-id or --resume), or
+# nothing.
+claude_args_session() {
+  while (( $# > 1 )); do
+    case "$1" in --session-id|--resume) printf '%s' "$2"; return ;; esac
+    shift
   done
+}
+
+claude_launch() {
+  local session status
+  session="$(claude_args_session "$@")"
   # The kind's emoji goes into the name itself (named_with_icon): claude sets
   # the tab title from the session name, over whatever wt.exe was given.
   local -a args=()
@@ -330,7 +336,7 @@ CLAUDE_LIMIT_RESUME="The usage limit that stopped you has reset; sclaude reopene
 # terminal cases then failed.
 claude_here() {
   local status phone="${SCLAUDE_FROM_PHONE-}" had="${SCLAUDE_FROM_PHONE+1}"
-  declare -F term_skip >/dev/null && term_skip begin "$@"
+  declare -F term_skip >/dev/null && term_skip begin "$(claude_args_session "$@")"
   # Not in a subshell: claude stands in as a function in the benches, and
   # what it counts must outlive the call.
   unset SCLAUDE_FROM_PHONE

@@ -62,7 +62,7 @@ def load_env():
     chat = os.environ.get("KEEPAWAKE_CHAT_ID", "").strip()
     if not token or not chat:
         from keepawake import project_config
-        saved = project_config.sclaude_module("tg_webapp").read_env(env_file)
+        saved = project_config.sclaude_module("envs").read_env(env_file)
         token = token or saved.get("KEEPAWAKE_BOT_TOKEN", "")
         chat = chat or saved.get("KEEPAWAKE_CHAT_ID", "")
     if not token or not chat:

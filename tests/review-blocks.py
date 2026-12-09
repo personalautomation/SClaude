@@ -606,7 +606,7 @@ try:
     with open(os.path.join(LIB, "review", "review_blocks.sh")) as fh:
         falls = re.findall(r"\|\| (?:size|limit)=(\d+)", fh.read())
     check("the-default-block-size-is-one-figure", set(falls), {str(review_blocks.SIZE)})
-    check("the-default-block-size-in-every-reader", len(falls), 3)
+    check("the-default-block-size-in-one-reader", len(falls), 1)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

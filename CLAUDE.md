@@ -113,8 +113,8 @@ breaks the other silently — grep before you edit:
   part ids `process_review.js` reads back for its mark); the split's
   answer shape is spelled out by `blocks_split_prompt` and checked by
   `split`; the size a block is cut and split against when the project sets
-  none is `SIZE` in `review_blocks.py`, which the map reports, and each
-  fallback of `reviewBlocks.size` in `review_blocks.sh`; `earlier`, the cut before a split, is read by `review_map.py`
+  none is `SIZE` in `review_blocks.py`, which the map reports, and the
+  fallback of `reviewBlocks.size` in `blocks_size` (`review_blocks.sh`); `earlier`, the cut before a split, is read by `review_map.py`
   for the page; `<if:in-blocks>`,
   `<block>`, `<blocks>`, `<block-title>` are set by `render_prompt` for
   `review.md`; the cut's JSON shape is spelled out to its session by

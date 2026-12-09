@@ -246,13 +246,13 @@ def main():
 
         # --- which ones have a hosted project ----------------------------
         check("a cloud environment has a ref",
-              run('environment_has_ref "%s" dev && echo yes || echo no' % wt),
+              run('envs ref "%s" dev >/dev/null && echo yes || echo no' % wt),
               "yes")
 
         # The whole reason ensure_linked had to learn the difference: waiting
         # for a project-ref that is never coming.
         check("a local stack has no ref",
-              run('environment_has_ref "%s" localdb && echo yes || echo no' % wt),
+              run('envs ref "%s" localdb >/dev/null && echo yes || echo no' % wt),
               "no")
 
         # --- $SCLAUDE_ENV -------------------------------------------------

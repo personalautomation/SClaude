@@ -340,7 +340,6 @@ review_close_gate() {
         printf '%s\n' "$unf_head" > "$unf_mark" 2>/dev/null
         REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="" \
           REVIEW_CLOSE_NOTE="the head unreviewed: the review in Actions did not finish"
-        [[ -n "$entry" ]] && REVIEW_ENTRY_WORD=unfinished
         return 0
       fi
       if [[ ! -f "$unf_mark" || "$(cat "$unf_mark" 2>/dev/null)" != "$unf_head" ]]; then

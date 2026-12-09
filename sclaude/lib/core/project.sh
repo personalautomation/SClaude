@@ -359,12 +359,11 @@ project_regression_added() {
 #
 #   project_tree_first <dotted.path> [wt]
 project_tree_first() {
-  local path="$1" wt="${2:-}" mine base then
+  local path="$1" wt="${2:-}" mine base
   if [[ -n "$wt" && -f "$wt/.sclaude/config.json" ]] \
      && mine="$(project_value "$wt/.sclaude/config.json" "$path")"; then
-    base="$(git -C "$wt" merge-base HEAD main 2>/dev/null)"
-    then="$(project_value <(git -C "$wt" show "$base:.sclaude/config.json" 2>/dev/null) "$path")"
-    if [[ -n "$base" && "$mine" != "$then" ]]; then
+    if base="$(git -C "$wt" merge-base HEAD main 2>/dev/null)" \
+       && [[ "$mine" != "$(project_value <(git -C "$wt" show "$base:.sclaude/config.json" 2>/dev/null) "$path")" ]]; then
       printf '%s\n' "$mine"
       return 0
     fi

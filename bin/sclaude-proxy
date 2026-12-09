@@ -1415,6 +1415,7 @@ async def handle(reader, writer):
 # It ends itself after SCLAUDE_GATE_IDLE seconds with no connection open and
 # none new, and the socket starts it again on the next one.
 import tg_webapp  # noqa: E402
+import envs  # noqa: E402 — read_env, for the bot's env file
 
 GATE_PORT = int(os.environ.get("SCLAUDE_GATE_PORT") or 3001)
 GATE_UPSTREAM = int(os.environ.get("SCLAUDE_GATE_UPSTREAM") or PORT)
@@ -2068,7 +2069,7 @@ def launchd_sockets(name):
 
 
 async def gate_main():
-    env = tg_webapp.read_env(GATE_ENV)
+    env = envs.read_env(GATE_ENV)
     token = env.get("KEEPAWAKE_BOT_TOKEN", "")
     owner = env.get("KEEPAWAKE_CHAT_ID", "")
     if not token or not owner.lstrip("-").isdigit():

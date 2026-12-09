@@ -63,7 +63,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from pr_context import (SKIP_SECONDS, decline_of, gh_json, is_claude_review,  # noqa: E402
-                        moved_for, review_mode, still_open_reply, thread_line, yours)
+                        moved_for, parse_time as parse, review_mode, still_open_reply, thread_line, yours)
 from local_review import rows as journal_rows  # noqa: E402
 import claude_usage  # noqa: E402
 
@@ -284,14 +284,6 @@ def verdict_colour(said):
     if said.startswith("Under "):
         return YELLOW
     return GREEN
-
-
-def parse(ts):
-    try:
-        d = datetime.datetime.fromisoformat((ts or "").replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
 
 
 def declined(replies):

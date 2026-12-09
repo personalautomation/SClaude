@@ -192,6 +192,11 @@ PY
   local map_off=""
   [[ -f "$fstate" ]] \
     && map_off="$(timeout 60 python3 "$LIB/flow/process.py" off "$fstate" 2>/dev/null || true)"
+  # What reached sclaude since the feature started — an earlier
+  # retrospective's fixes among them, so that this one does not propose them
+  # again (retro_sclaude_since).
+  local sclaude_since=""
+  [[ -f "$fstate" ]] && sclaude_since="$(retro_sclaude_since "$(state_get "$fstate" created 2>/dev/null || true)")"
   session="${last:-$(new_session_id)}"
   done_file="${TMPDIR:-/tmp}/sclaude-retro-$slug.done"
   rm -f "$done_file"
@@ -225,6 +230,8 @@ PY
     SCLAUDE_V_TELEGRAM_LOG="$tg_log" \
     SCLAUDE_B_SINCE="$since_block" \
     SCLAUDE_B_MAP_OFF="$map_off" \
+    SCLAUDE_B_SCLAUDE_SINCE="$sclaude_since" \
+    SCLAUDE_V_SCLAUDE_SINCE="${sclaude_since:+1}" \
     SCLAUDE_V_MAP_OFF="${map_off:+1}" \
     SCLAUDE_V_PR_NUMBER="$pr_number" \
     SCLAUDE_V_NO_CHANGE="$no_change" \
@@ -332,6 +339,23 @@ PY
 
   # What it changed in the product is the product's, and the branch above
   # carries it; what it changed in sclaude is said above.
+  return 0
+}
+
+# The commits that reached sclaude's checkout since <day> (the feature's
+# start), newest first, one line each, the newest RETRO_SINCE_COMMITS of them
+# and the count of the rest. Nothing for none, or for no day.
+#
+#   retro_sclaude_since <YYYY-MM-DD>
+retro_sclaude_since() {
+  local day="$1" lines total
+  [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 0
+  lines="$(git -C "$INSTRUMENTS" log --since="$day 00:00" --format='- %h %ad %s' --date=short HEAD 2>/dev/null)" || return 0
+  [[ -n "$lines" ]] || return 0
+  total="$(wc -l <<< "$lines")"
+  head -n "$RETRO_SINCE_COMMITS" <<< "$lines"
+  (( total > RETRO_SINCE_COMMITS )) \
+    && echo "- … and $((total - RETRO_SINCE_COMMITS)) older ones: git -C $INSTRUMENTS log --since=$day"
   return 0
 }
 

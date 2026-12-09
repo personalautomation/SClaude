@@ -94,6 +94,13 @@ auto_stop_wanted() {
   aq rec "$(auto_record)" get stop 2>/dev/null || true
 }
 
+# Whether the run is being ended (auto_forget): the record's `ending`, kept
+# there so that a reload of sclaude keeps it too. A plain carry-on takes it
+# back, and so does `sclaude auto stop none` from another terminal.
+auto_ending() {
+  [[ "$(aq rec "$(auto_record)" get ending 2>/dev/null || true)" == "True" ]]
+}
+
 # The cycle's end, where a feature would go to its clean-up (cmd_done): in
 # auto mode it waits for the clean-up at the end instead, and its server and
 # database are put to sleep, so that the trees left standing hold no memory.
@@ -120,15 +127,71 @@ auto_finished() {
   say "${GREEN}Auto mode: '$slug' is through its cycle.${OFF} Its tree waits for the clean-up at the end."
 }
 
-# `sclaude auto [stop [feature|step|rebuild|none] | status]`
+# `sclaude auto [stop [feature|step|rebuild|none] | status | end]`
 cmd_auto() {
   require_repo
   case "${1:-}" in
     "")     auto_start ;;
     stop)   auto_stop_cmd "${2:-}" ;;
     status) auto_status ;;
-    *)      die "sclaude auto: unknown word '$1' (stop, status)" ;;
+    end)    auto_forget ;;
+    *)      die "sclaude auto: unknown word '$1' (stop, status, end)" ;;
   esac
+}
+
+# `sclaude auto end`, and the menu's `end auto mode`: a stopped run brought
+# to an end. A feature it left at work goes on to its end first, under the
+# run's gates, and the run then ends (auto_end, read from the record's
+# `ending`, which a reload of sclaude keeps): the clean-up of every feature
+# it finished, then the record goes. With none at work, at once. One that
+# does not reach its end keeps the record, and says `sclaude auto end`
+# brings it back to this end; the menu puts no cursor on carrying it on.
+auto_forget() {
+  local rec current
+  rec="$(auto_record)"
+  [[ -s "$rec" ]] || { info "Auto mode is off."; return 0; }
+  if auto_here || auto_elsewhere; then
+    die "auto mode runs (sclaude pid $(aq rec "$rec" get pid)); stop it first: $SELF auto stop"
+  fi
+  current="$(auto_current_slug "$rec")"
+  if [[ -n "$current" ]] && feature_worktree "$current" quiet >/dev/null; then
+    info "Auto mode: '$current' goes on to its end first, then the clean-up."
+    auto_carry_on ending
+    return 0
+  fi
+  aq rec "$rec" set current null
+  aq rec "$rec" set ending true
+  auto_end "is ending"
+}
+
+# The slug of the record's feature at work, or nothing.
+auto_current_slug() {
+  aq rec "$1" get current 2>/dev/null \
+    | python3 -c 'import json,sys; print((json.load(sys.stdin) or {}).get("slug") or "")' 2>/dev/null || true
+}
+
+# The features a run finished, offered their clean-up once — each one's
+# retrospective, then its tree, as `sclaude done` runs them; the ones cleaned
+# up leave the record.
+#
+#   auto_cleanup <record> <what to say when declined>
+auto_cleanup() {
+  local rec="$1" later="$2" finished slug answer
+  finished="$(aq rec "$rec" get finished 2>/dev/null | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)))' 2>/dev/null || true)"
+  [[ -n "$finished" ]] || return 0
+  info "  Finished, waiting for the clean-up: $finished"
+  ask "${BOLD}Clean them up now — each one's retrospective, then its tree? [y/n] ${OFF}" answer yn || true
+  if is_yes "$answer"; then
+    local AUTO_CLEANING=1
+    for slug in $finished; do
+      if feature_worktree "$slug" quiet >/dev/null; then
+        cmd_done "$slug" || info "  Later: $SELF done $slug"
+      fi
+      feature_worktree "$slug" quiet >/dev/null || aq rec "$rec" pull finished "$slug"
+    done
+  else
+    info "  $later"
+  fi
 }
 
 auto_status() {
@@ -147,6 +210,7 @@ auto_status() {
   stop="$(auto_stop_wanted)"
   [[ -n "$current" ]] && info "  At work: $(python3 -c 'import json,sys; c=json.loads(sys.argv[1]); print("#%s %s" % (c.get("issue"), c.get("slug")))' "$current" 2>/dev/null)"
   [[ -n "$stop" ]] && info "  Asked to stop: $(auto_stop_words "$stop")"
+  auto_ending && info "  Being ended: it stops once the feature at work is through, then the clean-up — stopped, $SELF auto end comes back to that end; $SELF auto carries the whole run on instead."
   info "  The queue:"
   aq show "$rec"
 }
@@ -168,7 +232,7 @@ auto_stop_cmd() {
   rec="$(auto_record)"
   # A record no running process owns is a run that stopped: nothing to stop.
   [[ -s "$rec" ]] || { info "Auto mode is off."; return 0; }
-  { auto_here || auto_elsewhere; } || { info "Auto mode is not running; $SELF auto carries on its stopped queue."; return 0; }
+  { auto_here || auto_elsewhere; } || { info "Auto mode is not running; $SELF auto carries on its stopped queue, $SELF auto end forgets it."; return 0; }
   if [[ -z "$word" ]]; then
     echo ""
     info "How should auto mode stop?"
@@ -185,7 +249,7 @@ auto_stop_cmd() {
   fi
   case "$word" in
     feature|step|rebuild) aq rec "$rec" set stop "$word" ;;
-    none)                 aq rec "$rec" set stop null ;;
+    none)                 aq rec "$rec" set stop null; aq rec "$rec" set ending null ;;
     *) die "sclaude auto stop: one of feature, step, rebuild, none" ;;
   esac
   if [[ "$word" == none ]]; then
@@ -305,18 +369,13 @@ auto_start() {
   fi
   local ASK_SLUG=""
   if [[ -s "$rec" ]]; then
-    local left; left="$(aq rec "$rec" get current 2>/dev/null || true)"
     echo ""
     say "${BOLD}Auto mode stopped earlier.${OFF}"
     aq show "$rec"
     local answer=""
     ask "${BOLD}Carry on with it? (n makes the queue again) [y/n] ${OFF}" answer yn || true
     if is_yes "$answer"; then
-      aq rec "$rec" set pid "$$"
-      aq rec "$rec" set start "$(proc_start "$$")"
-      aq rec "$rec" set stop null
-      [[ -n "$left" ]] && info "  Carrying on with the feature at work first."
-      auto_loop
+      auto_carry_on
       return 0
     fi
     is_no "$answer" || { info "Cancelled."; return 0; }
@@ -380,6 +439,40 @@ auto_pause() {
   return 0
 }
 
+# A stopped run taken up again by this process: the feature it left at work
+# first, then the rest of its queue — or, given `ending`, only that feature,
+# after which the run ends (auto_forget, auto_ending). `sclaude auto` asks
+# first; the menu's row is the yes. Both have made sure no live run owns the
+# record.
+#
+#   auto_carry_on [ending]
+auto_carry_on() {
+  local rec; rec="$(auto_record)"
+  local ASK_SLUG=""   # the run's own questions go to the main chat, as auto_start's
+  aq rec "$rec" set pid "$$"
+  aq rec "$rec" set start "$(proc_start "$$")"
+  aq rec "$rec" set stop null
+  aq rec "$rec" set ending "$([[ "${1:-}" == ending ]] && echo true || echo null)"
+  aq rec "$rec" set ended null
+  [[ -n "$(aq rec "$rec" get current 2>/dev/null || true)" ]] \
+    && info "  Carrying on with the feature at work first."
+  auto_loop
+}
+
+# What a stopped run left for the next one, for the menu, from
+# `auto_queue.py left`: "<ended>\t<line>\t<slug>" — how it ended (`asked`
+# for a stop the person asked for, `blocked` for a queue waiting on
+# blockers: the menu puts no cursor on those), the line, and the slug at
+# work, maybe empty. Fails when nothing is left, or when the run is alive.
+auto_stopped() {
+  local rec; rec="$(auto_record)"
+  [[ -s "$rec" ]] || return 1
+  auto_elsewhere && return 1
+  local what; what="$(aq left "$rec" 2>/dev/null)"
+  [[ -n "$what" ]] || return 1
+  printf '%s\n' "$what"
+}
+
 # The run itself: the feature at work first, if a run before left one, then
 # the queue, one issue after another.
 auto_loop() {
@@ -402,8 +495,8 @@ auto_loop() {
       continue
     fi
     stop="$(auto_stop_wanted)"
-    if [[ "$stop" == feature || "$stop" == step || "$stop" == stepped ]]; then
-      auto_end "stopped as you asked"
+    if [[ "$stop" == feature || "$stop" == step || "$stop" == stepped ]] || auto_ending; then
+      auto_end "stopped as you asked" asked
       break
     fi
     if [[ "$stop" == rebuild ]]; then
@@ -419,7 +512,7 @@ auto_loop() {
     if [[ -z "$next" ]]; then
       if [[ "$(aq rec "$rec" get queue | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" -gt 0 ]] \
          && auto_waiting "$cands"; then
-        auto_end "stopped: what is left of the queue waits on its blockers"
+        auto_end "stopped: what is left of the queue waits on its blockers" blocked
       else
         auto_end "the queue is done"
       fi
@@ -429,7 +522,7 @@ auto_loop() {
     local rc=0
     auto_pause "#$issue $title" || rc=$?
     if [[ "$rc" -eq 1 ]]; then
-      auto_end "stopped as you asked"
+      auto_end "stopped as you asked" asked
       break
     elif [[ "$rc" -eq 2 ]]; then
       auto_rebuild || { auto_end "stopped: the queue was not taken"; break; }
@@ -468,8 +561,10 @@ PY
 #
 #   auto_outcome <slug> <issue>
 auto_outcome() {
-  local slug="$1" issue="$2" rec wt step
+  local slug="$1" issue="$2" rec wt step next="$SELF auto" kind=""
   rec="$(auto_record)"
+  # A run being ended comes back to its end, not to its whole queue.
+  auto_ending && next="$SELF auto end" kind=asked
   if aq rec "$rec" get finished 2>/dev/null | python3 -c 'import json,sys; sys.exit(0 if sys.argv[1] in json.load(sys.stdin) else 1)' "$slug"; then
     aq rec "$rec" set current null
     return 0
@@ -477,12 +572,12 @@ auto_outcome() {
   # Not through: it waits for a person, or for a stop that was asked.
   if [[ "$(auto_stop_wanted)" == stepped ]]; then
     aq rec "$rec" set stop null
-    auto_end "stopped after a step of '$slug', as you asked; $SELF auto carries on with it"
+    auto_end "stopped after a step of '$slug', as you asked; $next carries on with it" asked
     return 1
   fi
   if wt="$(feature_worktree "$slug" quiet)"; then
     step="$(state_get "$wt/.sclaude/local/feature/state.json" step 2>/dev/null || echo "?")"
-    auto_end "stopped: '$slug' (#$issue) did not reach its end — it stands at $(step_label "$step" "$wt"). Go on with $SELF $slug, then $SELF auto"
+    auto_end "stopped: '$slug' (#$issue) did not reach its end — it stands at $(step_label "$step" "$wt"). Go on with $SELF $slug, then $next" $kind
   else
     # Gone: dropped, or cleaned up by hand.
     aq rec "$rec" set current null
@@ -512,35 +607,36 @@ auto_rebuild() {
 # Auto mode ends: why, the features it finished, and their clean-up, which
 # runs now on the person's word — the retrospective and the removal of each,
 # as `sclaude done` runs them.
+#
+#   auto_end <why> [asked|blocked|other]
 auto_end() {
-  local why="$1" rec finished slug answer
+  local why="$1" rec
   rec="$(auto_record)"
+  # How it ended (asked, blocked, other), for the menu that offers the run
+  # back; first, so that a clean-up cut short below still leaves it said.
+  aq rec "$rec" set ended "${2:-other}" 2>/dev/null || true
   echo ""
   say "${BOLD}Auto mode $why.${OFF}"
   auto_tell "🤖 Auto mode $why."
-  finished="$(aq rec "$rec" get finished 2>/dev/null | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)))' 2>/dev/null || true)"
   # The record outlives the run while something is left for the next one: a
   # feature at work, or a queue not done. The pid in it is this process's,
   # which is gone once it ends, so the next `sclaude auto` asks to carry on.
-  if [[ -n "$finished" ]]; then
-    info "  Finished, waiting for the clean-up: $finished"
-    ask "${BOLD}Clean them up now — each one's retrospective, then its tree? [y/n] ${OFF}" answer yn || true
-    if is_yes "$answer"; then
-      local AUTO_CLEANING=1
-      for slug in $finished; do
-        if feature_worktree "$slug" quiet >/dev/null; then
-          cmd_done "$slug" || info "  Later: $SELF done $slug"
-        fi
-        feature_worktree "$slug" quiet >/dev/null || aq rec "$rec" pull finished "$slug"
-      done
-    else
-      info "  Each is cleaned up with $SELF done <name>, or by $SELF auto when it ends next."
-    fi
+  # A run being ended with no feature left at work (auto_forget): the
+  # record goes after this clean-up, so no later run offers it again.
+  local ending=""
+  auto_ending && [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]] && ending=1
+  if [[ -n "$ending" ]]; then
+    auto_cleanup "$rec" "Each is cleaned up with $SELF done <name>."
+  else
+    auto_cleanup "$rec" "Each is cleaned up with $SELF done <name>, or by $SELF auto$(auto_ending && echo " end") when it ends next."
   fi
   # Nothing left — the queue done, no feature at work, none waiting for its
-  # clean-up: the record goes, and the next `sclaude auto` makes the queue
-  # afresh. Otherwise it offers to carry on with it.
-  if [[ "$why" == "the queue is done" ]] \
+  # clean-up — or the run ended: the record goes, and the next `sclaude auto`
+  # makes the queue afresh. Otherwise it offers to carry on with it.
+  if [[ -n "$ending" ]]; then
+    rm -f "$rec" "$rec.lock"
+    info "Auto mode ended: its queue is forgotten, and $SELF auto makes a new one."
+  elif [[ "$why" == "the queue is done" ]] \
      && [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]] \
      && [[ "$(aq rec "$rec" get finished 2>/dev/null || echo '[]')" == "[]" ]]; then
     rm -f "$rec" "$rec.lock"

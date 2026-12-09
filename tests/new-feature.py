@@ -158,7 +158,7 @@ check("no settings: the issues fetched and given", start("manual", config="")[1]
 # The menu with no feature in progress hands start_feature the settings row.
 MENU = ('%s\nrequire_repo() { :; }\nlist_features() { :; }\n'
         'review_branches() { :; }\nprod_drift_report() { :; }\n'
-        'offer_epilogues() { :; }\ninfo() { :; }\n'
+        'offer_epilogues() { :; }\ninfo() { :; }\nauto_stopped() { return 1; }\n'
         'start_feature() { echo "START config=${PICK_START_CONFIG:-} env=$(printenv PICK_START_CONFIG)"; }\n'
         'cmd_menu\necho "AFTER config=${PICK_START_CONFIG:-}"') % function("cmd_menu")
 check("the empty menu asks the picker for its config row",

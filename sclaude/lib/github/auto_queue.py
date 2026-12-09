@@ -25,6 +25,9 @@
 #   auto_queue.py next <record> <candidates.json>
 #       the first issue of the record's queue that may start now:
 #       "<number>\t<title>"; nothing when none may
+#   auto_queue.py left <record>
+#       what a stopped run left, for the menu: "<ended>\t<line>\t<slug>";
+#       empty when nothing
 #   auto_queue.py rec <record> get <key>
 #   auto_queue.py rec <record> set <key> <value>   (value as JSON, or a word)
 #   auto_queue.py rec <record> push <key> <value>  (appended to a list)
@@ -40,7 +43,8 @@
 # The record, `.git/sclaude/auto.json` (AUTO_RECORD in auto_run.sh), is the
 # run's: the process that drives it (pid and its start time), the queue, the
 # feature at work, the features finished and waiting for the clean-up at the
-# end, and the stop the person asked for.
+# end, the stop the person asked for, and how the run last ended (`ended`:
+# asked, blocked, other), which the menu reads to offer it back.
 #
 # Silent on gh's trouble, as the other readers of the issues are: no issues
 # is an empty queue, and auto mode says so.
@@ -249,6 +253,33 @@ def show(queue):
     return "\n".join(out)
 
 
+def pending(rec):
+    """The queue's entries the run has neither finished nor given up on."""
+    gone = set(rec.get("finished_issues") or []) | set(rec.get("failed_issues") or [])
+    return [q for q in rec.get("queue") or [] if q.get("number") not in gone]
+
+
+def left(rec):
+    """What a run left for the next one, for the menu: "<how it ended>\t<line>
+    \t<slug of the feature at work>", the line naming the feature at work,
+    the issues still queued and the features waiting for their clean-up.
+    Empty when nothing is left. The slug, the one field that may be empty,
+    comes last: the shell's read folds two tabs into one."""
+    current = rec.get("current") or {}
+    at_work = current.get("issue") and "#%s" % current["issue"] or current.get("slug")
+    queued = [q for q in pending(rec) if q.get("number") != current.get("issue")]
+    parts = []
+    if at_work:
+        parts.append("%s at work" % at_work)
+    if queued:
+        parts.append("%d more queued" % len(queued))
+    if rec.get("finished"):
+        parts.append("%d to clean up" % len(rec["finished"]))
+    if not parts:
+        return ""
+    return "\t".join([rec.get("ended") or "other", ", ".join(parts), current.get("slug") or ""])
+
+
 # --- the record -----------------------------------------------------------------
 
 def load(path):
@@ -276,10 +307,9 @@ def next_issue(rec, cands):
     (open, not in progress), and every blocker closed. The record's own
     finished and failed issues are not taken again."""
     by = {c["number"]: c for c in cands.get("issues") or []}
-    gone = set(rec.get("finished_issues") or []) | set(rec.get("failed_issues") or [])
-    for q in rec.get("queue") or []:
+    for q in pending(rec):
         n = q.get("number")
-        if n in gone or n not in by:
+        if n not in by:
             continue
         if by[n]["blockers"]:
             continue
@@ -307,6 +337,9 @@ def main(argv):
             except OSError:
                 text = None
         print(json.dumps(order(load(argv[1]), text), ensure_ascii=False))
+        return 0
+    if len(argv) == 2 and argv[0] == "left":
+        print(left(load(argv[1])))
         return 0
     if len(argv) == 2 and argv[0] == "show":
         print(show(load(argv[1])))

@@ -380,7 +380,7 @@ def example_config():
 COMMANDS = [
     ("sclaude", "", "always", "the menu: features in progress", ""),
     ("sclaude new [name]", "", "always", "a new feature at step 1", "new"),
-    ("sclaude auto [stop|status]", "", "always", "auto mode: the open issues one after another, ordered by their links; the gates answer themselves", "a_start"),
+    ("sclaude auto [stop|status|end]", "", "always", "auto mode: the open issues one after another, ordered by their links; the gates answer themselves; end forgets a stopped run", "a_start"),
     ("sclaude <name>", "resume", "always", "continue: the current step, or the end of the cycle", "@here"),
     ("sclaude status", "", "always", "a table of every feature and its step", ""),
     ("sclaude doctor", "", "always", "what this machine lacks, with the fix", ""),

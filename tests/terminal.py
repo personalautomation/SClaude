@@ -230,7 +230,7 @@ LIB="%s"
 PROMPTS="$LIB/../prompts"
 info() { echo "INFO $*"; }
 term_render() { echo "RENDERED" > /dev/tty; }
-render_prompt() { echo "PROMPT $1 SINCE[$SCLAUDE_B_SINCE] MAP[$SCLAUDE_V_MAP_OFF|$SCLAUDE_B_MAP_OFF] TG[$SCLAUDE_V_TELEGRAM_LOG]" > /dev/tty; return 1; }
+render_prompt() { echo "PROMPT $1 SINCE[$SCLAUDE_B_SINCE] MAP[$SCLAUDE_V_MAP_OFF|$SCLAUDE_B_MAP_OFF] TG[$SCLAUDE_V_TELEGRAM_LOG] SCL[$SCLAUDE_V_SCLAUDE_SINCE|$SCLAUDE_B_SCLAUDE_SINCE]" > /dev/tty; return 1; }
 new_session_id() { echo new-id; }
 source "%s/core/state.sh"
 source "%s/improve/retro.sh"
@@ -292,6 +292,26 @@ echo "rc=$?"
     text = retro('{}')
     os.remove(history)
     check("retro-map-off-handed-over", "MAP[1|- a sync with main ran between" in text, True)
+    check("retro-sclaude-since-none-without-a-start", "SCL[|]" in text, True)
+    # What reached sclaude since the feature started: an earlier
+    # retrospective's fix, so that this one does not propose it again.
+    inst = os.path.join(tmp, "instruments-copy")
+    os.makedirs(inst)
+    genv = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                GIT_COMMITTER_EMAIL="t@t", GIT_AUTHOR_DATE="2026-10-01T10:00:00",
+                GIT_COMMITTER_DATE="2026-10-01T10:00:00")
+    subprocess.run(["git", "init", "-q", inst], check=True)
+    subprocess.run(["git", "-C", inst, "commit", "-q", "--allow-empty", "-m", "fix: before the feature"],
+                   check=True, env=genv)
+    genv.update(GIT_AUTHOR_DATE="2026-10-09T10:00:00", GIT_COMMITTER_DATE="2026-10-09T10:00:00")
+    subprocess.run(["git", "-C", inst, "commit", "-q", "--allow-empty", "-m", "fix: an earlier retro's fix"],
+                   check=True, env=genv)
+    env["INSTRUMENTS"] = inst
+    text = retro('{"created": "2026-10-08"}')
+    del env["INSTRUMENTS"]
+    check("retro-sclaude-since-handed-over",
+          ("SCL[1|- " in text, "an earlier retro's fix" in text, "before the feature" in text),
+          (True, True, False))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

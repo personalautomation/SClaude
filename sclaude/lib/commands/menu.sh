@@ -95,6 +95,11 @@ cmd_menu() {
   if [[ -z "$rows" ]]; then
     echo ""
     info "No features in progress."
+    # A stopped run, named with what takes it up again: the start picker's
+    # `auto mode` row is not always there (no issues fetched, no terminal).
+    local stopped
+    stopped="$(auto_stopped | cut -f2)" && [[ -n "$stopped" ]] \
+      && info "Auto mode stopped earlier ($stopped); $SELF auto carries it on, $SELF auto end forgets it."
     # The one moment no feature's database is left beside the main one.
     db_sweep
     # The menu with its `config` row is skipped, so the picker carries it.
@@ -122,6 +127,12 @@ cmd_menu() {
     [[ -n "$number" ]] && blocked[$number]="$by"
   done <<< "$(features_blockers "${issues[@]}")"
 
+  # A stopped auto mode is offered back, first: the person who left it
+  # running and comes back to a menu should not have to remember that
+  # `sclaude auto` takes it up again. Its feature at work says so too.
+  local auto_left="" auto_slug="" auto_ended=""
+  IFS=$'\t' read -r auto_ended auto_left auto_slug < <(auto_stopped || true)
+
   local hint
   while IFS=$'\t' read -r slug wt step; do
     [[ -z "$slug" ]] && continue
@@ -129,16 +140,30 @@ cmd_menu() {
     hint="$(step_label "$step" "$wt")"
     issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null)" || issue=""
     [[ -n "$issue" && -n "${blocked[$issue]:-}" ]] && hint+=" · blocked by ${blocked[$issue]}"
+    [[ -n "$auto_slug" && "$slug" == "$auto_slug" ]] && hint+=" · auto mode's"
     labels+=("$slug"$'\t'"$hint")
   done <<< "$rows"
 
   local n="${#slugs[@]}"
   local extra=0            # the checkbox's state: 0 cleared, 1 set
   local choice rc
+  # The rows after the features: "new feature" at n, then auto mode's —
+  # a stopped run carried on or ended, a live one stopped (auto_rows) — a
+  # blank line, the checkbox and config.
+  local -a auto_keys=() auto_items=()
+  auto_rows
+  local i_box=$((n + ${#auto_keys[@]} + 2)) i_conf=$((n + ${#auto_keys[@]} + 3))
+  # The cursor starts on carrying a stopped run on when it stopped by itself:
+  # not after a stop the person asked for, nor when what is left waits on
+  # blockers (carried on, it would stop again at once) — then Enter by habit
+  # still continues the feature at the top.
+  [[ "${auto_keys[0]:-}" == carry && "$auto_ended" != asked && "$auto_ended" != blocked ]] \
+    && PICK_LIST_START=$((n + 1))
 
   while :; do
     local -a items=("${labels[@]}")
     items+=("new feature"$'\t'"start one from an issue or a name")
+    items+=("${auto_items[@]}")
     items+=($'\t')        # a blank line, the separator before the checkbox
     if [[ "$extra" -eq 1 ]]; then
       items+=("[x] show actions after choosing"$'\t'"Enter on a feature opens its actions")
@@ -155,12 +180,12 @@ cmd_menu() {
 
     case "$rc" in
       1) info "Cancelled."; return 0 ;;
-      2) break ;;          # no terminal — we leave for the numbered question
+      2) PICK_LIST_START=0; break ;;   # no terminal — the numbered question
       3)
         # The space bar. We toggle only on the checkbox itself: on a feature it
         # means nothing, and a silent toggle from somebody else's row would be
         # confusing.
-        [[ "$choice" -eq $((n + 2)) ]] && extra=$((1 - extra))
+        [[ "$choice" -eq "$i_box" ]] && extra=$((1 - extra))
         # We come back where we stood: otherwise setting the checkbox would mean
         # walking down to it again first, and every press would throw us back to
         # the top.
@@ -194,11 +219,14 @@ cmd_menu() {
     elif [[ "$choice" -eq "$n" ]]; then
       start_feature
       return 0
-    elif [[ "$choice" -eq $((n + 3)) ]]; then
+    elif [[ "$choice" -gt "$n" && "$choice" -le $((n + ${#auto_keys[@]})) ]]; then
+      auto_row_run "${auto_keys[$((choice - n - 1))]}"
+      return 0
+    elif [[ "$choice" -eq "$i_conf" ]]; then
       cmd_config
       PICK_LIST_START="$choice"
       continue
-    elif [[ "$choice" -eq $((n + 2)) ]]; then
+    elif [[ "$choice" -eq "$i_box" ]]; then
       # Enter on the checkbox toggles it — the second natural key for the same
       # action. It destroys nothing, and so it does not ask.
       extra=$((1 - extra))
@@ -225,7 +253,13 @@ cmd_menu() {
   done
   menu+="  $i)"$'\t'"new feature"$'\n'
   options+=("new feature")
-  local acts=$((i + 1)) conf=$((i + 2))
+  local k
+  for k in "${!auto_items[@]}"; do
+    menu+="  $((i + 1 + k)))"$'\t'"${auto_items[$k]}"$'\n'
+    options+=("${auto_items[$k]%%$'\t'*}")
+  done
+  local acts=$((i + ${#auto_keys[@]} + 1))
+  local conf=$((acts + 1))
   menu+="  $acts)"$'\t'"actions for a feature"$'\n'
   options+=("actions for a feature")
   menu+="  $conf)"$'\t'"config"$'\n'
@@ -239,6 +273,8 @@ cmd_menu() {
     cmd_config
   elif [[ "$choice" -eq "$acts" ]]; then
     actions_menu "$rows"
+  elif [[ "$choice" -gt "$i" && "$choice" -lt "$acts" ]]; then
+    auto_row_run "${auto_keys[$((choice - i - 1))]}"
   elif [[ "$choice" -eq "$i" ]]; then
     start_feature
   elif [[ "$choice" -ge 1 && "$choice" -lt "$i" ]]; then
@@ -247,3 +283,26 @@ cmd_menu() {
     die "no such entry: $choice"
   fi
 }
+
+# Auto mode's rows in the menu, into the caller's auto_keys and auto_items:
+# a stopped run carried on or ended (auto_left, read by cmd_menu), a live one
+# in another sclaude stopped once its feature at work is through.
+auto_rows() {
+  if [[ -n "$auto_left" ]]; then
+    auto_keys=(carry end)
+    auto_items=("auto mode"$'\t'"carry on where it stopped: $auto_left"
+                "end auto mode"$'\t'"finish its feature at work, offer the clean-up of every finished one, forget the run")
+  elif auto_elsewhere; then
+    auto_keys=(stop)
+    auto_items=("stop auto mode"$'\t'"it finishes the feature at work, then stops and offers the clean-up")
+  fi
+}
+
+auto_row_run() {
+  case "$1" in
+    carry) auto_carry_on ;;
+    end)   auto_forget ;;
+    stop)  auto_stop_cmd feature ;;
+  esac
+}
+

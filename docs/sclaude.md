@@ -909,6 +909,18 @@ asked, and takes back any stop asked, its own or another terminal's. A read
 and a write of the stop that another writer must not come between go through
 `aq rec … cas`.
 
+**A stopped run, offered back.** `cmd_menu` asks `auto_stopped` — a record no
+live process owns, with something left (`auto_queue.py left`: how it ended,
+the line, the slug at work) — and shows `auto mode` (`auto_carry_on`) and
+`end auto mode` (`auto_forget`) under `new feature`, or `stop auto mode`
+(`auto_stop_cmd feature`) while a run lives in another sclaude. `auto_end`
+records how a run ended (`ended`: `asked`, `blocked`, `other`, told by its
+callers), and the cursor goes to carrying on only for `other`. `auto_forget`
+sets the record's `ending` and carries the run on: the loop stops after the
+feature at work (`auto_ending`), and `auto_end`, with no feature left at work,
+offers the clean-up and removes the record. Being in the record, the end
+survives a code reload; a plain carry-on takes it back.
+
 ## Acceptance criteria
 
 **Step 1 agrees the acceptance criteria, and the rest of the cycle is measured

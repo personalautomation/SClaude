@@ -7,7 +7,7 @@ on, and launches `claude` with the right model, permissions and prompt for it.
 sclaude                 # the menu: features in progress, chosen with arrow keys
                         # (none in progress: the issue list, with config last)
 sclaude new [name]      # start a feature at step 1 (--issue <n>, --create-issue, --no-issue)
-sclaude auto            # auto mode: the open issues one after another (stop, status)
+sclaude auto            # auto mode: the open issues one after another (stop, status, end)
 sclaude <name>          # continue a feature from its current step
 sclaude status          # every feature and its step
 sclaude actions [name]  # everything you can do with one feature, in one list
@@ -386,7 +386,9 @@ gone or still at the merged head (then deleted, for the next push) — so a fix 
 merge is a commit on the same branch, and its pull request, a second one from
 that branch, carries that commit alone. Then `sclaude done` first runs every friction review still owed — one
 held under `[g]`, one cut off, a log no review read — then the retrospective,
-and asks before removing the worktree and branches.
+and asks before removing the worktree and branches. The retrospective is shown
+what reached sclaude since the day its feature started — the fixes an earlier
+retrospective made among them — and does not propose those again.
 
 Every Claude session sclaude starts, its model and permissions, and where the
 issue's summary table shows it. The table lists the sessions in the order they
@@ -445,8 +447,9 @@ issue: Enter starts it at once, `s` stops auto mode, `r` makes the queue again
 and shows it. At any other time, `sclaude auto stop` — from another terminal —
 asks how:
 
-- finish the feature at work, then stop (`sclaude auto stop feature`, or `a`
-  pressed twice in sclaude's tab while a session runs);
+- finish the feature at work, then stop (`sclaude auto stop feature`, `a`
+  pressed twice in sclaude's tab while a session runs, or the `stop auto mode`
+  row of `sclaude`'s menu in another terminal);
 - stop before the feature's next session (`sclaude auto stop step`), as `N`
   does; the feature waits where it is;
 - show the queue again once the feature at work is through
@@ -455,9 +458,19 @@ asks how:
 
 Auto mode also stops by itself when the queue is done, when what is left waits
 on its blockers, or when a feature does not reach its end. Then carry the
-feature on with `sclaude <name>`; `sclaude auto` afterwards offers to carry on
-with the queue where it stopped. `sclaude auto status` shows the queue and the
-feature at work.
+feature on with `sclaude <name>`, or let auto mode do it: while a stopped run has something
+left — a feature at work, issues queued, trees to clean up — `sclaude`'s menu
+shows an `auto mode` row under `new feature`, with what is left beside it, and
+choosing it carries the run on from the feature it left. The cursor starts on
+that row when the run stopped by itself; after a stop you asked for, or one
+waiting on blockers, it stays at the top. `sclaude auto` offers the same,
+after showing the queue. The `end auto mode` row under it, or
+`sclaude auto end`, brings the stopped run to an end instead: a feature it
+left at work goes on to its end first, then every feature it finished is
+offered its clean-up, and the next `sclaude auto` makes a new queue. If that
+feature stops before its end, `sclaude auto end` again ends the run after
+it; `auto mode` or `sclaude auto` carries the whole run on instead.
+`sclaude auto status` shows the queue and the feature at work.
 
 ## Environments and databases
 

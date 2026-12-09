@@ -190,7 +190,9 @@ breaks the other silently — grep before you edit:
   under it; the picker's `auto` choice (`pick_start`) is run by
   `start_feature`; the stop words `feature`, `step`, `rebuild` are
   written by `auto_stop_cmd` and [a] in `pane.sh` and read by `auto_loop`
-  and `stop_asked`. `tests/auto-run.py` checks each side, `tests/blockers.py`
+  and `stop_asked`; the record's `ending`, set by `auto_forget` and cleared by a plain
+  `auto_carry_on` and `auto_stop_cmd none`, is read by `auto_ending` for
+  `auto_loop`, `auto_outcome`, `auto_end` and `auto_status`. `tests/auto-run.py` checks each side, `tests/blockers.py`
   the picker's rows.
 
   <!-- Added by Claude on 2026-12-07 at the user's request, with auto mode. -->

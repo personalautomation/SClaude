@@ -21,10 +21,19 @@
 #   * the prompts' <if:auto-run> blocks are there, and render_prompt turns
 #     the Accept question off under it;
 #   * the picker offers auto mode when there are issues, and start_feature
-#     runs it.
+#     runs it;
+#   * a stopped run is offered back by the main menu: `left` says what it
+#     left, auto_stopped answers only for a dead run with something left,
+#     and the menu's row carries it on while the rows below it keep their
+#     meaning — the cursor on it unless the person stopped the run or it
+#     waits on blockers (its callers tell auto_end which); `end auto mode`
+#     and `sclaude auto end` take a stopped run's feature at work to its end,
+#     then offer the clean-up and forget the run, refused a live one, which
+#     the menu offers a stop row for instead.
 #
 # Run it with: python3 tests/auto-run.py
 import json
+import re
 import os
 import subprocess
 import sys
@@ -302,6 +311,155 @@ check("the watcher asks plan-open, and writes the word session_ended reads",
 with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
     run = fh.read()
 check("session_ended names auto mode's word", "next-auto)" in run, True)
+
+# --- a stopped run, offered back -------------------------------------------------
+
+rec = {"queue": [{"number": 6, "title": "a"}, {"number": 5, "title": "b"}, {"number": 12, "title": "c"}],
+       "current": {"slug": "five", "issue": 5}, "finished": ["six"], "finished_issues": [6],
+       "failed_issues": []}
+check("left: at work, queued, to clean up; the slug; how it ended", auto_queue.left(rec),
+      "other\t#5 at work, 1 more queued, 1 to clean up\tfive")
+check("left: the end written", auto_queue.left(dict(rec, ended="asked")).split("\t")[0], "asked")
+check("left: nothing", auto_queue.left({"queue": [{"number": 6}], "finished_issues": [6]}), "")
+
+stopped = r'''
+SELF=sclaude
+aq rec "$(auto_record)" new 1 1 "%s"
+aq rec "$(auto_record)" set current '{"slug": "five", "issue": 5}'
+''' % qfile
+out, err, _ = run_bash(stopped + 'auto_stopped || echo NONE\n')
+check("auto_stopped: a dead run's leftovers", out.startswith("other\t#5 at work"), True)
+out, err, _ = run_bash(stopped.replace("new 1 1", 'new "$!" "$(proc_start $!)"')
+                       .replace("aq rec", "sleep 30 & aq rec", 1)
+                       + 'auto_stopped || echo NONE; kill $!\n')
+check("auto_stopped: not while the run lives", out.splitlines()[-1:], ["NONE"])
+
+with open(os.path.join(LIB, "commands", "menu.sh")) as fh:
+    menu_sh = fh.read()
+MENU = r'''
+source "%s/commands/menu.sh"
+require_repo() { :; }; review_branches() { :; }; prod_drift_report() { :; }
+offer_epilogues() { :; }; features_blockers() { :; }; step_label() { echo "$1"; }
+state_get() { echo 5; }
+list_features() { printf 'five\t/w5\treview\nsix\t/w6\tdone\n'; }
+pick_list() { echo "START=${PICK_LIST_START:-0}" >&2; shift; printf '%%s\n' "$@" >&2;
+              PICK_LIST_START=0; echo "$PICK"; return 0; }
+auto_carry_on() { echo CARRY; }; auto_forget() { echo FORGET; }; auto_stop_cmd() { echo "STOP $1"; }; start_feature() { echo NEW; }; cmd_config() { echo CONFIG; exit 0; }
+cmd_resume() { echo "RESUME $1"; }
+cmd_menu
+''' % LIB
+out, err, _ = run_bash(stopped + "PICK=3\n" + MENU)
+check("menu: the auto row is chosen, the run carried on", out.splitlines()[-1:], ["CARRY"])
+check("menu: the cursor starts on the auto row", "START=3" in err, True)
+check("menu: the row says what is left", "auto mode\tcarry on where it stopped: #5 at work" in err, True)
+check("menu: its feature at work is marked", "five\treview · auto mode's" in err, True)
+out, err, _ = run_bash(stopped + "PICK=7\n" + MENU)
+check("menu: config keeps its meaning below the auto row", out.splitlines()[-1:], ["CONFIG"])
+out, err, _ = run_bash(stopped + "PICK=4\n" + MENU)
+check("menu: end auto mode under it", (out.splitlines()[-1:], "end auto mode\t" in err), (["FORGET"], True))
+out, err, _ = run_bash('rm -f "$(auto_record)"\nPICK=3\n'
+                       + MENU.replace("cmd_menu\n", "auto_elsewhere() { return 0; }\ncmd_menu\n"))
+check("menu: a live run elsewhere, a stop row under new feature",
+      (out.splitlines()[-1:], "stop auto mode\t" in err, "START=0" in err), (["STOP feature"], True, True))
+out, err, _ = run_bash('rm -f "$(auto_record)"\nPICK=5\n' + MENU)
+check("menu: no run, no row, config where it was", (out.splitlines()[-1:], "auto mode" in err),
+      (["CONFIG"], False))
+
+out, err, _ = run_bash(stopped + 'aq rec "$(auto_record)" set ended asked\nPICK=7\n' + MENU)
+check("menu: after a stop the person asked for, the row without the cursor",
+      ("START=0" in err, "auto mode\t" in err), (True, True))
+# The person's stops and the blockers clear the feature at work first.
+out, err, _ = run_bash(stopped + 'aq rec "$(auto_record)" set current null\n'
+                       'aq rec "$(auto_record)" set ended blocked\nPICK=7\n' + MENU)
+check("menu: no feature at work, waiting on blockers: the row without the cursor",
+      ("START=0" in err, "carry on where it stopped: 3 more queued" in err), (True, True))
+out, err, _ = run_bash(stopped + r'''
+auto_end "stopped: what is left of the queue waits on its blockers" blocked >/dev/null
+aq rec "$(auto_record)" get ended
+auto_end "stopped: 'five' (#5) did not reach its end" >/dev/null
+aq rec "$(auto_record)" get ended
+''')
+check("auto_end: how it ended", out.splitlines(), ["blocked", "other"])
+with open(os.path.join(LIB, "commands", "auto_run.sh")) as fh:
+    auto_sh = fh.read()
+# Each call by its whole line: a message may quote inside a $( ).
+calls = [(line, (re.search(r'" (asked|blocked|other)\b', line) or [None, None])[1])
+         for line in auto_sh.splitlines() if re.match(r'\s*(\{ )?auto_end "|.*\|\| \{ auto_end "', line)]
+check("auto_end: every stop the person asked for, and the blockers, say so",
+      [line for line, kind in calls
+       if ("as you asked" in line) != (kind == "asked") or ("blockers" in line) != (kind == "blocked")],
+      [])
+check("auto_end: its calls found", len(calls) > 5, True)
+
+FORGET = r'''
+SELF=sclaude
+aq rec "$(auto_record)" push finished six
+ask() { printf -v "$2" n; }
+step_label() { echo "$1"; }
+state_get() { echo review; }
+feature_worktree() { [[ "$1" == five && ! -e gone ]] && echo w5; }
+cmd_resume() { echo "RESUME $1"; [[ -n "${FINISH:-}" ]] && aq rec "$(auto_record)" push finished five; }
+auto_forget; echo "rc=$?"
+[[ -e "$(auto_record)" ]] && echo KEPT || echo GONE
+'''
+def lines(out):
+    return [l for l in out.splitlines() if l.startswith(("RESUME", "rc=", "GONE", "KEPT", "Auto mode"))
+            or "clean-up: " in l or "Each is" in l]
+out, err, _ = run_bash(stopped + "FINISH=1\n" + FORGET)
+check("auto end: the feature at work finished first, then the clean-up, then the record forgotten",
+      lines(out),
+      ["Auto mode: 'five' goes on to its end first, then the clean-up.",
+       "Auto mode: carrying on with 'five'.", "RESUME five",
+       "Auto mode stopped as you asked.", "  Finished, waiting for the clean-up: six five",
+       "  Each is cleaned up with sclaude done <name>.",
+       "Auto mode ended: its queue is forgotten, and sclaude auto makes a new one.", "rc=0", "GONE"])
+out, err, _ = run_bash(stopped + FORGET)
+def rec_get(key):
+    return subprocess.run(["python3", os.path.join(LIB, "github", "auto_queue.py"), "rec",
+                           os.path.join(tmp, "auto.json"), "get", key],
+                          capture_output=True, text=True).stdout.strip()
+check("auto end: a feature that did not reach its end keeps the record, comes back with auto end",
+      (lines(out)[-2:], "then sclaude auto end" in out, rec_get("ending"), rec_get("ended")),
+      (["rc=0", "KEPT"], True, "True", "asked"))
+out, err, _ = run_bash(stopped + r'''
+aq rec "$(auto_record)" set ending true
+auto_loop() { :; }
+auto_carry_on
+auto_ending && echo ENDING || echo WHOLE
+''')
+check("a plain carry-on takes the whole run on again", out.splitlines()[-1:], ["WHOLE"])
+out, err, _ = run_bash(stopped + "touch gone\n" + FORGET)
+check("auto end: its feature already gone, the clean-up offered at once",
+      [l for l in lines(out) if not l.startswith("Auto mode is ending")],
+      ["  Finished, waiting for the clean-up: six", "  Each is cleaned up with sclaude done <name>.",
+       "Auto mode ended: its queue is forgotten, and sclaude auto makes a new one.", "rc=0", "GONE"])
+# Being ended, the run ends after its feature whatever the stop word says —
+# [a] toggles that word — and `sclaude auto stop none` takes the end back.
+out, err, _ = run_bash(stopped + r'''
+ask() { printf -v "$2" n; }
+auto_candidates() { echo CANDIDATES; return 1; }
+aq rec "$(auto_record)" set ending true
+aq rec "$(auto_record)" set current null
+auto_loop
+[[ -e "$(auto_record)" ]] && echo KEPT || echo GONE
+''')
+check("ending: the loop ends the run with the stop word cleared",
+      ("CANDIDATES" in out, out.splitlines()[-2:]),
+      (False, ["Auto mode ended: its queue is forgotten, and sclaude auto makes a new one.", "GONE"]))
+out, err, _ = run_bash(stopped + r'''
+aq rec "$(auto_record)" set ending true
+auto_ending && echo ENDING
+auto_here() { return 0; }
+auto_tell() { :; }
+auto_stop_cmd none >/dev/null
+auto_ending || echo TAKEN-BACK
+''')
+check("ending: stop none takes it back", out.splitlines(), ["ENDING", "TAKEN-BACK"])
+out, err, rc = run_bash(stopped.replace("new 1 1", 'new "$!" "$(proc_start $!)"')
+                        .replace("aq rec", "sleep 30 & aq rec", 1)
+                        + FORGET.replace("auto_forget;", 'trap "kill $!" EXIT; auto_forget;'))
+check("auto end: refused while the run lives", (rc, "stop it first" in err), (1, True))
+
 
 # --- the picker -------------------------------------------------------------------
 

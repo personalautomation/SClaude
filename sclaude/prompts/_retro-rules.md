@@ -2,7 +2,13 @@
 
 **What I declined before is never proposed again.** `<retro-declined>` keeps, a line each, the proposals I turned down at earlier retrospectives of this product — a copy of my list, which `sclaude` carries back when this session ends. Read it, when it exists, before writing any section, and propose nothing it holds, in any wording: no recommendation in section 2, no fix in section 3, no setting in section 4, no remedy beside a point of section 1. What happened is still reported; only the proposal it would lead to is left out. When I say of a point that it is never to be proposed again, write it into that file as one line — what not to propose, in its substance rather than this report's numbering, with the date and the feature — as part of the plan I approve for it, creating the file if it is not there. Nothing else goes into it, and nothing goes in without my saying so: it is mine, outside git, and other people keep their own.
 
-<if:map-off>**Where this feature left the process map.** sclaude played this feature's history on its process map — what `/__sclaude/flow` shows; the model is `<instruments>/sclaude/lib/flow/process.py` with its parts, the play `process_history.py` — and found ways the map does not draw:
+<if:sclaude-since>**What `sclaude` changed while this feature ran.** The commits that reached `sclaude` since the day this feature started — an earlier retrospective's fixes among them, often one held minutes ago over a feature that ran into the same thing:
+
+<block:sclaude-since>
+
+Read it before writing section 3, and check every fix you would propose — and every setting, and every remedy beside a point — against it, opening a commit with `git -C <instruments> show <hash>` when its subject leaves you unsure. What one of them already fixed is not proposed again: the point is reported as fixed, with the commit, only when it still matters as a fact, and otherwise left out.
+
+</if:sclaude-since><if:map-off>**Where this feature left the process map.** sclaude played this feature's history on its process map — what `/__sclaude/flow` shows; the model is `<instruments>/sclaude/lib/flow/process.py` with its parts, the play `process_history.py` — and found ways the map does not draw:
 
 <block:map-off>
 

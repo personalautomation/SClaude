@@ -74,7 +74,8 @@ rather than the epic — and by a short session that reads them and says why;
 you take the queue once. Then each issue goes through this whole path, its
 gates answered by SClaude, and the next starts from the new main. Stop it after
 the feature at work, or after its step; the trees are cleaned up once, at the
-end. [How to run and stop it →](Using-Auto-mode)
+end. A run that stopped is offered back by `sclaude`'s menu, or ended there:
+its feature at work finished first, then the clean-up. [How to run and stop it →](Using-Auto-mode)
 
 ## Read more
 

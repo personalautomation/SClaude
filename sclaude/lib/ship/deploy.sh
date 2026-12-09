@@ -528,10 +528,17 @@ remind_prod() {
     # Unless nothing will carry QA's word (QA_UNBOARDED, qa_wait): no
     # hand-off can come, so the draft is made ready now, and the merge
     # question below says nobody signed off.
+    # Accepted by sclaude all the same where `qa` is auto: the merge then
+    # rests on that acceptance, recorded on the preview (merge_offer).
     if [[ "$qa_verdict" -eq 0 && -n "${QA_UNBOARDED:-}" ]]; then
       local unboarded="nothing carries QA's word"
-      pr_undraft "$pr"
       qa_said="nothing says whether QA looked → PR #$pr ready for an unchecked merge"
+      if [[ "$QA_UNBOARDED" == accepted ]]; then
+        unboarded="no board column; accepted by sclaude"
+        qa_said="QA accepted (auto, no board column) → PR #$pr ready for the merge"
+        qa_ready="$pr"
+      fi
+      pr_undraft "$pr"
       QA_BY=sclaude QA_HOW="$unboarded" qa_yes_edge "$wt"
       once_edge "$wt" qa_verdict handoff sclaude "$unboarded" note="draft made ready"
       once_edge "$wt" handoff merge sclaude "pr_undraft" note="PR #$pr ready"

@@ -246,6 +246,11 @@ breaks the other silently — grep before you edit:
   script, and that the workflow holds no token for tags, still builds with
   `--releases` and runs on `release: published`; `tests/site.py` a build
   with releases.
+- The reference board, `sclaude/templates/board.json`, is the `board`
+  section `sclaude/config.example.json` shows: its columns' `role`/`name`
+  are what `board_setup.py` writes into a product's config after making or
+  completing a board, and its roles are `BOARD_ROLES` in
+  `project_init.py`. `tests/board-setup.py` checks the three agree.
 - `keepawake status` prints the section headings `HOLD` and `HEALTH`; both
   halves of `docs.py` quote them, and `tests/keepawake.py` asserts on them.
 - `OWN_MARKERS` in `sclaude/hooks/collect-denials.py` must match the text the

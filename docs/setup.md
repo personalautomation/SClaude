@@ -26,7 +26,7 @@ skipped, and sclaude says so where it would have acted:
 | a dev server that listens on `PORT` — `npm run dev` unless the product names its own in `.sclaude/config.json` (`commands.dev`); for a Node app on WSL, Node through nvm, which `wsl-update` keeps current | a dev server per feature at its own address, Claude checking its work in a browser | no dev server or browser check; the cycle still runs |
 | a test suite the product names in `.sclaude/config.json` | the local, preview and production test gates | no test gates |
 | an automatic Claude review on the product's pull requests (a `claude-code-review.yml` workflow — start from [sclaude's reference one](#what-sclaude-reads-from-your-review-workflow)) | the findings step 4 works through | step 4 has no findings to work from |
-| a GitHub project board | the issue moving through `In progress`, `In QA`, `Done`; QA's hand-back | QA's verdict cannot be read from the board |
+| a GitHub project board (`sclaude new` offers to make it) | the issue moving through `In progress`, `In QA`, `Done`; QA's hand-back | QA's verdict cannot be read from the board; `qa: auto` accepts in the issue alone |
 | Vercel (`vercel` CLI, logged in) | previews and production from sclaude, production rollback | no preview, QA on a deployment or production step |
 | Supabase | per-environment databases, migrations promoted and rolled back with care | no database handling |
 | Docker (on WSL, Docker Desktop: sclaude starts it itself when it is not running) | a Supabase database of its own for every feature | features share the local database |

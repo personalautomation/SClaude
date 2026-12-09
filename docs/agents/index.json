@@ -377,8 +377,8 @@
    "code": "board-scope",
    "title": "Help: board-scope",
    "url": "https://sclaude.dev/help/#board-scope",
-   "description": "could not read issue #N on the board; if the token lacks the right: gh auth refresh -s project — gh's token lacks the project scope. Run that command.",
-   "text": "**`could not read issue #N on the board; if the token lacks the right: gh auth refresh -s project`** — `gh`'s token lacks the `project` scope. Run that command."
+   "description": "could not read issue #N on the board; if the token lacks the right: gh auth refresh -s project — gh's token lacks the project scope. Run that command. The same lack is behind GitHub did not answer abo",
+   "text": "**`could not read issue #N on the board; if the token lacks the right: gh auth refresh -s project`** — `gh`'s token lacks the `project` scope. Run that command. The same lack is behind **`GitHub did not answer about issue #N on the board`** at every merge question: with the scope missing, sclaude cannot tell whether QA looked, so `qa: auto` accepts nothing and the merge is asked. Once it is a passing failure instead, `sclaude <feature>` asks again."
   },
   {
    "id": "help:docker-down",

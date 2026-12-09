@@ -244,6 +244,17 @@ def gh_json(args):
         return None
 
 
+def origin_repo(root):
+    """(owner, name) of the repository's origin on GitHub, or None."""
+    try:
+        url = subprocess.run(["git", "-C", root, "remote", "get-url", "origin"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    found = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?\s*$", url)
+    return found.groups() if found else None
+
+
 def guess_board(root):
     """The board's column and date names, read from GitHub through gh.
 
@@ -251,15 +262,10 @@ def guess_board(root):
     it is written: a board is a team's own vocabulary, and a wrong guess here
     would move issues into a column nobody meant.
     """
-    try:
-        url = subprocess.run(["git", "-C", root, "remote", "get-url", "origin"],
-                             capture_output=True, text=True, timeout=5).stdout
-    except (OSError, subprocess.TimeoutExpired):
+    where = origin_repo(root)
+    if not where:
         return {}
-    found = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?\s*$", url)
-    if not found:
-        return {}
-    owner, name = found.groups()
+    owner, name = where
     data = gh_json(["api", "graphql", "-f", "owner=" + owner, "-f", "name=" + name,
                     "-f", "query="
                     "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"

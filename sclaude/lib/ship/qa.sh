@@ -342,11 +342,22 @@ qa_back_column() {
 # Returns 0 once the issue is in Done, 1 when it is not — the board could not
 # be read or written — and the wait goes on for a person to move it.
 qa_accept_here() {
-  local issue="$1" how="$2" wt="${3:-}" word who
+  local issue="$1" how="$2" wt="${3:-}"
   # The move first: boxes ticked and a comment saying "accepted" on an issue
   # the board kept in In QA would claim what did not happen.
   issue_move_status "$issue" "$QA_TO" "$QA_DONE"
   column_is "$(issue_status_now "$issue" 2>/dev/null || true)" "$QA_DONE" || return 1
+  qa_accept_record "$issue" "$how" "$wt"
+  return 0
+}
+
+# What an acceptance from sclaude leaves in the issue: every criterion
+# ticked, and a comment saying who accepted it. The board's move, where there
+# is a board, is the caller's.
+#
+#   qa_accept_record <issue> <key|auto|auto-own> [wt] [unboarded]
+qa_accept_record() {
+  local issue="$1" how="$2" wt="${3:-}" unboarded="${4:-}" word who
   word="$(python3 "$LIB/cycle/acceptance.py" --tick "$issue" "${REPO:-.}" 2>/dev/null || true)"
   case "$word" in
     ticked) info "  Every acceptance criterion in issue #$issue is ticked."
@@ -364,9 +375,43 @@ qa_accept_here() {
     declare -F developer_name >/dev/null && who="$(developer_name 2>/dev/null || true)"
     who="from sclaude${who:+ by $who}, in the wait for QA."
   fi
+  [[ -n "$unboarded" ]] && who="$who No project board column carries QA's word for it."
   # A heading that names the kind of comment, the same on every issue.
   gh issue comment "$issue" --repo "$(gh_repo)" --body "$(printf '## QA Accepted\n\nAccepted %s' "$who")" >/dev/null 2>&1 \
     || warn "  Could not comment on issue #$issue that sclaude accepted it."
+  return 0
+}
+
+# `qa` is auto (or auto-own for the worker's own issue, or auto mode is on)
+# and no board column will ever carry QA's word — the project names no
+# `board`, the issue is on none or has no Status on it, or there is no issue;
+# the caller has made sure it is not GitHub that was silent
+# (issue_status_now's exit). Waiting for a person would wait for a column that
+# does not exist, and asking would ask the one question `auto`
+# was set to spare: with a board, sclaude would accept it at once on the same
+# grounds, the preview regression. So it accepts here too, in the issue
+# alone: the criteria ticked and the comment, and the acceptance recorded on
+# the preview (qa_accepted) for the merge to rest on (merge_offer).
+#
+#   qa_accept_unboarded <issue> [wt]
+#
+# Returns 0 when accepted, 1 when `qa` leaves it to a person.
+qa_accept_unboarded() {
+  local issue="$1" wt="${2:-}"
+  [[ "$issue" == null ]] && issue=""
+  qa_settle "$wt" "$issue"
+  [[ "$QA_MODE" == auto ]] || return 1
+  # Accepted already, in an earlier run on this same preview: once is the
+  # issue's comment, not at every `sclaude <feature>`.
+  if qa_accepted_now "$wt" deployed; then
+    QA_BY=sclaude QA_HOW="qa $QA_SET, no board column"
+    return 0
+  fi
+  echo ""
+  say "${BOLD}Accepting${issue:+ issue #$issue}: \`qa\` is $QA_SET, no board column carries QA's word, and $(preview_suite_said "$wt").${OFF}"
+  [[ -n "$issue" ]] && qa_accept_record "$issue" "$QA_SET" "$wt" unboarded
+  qa_accepted "$wt"
+  QA_BY=sclaude QA_HOW="qa $QA_SET, no board column"
   return 0
 }
 
@@ -398,7 +443,8 @@ qa_accept_offer() {
 # no issue, no Done column declared, the issue on no board or gh silent. For
 # those it sets QA_UNBOARDED, by which remind_prod makes the draft ready
 # instead of handing it over on QA's yes: the hand-off would wait for a Done
-# that never comes. Every early `return 0` of that kind sets it.
+# that never comes. Every early `return 0` of that kind sets it — to
+# `accepted` where `qa` lets sclaude accept it (qa_accept_unboarded).
 #
 # Returns 2 when the feature was returned to development: the issue left In QA for In
 # progress or Backlog. The caller puts the cycle back on the review step.
@@ -428,9 +474,20 @@ qa_wait() {
   local now prev said="" waited=0 logged=0 announced=0 unticked start=$SECONDS
   local mode set_as author login auto_tried=0 keys="" armed_said=0
 
-  [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]] \
-    && now="$(issue_status_now "$issue" 2>/dev/null || true)"
-  [[ -n "${now:-}" ]] || { QA_UNBOARDED=1; return 0; }
+  local answered=1
+  if [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]]; then
+    # GitHub silent is asked once more before it counts as silence; a
+    # column found then is waited on like any other.
+    now="$(issue_status_now "$issue" 2>/dev/null)" \
+      || now="$(issue_status_now "$issue" 2>/dev/null)" || answered=0
+  fi
+  if [[ -z "${now:-}" ]]; then
+    QA_UNBOARDED=1
+    # Accepted by sclaude where `qa` says so (QA_UNBOARDED=accepted) — once
+    # GitHub said there is no column, never on its silence.
+    [[ "$answered" -eq 1 ]] && qa_accept_unboarded "$issue" "$wt" && QA_UNBOARDED=accepted
+    return 0
+  fi
 
   # The timer may have seen the hand-back before this session did. Its verdict
   # is the record of that, and the column it recorded then is where the issue

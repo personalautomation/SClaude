@@ -124,7 +124,11 @@ Who accepts the feature once the preview's regression is green.
 
 An issue sclaude accepted gets a comment saying so, so the board's history does
 not read as a person's look. QA is waited for only when `board.columns.done` is
-set.
+set. With no board to carry QA's word — no `board` section, the issue on no
+board or on one with no Status set, or no issue — `auto` (and `auto-own` on your own issue) accepts in the
+issue alone: every criterion ticked and the comment, and `merge: auto` merges
+on it. Under `github` and `both` the merge question then says nobody signed
+off.
 
 ### merge
 
@@ -138,7 +142,8 @@ Who merges the pull request once QA passed.
 
 Never before QA: with `qa: github`, `merge: auto` still waits for the board —
 unless there is no preview for QA to look at (no `deploy.preview` and not on
-Vercel, below).
+Vercel, below). With no board, `merge: auto` asks, unless `qa: auto` accepted
+the feature.
 
 ### ship
 
@@ -569,6 +574,17 @@ The repository's GitHub project board:
 - `issue` — the label and the type a new issue gets.
 
 Every key is optional: a column not named is a move not made.
+
+You rarely write it by hand. When the repository has no board with these
+columns, `sclaude new` offers, once, to make one from sclaude's reference board
+(`sclaude/templates/board.json`: Backlog, In progress, In QA, Done), linked to
+the repository — or to add the missing columns to the board that is linked,
+keeping the ones it has — and writes `columns` here; commit it. It is offered
+only once the config exists, and a board the config names that is not linked
+to the repository is left alone. A no is kept on
+your machine (`git config sclaude.boardOffer declined`); `git config --unset
+sclaude.boardOffer` has it asked again. An issue that is on no board is put on
+the repository's board, in `backlog`, when its feature starts.
 
 ## Review in blocks: reviewBlocks
 

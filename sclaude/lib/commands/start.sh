@@ -108,6 +108,9 @@ cmd_new() {
   # is no regression to gate on and no production to ship to, and the cycle says
   # so where it would have run them.
   project_init "$REPO" || true
+  # And the board QA's word is a column of: made, completed or named in the
+  # config on the person's word, once a repository (board_offer).
+  board_offer "$REPO"
 
   # Before the branch name is asked: a feature that is not going to start
   # should not cost the person a name first.

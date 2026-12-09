@@ -69,7 +69,7 @@ def run(tmp, columns, watch=None, unticked="", board=True, names=None,
                  'PROGRESS_FROM=""; QA_FROM=""; QA_TO=""; QA_DONE=""\n'
     body = "set -uo pipefail\n"
     body += 'BOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""\n'
-    for name in ("core/io", "core/ui", "core/steps", "core/state", "core/project", "cycle/watch", "ship/deploy", "ship/shipped", "ship/vercel", "ship/qa", "ship/merge", "ship/demo"):
+    for name in ("core/io", "core/ui", "core/steps", "core/state", "core/project", "cycle/watch", "ship/deploy", "ship/shipped", "ship/vercel", "ship/qa", "ship/merge", "ship/demo", "github/board"):
         body += 'source "%s/%s.sh"\n' % (LIB, name)
     body += ('warn() { echo "$*"; }\n'
              'info() { echo "$*"; }\n'
@@ -77,6 +77,9 @@ def run(tmp, columns, watch=None, unticked="", board=True, names=None,
              'sleep() { :; }\n'
              'regression_duration() { echo "${1}s"; }\n'
              'SELF=sclaude; REPO=.\n'
+             # No test asks GitHub: issue_status_now is scripted below, an
+             # empty line for no column and SILENT for GitHub not answering.
+             'gh_repo() { echo o/r; }\n'
              'LIB="%s"\n' % fake_lib)
     body += board_vars
     # One line per call; the last line repeats, so a sequence that ends in a
@@ -88,6 +91,8 @@ issue_status_now() {
   if [[ "$(wc -l < "%s")" -gt 1 ]]; then
     sed -i 1d "%s"
   fi
+  # SILENT stands for GitHub not answering (issue_status_now's exit 1).
+  [[ "$first" == SILENT ]] && return 1
   printf '%%s\\n' "$first"
 }
 # Called in a command substitution, so the count lives in a file: a variable
@@ -224,19 +229,6 @@ try:
     # remind_prod makes the draft ready by it rather than wait for a hand-off.
     check_true("no-board-is-unboarded", "unboarded=1" in out)
 
-    # gh silent: nothing known is not a column, and not a reason to wait.
-    out, rc, _ = run(tmp, [""], watch=dict(armed))
-    check("no-answer-returns-zero", rc, 0)
-    check_true("no-answer-is-unboarded", "unboarded=1" in out)
-
-    # gh silent in the middle of a wait is not a change.
-    out, rc, _ = run(tmp, ["In QA", "", "", "Done"], watch=dict(armed))
-    check("silence-mid-wait-keeps-waiting", rc, 0)
-    check_true("done-is-not-unboarded", "unboarded=\n" in out)
-    check_true("silence-is-not-unexpected", "unexpected" not in out)
-
-    # --- accepted from sclaude (`qa`) ---------------------------------------
-    #
     # The board move is stubbed: it records itself, and the column read after
     # it is what the scripted sequence says next.
     moved = os.path.join(tmp, "moved")
@@ -252,6 +244,77 @@ qa_accept_here() { echo "accepted:$2" >> "%s"; [[ "${ACCEPT_FAILS:-}" ]] && retu
         os.remove(moved)
         return calls
 
+    # No board, `qa` auto: sclaude accepts in the issue alone, once, and
+    # says so; under github it stays a question for the merge.
+    rec = os.path.join(tmp, "recorded")
+    unb = ('qa_accept_record() { echo "record:$1:$2:$4" >> "%s"; }\n'
+           'qa_accepted() { echo accepted >> "%s"; }\n'
+           'qa_accepted_now() { [[ -n "${ALREADY:-}" ]]; }\n') % (rec, rec)
+
+    def recorded():
+        if not os.path.exists(rec):
+            return []
+        with open(rec) as fh:
+            calls = fh.read().split()
+        os.remove(rec)
+        return calls
+    out, rc, _ = run(tmp, ["In QA"], watch=dict(armed), board=False,
+                     extra=unb + "project_flow_mode() { echo auto; }")
+    check("unboarded-auto-returns-zero", rc, 0)
+    check_true("unboarded-auto-is-accepted", "unboarded=accepted" in out)
+    check("unboarded-auto-records", recorded(), ["record:71:auto:unboarded", "accepted"])
+    check_true("unboarded-auto-says-so", "no board column carries QA's word" in out)
+    out, rc, _ = run(tmp, ["In QA"], watch=dict(armed), board=False,
+                     extra=unb + "ALREADY=1; project_flow_mode() { echo auto; }")
+    check_true("unboarded-auto-again-is-accepted", "unboarded=accepted" in out)
+    check("unboarded-auto-again-records-nothing", recorded(), [])
+    # A board named and no column read: accepted only when GitHub said so,
+    # never on its silence (asked twice).
+    out, rc, _ = run(tmp, ["SILENT"], watch=dict(armed),
+                     extra=unb + "project_flow_mode() { echo auto; }")
+    check_true("silent-gh-is-not-accepted", "unboarded=1\n" in out)
+    check("silent-gh-records-nothing", recorded(), [])
+    out, rc, _ = run(tmp, [""], watch=dict(armed),
+                     extra=unb + "project_flow_mode() { echo auto; }")
+    check_true("on-no-board-is-accepted", "unboarded=accepted" in out)
+    check("on-no-board-records", recorded(), ["record:71:auto:unboarded", "accepted"])
+    # Silent once, a column on the second look: the wait goes on as on any
+    # board, and the board's Done accepts it — nothing ticked as unboarded.
+    out, rc, _ = run(tmp, ["SILENT", "In QA", "Done"], watch=dict(armed),
+                     extra=unb + accept + "project_flow_mode() { echo auto; }")
+    check_true("second-read-column-waits-on-the-board", "unboarded=\n" in out and rc == 0)
+    check("second-read-column-not-unboarded", recorded(), ["accepted"])
+    check("second-read-column-accepts-on-the-board", accepted(), ["accepted:auto"])
+    out, rc, _ = run(tmp, ["In QA"], watch=dict(armed), board=False,
+                     extra=unb + "project_flow_mode() { echo github; }")
+    check_true("unboarded-github-is-not-accepted", "unboarded=1\n" in out)
+    check("unboarded-github-records-nothing", recorded(), [])
+
+    # issue_status_now: the first Status set, nothing for none (or no Status),
+    # exit 1 on GitHub's silence — what the acceptance above rests on.
+    def status_now(rows, rc=0):
+        body = ('source "%s/github/board.sh"\ngh() { :; }\ngh_repo() { echo o/r; }\n'
+                'issue_status_items() { printf "%%b" "%s"; return %d; }\n'
+                'issue_status_now 71; echo "rc=$?"\n') % (LIB, rows, rc)
+        return subprocess.run(["bash", "-c", body], capture_output=True, text=True).stdout
+    check("status-now-names", status_now("item=I\\tstatus_field=F\\tstatus=In QA\\n"), "In QA\nrc=0\n")
+    check("status-now-none", status_now("item=I\\tstatus=\\n"), "rc=0\n")
+    check("status-now-no-board", status_now(""), "rc=0\n")
+    check("status-now-silent", status_now("", 1), "rc=1\n")
+
+    # gh silent: nothing known is not a column, and not a reason to wait.
+    out, rc, _ = run(tmp, [""], watch=dict(armed))
+    check("no-answer-returns-zero", rc, 0)
+    check_true("no-answer-is-unboarded", "unboarded=1" in out)
+
+    # gh silent in the middle of a wait is not a change.
+    out, rc, _ = run(tmp, ["In QA", "", "", "Done"], watch=dict(armed))
+    check("silence-mid-wait-keeps-waiting", rc, 0)
+    check_true("done-is-not-unboarded", "unboarded=\n" in out)
+    check_true("silence-is-not-unexpected", "unexpected" not in out)
+
+    # --- accepted from sclaude (`qa`) ---------------------------------------
+    #
     out, rc, _ = run(tmp, ["In QA", "Done"], watch=dict(armed),
                      extra=accept + "project_flow_mode() { echo auto; }")
     check("auto-returns-zero", rc, 0)

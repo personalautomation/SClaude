@@ -165,7 +165,10 @@ in In progress if it needs work.
 
 <a id="board-scope"></a>**`could not read issue #N on the board; if the token lacks the right: gh auth
 refresh -s project`** — `gh`'s token lacks the `project` scope. Run that
-command.
+command. The same lack is behind **`GitHub did not answer about issue #N on
+the board`** at every merge question: with the scope missing, sclaude cannot
+tell whether QA looked, so `qa: auto` accepts nothing and the merge is asked.
+Once it is a passing failure instead, `sclaude <feature>` asks again.
 
 **The menu says *steps done, production held*** — production's tests were red
 and it was not rolled back. `sclaude regression <name> prod` runs them again

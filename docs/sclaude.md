@@ -101,6 +101,21 @@ written into the library; now they are `board` in `.sclaude/config.json`, the wi
 reads them off the repository's project board and shows them for confirmation,
 and a column that is not named is a move that is not made.
 
+A repository whose linked board lacks the columns — or that has no board —
+is offered one as a feature starts (`board_offer` in `board.sh`, with
+`sclaude/lib/github/board_setup.py`): a board made from
+`sclaude/templates/board.json`, the reference one, and linked to the
+repository; the missing columns added to the linked board, every option there
+kept by its id; or only the `board` section written for columns already
+there. Only in a repository whose config is there and reads, checked
+before anything is made on GitHub; a board the config names that is not
+linked to the repository is left alone. Once a repository: a no is
+`sclaude.boardOffer declined` in its git config, and no answer at all is
+asked again next time. An issue on no board is put on the linked board with the backlog
+column as its feature starts (`board_setup.py adopt`), since sclaude never
+added issues to a board and a new board's auto-add workflow is off until
+switched on by hand.
+
 The script itself holds the environment and `main`'s dispatch; the body — the
 commands included — is spread across `sclaude/lib/<folder>/*.sh` and pulled in
 with `source`. That
@@ -234,6 +249,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/github/github.sh` | issues and pull requests through `gh`: the pull request, the issue's link, close and blockers |
 | `sclaude/lib/github/issue_sync.sh` | the issue's summary, kept in step with the feature |
 | `sclaude/lib/github/board.sh` | an issue's place on the project board, its dates, the handoff to QA |
+| `sclaude/lib/github/board_setup.py` | the board checked against the reference one, made or completed, an issue put on it |
 | `sclaude/lib/github/outcome.sh` | a feature's outcome: its labels, its line in `sclaude status`, the epilogues offered |
 | `sclaude/lib/cycle/plan.sh` | step 1's plan from its session's transcript |
 | `sclaude/lib/ship/deploy.sh` | the cycle's epilogue, step by step, and what is said when shipping failed |
@@ -2843,10 +2859,20 @@ there is no merger to hand it to: the PR is marked ready and summarised, but
 stays in its column and assigned to its author, because sclaude merges it next.
 Where that merge does not go through, the PR is the author's to finish. The
 line `remind_prod` opens with says who makes the merge by the same setting.
-Where no column will ever carry QA's word — no issue, an issue on no board,
+Where no column will ever carry QA's word — no issue, an issue on no board
+or with no Status on it,
 a board with no `Done` column — there is nothing to hand over: the draft is
 marked ready as soon as the preview is green (`remind_prod`), and the merge
-question says that nobody signed off. With no QA column, or the issue found on no
+question says that nobody signed off. Where `qa` lets sclaude accept
+(`auto`, `auto-own` on the worker's issue, auto mode), `qa_accept_unboarded`
+accepts instead: the criteria ticked and the comment in the issue, the
+acceptance recorded on the preview (`qa_accepted`, once a preview), and
+`merge_offer` takes that record as QA passed (`qa_checked=2`), so `merge` auto
+merges without the question. Both rest on GitHub's answer:
+`issue_status_now` exits 1 when it was silent (asked twice), and then nothing is accepted,
+an earlier acceptance does not count for the merge (`board_silent`), and the
+question says GitHub did not answer; a column it finds on that second look
+is waited on like any board's. With no QA column, or the issue found on no
 board, the terminal promises no column move (`watch_armed_said`); with no QA
 column the history records no move into QA, and
 the process map's replay adds neither QA place for the hand-off.

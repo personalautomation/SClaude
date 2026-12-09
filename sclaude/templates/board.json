@@ -1,0 +1,38 @@
+{
+  "README": [
+    "The reference project board: the columns sclaude moves an issue through,",
+    "in order. `sclaude new` offers to make it for a repository with no board",
+    "that has them, or to add the missing columns to the one linked to it",
+    "(sclaude/lib/github/board_setup.py), and then writes the `board` section",
+    "of .sclaude/config.json from `role` and `name`. `title` names a new",
+    "board; {repo} is the repository's name. Each column's color is one of",
+    "GitHub's: GRAY, BLUE, GREEN, YELLOW, ORANGE, RED, PINK, PURPLE."
+  ],
+  "title": "{repo}",
+  "columns": [
+    {
+      "role": "backlog",
+      "name": "Backlog",
+      "color": "GRAY",
+      "description": "Not started. QA hands a feature back here to be done later."
+    },
+    {
+      "role": "progress",
+      "name": "In progress",
+      "color": "YELLOW",
+      "description": "A feature is being built. QA hands a feature back here to be fixed now."
+    },
+    {
+      "role": "qa",
+      "name": "In QA",
+      "color": "PURPLE",
+      "description": "The preview is deployed and its regression is green: QA checks the criteria."
+    },
+    {
+      "role": "done",
+      "name": "Done",
+      "color": "GREEN",
+      "description": "QA passed it: ready to merge."
+    }
+  ]
+}

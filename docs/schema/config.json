@@ -350,7 +350,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "the GitHub project board. `columns` names which column a started feature leaves (backlog) and enters (progress), where it goes once the preview is green (qa) and where QA passes it (done). `dates` names the issue date fields filled at the start and the end. `issue` is the label and type a new issue gets. Every key optional: a column not named is a move not made, and nothing here is assumed about your board."
+      "description": "the GitHub project board. `columns` names which column a started feature leaves (backlog) and enters (progress), where it goes once the preview is green (qa) and where QA passes it (done). `dates` names the issue date fields filled at the start and the end. `issue` is the label and type a new issue gets. Every key optional: a column not named is a move not made, and nothing here is assumed about your board. With no board that has the columns, `sclaude new` offers to make one from sclaude/templates/board.json (or add the missing columns to the linked one) and writes this section; a no is not asked again on that machine."
     },
     "metrics": {
       "type": "string",
@@ -460,7 +460,7 @@
         "auto when the issue was opened by whoever works on it (the GitHub account sclaude runs as); github for anybody else's"
       ],
       "default": "github",
-      "description": "who accepts the feature once its preview is green: \"github\" (QA moves the issue to Done on the board and sclaude waits for it; the default), \"both\" (the same, or `a` pressed in sclaude's wait: it ticks every acceptance criterion in the issue and moves it to Done itself), \"auto\" (sclaude does that at once and waits for nobody: the preview regression is the only check) or \"auto-own\" (auto when the issue was opened by the one working on it — the GitHub account sclaude runs as — and github for anybody else's, whose author is the one to look). The issue gets a comment saying sclaude accepted it, so the board's history does not read as a person's look."
+      "description": "who accepts the feature once its preview is green: \"github\" (QA moves the issue to Done on the board and sclaude waits for it; the default), \"both\" (the same, or `a` pressed in sclaude's wait: it ticks every acceptance criterion in the issue and moves it to Done itself), \"auto\" (sclaude does that at once and waits for nobody: the preview regression is the only check) or \"auto-own\" (auto when the issue was opened by the one working on it — the GitHub account sclaude runs as — and github for anybody else's, whose author is the one to look). The issue gets a comment saying sclaude accepted it, so the board's history does not read as a person's look. With no board to carry QA's word (no `board`, the issue on none, no issue), auto accepts in the issue alone: the criteria ticked and the comment, and the merge goes on by it."
     },
     "merge": {
       "type": "string",
@@ -475,7 +475,7 @@
         "nobody is waited for: merged once QA passed and GitHub allows it"
       ],
       "default": "both",
-      "description": "who merges the pull request once QA passed: \"github\" (somebody clicks it on GitHub; sclaude waits), \"both\" (the same, or sclaude asks, and `m` pressed in its wait merges from here; the default) or \"auto\" (sclaude merges as soon as QA passed and GitHub allows it, and carries on). Never before QA: with `qa` on github, auto still waits for the board."
+      "description": "who merges the pull request once QA passed: \"github\" (somebody clicks it on GitHub; sclaude waits), \"both\" (the same, or sclaude asks, and `m` pressed in its wait merges from here; the default) or \"auto\" (sclaude merges as soon as QA passed and GitHub allows it, and carries on). Never before QA: with `qa` on github, auto still waits for the board, and with no board it asks, unless `qa` auto accepted it."
     },
     "metricsTeam": {
       "type": "string",

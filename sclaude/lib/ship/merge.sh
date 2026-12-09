@@ -229,6 +229,7 @@ merge_offer() {
 
   [[ -n "$pr" && "$pr" != "null" ]] || return 1
   command -v gh >/dev/null 2>&1 || return 1
+  [[ "$issue" == null ]] && issue=""
   who="$(project_flow_mode merge)"
   # QA's word, where there is a board to carry it.
   #
@@ -253,13 +254,15 @@ merge_offer() {
   # what the merge rests on. `nopreview` is a product with no preview to
   # deploy to (preview_deploy_named): the same, with the local regression
   # beside the review.
-  local qa_checked=0
+  local qa_checked=0 board_silent=0
   # No `board.columns.done` in the project means no column will ever carry
   # QA's word — the same as an issue on no board, and treated the same.
   if [[ -n "$mode" ]]; then
     :
-  elif [[ -n "$issue" && "$issue" != "null" && -n "$QA_DONE" ]]; then
-    column="$(issue_status_now "$issue" 2>/dev/null || true)"
+  elif [[ -n "$issue" && -n "$QA_DONE" ]]; then
+    # GitHub silent is asked once more before it counts as silence.
+    column="$(issue_status_now "$issue" 2>/dev/null)" \
+      || column="$(issue_status_now "$issue" 2>/dev/null)" || board_silent=1
     if column_is "$column" "$QA_DONE"; then
       qa_checked=1
     elif [[ -n "$column" ]]; then
@@ -268,13 +271,23 @@ merge_offer() {
       # stands, and this is the one case that stays silent.
       return 1
     fi
-    # An empty answer is not a column before Done. issue_status_now says
-    # nothing for three different situations — the issue is on no board at
-    # all, gh is silent, the network is down — and none of them is QA still
-    # working. Reading them as "not yet" would hold the offer back for ever on
-    # a repository with no project board, which is the same mistake as
-    # demanding an issue that will never exist. So it falls through with
-    # qa_checked at 0 and is asked the unchecked question.
+    # An empty answer is not a column before Done: the issue on no board (or
+    # with no Status), or GitHub silent on both looks (board_silent). Neither
+    # is QA still working, and reading them as "not yet" would hold the offer
+    # back for ever on a repository with no project board. So it falls through
+    # with qa_checked at 0 and is asked the unchecked question — which says
+    # which of the two it was, and on silence sclaude's own acceptance does
+    # not count either (below).
+  fi
+  # No board's word, but sclaude's: `qa` let it accept the preview that is
+  # deployed now, with no board to carry it (qa_accept_unboarded). That is
+  # QA passed, as far as `qa` asked for — the same grounds a board's Done
+  # would rest on under `qa` auto — so `merge` auto goes on by it.
+  # Only while `qa` still lets sclaude accept, and only on GitHub's answer:
+  # on its silence the issue may sit in a column since.
+  if [[ -z "$mode" && "$qa_checked" -eq 0 && "$board_silent" -eq 0 ]] && qa_accepted_now "$wt" deployed; then
+    qa_settle "$wt" "$issue"
+    [[ "$QA_MODE" == auto ]] && qa_checked=2
   fi
 
   ready="$(merge_readiness "$pr" "$wt")"
@@ -286,8 +299,8 @@ merge_offer() {
     # teaches people to stop reading it.
     [[ -n "$obstacle" ]] || return 1
     echo ""
-    if [[ "$qa_checked" -eq 1 ]]; then
-      warn "QA passed issue #$issue, but PR #$pr cannot be merged yet:"
+    if [[ "$qa_checked" -ge 1 ]]; then
+      warn "QA passed${issue:+ issue #$issue}, but PR #$pr cannot be merged yet:"
     else
       warn "PR #$pr cannot be merged yet:"
     fi
@@ -342,14 +355,24 @@ merge_offer() {
     say "${BOLD}QA passed issue #$issue — it is in '$QA_DONE'.${OFF}"
     say "${DIM}PR #$pr $clean${OFF}"
     prompt="Merge it now?"
+  elif [[ "$qa_checked" -eq 2 ]]; then
+    local of="${issue:+issue #$issue }"
+    say "${BOLD}sclaude accepted ${of}for QA (\`qa\` is auto) — no board column carries it.${OFF}"
+    say "${DIM}PR #$pr $clean${OFF}"
+    prompt="Merge it now?"
   else
     # Two ways to arrive here, and they are worth telling apart: a feature with
     # no issue at all, and an issue that is on no board. Both mean the same
     # thing for the decision — no column will ever say QA looked — but a person
     # reading "no issue" about a feature that plainly has one stops trusting
     # the line.
-    if [[ -n "$issue" && "$issue" != "null" ]]; then
-      say "${BOLD}Issue #$issue is on no board — nothing will say whether QA looked.${OFF}"
+    if [[ "$board_silent" -eq 1 ]]; then
+      say "${BOLD}GitHub did not answer about issue #$issue on the board — nothing here says whether QA looked.${OFF}"
+      # The one cause that lasts, and makes every feature ask this.
+      info "  If it never answers, the token may lack the right: gh auth refresh -s project"
+      info "  what to do: https://sclaude.dev/help/#board-scope" >&2
+    elif [[ -n "$issue" ]]; then
+      say "${BOLD}No board column carries QA's word for issue #$issue — nothing will say whether QA looked.${OFF}"
     else
       say "${BOLD}No issue on GitHub for this one — nobody signed off on the deployment.${OFF}"
     fi
@@ -387,7 +410,7 @@ merge_offer() {
     fi
     if [[ -n "$unticked" && -n "$mode" ]]; then
       prompt="Not ticked in issue #$issue: $unticked. Merge anyway?"
-    elif [[ -n "$unticked" && "$qa_checked" -eq 1 ]]; then
+    elif [[ -n "$unticked" && "$qa_checked" -ge 1 ]]; then
       prompt="QA passed it, but not ticked in issue #$issue: $unticked. Merge anyway?"
     elif [[ -n "$unticked" ]]; then
       prompt="Merge it unchecked? Not ticked in issue #$issue either: $unticked."
@@ -401,7 +424,7 @@ merge_offer() {
   # silent about the column — the question is put to a person as before:
   # an empty answer about the board is not a pass.
   local merge_by=setting merge_how="merge=auto"
-  if [[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || -n "$mode" ]]; then
+  if [[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -ge 1 || -n "$mode" ]]; then
     say "${BOLD}Merging: \`merge\` is auto in the project config (\`$SELF config\`).${OFF}"
   else
     if [[ "$who" == auto && "$built" -ne 0 ]]; then

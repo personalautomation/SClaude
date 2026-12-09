@@ -250,6 +250,15 @@ PY
 issue_start_progress() {
   local issue="$1" repo
 
+  # An issue on no board is put on the repository's, in Backlog, so the move
+  # below has it to move: sclaude never put issues on a board, and one made
+  # by board_offer would otherwise stay empty unless its auto-add workflow is
+  # switched on by hand.
+  if [[ -n "$issue" && "$issue" != "null" && -n "$PROGRESS_FROM" ]] && command -v gh >/dev/null 2>&1; then
+    local line
+    while IFS= read -r line; do [[ -n "$line" ]] && info "$line"; done \
+      < <(python3 "$LIB/github/board_setup.py" adopt "$issue" "$PROGRESS_FROM" "${REPO:-.}" 2>/dev/null)
+  fi
   issue_move_status "$issue" "$PROGRESS_FROM" "$PROGRESS_TO"
 
   # The date is not part of the move: an issue on no board at all still has a
@@ -294,31 +303,19 @@ issue_qa_ready() {
 # asked is "has this issue been dealt with somewhere", and one board saying yes
 # settles it.
 #
-# Silence on every failure, exactly like the movers: no gh, no network, no
-# project scope, the issue on no board. The caller cannot tell those apart from
-# "no column", and must not need to — an empty answer means "nothing known",
-# and the safe reading of that is to carry on as before.
+# Nothing for an issue on no board or with no Status set; exit 1 when GitHub
+# did not answer (no gh, no network, no project scope), which a caller may
+# need to tell from "no column" — an automatic acceptance with no board rests
+# on it (qa_wait, merge_offer). The rest read both as "nothing known" through
+# `|| true`, and carry on as before.
 issue_status_now() {
-  local issue="$1" repo rows line key value status
+  local issue="$1" repo rows
 
   [[ -n "$issue" && "$issue" != "null" ]] || return 0
-  command -v gh >/dev/null 2>&1 || return 0
-  repo="$(gh_repo)" || return 0
-  [[ -n "$repo" ]] || return 0
-  rows="$(issue_status_items "$repo" "$issue")" || return 0
-
-  while IFS= read -r line; do
-    [[ -n "$line" ]] || continue
-    status=""
-    while IFS='=' read -r key value; do
-      [[ "$key" == "status" ]] && status="$value"
-    done < <(tr '\t' '\n' <<< "$line")
-    if [[ -n "$status" ]]; then
-      echo "$status"
-      return 0
-    fi
-  done <<< "$rows"
-  return 0
+  command -v gh >/dev/null 2>&1 || return 1
+  repo="$(gh_repo)" && [[ -n "$repo" ]] || return 1
+  rows="$(issue_status_items "$repo" "$issue")" || return 1
+  sed -n $'s/.*\tstatus=\\([^\t][^\t]*\\).*/\\1/p' <<<"$rows" | head -n 1
 }
 
 # The walk both movers share: read where the issue lies on every board, and move
@@ -700,4 +697,56 @@ issue_start_date() {
 # day of bar is more honest than a missing date.
 issue_end_date() {
   issue_set_date "$1" "$2" "$PROGRESS_END_FIELD" "ends today"
+}
+
+# --- the board itself ---------------------------------------------------------
+#
+# QA's word is a column, so a repository with no board — or one without the
+# columns — gives `qa` github nothing to wait for and asks every merge as
+# unchecked. As a feature starts, with a person there to answer, sclaude
+# compares the board linked to the repository with the reference one,
+# sclaude/templates/board.json, and offers what is missing: a board made from
+# it, the missing columns added to the one there is, or only the config's
+# `board` section written for columns already there (board_setup.py check).
+#
+# Asked once a repository: a no is kept in its git config
+# (`sclaude.boardOffer declined`), on this machine alone, and nothing is
+# asked again until it is unset; no answer at all is asked again next time.
+# Not asked in auto mode, where nobody is there to answer, nor when GitHub
+# could not be asked, nor in a repository with no config (project_init's
+# proposal comes first, and is not to be pre-empted by a two-key file).
+#
+#   board_offer [root]
+board_offer() {
+  local root="${1:-$REPO}" out state answer
+  [[ "$(git -C "$root" config --get sclaude.boardOffer 2>/dev/null)" == declined ]] && return 0
+  # No config: project_init's proposal, declined or not, comes first.
+  [[ -f "$root/.sclaude/config.json" ]] || return 0
+  declare -F auto_gates >/dev/null && auto_gates && return 0
+  command -v gh >/dev/null 2>&1 || return 0
+  out="$(python3 "$LIB/github/board_setup.py" check "$root" 2>/dev/null)" || return 0
+  state="${out%%$'\n'*}"
+  [[ "$state" == create || "$state" == fix || "$state" == write ]] || return 0
+  echo ""
+  local line
+  while IFS= read -r line; do say "  $line"; done < <(tail -n +2 <<<"$out")
+  ask "${BOLD}Do it now? [y/n] ${OFF}" answer yn || answer=""
+  # Nobody to answer (no terminal, no topic) is not a no: asked next time.
+  [[ -n "$answer" ]] || return 0
+  if is_no "$answer"; then
+    git -C "$root" config sclaude.boardOffer declined 2>/dev/null || true
+    info "  Left as it is, and not asked again here (git config --unset sclaude.boardOffer to be asked)."
+    return 0
+  fi
+  local done_rc=0
+  out="$(python3 "$LIB/github/board_setup.py" apply "$root" 2>&1)" || done_rc=$?
+  while IFS= read -r line; do [[ -n "$line" ]] && info "  $line"; done <<<"$out"
+  if [[ "$done_rc" -eq 0 ]]; then
+    # The section just written is what the rest of this run moves issues by.
+    board_load
+  else
+    warn "  The board was not set up (the reason is above); where it is the token's right: gh auth refresh -s project"
+    info "  what to do: https://sclaude.dev/help/#board-scope" >&2
+  fi
+  return 0
 }

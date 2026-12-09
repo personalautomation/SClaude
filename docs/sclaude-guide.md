@@ -65,7 +65,10 @@ good, `git worktree remove <path>` clears its record.
 in the terminal each one shows its column on the GitHub board in yellow, last
 on its line.
 The chosen issue suggests a branch name, which you can edit. sclaude moves the
-issue to `In progress` on the board and fills in its start date. Before it
+issue to `In progress` on the board and fills in its start date; an issue on
+no board is put on the repository's board first. A repository with no board
+that has sclaude's columns gets an offer, once, to make one or to add the
+missing columns ([config](config.md#the-board-board)). Before it
 creates the worktree, it brings the main checkout up to `origin/main` (a
 fast-forward, and only when it is on `main`) and, if its lockfile moved, runs
 the product's clean install there (`npm ci` unless its config names another,
@@ -332,9 +335,12 @@ the criteria on the preview and ticks them in the issue. A product with
 nowhere to put a preview (no `deploy.preview`, not on Vercel — one built only
 on your machine) skips the preview and QA: the pull request goes straight to
 the merge, and after it production where one is named, else the end.
-An issue on no board, or a board with no `Done` column, has no column to
+An issue on no board, on a board with no Status set, or a board with no
+`Done` column, has no column to
 carry QA's word: the pull request is marked ready and the merge question says
-nobody signed off.
+nobody signed off — unless `qa` is `auto` (or auto mode drives the feature):
+sclaude then ticks the criteria in the issue, says so in a comment, and the
+merge goes on as with a board.
 
 - QA moves the issue to `Done`: the pull request is marked ready and gets a
   summary for whoever merges, and sclaude goes on to the merge.

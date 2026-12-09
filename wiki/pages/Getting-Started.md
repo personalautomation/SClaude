@@ -28,7 +28,9 @@ cd <your product> && sclaude new
 The first `sclaude new` in a product offers to write its config, read from what
 is already there — tests from `package.json`, manuals and migrations from the
 layout, the board from the repository's GitHub project — and shows it for
-confirmation before anything is written.
+confirmation before anything is written. A repository with no board that has
+SClaude's columns (Backlog, In progress, In QA, Done) is offered one, made and
+linked for you, or the missing columns added to the board it has.
 
 Then pick an issue. SClaude creates the feature's sandbox and starts
 [step 1](The-Cycle): Claude tells you what it understood and waits for you to

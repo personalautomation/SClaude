@@ -119,7 +119,7 @@ if ready_src:
            "^(ready|excused)$" in deploy,
            '[[ "$ready" == excused ]]' in offer_body,
            offer_body.count("$clean")),
-          (True, True, True, 5))
+          (True, True, True, 6))
     # QA accepted here a moment ago: its pass and its ticked criteria are not
     # said again over the merge; criteria listed only when one is not ticked.
     check("merge-says-qa-once",
@@ -209,8 +209,8 @@ if offer:
                re.search(r'if column_is "\$column" "\$QA_DONE"; then\s*\n\s*qa_checked=1\s*\n\s*elif \[\[ -n "\$column" \]\]; then(?:.|\n)*?return 1',
                          offer) is not None)
     # And only a column that exists blocks it. issue_status_now answers empty
-    # for an issue on no board, for a silent gh and for a dead network — none
-    # of which is QA still working, and reading them as "not yet" would hold
+    # for an issue on no board or with no Status, and exits 1 when GitHub is
+    # silent (board_silent) — none of which is QA still working, and reading them as "not yet" would hold
     # the offer back for ever on a repository with no project board.
     check_true("an-empty-column-does-not-block-the-offer",
                re.search(r'elif \[\[ -n "\$column" \]\]; then', offer) is not None)
@@ -221,8 +221,13 @@ if offer:
     # in both arms would satisfy a substring check while saying "no issue"
     # about a feature that plainly has one.
     check_true("no-board-is-worded-separately",
-               re.search(r'if \[\[ -n "\$issue" && "\$issue" != "null" \]\]; then\s*\n\s*say[^\n]*is on no board[^\n]*\n\s*else\s*\n\s*say[^\n]*No issue on GitHub',
+               re.search(r'elif \[\[ -n "\$issue" \]\]; then\s*\n\s*say[^\n]*No board column carries QA.s word for issue[^\n]*\n\s*else\s*\n\s*say[^\n]*No issue on GitHub',
                          offer) is not None)
+    # GitHub silent on both looks is said as such, not as "no column".
+    check_true("silence-is-worded-as-silence",
+               re.search(r'if \[\[ "\$board_silent" -eq 1 \]\]; then\s*\n\s*say[^\n]*GitHub did not answer',
+                         offer) is not None
+               and '|| board_silent=1' in offer)
     # Read now, not remembered: the preview deploy and the regression above
     # take minutes, and QA may have answered during them.
     check_true("offer-reads-the-column-now", "issue_status_now" in offer)
@@ -246,7 +251,7 @@ if offer:
     check_true("checked-merge-keeps-its-wording", "Merge it now?" in offer)
     # And the obstacle line must not claim a QA pass that never happened.
     check_true("obstacle-does-not-invent-a-qa-pass",
-               re.search(r'if \[\[ "\$qa_checked" -eq 1 \]\]; then\s*\n\s*warn "QA passed issue',
+               re.search(r'if \[\[ "\$qa_checked" -ge 1 \]\]; then\s*\n\s*warn "QA passed\$\{issue:\+ issue #\$issue\}',
                          offer) is not None)
 
     check_true("offer-needs-a-pr",
@@ -297,7 +302,7 @@ if offer:
                offer.find('"$ready" != "ready"') < offer.find('"$who" == auto'))
     # Auto answers only on QA's word: an empty column is asked about.
     check_true("auto-needs-qa-word",
-               '[[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -eq 1 || -n "$mode" ]]' in offer)
+               '[[ "$who" == auto && "$built" -eq 0 ]] && [[ "$qa_checked" -ge 1 || -n "$mode" ]]' in offer)
     # And on the merge with the newer main having built: red is not offered,
     # and before anything is asked or merged.
     check_true("red-merge-build-is-not-offered",
@@ -680,8 +685,20 @@ if merge_wait:
 # no column that could ever carry QA's word, so it must not be waited on: the
 # guard has to be on the branch that reads the board.
 check_true("qa-done-guarded-in-offer",
-           re.search(r'if \[\[ -n "\$issue" && "\$issue" != "null" && -n "\$QA_DONE" \]\]; then',
+           re.search(r'if \[\[ -n "\$issue" && -n "\$QA_DONE" \]\]; then',
                      offer or "") is not None)
+
+
+# sclaude's own acceptance with no board (qa_accept_unboarded) is QA passed
+# for the merge: recorded on the deployed preview, read back here, and auto
+# merges by it.
+check_true("offer-takes-an-unboarded-acceptance",
+           'qa_accepted_now "$wt" deployed; then\n    qa_settle "$wt" "$issue"\n'
+           '    [[ "$QA_MODE" == auto ]] && qa_checked=2' in (offer or ""))
+check_true("offer-auto-merges-on-either-acceptance",
+           '[[ "$qa_checked" -ge 1 || -n "$mode" ]]; then' in (offer or ""))
+check_true("remind-readies-an-unboarded-acceptance",
+           '[[ "$QA_UNBOARDED" == accepted ]]' in deploy)
 
 
 # --- a key cuts the wait short ----------------------------------------------

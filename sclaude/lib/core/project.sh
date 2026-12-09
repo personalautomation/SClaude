@@ -544,8 +544,11 @@ try:
         board = json.load(fh).get("board") or {}
 except (OSError, ValueError, AttributeError):
     sys.exit(0)
+if not isinstance(board, dict):
+    sys.exit(0)
 for group in ("columns", "dates", "issue"):
-    for key, value in (board.get(group) or {}).items():
+    entries = board.get(group)
+    for key, value in (entries.items() if isinstance(entries, dict) else ()):
         if isinstance(value, str) and value and "\t" not in value:
             print("%s.%s\t%s" % (group, key, value))
 BOARD

@@ -1,6 +1,6 @@
 # SClaude
 
-**Manageable, scalable AI coding for a team.** An orchestrator for Claude Code
+**Manageable, scalable AI coding how-to guide for a team.** An orchestrator for Claude Code
 that takes a feature from issue to production on one fixed path: the agent
 does the typing, the harness keeps the process, and a person makes every
 decision that matters.

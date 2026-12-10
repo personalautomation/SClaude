@@ -19,8 +19,10 @@
 #
 # Not named *.py, so that `tests/*.py` still means the benches and nothing else.
 import argparse
+import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -171,15 +173,55 @@ def bench_path():
 
 BENCH_PATH = bench_path()
 
+# The machine's regression queue (sclaude/lib/core/lock.sh, regression_run):
+# a feature's suite with its browser and dev server, timed. The benches give
+# way to it — run niced always, and on half the cores while a regression holds
+# the queue — or its e2e fail on timeouts beside them. The truth is the lock
+# itself, which dies with its holder; the holder note a killed run leaves may
+# name a reused pid. The note's pid is read first only so that the lock is not
+# tried — and a regression starting that instant refused — when nothing holds it.
+REGRESSION_LOCK = os.path.join(
+    os.environ.get("SCLAUDE_DEV_REGISTRY") or os.path.expanduser("~/.claude/sclaude/dev"),
+    ".regression.lock")
+NICE = 10
+
+
+def regression_running():
+    try:
+        with open(REGRESSION_LOCK + ".holder", encoding="utf-8") as fh:
+            m = re.search(r"\(pid (\d+)\)$", fh.readline().strip())
+        if not m:
+            return False
+        os.kill(int(m.group(1)), 0)
+        with open(REGRESSION_LOCK) as fh:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            fcntl.flock(fh, fcntl.LOCK_UN)
+        return False
+    except (OSError, ValueError):
+        return False
+
 
 def main():
     ap = argparse.ArgumentParser(prog="tests/run")
-    ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("-j", "--jobs", type=int, default=None)
     ap.add_argument("--changed", action="store_true")
     ap.add_argument("--site", action="store_true")
     ap.add_argument("--sclaude", action="store_true")
     ap.add_argument("benches", nargs="*")
     args = ap.parse_args()
+    # Every bench inherits it: the machine's other work comes first.
+    try:
+        os.nice(max(0, NICE - os.nice(0)))
+    except OSError:
+        pass
+    if args.jobs is None:
+        args.jobs = os.cpu_count() or 4
+        if regression_running():
+            args.jobs = max(1, args.jobs // 2)
+            print("a regression holds the queue: %d bench(es) at a time" % args.jobs)
 
     if args.benches:
         benches = [os.path.basename(b).removesuffix(".py") for b in args.benches]

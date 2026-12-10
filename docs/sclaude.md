@@ -868,7 +868,9 @@ for a name — so `cmd_new` asks none of it again (`new_from_args`).
 `sclaude auto` (`sclaude/lib/commands/auto_run.sh`) runs the issues one after
 another in the process it was started in: each feature goes through `cmd_new`
 and the whole cycle as if typed, and the loop takes the next issue when the
-cycle returns. Its record, `.git/sclaude/auto.json`, holds the queue, the
+cycle returns. Its record, `.git/sclaude/auto.json`, holds the assignees asked
+for at the start (`assignees`, applied by `take` to every later read of the
+list), the queue, the
 feature at work, the features finished and waiting for the clean-up, and the
 stop asked for; it names the process by its pid and start time, so a sclaude
 run inside one of the sessions — another process — is not the run, and a code

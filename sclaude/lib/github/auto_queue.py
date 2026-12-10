@@ -14,6 +14,12 @@
 #   auto_queue.py candidates <owner/repo> [<issue in progress>...]
 #       the open issues auto mode may take, as JSON: {"issues": [...],
 #       "left_out": [{"number", "why"}]}
+#   auto_queue.py groups <candidates.json>
+#       whose the candidates are, one line a group: "<key>\t<label>\t<count>"
+#       — `me` (assigned to me), `none` (nobody), then `@<login>` by count
+#   auto_queue.py take <candidates.json> <key>...
+#       the candidates of those groups alone, as `candidates` prints them,
+#       the others left out and what they block with them
 #   auto_queue.py prompt <candidates.json>
 #       the text the ordering session is given
 #   auto_queue.py order <candidates.json> [<answer file>]
@@ -95,13 +101,23 @@ def candidates(issues, busy, me=""):
             "title": " ".join((it.get("title") or "").split()),
             "labels": [l.get("name", "") for l in it.get("labels") or []],
             "mine": any(a.get("login") == me for a in it.get("assignees") or []) if me else False,
+            # The others: me is `mine` (groups, take).
+            "assignees": sorted(a.get("login") for a in it.get("assignees") or []
+                                if a.get("login") and a.get("login") != me),
             "blockers": blockers,
             "parent": parent if parent in open_numbers else None,
             "body": (it.get("body") or "")[:BODY],
         })
-    # A blocker nobody here will take — in progress elsewhere, closed to auto
-    # mode as an epic, or beyond the list — keeps the issue out: auto mode
-    # would wait on it for ever.
+    return {"issues": blocked_out(out, left), "left_out": left}
+
+
+def blocked_out(out, left):
+    """<out> without the issues blocked by one it does not hold, each added
+    to <left> with why. A blocker nobody here will take — in progress
+    elsewhere, closed to auto mode as an epic, of an assignee not taken, or
+    beyond the list — keeps the issue out: auto mode would wait on it for
+    ever. The links are law: what builds on a left-out issue goes too."""
+    out = list(out)
     taken = {c["number"] for c in out}
     changed = True
     while changed:
@@ -115,7 +131,50 @@ def candidates(issues, busy, me=""):
                              "why": "blocked by %s, which auto mode does not take"
                                     % " ".join("#%d" % b for b in outside)})
                 changed = True
-    return {"issues": out, "left_out": left}
+    return out
+
+
+def keys_of(c):
+    """The assignee groups an issue is in (groups, take)."""
+    keys = {"@" + a for a in c.get("assignees") or []}
+    if c.get("mine"):
+        keys.add("me")
+    return keys or {"none"}
+
+
+def groups(cands):
+    """Whose the candidates are: [(key, label, count)], me first, then
+    nobody's, then each other assignee by count. An issue of several
+    assignees counts in each of their groups."""
+    count = {}
+    for c in cands.get("issues") or []:
+        for k in keys_of(c):
+            count[k] = count.get(k, 0) + 1
+    out = []
+    if "me" in count:
+        out.append(("me", "assigned to me", count.pop("me")))
+    if "none" in count:
+        out.append(("none", "assigned to nobody", count.pop("none")))
+    for k, n in sorted(count.items(), key=lambda kv: (-kv[1], kv[0])):
+        out.append((k, "assigned to " + k, n))
+    return out
+
+
+def take(cands, keys):
+    """The candidates of the groups <keys> alone; the rest left out, and
+    what they block with them."""
+    keys = set(keys)
+    left = list(cands.get("left_out") or [])
+    out = []
+    for c in cands.get("issues") or []:
+        if keys_of(c) & keys:
+            out.append(c)
+        else:
+            left.append({"number": c["number"],
+                         "why": "%s, not among the assignees taken" % (
+                             "assigned to nobody" if not keys_of(c) - {"none"}
+                             else "assigned to " + ", ".join("@" + a for a in c["assignees"]))})
+    return {"issues": blocked_out(out, left), "left_out": left}
 
 
 def plain(issues):
@@ -324,6 +383,13 @@ def main(argv):
             return 1
         busy = [a for a in argv[2:] if a.isdigit()]
         print(json.dumps(candidates(issues, busy, login()), ensure_ascii=False))
+        return 0
+    if len(argv) == 2 and argv[0] == "groups":
+        for key, label, n in groups(load(argv[1])):
+            print("%s\t%s\t%d" % (key, label, n))
+        return 0
+    if len(argv) >= 3 and argv[0] == "take":
+        print(json.dumps(take(load(argv[1]), argv[2:]), ensure_ascii=False))
         return 0
     if len(argv) == 2 and argv[0] == "prompt":
         print(prompt(load(argv[1])))

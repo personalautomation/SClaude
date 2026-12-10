@@ -1667,7 +1667,10 @@ def review_state(cwd, pr, repo):
 # set itself up, and apt stopped on packages it could not fetch — so the job
 # ended before any review began.
 QUOTA_429 = re.compile(r'api_error_status"?\s*[:=]\s*429')
-QUOTA_LIMIT = re.compile(r"hit your (?:session |weekly |usage )?limit")
+# Any limit's name: "session", "weekly", "usage", "5-hour", "Opus"... — a
+# name missed here reads the limit's answer as a refused review, run again
+# every few minutes until the gate gives up, instead of waited out.
+QUOTA_LIMIT = re.compile(r"hit your (?:[\w-]+ )?limit")
 QUOTA_RESETS = re.compile(
     r"resets (?:([A-Z][a-z]{2}) (\d{1,2}), )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)"
     r"(?: \(([^)]+)\))?")

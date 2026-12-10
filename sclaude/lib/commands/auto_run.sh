@@ -170,28 +170,25 @@ auto_current_slug() {
     | python3 -c 'import json,sys; print((json.load(sys.stdin) or {}).get("slug") or "")' 2>/dev/null || true
 }
 
-# The features a run finished, offered their clean-up once — each one's
-# retrospective, then its tree, as `sclaude done` runs them; the ones cleaned
-# up leave the record.
+# The features a run finished, each taken through what `sclaude done` runs —
+# the friction held for it, its retrospective, then the removal, which
+# cmd_done asks about as always. No question before it: the retrospective is
+# the cycle's own last step, not a choice (the user's word, 2026-12-09), and
+# the removal is asked where it happens. The ones cleaned up leave the record.
 #
-#   auto_cleanup <record> <what to say when declined>
+#   auto_cleanup <record>
 auto_cleanup() {
-  local rec="$1" later="$2" finished slug answer
+  local rec="$1" finished slug
   finished="$(aq rec "$rec" get finished 2>/dev/null | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)))' 2>/dev/null || true)"
   [[ -n "$finished" ]] || return 0
-  info "  Finished, waiting for the clean-up: $finished"
-  ask "${BOLD}Clean them up now — each one's retrospective, then its tree? [y/n] ${OFF}" answer yn || true
-  if is_yes "$answer"; then
-    local AUTO_CLEANING=1
-    for slug in $finished; do
-      if feature_worktree "$slug" quiet >/dev/null; then
-        cmd_done "$slug" || info "  Later: $SELF done $slug"
-      fi
-      feature_worktree "$slug" quiet >/dev/null || aq rec "$rec" pull finished "$slug"
-    done
-  else
-    info "  $later"
-  fi
+  info "  Finished, each one's retrospective now, then its clean-up: $finished"
+  local AUTO_CLEANING=1
+  for slug in $finished; do
+    if feature_worktree "$slug" quiet >/dev/null; then
+      cmd_done "$slug" || info "  Later: $SELF done $slug"
+    fi
+    feature_worktree "$slug" quiet >/dev/null || aq rec "$rec" pull finished "$slug"
+  done
 }
 
 auto_status() {
@@ -280,9 +277,50 @@ auto_busy_issues() {
 
 # The candidates into <file>; 1 when gh could not say.
 auto_candidates() {
-  local file="$1"
+  local file="$1" take
   # shellcheck disable=SC2046
-  aq candidates "$(gh_repo)" $(auto_busy_issues) > "$file" 2>/dev/null
+  aq candidates "$(gh_repo)" $(auto_busy_issues) > "$file" 2>/dev/null || return 1
+  # The assignees the run takes (auto_assignees): asked at its start, kept
+  # in the record for every later read of the list.
+  take="${AUTO_TAKE:-$(aq rec "$(auto_record)" get assignees 2>/dev/null \
+    | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin) or []))' 2>/dev/null || true)}"
+  [[ -n "$take" ]] || return 0
+  # shellcheck disable=SC2086
+  aq take "$file" $take > "$file.take" && mv "$file.take" "$file"
+}
+
+# Whose issues the run takes, asked when the candidates are not all of one
+# group (groups in auto_queue.py): mine, nobody's, then each other assignee,
+# several at once. Sets AUTO_TAKE to the keys chosen; 1 when nobody answered.
+#
+#   auto_assignees <candidates file>
+auto_assignees() {
+  local cands="$1" reply n i key label count
+  local -a lines=() keys=() labels=()
+  mapfile -t lines < <(aq groups "$cands")
+  (( ${#lines[@]} > 1 )) || return 0
+  echo ""
+  say "${BOLD}Whose issues does auto mode take?${OFF}"
+  for i in "${!lines[@]}"; do
+    IFS=$'\t' read -r key label count <<< "${lines[$i]}"
+    keys+=("$key") labels+=("$label")
+    info "  $((i + 1)). $label — $count issue(s)"
+  done
+  while :; do
+    ask "${BOLD}Numbers, several at once (1 2 takes the first two): ${OFF}" reply || return 1
+    reply="$(printf '%s' "$reply" | tr ',' ' ' | xargs 2>/dev/null || true)"
+    AUTO_TAKE=""
+    [[ -n "$reply" ]] || { warn "  Numbers from 1 to ${#keys[@]}."; continue; }
+    for n in $reply; do
+      if [[ ! "$n" =~ ^[0-9]+$ ]] || (( 10#$n < 1 || 10#$n > ${#keys[@]} )); then
+        warn "  Numbers from 1 to ${#keys[@]}."
+        continue 2
+      fi
+      AUTO_TAKE+="${keys[10#$n - 1]} "
+    done
+    AUTO_TAKE="${AUTO_TAKE% }"
+    return 0
+  done
 }
 
 # The queue into <file>: the candidates read, ordered by a session, mended.
@@ -383,9 +421,19 @@ auto_start() {
   cands="$(mktemp "${TMPDIR:-/tmp}/sclaude-auto-cands.XXXXXX")"
   queue="$(mktemp "${TMPDIR:-/tmp}/sclaude-auto-queue.XXXXXX")"
   info "Auto mode: reading the open issues…"
+  local AUTO_TAKE=""
   if ! auto_candidates "$cands"; then
     rm -f "$cands" "$queue"
     die "could not fetch the issue list (gh auth status)"
+  fi
+  if ! auto_assignees "$cands"; then
+    rm -f "$cands" "$queue"
+    info "Cancelled."
+    return 0
+  fi
+  if [[ -n "$AUTO_TAKE" ]]; then
+    # shellcheck disable=SC2086
+    aq take "$cands" $AUTO_TAKE > "$cands.take" && mv "$cands.take" "$cands"
   fi
   auto_build "$cands" "$queue"
   if ! auto_confirm "$cands" "$queue"; then
@@ -399,6 +447,8 @@ auto_start() {
   [[ -s "$rec" ]] && finished="$(aq rec "$rec" get finished 2>/dev/null || echo "[]")"
   aq rec "$rec" new "$$" "$(proc_start "$$")" "$queue"
   aq rec "$rec" set finished "$finished"
+  [[ -n "$AUTO_TAKE" ]] && aq rec "$rec" set assignees \
+    "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' $AUTO_TAKE)"
   rm -f "$cands" "$queue"
   auto_tell "🤖 Auto mode started: $(python3 -c 'import json,sys; q=json.load(open(sys.argv[1]))["queue"]; print(", ".join("#%s" % i["number"] for i in q))' "$rec" 2>/dev/null)" quiet
   auto_loop
@@ -625,11 +675,7 @@ auto_end() {
   # record goes after this clean-up, so no later run offers it again.
   local ending=""
   auto_ending && [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]] && ending=1
-  if [[ -n "$ending" ]]; then
-    auto_cleanup "$rec" "Each is cleaned up with $SELF done <name>."
-  else
-    auto_cleanup "$rec" "Each is cleaned up with $SELF done <name>, or by $SELF auto$(auto_ending && echo " end") when it ends next."
-  fi
+  auto_cleanup "$rec"
   # Nothing left — the queue done, no feature at work, none waiting for its
   # clean-up — or the run ended: the record goes, and the next `sclaude auto`
   # makes the queue afresh. Otherwise it offers to carry on with it.

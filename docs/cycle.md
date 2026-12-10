@@ -270,7 +270,10 @@ accepted again at the end).
 Before sclaude merges, or asks to, it builds what the merge would put on main
 when main has moved past the branch: the branch merged with the newer main, in
 a throwaway worktree, through the `regression.manual` parts as that merge's
-own config names them. Red is not merged from sclaude at all: `auto` says it is
+own config names them (with no `manual` list, the `local` one without `e2e`
+and `smoke`, which need the dev server). When main moved only by what sclaude
+itself pushed under `.sclaude/` — deferred friction, team rules — nothing a
+build reads changed, and the branch's own green stands. Red is not merged from sclaude at all: `auto` says it is
 held, and tries again once the branch or main moves. When it cannot be built
 `auto` asks instead. GitHub calls a merge without conflicts clean, and nothing else would
 notice a rename on main that the branch still calls.

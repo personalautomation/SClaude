@@ -1195,7 +1195,7 @@ def main():
                 why[w] = why.get(w, 0) + 1
         if why:
             print(paint("  Answers refused: %d — %s" % (sum(why.values()), "; ".join(
-                "%s (%d)" % (w, n) if n > 1 else w for w, n in sorted(why.items(), key=lambda x: -x[1]))), YELLOW))
+                "%s (%d)" % (w, n) if n > 1 and len(why) > 1 else w for w, n in sorted(why.items(), key=lambda x: -x[1]))), YELLOW))
 
         def column(key, show):
             """A column's sum of what is known now: the total is where the

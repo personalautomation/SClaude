@@ -197,6 +197,17 @@ merge_build_check() {
   read -r tip main < <(merge_check_pair "$wt")
   [[ -n "$tip" && -n "$main" ]] || return 2
   git -C "$wt" merge-base --is-ancestor "$main" "$tip" 2>/dev/null && return 0
+  # main moved by sclaude's own records alone — deferred friction, team rules
+  # under .sclaude/, which the friction reviews push past the pull request —
+  # changes nothing a build reads: the branch's green stands for the merge.
+  # The config is the exception, its parts and commands being the checks.
+  local base
+  base="$(git -C "$wt" merge-base "$main" "$tip" 2>/dev/null)"
+  if [[ -n "$base" ]] \
+     && git -C "$wt" diff --quiet "$base" "$main" -- . ':(exclude).sclaude' 2>/dev/null \
+     && git -C "$wt" diff --quiet "$base" "$main" -- .sclaude/config.json 2>/dev/null; then
+    return 0
+  fi
 
   cache="$wt/.sclaude/local/feature/$MERGE_VERDICT"
   log="$wt/.sclaude/local/feature/merge-check.log"
@@ -225,6 +236,13 @@ merge_build_check() {
   # Read main first, a part the pull request had removed ran on a tree it
   # no longer fitted, and its red held the merge back.
   parts="$(REPO="$tmp" project_regression_parts manual "$tmp")"
+  # No `manual` list: the `local` one, as the config's README says, less the
+  # parts that drive a browser — no dev server is brought up for this tree.
+  if [[ -z "$parts" ]]; then
+    parts="$(REPO="$tmp" project_regression_parts local "$tmp")"
+    parts="$(printf '%s\n' $parts | grep -vxE 'e2e|smoke' | tr '\n' ' ')"
+    parts="${parts% }"
+  fi
   if [[ -z "$parts" ]]; then
     git -C "$wt" worktree remove --force "$tmp" >/dev/null 2>&1 || rm -rf "$tmp"
     return 2

@@ -44,8 +44,28 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+      # The deploy lists the run's artifacts right after the upload, and
+      # GitHub's API sometimes answers "0 artifacts" for a few seconds yet:
+      # the deploy fails with nothing wrong. So any failed first try waits
+      # and tries once more (a real error is retried too, and fails the
+      # second time); its red error stays in a run that went green.
+      # upload-pages-artifact stays at v3: v4 leaves dotfiles out, and the
+      # site serves docs/.well-known.
+      - id: first
+        name: Deploy (first try, retried on failure)
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait for the artifact to be listed
+        if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        name: Deploy (second try)
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       - id: deploy
-        uses: actions/deploy-pages@v4
+        env:
+          PAGE_URL: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
+        run: echo "page_url=$PAGE_URL" >> "$GITHUB_OUTPUT"
       # A material whose day is today has just gone out: Bing and Yandex hear
       # of it now rather than at their next crawl. A failed ping fails nothing.
       - name: Tell search engines about the materials out today

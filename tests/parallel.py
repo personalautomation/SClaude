@@ -280,6 +280,9 @@ check("reset-today", ctx.quota_reset("hit your session limit · resets 6:50pm (E
 check("reset-tomorrow", ctx.quota_reset("resets 4am (Europe/Lisbon)", now), 1791342000)
 check("reset-dated", ctx.quota_reset("resets Oct 10, 4am (Europe/Lisbon)", now), 1791601200)
 check("reset-unreadable", ctx.quota_reset("no reset here", now), 0)
+for said in ("session", "weekly", "5-hour", "Opus"):
+    check("limit-named-" + said, bool(ctx.QUOTA_LIMIT.search("You've hit your %s limit · resets 1pm" % said)), True)
+check("limit-unnamed", bool(ctx.QUOTA_LIMIT.search("You've hit your limit · resets 1pm")), True)
 check("quota-in-log", bool(ctx.QUOTA_429.search('"api_error_status":429')), True)
 
 # --- a review that could not run on GitHub -------------------------------------

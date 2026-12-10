@@ -404,14 +404,14 @@ auto_forget; echo "rc=$?"
 '''
 def lines(out):
     return [l for l in out.splitlines() if l.startswith(("RESUME", "rc=", "GONE", "KEPT", "Auto mode"))
-            or "clean-up: " in l or "Each is" in l]
+            or "clean-up: " in l]
 out, err, _ = run_bash(stopped + "FINISH=1\n" + FORGET)
 check("auto end: the feature at work finished first, then the clean-up, then the record forgotten",
       lines(out),
       ["Auto mode: 'five' goes on to its end first, then the clean-up.",
        "Auto mode: carrying on with 'five'.", "RESUME five",
-       "Auto mode stopped as you asked.", "  Finished, waiting for the clean-up: six five",
-       "  Each is cleaned up with sclaude done <name>.",
+       "Auto mode stopped as you asked.",
+       "  Finished, each one's retrospective now, then its clean-up: six five",
        "Auto mode ended: its queue is forgotten, and sclaude auto makes a new one.", "rc=0", "GONE"])
 out, err, _ = run_bash(stopped + FORGET)
 def rec_get(key):
@@ -431,7 +431,7 @@ check("a plain carry-on takes the whole run on again", out.splitlines()[-1:], ["
 out, err, _ = run_bash(stopped + "touch gone\n" + FORGET)
 check("auto end: its feature already gone, the clean-up offered at once",
       [l for l in lines(out) if not l.startswith("Auto mode is ending")],
-      ["  Finished, waiting for the clean-up: six", "  Each is cleaned up with sclaude done <name>.",
+      ["  Finished, each one's retrospective now, then its clean-up: six",
        "Auto mode ended: its queue is forgotten, and sclaude auto makes a new one.", "rc=0", "GONE"])
 # Being ended, the run ends after its feature whatever the stop word says —
 # [a] toggles that word — and `sclaude auto stop none` takes the end back.
@@ -469,6 +469,42 @@ with open(os.path.join(LIB, "commands", "start.sh")) as fh:
     start = fh.read()
 check("picker: answers auto, and start_feature runs it",
       'echo "auto"' in picker and "auto)   cmd_auto ;;" in start, True)
+
+# --- whose issues ------------------------------------------------------------------
+# Several assignees: the run is asked whose it takes — mine and nobody's first —
+# and the others are left out, with what they block (the links stay law).
+mixed = auto_queue.candidates([
+    dict(issue(20, "mine"), assignees=[{"login": "me"}, {"login": "bob"}]),
+    issue(21, "nobody's"), dict(issue(22, "bob's"), assignees=[{"login": "bob"}]),
+    issue(23, "waits on bob's", blockers=[22]), dict(issue(24, "ann's"), assignees=[{"login": "ann"}]),
+], busy=[], me="me")
+check("groups: me, nobody, then the others by count",
+      auto_queue.groups(mixed),
+      [("me", "assigned to me", 1), ("none", "assigned to nobody", 2),
+       ("@bob", "assigned to @bob", 2), ("@ann", "assigned to @ann", 1)])
+got = auto_queue.take(mixed, ["me", "none"])
+check("take: the groups chosen, a blocker left out takes its dependants",
+      ([c["number"] for c in got["issues"]], sorted((l["number"], l["why"]) for l in got["left_out"])),
+      ([20, 21], [(22, "assigned to @bob, not among the assignees taken"),
+                  (23, "blocked by #22, which auto mode does not take"),
+                  (24, "assigned to @ann, not among the assignees taken")]))
+check("take: an issue of several assignees is in each one's group",
+      [c["number"] for c in auto_queue.take(mixed, ["@bob"])["issues"]], [20, 22])
+check("groups: one group, nothing to ask",
+      auto_queue.groups(auto_queue.candidates([issue(30), issue(31)], busy=[])),
+      [("none", "assigned to nobody", 2)])
+with open(os.path.join(tmp, "mixed.json"), "w") as fh:
+    json.dump(mixed, fh)
+out, err, _ = run_bash(r'''
+replies=("" "1 9" "1,2")
+ask() { printf -v "$2" '%s' "${replies[0]}"; replies=("${replies[@]:1}"); }
+auto_assignees "MIXED"; echo "rc=$? take=$AUTO_TAKE"
+'''.replace("MIXED", os.path.join(tmp, "mixed.json")))
+check("auto_assignees: numbered groups, asked again until every number is one, several taken",
+      ([l.strip() for l in out.splitlines() if l.strip()[:2].strip(".").isdigit() or l.startswith("rc=")],
+       err.count("Numbers from 1 to 4.")),
+      (["1. assigned to me — 1 issue(s)", "2. assigned to nobody — 2 issue(s)",
+        "3. assigned to @bob — 2 issue(s)", "4. assigned to @ann — 1 issue(s)", "rc=0 take=me none"], 2))
 
 if failures:
     for name, want, got in failures:

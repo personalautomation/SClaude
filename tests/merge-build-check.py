@@ -15,6 +15,12 @@
 #   main's config       the parts are read from the main checkout's config,
 #                       not the merge's: a part the pull request dropped runs
 #                       on a tree it no longer fits.
+#   sclaude's records   main moved only by what sclaude itself pushed under
+#                       .sclaude/ (deferred friction), and the merge was
+#                       built anyway — or, with no `manual` list, could not
+#                       be, and a merge set to auto was asked.
+#   no manual list      the `local` list is not taken in its place, less the
+#                       parts that need a browser.
 #
 # A bare repository plays origin; the clone plays the feature's tree. The
 # project's parts are stubs: `check` fails when a file named `broken` exists.
@@ -86,28 +92,31 @@ class World:
         commit(self.up, name, text)
         git(self.up, "push", "-q", "origin", "main")
 
-    def run(self):
+    def run(self, parts='project_regression_parts() { echo "$REPO" >> %s.config; echo "check"; }'):
         script = """
 info() { :; }
 warn() { :; }
 link_env() { :; }
 link_node_modules() { :; }
-project_regression_parts() { echo "$REPO" >> %s.config; echo "check"; }
-regression_command() { echo "$REPO" >> %s.config; echo "echo run >> %s; test ! -e broken"; }
+%s
+regression_command() { echo "$REPO" >> %s.config; echo "echo $1 >> %s; test ! -e broken"; }
 source "%s/tree/worktree.sh"
 source "%s/tree/sync.sh"
 merge_build_check "%s"
 echo "rc=$?"
-""" % (self.runs, self.runs, self.runs, LIB, LIB, self.wt)
+""" % ((parts % self.runs) if "%s" in parts else parts, self.runs, self.runs, LIB, LIB, self.wt)
         out = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
                              env=dict(ENV, TMPDIR=self.tmp)).stdout.strip()
         return out.splitlines()
 
     def built(self):
+        return len(self.ran())
+
+    def ran(self):
         if not os.path.exists(self.runs):
-            return 0
+            return []
         with open(self.runs) as fh:
-            return len(fh.read().splitlines())
+            return fh.read().split()
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -159,9 +168,30 @@ with tempfile.TemporaryDirectory() as tmp:
     os.rename(os.path.join(feature, "merge-check"), os.path.join(feature, "merge-verdict"))
     # main fixed: a new pair, built again.
     w.main_moves("broken", None)
+    w.main_moves("n.txt", "more\n")
     check("main-moving-again-builds-again", w.run(), ["rc=0"])
     check("main-moving-again-ran-the-parts", w.built(), 2)
     check("a-moved-pair-is-not-red", red(), "")
+
+with tempfile.TemporaryDirectory() as tmp:
+    # Only sclaude's records moved main: the branch's green stands.
+    w = World(tmp)
+    os.makedirs(os.path.join(w.up, ".sclaude"))
+    w.main_moves(".sclaude/deferred.jsonl", "{}\n")
+    check("sclaude-records-on-main-are-not-built", w.run(), ["rc=0"])
+    check("sclaude-records-on-main-run-nothing", w.built(), 0)
+    # The config is the checks: a change to it on main is built.
+    w.main_moves(".sclaude/config.json", "{}\n")
+    check("a-config-change-on-main-is-built", w.run(), ["rc=0"])
+    check("a-config-change-on-main-ran-the-parts", w.built(), 1)
+
+with tempfile.TemporaryDirectory() as tmp:
+    # No `manual` list: the `local` one less the browser's parts.
+    w = World(tmp)
+    w.main_moves()
+    stub = ('project_regression_parts() { [[ "$1" == local ]] && echo "lint e2e unit smoke"; :; }')
+    check("no-manual-list-builds-the-local-one", w.run(stub), ["rc=0"])
+    check("no-manual-list-leaves-the-browser-out", w.ran(), ["lint", "unit"])
 
 if failures:
     print("\n%d check(s) failed." % len(failures))

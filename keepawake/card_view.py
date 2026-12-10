@@ -9,13 +9,11 @@ import os
 import re
 import shlex
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from keepawake.i18n import t
 from keepawake.state import read
-from keepawake import asks, cycle_table, menus, phone_access, repos, services, sessions, shell, topics, widgets
+from keepawake import asks, cycle_table, menus, phone_access, repos, services, sessions, shell, status_report, topics, widgets
 
 
 log = logging.getLogger("keepawake")
@@ -85,7 +83,7 @@ def card(name, slug, note="", in_topic=True, feats=None, config=None, slim=False
     named = (lambda chat, page: t(page) if menus.ON_PAGE else t(chat))
     if menus.ON_PAGE:
         step = next((r[1] for r in feats or [] if r[0] == slug), "")
-        go = (t("page.finish") if " done" in step or step.startswith("all done")
+        go = (t("page.finish") if sessions.steps_done(step)
               else t("page.continuestep", step=step) if step else t("page.continue"))
         rows = [[{"text": go, "callback_data": card_data("go", key)}],
                 [{"text": t("page.actions"), "callback_data": card_data("acts", key)}]]
@@ -180,10 +178,7 @@ def card_state(name, slug, feats=None, state=None):
         feats, _ = repos.features_of_name(name)
     row = next((r for r in feats if r[0] == slug), None)
     shown = row[1] if row else ""
-    # " done" is how sclaude's labels say the steps are over ("4/7 done, …",
-    # "steps done, shipping to production", "all done"; step_label in
-    # steps.sh), as the message card reads it (sessions.feature_card).
-    done = " done" in shown or shown.startswith("all done")
+    done = sessions.steps_done(shown)
     m = re.search(r"\b(\d+)/%d\b" % len(places), shown)
     if m:
         # "4/7 done, waiting for merge": the next place is the one ahead.
@@ -202,12 +197,10 @@ def card_state(name, slug, feats=None, state=None):
     if state.startswith(sessions.BUSY):
         # sclaude's own work: its words are HTML (a process's caption), and
         # the widget shows text.
-        words = html.unescape(re.sub(r"<[^>]+>", "", t("feat.sclaude", what=state[len(sessions.BUSY):])))
+        words = status_report.plain(t("feat.sclaude", what=state[len(sessions.BUSY):]))
         return widgets.state({"p": icons, "c": current, "n": shown, "w": words.strip()}, trim="n")
-    word = ({"working": "feat.working", "busy": "feat.working", "blocked": "feat.blocked",
-             "waiting": "feat.blocked"}.get(state, "feat.idle") if state
-            else "feat.nosessiondone" if done else "feat.nosession")
-    return widgets.state({"p": icons, "c": current, "n": shown, "w": t(word).strip()}, trim="n")
+    return widgets.state({"p": icons, "c": current, "n": shown,
+                          "w": t(sessions.state_word(state, done)).strip()}, trim="n")
 
 
 def card_caption(name, slug, note="", feats=None, config=None):
@@ -216,21 +209,20 @@ def card_caption(name, slug, note="", feats=None, config=None):
     code-server's — before a press's note, which is cut only when it alone
     does not fit; so a widget card is never edited as the text it cannot
     be."""
-    from keepawake import asks as _asks
     text, keyboard = card(name, slug, in_topic=True, feats=feats, config=config, slim=True)
     # The note says how a press ended: it stays, and the card's own last
     # lines go before it does.
     tail = "\n\n" + note if note else ""
     lines = text.split("\n")
-    while len(lines) > 1 and _asks.visible_length("\n".join(lines) + tail) > _asks.CAPTION_MAX:
+    while len(lines) > 1 and asks.visible_length("\n".join(lines) + tail) > asks.CAPTION_MAX:
         lines.pop()
     text = ("\n".join(lines).rstrip() + tail).strip()
-    if _asks.visible_length(text) > _asks.CAPTION_MAX:
+    if asks.visible_length(text) > asks.CAPTION_MAX:
         # One line still too long: its markup goes, and it is cut.
         # Counted as Telegram counts it, in UTF-16.
-        plain = html.unescape(re.sub(r"<[^>]+>", "", text))
-        while plain and _asks.visible_length(html.escape(plain) + "…") > _asks.CAPTION_MAX:
-            plain = plain[:-max(1, (_asks.visible_length(html.escape(plain)) - _asks.CAPTION_MAX) // 2)]
+        plain = status_report.plain(text)
+        while plain and asks.visible_length(html.escape(plain) + "…") > asks.CAPTION_MAX:
+            plain = plain[:-max(1, (asks.visible_length(html.escape(plain)) - asks.CAPTION_MAX) // 2)]
         text = html.escape(plain) + "…"
     return text, keyboard
 

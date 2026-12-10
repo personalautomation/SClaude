@@ -22,7 +22,7 @@
 #
 #   * `supabase db push`. The ban on it depends not on the command but on which
 #     environment the tree is looking at — a flag does not express that at all.
-#     More at DB_PUSH below.
+#     More at DB_PUSH_REASON below.
 #
 #   * `vercel`. The ban depends on the subcommand: deploying is the human's
 #     step, while `vercel env ls` reads a value and changes nothing. A flag bans
@@ -108,8 +108,6 @@ def rule_on(name, words=None):
 # the step applied the migration around the CLI, writing the migration history
 # by hand — exactly the class of "something got into the database by another
 # route" that a project's migration checks are written against.
-DB_PUSH = (("npx", "supabase", "db", "push"), ("supabase", "db", "push"))
-
 DB_PUSH_REASON = ("this environment is protected (or could not be identified) — "
                   "applying or undoing a migration here bypasses the project's own way "
                   "of doing it; a push meant for the local stack says so with --local")
@@ -144,6 +142,9 @@ DB_PUSH_REASON = ("this environment is protected (or could not be identified) �
 # project, and in a tree with no link the CLI offers to link it, which `--yes`
 # accepts — a `.vercel/` written, a project perhaps created. A named project
 # is inspected directly, with no prompt. `project add` and `project rm` stay banned.
+# A read of one word reads whatever follows it: nothing after `vercel ls`
+# makes it write. The others name a group (project, env), and a write may
+# follow them.
 VERCEL_READS = {
     ("env", "ls"), ("inspect",), ("ls",), ("list",), ("logs",),
     ("whoami",), ("teams", "ls"), ("project", "ls"), ("projects", "ls"),
@@ -163,9 +164,6 @@ VERCEL_GLOBAL_FLAGS = ("--debug", "-d", "--no-color", "--help", "-h", "--version
 # subcommand runs: `vercel --help` and `vercel deploy --help` deploy nothing.
 # Not `-v`, which a subcommand may read as something else.
 VERCEL_HELP = ("--help", "-h", "--version")
-# A subcommand whose whole work is reading: nothing after it can make it write.
-# Others name a group (projects, env), and a write follows them.
-VERCEL_ONE_WORD = (("inspect",), ("ls",), ("list",), ("logs",), ("whoami",))
 
 VERCEL_REASON = ("deploying is the human's step; the orchestrator offers "
                  "preview itself, from the main repository, where the project "
@@ -214,9 +212,7 @@ def vercel_refuses(words, raw=None):
         i += 1
     if tuple(rest[:2]) in VERCEL_INSPECT_PROJECT and len(rest) < 3:
         return VERCEL_REASON
-    if tuple(rest[:2]) in VERCEL_READS:
-        return None
-    if tuple(rest[:1]) in VERCEL_ONE_WORD:
+    if tuple(rest[:2]) in VERCEL_READS or tuple(rest[:1]) in VERCEL_READS:
         return None
     return VERCEL_REASON
 
@@ -310,7 +306,8 @@ def env_switch_refuses(words, raw, into=(), base=None):
     unique = {os.path.basename(f) for f in guarded
               if sum(1 for g in files.values() if g and os.path.basename(g) == os.path.basename(f)) == 1}
     # A relative path from where the call runs: `cd envs && ln -sf
-    # prod/.env ../.env.local` named production's file from envs/.
+    # prod/.env ../.env.local` named production's file from envs/, and so
+    # did the same call from a session whose directory was envs/.
     for p in sources:
         full = os.path.join(base or tree, os.path.expanduser(p))
         if os.path.exists(full):
@@ -321,7 +318,7 @@ def env_switch_refuses(words, raw, into=(), base=None):
     return None
 
 
-def env_pipeline_refuses(command, inner_parts):
+def env_pipeline_refuses(command, inner_parts, base=None):
     """The reason a pipeline writing .env.local is banned, or None.
 
     A pipe splits the file read from what writes it: `cat .env.prod | tee
@@ -329,7 +326,8 @@ def env_pipeline_refuses(command, inner_parts):
     .env.prod' | tee .env.local`, `echo "$(cat .env.prod)" > .env.local`. So
     the pipeline is judged whole, by what it reads and what it writes, and
     only that pipeline: a line that reads production's file in one command
-    and appends a dev key in the next is not a switch.
+    and appends a dev key in the next is not a switch. Its relative paths
+    start where the line does, `base`.
     """
     tokens = tokenize(command) or []
     pipelines, current = [], []
@@ -374,7 +372,7 @@ def env_pipeline_refuses(command, inner_parts):
             writes = writes or any(os.path.basename(t.rstrip("/")) == env_link() for t in targets)
         if writes:
             named = [w for w in sources + extra if os.path.basename(w) != env_link()]
-            reason = env_switch_refuses(["cat"], ["cat"] + named, into=[env_link()])
+            reason = env_switch_refuses(["cat"], ["cat"] + named, into=[env_link()], base=base)
             if reason:
                 return reason
     return None
@@ -516,7 +514,7 @@ def db_push_refuses(words, raw=None):
     # held to the same rule and a ref is refused. --local is the local stack
     # in either CLI (remote_target()).
     kind, value = remote_target(raw or words)
-    if call != ["db", "push"] and kind in (None, "local"):
+    if kind == "local" or (kind is None and call != ["db", "push"]):
         return None
     if kind == "url":
         # A local database named outright is the one place the push goes,
@@ -526,8 +524,6 @@ def db_push_refuses(words, raw=None):
         return DB_URL_UNREAD_REASON if unread_value(value) else DB_URL_REASON
     if kind == "ref":
         return REMOTE_REF_REASON
-    if kind == "local":
-        return None
     # Any environment the project does not protect, rather than the literal
     # "dev" this used to name.
     #
@@ -535,7 +531,7 @@ def db_push_refuses(words, raw=None):
     # pointed at. It stopped being right the moment a developer could run
     # Supabase locally or work under the `preview` name: both are ordinary
     # places to apply a migration, and both would have been refused here with a
-    # message about prod. That is the same failure the comment above DB_PUSH
+    # message about prod. That is the same failure the comment above DB_PUSH_REASON
     # describes — a ban closing a documented path and sending the step around
     # the CLI — repeated on the environments that came later.
     #
@@ -696,7 +692,7 @@ SHARED_SCHEMA_ASK = ("this changes the schema of \"{name}\", a database the whol
                      "only if the shared project is really what you mean.")
 
 
-def local_environment(cwd):
+def local_environment():
     """The project's local environment, from main's .sclaude/config.json, or None."""
     config = environments_data()[0]
     local = ((config.get("database") or {}).get("local") or {}).get("environment")
@@ -722,7 +718,7 @@ def shared_schema_asks(command):
                 or (kind is None and call != ["db", "push"]):
             continue
         cwd = project_dir()
-        local = local_environment(cwd)
+        local = local_environment()
         if not local:
             return None
         name = active_environment(cwd)
@@ -896,7 +892,7 @@ REMOTE_SETTERS = (("git", "remote", "add"), ("git", "remote", "set-url"),
 def hidden_remote(parts):
     """Does a command that sets a remote take its address from a variable?"""
     return any(tuple(words[:len(p)]) == p
-               and any("$" in w or "`" in w for w in words)
+               and any(unread_value(w) for w in words)
                for words in parts for p in REMOTE_SETTERS)
 
 
@@ -1161,7 +1157,7 @@ def push_refuses(words, command="", parts=(), where=None, raw=(),
         return UNKNOWN_PUSH_DIR if where is None else OWN_PUSH_REASON
     if where is not None and own_repository(where):
         return OWN_PUSH_REASON
-    for ref in refs[1:] if len(refs) > 1 else []:
+    for ref in refs[1:]:
         # `HEAD` or `@` alone is the branch checked out, pushed under its own
         # name: `git push origin HEAD` on main is the push to main, and it went
         # through as a branch called HEAD. A directory that cannot be told is
@@ -1237,14 +1233,6 @@ def api_merge_refuses(words, raw):
     # --auto` is banned, and the mutation behind it went through.
     if any(m in w for w in rest for m in ("mergePullRequest", "enablePullRequestAutoMerge")):
         return MERGE_REASON
-    put = False
-    for i, w in enumerate(rest):
-        if w in ("-X", "--method") and i + 1 < len(rest) and rest[i + 1].upper() == "PUT":
-            put = True
-        elif w.upper() in ("-XPUT", "--METHOD=PUT"):
-            put = True
-    if put and any(MERGE_PATH.search(w) for w in rest):
-        return MERGE_REASON
     method = None
     for i, w in enumerate(rest):
         if w in ("-X", "--method") and i + 1 < len(rest):
@@ -1256,17 +1244,11 @@ def api_merge_refuses(words, raw):
     # A field (-f/-F) makes gh send POST without -X.
     if method is None and any(w in ("-f", "-F", "--field", "--raw-field", "--input") for w in rest):
         method = "POST"
+    if method == "PUT" and any(MERGE_PATH.search(w) for w in rest):
+        return MERGE_REASON
     if method in ("POST", "PUT", "PATCH", "DELETE") and any(MAIN_MOVE_PATH.search(w) for w in rest):
         return MERGE_REASON
     return None
-
-
-# A shell handed the command as a string, or eval: inner_command, in _shell.py,
-# which write-guard.py reads the same way.
-
-
-# Grouping brackets are taken off by ungroup(), in _shell.py: write-guard.py
-# reads groups the same way.
 
 
 # git's own options, the ones before the subcommand. `git -C ~/myapp push
@@ -1338,7 +1320,7 @@ def sets_hooks_path(options, rest):
     return "=" in args[at[0]] or bool(after and not after[0].startswith("-"))
 
 
-def refuses(command, step, cwd=None, depth=0):
+def refuses(command, cwd=None, depth=0):
     """The reason to refuse this command, or None."""
     parts = segments(command)
     if parts is None:
@@ -1402,7 +1384,7 @@ def refuses(command, step, cwd=None, depth=0):
             # is refused rather than followed.
             if depth >= 3:
                 return UNNESTED
-            reason = refuses(inner, step, where, depth + 1)
+            reason = refuses(inner, where, depth + 1)
             if reason:
                 return reason
             continue
@@ -1419,30 +1401,30 @@ def refuses(command, step, cwd=None, depth=0):
                 return ("core.hooksPath set on the command line bypasses .githooks/pre-push, "
                         "which exists precisely to catch the database drifting from the repo")
             words = words[:1] + words[1 + taken:]
+        # The call as written, its paths whole, after the command's name.
+        written = words[:1] + raw[len(raw) - len(words) + 1:]
         reason = (push_refuses(words, command, parts, here, raw,
                                redirected or also, known)
-                  or api_merge_refuses(words, raw[len(raw) - len(words):])
-                  or db_push_refuses(words, raw[len(raw) - len(words):])
-                  or own_reset_refuses(words, raw[len(raw) - len(words):])
-                  or env_switch_refuses(words, raw[len(raw) - len(words):], into,
-                                        here if here != visited[0] else None)
-                  or vercel_refuses(words, raw[len(raw) - len(words):]))
+                  or api_merge_refuses(words, written)
+                  or db_push_refuses(words, written)
+                  or own_reset_refuses(words, written)
+                  or env_switch_refuses(words, written, into, here)
+                  or vercel_refuses(words, written))
         if reason:
             return reason
         # gh's options carry paths (--repo=o/r), which the cut words lose.
-        called = call_form(words[:1] + raw[len(raw) - len(words) + 1:]
-                           if words[0] == "gh" else words)
+        called = call_form(written if words[0] == "gh" else words)
         for prefix, why in table.items():
             if tuple(called[:len(prefix)]) == prefix:
                 return why
-    reason = env_pipeline_refuses(command, inner_parts)
+    reason = env_pipeline_refuses(command, inner_parts, visited[0])
     if reason:
         return reason
     for inner in inner_parts:
         if depth >= 3:
             return UNNESTED
         for there in visited:
-            reason = refuses(inner, step, there, depth + 1)
+            reason = refuses(inner, there, depth + 1)
             if reason:
                 return reason
     return None
@@ -1508,14 +1490,7 @@ def deny(reason, step="", subject="", tail=None):
     # through it and decide whether the ban was deliberate or is getting in the
     # way by oversight.
     note(step, "hook", subject, reason)
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason + compound_note(subject, tail)
-            + (TAIL if tail is None else tail),
-        }
-    }, ensure_ascii=False))
+    _failsafe.decide(reason + compound_note(subject, tail) + (TAIL if tail is None else tail))
     sys.exit(0)
 
 
@@ -1636,7 +1611,7 @@ if payload.get("tool_name") == "Bash":
     # anyway: an error here let every ban go. Refused instead, as a command
     # that cannot be parsed is: the step's bans outweigh convenience.
     try:
-        reason = refuses(command, step, payload.get("cwd"))
+        reason = refuses(command, payload.get("cwd"))
     except Exception as exc:  # noqa: BLE001
         reason = "the ban check failed on this command (%s: %s), so it is refused" % (
             type(exc).__name__, exc)
@@ -1651,13 +1626,7 @@ if payload.get("tool_name") == "Bash":
     if question:
         # Asked of the person at the terminal rather than refused: not our
         # refusal, so not in the friction log either.
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "ask",
-                "permissionDecisionReason": question,
-            }
-        }, ensure_ascii=False))
+        _failsafe.decide(question, "ask")
         sys.exit(0)
 
 sys.exit(0)

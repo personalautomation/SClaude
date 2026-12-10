@@ -21,12 +21,14 @@ import re
 import shlex
 import stat
 import subprocess
+import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "docs", "install")
 URL = "https://github.com/personalautomation/SClaude.git"
-failures = []
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check_true, finish  # noqa: E402
 
 FAKE_GIT = r"""#!/bin/sh
 echo "git $*" >> "$LOG"
@@ -38,11 +40,6 @@ mkdir -p "$dir/bin" && : > "$dir/bin/sclaude"
 printf '#!/bin/sh\necho "install.sh $*" >> "$LOG"\n' > "$dir/install.sh"
 chmod +x "$dir/install.sh"
 """
-
-
-def check(name, ok, detail=""):
-    if not ok:
-        failures.append(f"{name}: {detail}")
 
 
 def run(tmp, args=(), text=None, git=True, env=None):
@@ -79,31 +76,31 @@ def run(tmp, args=(), text=None, git=True, env=None):
 
 with tempfile.TemporaryDirectory() as tmp:
     out, log, home = run(tmp, ["--extras", "--update=off"])
-    check("fresh rc", out.returncode == 0, out.stderr)
+    check_true("fresh rc", out.returncode == 0, out.stderr)
     d = f"{home}/sclaude"
-    check("fresh clone", log[:1] == [f"git clone --quiet --filter=blob:none --no-checkout {URL} {d}"], log)
-    check("fresh sparse", log[1:2] and log[1].startswith(f"git -C {d} sparse-checkout set --no-cone "), log)
-    check("fresh checkout", log[2:3] == [f"git -C {d} checkout --quiet"], log)
-    check("fresh install", log[3:] == ["install.sh --extras --update=off"], log)
+    check_true("fresh clone", log[:1] == [f"git clone --quiet --filter=blob:none --no-checkout {URL} {d}"], log)
+    check_true("fresh sparse", log[1:2] and log[1].startswith(f"git -C {d} sparse-checkout set --no-cone "), log)
+    check_true("fresh checkout", log[2:3] == [f"git -C {d} checkout --quiet"], log)
+    check_true("fresh install", log[3:] == ["install.sh --extras --update=off"], log)
 
     out, log, home = run(tmp)
-    check("again rc", out.returncode == 0, out.stderr)
-    check("again: no clone, install.sh runs", log == ["install.sh "] or log == ["install.sh"], log)
+    check_true("again rc", out.returncode == 0, out.stderr)
+    check_true("again: no clone, install.sh runs", log == ["install.sh "] or log == ["install.sh"], log)
 
 # A download cut short at the checkout takes the folder away, so that the
 # next run clones again rather than refusing it.
 with tempfile.TemporaryDirectory() as tmp:
     out, log, home = run(tmp, env={"CUT": "1"})
-    check("cut rc", out.returncode == 1, out.returncode)
-    check("cut said", "cut short" in out.stderr, out.stderr)
-    check("cut folder gone", not os.path.exists(os.path.join(home, "sclaude")), log)
-    check("cut no install", not any(line.startswith("install.sh") for line in log), log)
+    check_true("cut rc", out.returncode == 1, out.returncode)
+    check_true("cut said", "cut short" in out.stderr, out.stderr)
+    check_true("cut folder gone", not os.path.exists(os.path.join(home, "sclaude")), log)
+    check_true("cut no install", not any(line.startswith("install.sh") for line in log), log)
     out, log, home = run(tmp)
-    check("cut then again clones", log[:1] and log[0].startswith("git clone"), log)
+    check_true("cut then again clones", log[:1] and log[0].startswith("git clone"), log)
 
 with tempfile.TemporaryDirectory() as tmp:
     out, log, home = run(tmp, env={"SCLAUDE_DIR": os.path.join(tmp, "elsewhere")})
-    check("SCLAUDE_DIR", log[:1] == [f"git clone --quiet --filter=blob:none --no-checkout {URL} {tmp}/elsewhere"], log)
+    check_true("SCLAUDE_DIR", log[:1] == [f"git clone --quiet --filter=blob:none --no-checkout {URL} {tmp}/elsewhere"], log)
 
 for occupied in (["notes"], [".git", "install.sh"]):  # a folder; a repository that is not sclaude
     with tempfile.TemporaryDirectory() as tmp:
@@ -112,12 +109,12 @@ for occupied in (["notes"], [".git", "install.sh"]):  # a folder; a repository t
         for name in occupied[1:]:
             open(os.path.join(folder, name), "w").close()
         out, log, _ = run(tmp)
-        check(f"{occupied} refused", out.returncode == 1 and log == [], (out.returncode, log))
-        check(f"{occupied} said", "not a checkout of sclaude" in out.stderr, out.stderr)
+        check_true(f"{occupied} refused", out.returncode == 1 and log == [], (out.returncode, log))
+        check_true(f"{occupied} said", "not a checkout of sclaude" in out.stderr, out.stderr)
 
 with tempfile.TemporaryDirectory() as tmp:
     out, log, _ = run(tmp, git=False)
-    check("no git", out.returncode == 1 and "git is needed first" in out.stderr, out.stderr)
+    check_true("no git", out.returncode == 1 and "git is needed first" in out.stderr, out.stderr)
 
 with tempfile.TemporaryDirectory() as tmp:
     with open(SCRIPT) as f:
@@ -125,13 +122,13 @@ with tempfile.TemporaryDirectory() as tmp:
     cut = whole[:whole.rindex('sclaude_get "$@"')]  # everything before the call
     for size in (len(cut) // 2, len(cut)):
         out, log, _ = run(tmp, text=whole[:size])
-        check(f"cut at {size} runs nothing", log == [], log)
+        check_true(f"cut at {size} runs nothing", log == [], log)
 
 # The patterns themselves, applied by a real git to a repository with a file
 # of each kind: what sclaude runs and its guides stay, the site goes.
 with open(SCRIPT) as f:
     found = re.search(r"sparse-checkout set --no-cone \\\n(.*?) 2>/dev/null", f.read(), re.S)
-check("patterns found", found, "no `sparse-checkout set --no-cone` in docs/install")
+check_true("patterns found", found, "no `sparse-checkout set --no-cone` in docs/install")
 if found:
     patterns = shlex.split(found.group(1).replace("\\\n", " "))
     KEPT = ["bin/sclaude", "install.sh", "sclaude/lib/core/x.sh", "tests/run", "wiki/build.py",
@@ -163,13 +160,10 @@ if found:
             git("clone", "-q", "--no-checkout", src, dst)
             applied = git("sparse-checkout", "set", "--no-cone", *patterns, cwd=dst)
             git("checkout", "-q", cwd=dst)
-            check("patterns taken", applied.returncode == 0, applied.stderr)
+            check_true("patterns taken", applied.returncode == 0, applied.stderr)
             for name in KEPT:
-                check(f"kept {name}", os.path.exists(os.path.join(dst, name)), patterns)
+                check_true(f"kept {name}", os.path.exists(os.path.join(dst, name)), patterns)
             for name in LEFT:
-                check(f"left out {name}", not os.path.exists(os.path.join(dst, name)), patterns)
+                check_true(f"left out {name}", not os.path.exists(os.path.join(dst, name)), patterns)
 
-for f in failures:
-    print("FAIL:", f)
-print("get-sclaude: %s" % ("ok" if not failures else f"{len(failures)} failure(s)"))
-raise SystemExit(1 if failures else 0)
+finish()

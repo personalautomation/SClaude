@@ -8,11 +8,8 @@ import glob
 import json
 import logging
 import os
-import sys
 import time
 import urllib.error
-import urllib.parse
-import urllib.request
 
 from keepawake import notices, state
 from keepawake.i18n import t
@@ -283,14 +280,11 @@ def save_record(repo, slug, record):
     path = record_path(repo, slug)
     if not path:
         return
-    tmp = "%s.%d" % (path, os.getpid())
     # No makedirs: record_path has just found the directory, and making it
     # again would bring back a worktree that remove_worktree is deleting this
     # very moment — `sclaude new` would then find the path taken.
     try:
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(record, fh, ensure_ascii=False)
-        os.replace(tmp, path)
+        notices.write_whole(path, record)
     except OSError as exc:
         log.warning("the record of %s was not written: %s", slug, exc)
 
@@ -317,20 +311,15 @@ def feature_topic(bot, name, slug, renew=False):
         if now < (read().get("topics_off_until") or 0):
             return 0
         thread = adopt_new_topic(bot, name, slug)
-        if thread:
-            record.pop("card", None)
-            record["thread"] = thread
-            save_record(repo, slug, record)
-            card_view.post_card(bot, name, slug)
-            return thread
-        if now < TOPIC_REFUSED.get((name, slug), 0):
-            return 0
-        thread = bot.create_topic(topic_name(name, slug))
         if not thread:
-            topics_refused(bot, (name, slug), now)
-            return 0
-        topics_made((name, slug))
-        log.info("a topic for %s/%s: %s", name, slug, thread)
+            if now < TOPIC_REFUSED.get((name, slug), 0):
+                return 0
+            thread = bot.create_topic(topic_name(name, slug))
+            if not thread:
+                topics_refused(bot, (name, slug), now)
+                return 0
+            topics_made((name, slug))
+            log.info("a topic for %s/%s: %s", name, slug, thread)
         record.pop("card", None)
         record["thread"] = thread
         save_record(repo, slug, record)
@@ -352,18 +341,7 @@ NEW_TOPIC_KEEP = 12 * 3600
 def asks_for_new(pid):
     """Whether the process asking is `sclaude new` — the start the new-feature
     topic was made for."""
-    try:
-        if sys.platform == "darwin":
-            # No /proc: the words from the kernel, exactly, as ps reads them.
-            from keepawake import project_config
-            words = project_config.sclaude_module("procinfo").darwin_procargs(int(pid or 0))[0]
-            args = [w.encode() for w in words]
-        else:
-            with open("/proc/%d/cmdline" % int(pid or 0), "rb") as fh:
-                args = fh.read().split(b"\0")
-    except (OSError, ValueError):
-        return False
-    return any(os.path.basename(a) == b"sclaude" for a in args) and b"new" in args
+    return "new" in notices.sclaude_args(pid)
 
 
 def new_feature_topic(bot, name):
@@ -371,14 +349,13 @@ def new_feature_topic(bot, name):
     old = (read().get("new_topics") or {}).get(name)
     if old and old.get("thread"):
         return old["thread"]
-    if int(time.time()) < (read().get("topics_off_until") or 0):
-        return 0
-    if int(time.time()) < TOPIC_REFUSED.get((name, ""), 0):
+    now = int(time.time())
+    if now < (read().get("topics_off_until") or 0) or now < TOPIC_REFUSED.get((name, ""), 0):
         return 0
     thread = bot.create_topic(t("feat.newtopic", repo=name)[:TOPIC_NAME_MAX])
     if not thread:
-        topics_refused(bot, (name, ""), int(time.time()))
-    if thread:
+        topics_refused(bot, (name, ""), now)
+    else:
         topics_made((name, ""))
         with locked() as st:
             topics = st.get("new_topics") or {}
@@ -668,11 +645,8 @@ def end_feature(bot, name, slug, channel, mark):
     if isinstance(entry, dict):
         record.pop("shown")
         # Whole or not at all: the mark holds the only copy of the topic id.
-        tmp = "%s.%d" % (mark, os.getpid())
         try:
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(record, fh)
-            os.replace(tmp, mark)
+            notices.write_whole(mark, record)
         except OSError:
             pass
     thread = record.get("thread") or 0

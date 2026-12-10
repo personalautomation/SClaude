@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import process_history, process_model
+import state_file
 
 
 # --- what each place took ----------------------------------------------------
@@ -97,6 +98,12 @@ def launches(state):
     return out
 
 
+def _bump(table, key, name, n):
+    """Adds n to table[key][name], kept to four places (a cost)."""
+    box = table.setdefault(key, {})
+    box[name] = round(box.get(name, 0) + n, 4)
+
+
 def metrics(rows, steps, passes, transcripts, now_iso=None, pass_rows=None, shares=None):
     stays = [("detail", s) for s in steps if "n" in s]
     stays += [(m, s) for m, ps in passes.items() for p in ps for s in p["steps"]]
@@ -147,21 +154,18 @@ def metrics(rows, steps, passes, transcripts, now_iso=None, pass_rows=None, shar
 
     def add(kind, where, n, at=None):
         if where and n:
-            box = out[kind].setdefault(where[0], {})
-            box[where[1]] = round(box.get(where[1], 0) + n, 4)
+            _bump(out[kind], where[0], where[1], n)
             # And on the stay itself, for the player's count step by step.
             stay = stay_of(where, at)
             if stay is not None:
-                box = stay.setdefault("m", {})
-                box[kind] = round(box.get(kind, 0) + n, 4)
+                _bump(stay, "m", kind, n)
             # The glance draws no sync: what one took counts under the block
             # it ran ahead of ("ahead", the page's totals for the overview),
             # by when its pass began: a pass broken off and resumed later is
             # still drawn ahead of that one.
             node = ahead((stay or {}).get("from") or at) if where[0] == "sync" else None
             if node:
-                box = out[kind].setdefault("ahead", {})
-                box[node] = round(box.get(node, 0) + n, 4)
+                _bump(out[kind], "ahead", node, n)
 
     def spans(st):
         return [(a, b) for a, b in ((process_history._when(x), process_history._when(y)) for x, y in st.get(process_history.SPANS) or []) if a and b and b > a]
@@ -181,17 +185,14 @@ def metrics(rows, steps, passes, transcripts, now_iso=None, pass_rows=None, shar
     for m, st in stays:
         # A stay's time and count go on that stay, not on one stay_of would
         # pick: the passes' stays mostly carry no moment to find them by.
-        box = out["visits"].setdefault(m, {})
-        box[st["n"]] = box.get(st["n"], 0) + 1
+        _bump(out["visits"], m, st["n"], 1)
         # A stay whose end could not be told: its time is a guess, on the
         # glance too, under the block a sync ran ahead of.
         if st.get("unsure"):
-            box = out["unsure"].setdefault(m, {})
-            box[st["n"]] = box.get(st["n"], 0) + 1
+            _bump(out["unsure"], m, st["n"], 1)
             node = ahead(st.get("from")) if m == "sync" else None
             if node:
-                box = out["unsure"].setdefault("ahead", {})
-                box[node] = box.get(node, 0) + 1
+                _bump(out["unsure"], "ahead", node, 1)
         secs = st.get("s") or 0
         if secs and m == "detail" and passed:
             # Its own sittings, less what a pass's map timed in them.
@@ -200,13 +201,11 @@ def metrics(rows, steps, passes, transcripts, now_iso=None, pass_rows=None, shar
             secs = max(0, secs - int(inside))
         if not secs:
             continue
-        box = out["time"].setdefault(m, {})
-        box[st["n"]] = box.get(st["n"], 0) + secs
+        _bump(out["time"], m, st["n"], secs)
         st.setdefault("m", {})["time"] = secs
         node = ahead(st.get("from")) if m == "sync" else None
         if node:
-            box = out["time"].setdefault("ahead", {})
-            box[node] = box.get(node, 0) + secs
+            _bump(out["time"], "ahead", node, secs)
     for r in rows:
         if (r["what"], r["op"]) == ("ask", "answered") or r["what"] == "command":
             add("input", place(r["at"]), 1, r["at"])
@@ -290,7 +289,7 @@ def transcripts_of(state_path):
             folders.append(folder)
     cache_path = os.path.join(feature, process_history.TRANSCRIPT_CACHE)
     try:
-        with open(cache_path) as fh:
+        with open(cache_path, encoding="utf-8") as fh:
             cache = json.load(fh)
     except (OSError, ValueError):
         cache = {}
@@ -329,10 +328,7 @@ def transcripts_of(state_path):
         if held and len(held) == 3 and (held[0] == stamp or time.time() - held[2] < process_history.TRANSCRIPT_FRESH):
             nxt = held[1]
         else:
-            try:
-                sid = next_link(path)
-            except OSError:
-                raise  # read again next time, not kept as "no link"
+            sid = next_link(path)  # an OSError: read again next time, not kept as "no link"
             nxt = os.path.join(os.path.dirname(path), sid + ".jsonl") if sid else None
             cache[key] = [stamp, nxt, time.time()]
             changed.append(key)
@@ -370,11 +366,8 @@ def transcripts_of(state_path):
             # Transcripts gone (a tree cleaned up by hand) leave no keys.
             for key in [k for k in cache if not os.path.exists(k.replace("next:", "", 1))]:
                 del cache[key]
-            tmp = "%s.%d.tmp" % (cache_path, os.getpid())
             try:
-                with open(tmp, "w") as fh:
-                    json.dump(cache, fh)
-                os.replace(tmp, cache_path)
+                state_file.write(cache_path, cache, indent=None)
             except OSError:
                 pass
     read.done = done

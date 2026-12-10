@@ -215,8 +215,7 @@ environment_restore() {
 
 # The name of a key sclaude reads from the files (`envKeys`, envs.py).
 environment_key() {
-  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import _path; import envs; print(envs.keys(sys.argv[2], envs.guarded(sys.argv[2]))[sys.argv[3]])' \
-    "$(dirname "$(dirname "${BASH_SOURCE[0]}")")" "$1" "$2" 2>/dev/null
+  envs key "$1" "$2"
 }
 
 # Production's name (envs.py: the protected environment, or of several the one

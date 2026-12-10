@@ -30,13 +30,9 @@ import local_review  # noqa: E402
 import review_log  # noqa: E402
 import review_map  # noqa: E402
 
-failures = []
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 RUNNER = "/home/runner/work/app/app"
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def printed(records, stamp="2026-11-21T07:11:52.8904532Z"):
@@ -299,9 +295,4 @@ sys.exit(1)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-print("ok")
+finish()

@@ -27,15 +27,11 @@ import sys
 import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
-failures = []
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
            GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 STATE = ".sclaude/local/feature/state.json"
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def git(cwd, *args):
@@ -244,8 +240,4 @@ with tempfile.TemporaryDirectory() as tmp:
         got = "RC 0" in run(tmp, 'no_deploy_path "%s"' % path)
         check("no_deploy_path %s" % path, got, want)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

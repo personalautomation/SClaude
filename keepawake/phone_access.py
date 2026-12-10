@@ -53,17 +53,6 @@ def port_open(port, host="127.0.0.1"):
         return False
 
 
-def wsl_ip():
-    # WSL's address in the Windows network. It changes on every restart of WSL,
-    # so it is read afresh each time the card is shown rather than
-    # remembered.
-    out = shell.run("ip -4 -o addr show eth0")
-    for part in out.split():
-        if part.count(".") == 3 and "/" in part:
-            return part.split("/")[0]
-    return ""
-
-
 def json_in(out):
     """The JSON object in a command's output, None when there is none. run()
     gives stderr with stdout, and a warning beside the answer — tailscale's
@@ -360,7 +349,7 @@ def gate_origin(config=None, ready=True, look=False):
             continue
         web = (config.get("Web") or {}).get(hostport) or {}
         proxy = str((((web.get("Handlers") or {}).get("/")) or {}).get("Proxy", ""))
-        if proxy.rstrip("/").endswith(":3001"):
+        if proxy.rstrip("/").endswith(":%d" % GATE_PORT):
             if ready and not published(host, look):
                 return ""
             return "https://%s:%s" % (host, port)

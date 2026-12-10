@@ -5,9 +5,7 @@
 
 import logging
 import os
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from keepawake.i18n import STRINGS, current, t
 from keepawake.state import locked, read

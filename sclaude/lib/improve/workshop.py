@@ -13,7 +13,8 @@
 #   approve <record> <session>            the session may write in the workshop
 #   approved <record> <session>           exit 0 when it may
 #   get <record> <key>                    a value (dotted for a nested one), or exit 1
-#   put <record> <key> <json>             set one, dotted too (null removes it)
+#   put <record> <key> <json> [<key> <json>…]
+#                                         set them, dotted too (null removes one)
 #   ready <record> <session> <head> <how> the session finished and reviewed its
 #                                         change at <head>, by <how>; publish it
 #   reopen <record> <session> <cwd> <args…>
@@ -31,6 +32,10 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
+from state_file import write as save  # noqa: E402 — the record written whole
+
 
 def load(path):
     try:
@@ -39,14 +44,6 @@ def load(path):
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
-
-
-def save(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
-    os.replace(tmp, path)
 
 
 def git(where, *args):
@@ -165,11 +162,12 @@ DOCS = re.compile(r"^docs(\([^)]*\))?!?:")
 
 def squash_message(workshop, base):
     shas = git(workshop, "rev-list", "--reverse", "%s..HEAD" % base).split()
-    messages = [split_message(git(workshop, "log", "-1", "--format=%B", s)) for s in shas]
-    if not messages:
+    raw = [git(workshop, "log", "-1", "--format=%B", s) for s in shas]
+    if not raw:
         return ""
-    if len(messages) == 1:
-        return git(workshop, "log", "-1", "--format=%B", shas[0]).strip() + "\n"
+    if len(raw) == 1:
+        return raw[0].strip() + "\n"
+    messages = [split_message(text) for text in raw]
     lead = next((m for m in messages if not ROUND.match(m[0]) and not DOCS.match(m[0])),
                 next((m for m in messages if not ROUND.match(m[0])), messages[0]))
     others = [m[0] for m in messages if m is not lead]
@@ -219,17 +217,18 @@ def main(argv):
         return 0
     if cmd == "put":
         data = load(args[0])
-        value = json.loads(args[2])
-        *path, last = args[1].split(".")
-        node = data
-        for key in path:
-            if not isinstance(node.get(key), dict):
-                node[key] = {}
-            node = node[key]
-        if value is None:
-            node.pop(last, None)
-        else:
-            node[last] = value
+        for dotted, raw in zip(args[1::2], args[2::2]):
+            value = json.loads(raw)
+            *path, last = dotted.split(".")
+            node = data
+            for key in path:
+                if not isinstance(node.get(key), dict):
+                    node[key] = {}
+                node = node[key]
+            if value is None:
+                node.pop(last, None)
+            else:
+                node[last] = value
         save(args[0], data)
         return 0
     if cmd == "reopen":

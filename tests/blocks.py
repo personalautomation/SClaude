@@ -46,17 +46,8 @@ def _cfg(path):
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 ROOT_BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "sclaude")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def run_bash(script, cwd, modules=("core/io", "core/ui", "core/state", "core/steps", "core/project", "tree/worktree", "ship/deploy", "ship/shipped", "ship/vercel", "ship/qa", "ship/merge", "ship/demo", "core/scratch"),
@@ -326,7 +317,7 @@ try:
     deploy_src = "".join(open(os.path.join(LIB, _m)).read() for _m in ("ship/deploy.sh", "ship/shipped.sh", "ship/vercel.sh", "ship/qa.sh", "ship/merge.sh", "ship/demo.sh"))
     check("prod-pulls-are-ff-only",
           re.findall(r'"git pull[^"]*"', deploy_src),
-          ['"git pull --ff-only --autostash"', '"git pull --ff-only --autostash"'])
+          ['"git pull --ff-only --autostash"'])
     # In remind_prod the stop comes after the rollback notes and before the
     # riders, whose fetch empties the range the notes read; it returns before
     # any production block; and main_unpushed fetches nothing.
@@ -351,7 +342,8 @@ try:
     record = prod[prod.index("deploy.prod.migrations"):prod.index("\n  fi\n", prod.index("deploy.prod.migrations"))]
     check_true("record-not-said-as-the-branch",
                'promote_note="An earlier run' in record and "branch adds migrations" not in record)
-    check_true("block-says-the-note", '"$prod_red${prod_note:-$promote_note}"' in prod)
+    check_true("block-says-the-note",
+               'note="$promote_note"' in prod and '"$prod_red${prod_note:-$note}"' in prod)
     # Nor does the promote's last line claim what it applied: the product's
     # tool says that; sclaude knows the command went through and where main is.
     out, _, _ = run_bash('REPO=%s; prod_promote_said' % REPO, tmp)
@@ -605,11 +597,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-
-print("ok")
+finish()

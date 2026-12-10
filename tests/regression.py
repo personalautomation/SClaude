@@ -14,6 +14,7 @@
 # constants in the file.
 #
 # Run it with: python3 tests/regression.py
+import atexit
 import glob
 import json
 import os
@@ -30,6 +31,12 @@ def _cfg(path):
     return path
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+# A registry of the bench's own for every shell it starts: worktree.sh names
+# a tree it is handed in the dev registry, and the machine's is not the
+# bench's to write (it left `main-2` pointing at a gone temporary tree).
+REGISTRY = tempfile.mkdtemp(prefix="sclaude-regression-registry-")
+atexit.register(shutil.rmtree, REGISTRY, True)
+os.environ["SCLAUDE_DEV_REGISTRY"] = REGISTRY
 sys.path.insert(0, os.path.join(ROOT, "sclaude", "lib"))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 
@@ -44,17 +51,8 @@ github = "".join(open(os.path.join(ROOT, "sclaude", "lib", _m),
 fail_prompt = open(os.path.join(ROOT, "sclaude", "prompts",
                                 "_regression-fail.md"), encoding="utf-8").read()
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def shell_const(text, name):
@@ -216,12 +214,15 @@ watch_src = open(os.path.join(ROOT, "sclaude", "lib", "cycle", "watch.sh"), enco
 check_true("watch-file-carries-back", 'state_set "$file" columns.back "$QA_FROM"' in watch_src)
 check_true("watch-file-carries-done", 'state_set "$file" columns.done "$QA_DONE"' in watch_src)
 watcher = open(os.path.join(ROOT, "bin", "sclaude-watch"), encoding="utf-8").read()
-check_true("watcher-reads-back", 'field "$file" columns.back' in watcher)
-check_true("watcher-reads-done", 'field "$file" columns.done' in watcher)
+# look() reads the watch file once (fields), the columns among the keys.
+watcher_reads = watcher[watcher.find('< <(fields "$file"'):]
+watcher_reads = watcher_reads[:watcher_reads.find(")\n")]
+check_true("watcher-reads-back", " columns.back " in watcher_reads)
+check_true("watcher-reads-done", " columns.done " in watcher_reads)
 # Backlog is a hand-back as much as In progress is, for the timer too.
 check_true("watch-file-carries-backlog",
            'state_set "$file" columns.backlog "$PROGRESS_FROM"' in watch_src)
-check_true("watcher-reads-backlog", 'field "$file" columns.backlog' in watcher)
+check_true("watcher-reads-backlog", " columns.backlog " in watcher_reads)
 check_true("watcher-can-be-quiet", "SCLAUDE_WATCH_QUIET" in watcher)
 
 # The watch must record the column the issue is actually in. It used to write
@@ -615,6 +616,34 @@ check_true("confirmation-does-not-write-prod-status",
            re.search(r'state_set[^\n]*regression\.prod\.status', rollback_sh) is None)
 check_true("confirmation-writes-no-prod-verdict-anywhere",
            re.search(r'state_set[^\n]*"regression\.prod\.', rollback_sh) is None)
+
+# A rollback whose target came from the hosting list records its url and its
+# sha together: a sha left from an earlier ship, paired with that url by the
+# next rollback_target, would name another deployment's commit.
+def rollback_from_list():
+    with tempfile.TemporaryDirectory() as wt:
+        os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
+        with open(os.path.join(wt, ".sclaude/local/feature/state.json"), "w") as fh:
+            json.dump({"deploy": {"prod": {"sha": "ours1111"}},
+                       "rollback": {"prod": {"sha": "stale999"}}}, fh)
+        body = 'set -uo pipefail\nBOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""\n'
+        for name in ("core/io", "core/ui", "core/steps", "core/state", "ship/rollback"):
+            body += 'source "%s/sclaude/lib/%s.sh"\n' % (ROOT, name)
+        body += r"""
+wt="%s"
+vercel_prod_deployments() { printf 'https://ours\tours1111\tREADY\nhttps://x\txxxx2222\tREADY\n'; }
+rollback_vercel() { return 0; }
+rollback_collateral() { :; }
+rollback_forward_hazard() { return 1; }
+rollback_migrations() { :; }
+rollback_keep_log() { :; }
+rollback_prod "$wt" demo --auto >/dev/null 2>&1 && echo DONE
+printf 'TARGET %%s\n' "$(rollback_target "$wt")"
+""" % wt
+        return subprocess.run(["bash", "-c", body], capture_output=True,
+                              text=True, timeout=60).stdout.split("\n")
+check("rollback-from-list-records-its-sha", rollback_from_list()[:2],
+      ["DONE", "TARGET https://x\txxxx2222"])
 
 # The three guards that keep a rollback's green from being read as the feature's.
 # None of them needed changing when the stage was added — each already ignores an
@@ -1178,11 +1207,11 @@ check_true("rewind-only-after-a-fix",
            '[[ "$fixed_here" -eq 1 ]] && regression_rewind' in gate_body
            and gate_body.count("regression_rewind") == 1)
 check_true("orchestrator-fixes-are-limited",
-           'orchestrator_fixes' in gate_body and '"$ofix" -lt "$REGRESSION_MAX_ATTEMPTS"' in gate_body)
+           'orchestrator_fixes' in gate_body and '"$ofixes" -lt "$REGRESSION_MAX_ATTEMPTS"' in gate_body)
 run_step_body = run_sh[run_sh.find("run_step() {"):run_sh.find("\n}\n", run_sh.find("run_step() {"))]
 check_true("review-skip-before-the-dev-server",
            -1 < run_step_body.find('review_close_gate "$wt" "$slug" "${pr:-}"') < run_step_body.find('ensure_dev "$wt"'))
-check_true("watcher-knows-in-qa", 'field "$file" columns.qa' in watcher)
+check_true("watcher-knows-in-qa", " columns.qa " in watcher_reads)
 check_true("orchestrator-fix-checked-before-blocked",
            -1 < gate_body.find('"$frc" -eq 4') < gate_body.find('"$frc" -eq 3'))
 
@@ -1635,7 +1664,10 @@ for path, fn, call in (("sclaude/lib/tree/worktree.sh", "ensure_dev", 'log_new "
 # Every run that ends is entered in the folder's runs.tsv, with its set.
 for outcome, n in (("passed", 1), ("failed", 2), ("unrunnable", 1)):
     check("run-entered %s" % outcome,
-          run_body.group(1).count('log_end "$wt" regression.log %s "$stage: $parts"' % outcome), n)
+          run_body.group(1).count('regression_end "$wt" "$stage" "$parts" %s' % outcome), n)
+check_true("run-entered-by-its-end",
+           'log_end "$wt" regression.log "$outcome" "$stage: $parts"'
+           in re.search(r"regression_end\(\)\s*\{(.*?)\n\}", regression, re.S).group(1))
 # The case that went wrong: a red run (twice), a session that commits a fix,
 # and the rerun — which now runs against a deployment of the fix.
 check("preview-gate-fix-is-deployed-before-the-rerun",
@@ -1888,11 +1920,11 @@ check_true("hold-on-unknown-too",
 check_true("intruded-cleared-before-the-run",
            'regression.prod.intruded null' in remind_src[:remind_src.find('regression_run "$wt" "$slug" prod')+60])
 
-# A run that could not start is told apart from a red, and a red or a green
+# A run that could not start is told apart from a red, and every other end
 # clears it.
 check_true("unrunnable-recorded",
-           regression.count('"regression.$stage.unrunnable" true') == 1
-           and regression.count('"regression.$stage.unrunnable" null') == 2)
+           '"regression.$stage.unrunnable" "$([[ "$outcome" == unrunnable ]] && echo true || echo null)"'
+           in regression and regression.count('"regression.$stage.unrunnable"') == 1)
 
 # The ways out: production's suite by hand records its result and on green
 # lifts the hold; a rollback by hand puts the cycle back on the review.
@@ -1981,7 +2013,7 @@ check_true("ship-question-says-production-is-red",
            re.search(r'if \[\[ "\$\(regression_status "\$wt" prod\)" == failed \\\n'
                      r'\s*&& [^\n]*rollback\.prod\.code[^\n]*!= "done" \]\]; then\n'
                      r'\s*prod_red="Production.s last regression was red', remind_src) is not None
-           and remind_src.count('"$prod_red${prod_note:-') == 2)
+           and remind_src.count('"$prod_red${prod_note:-') == 1)
 check_true("promote-commits-only-what-is-staged",
            "git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'" in remind_src)
 tried = re.search(r'\n  if \[\[ "\$prod_tried" -eq 1 \]\]; then\n(.*?)\n  fi\n', remind_src, re.S)
@@ -2219,7 +2251,7 @@ check_true("retried-time-not-remembered",
 # The production block stops at its first failure, so putting the main tree's
 # environment back cannot be one of its commands: a promote that failed halfway
 # left the tree on production.
-prod_block = deploy[deploy.index('"$prod_red${prod_note:-$promote_note}"'):]
+prod_block = deploy[deploy.index('"$prod_red${prod_note:-$note}"'):]
 check_true("prod-restore-after-the-block",
            re.search(r'^\s+fi\n\s+if \[\[ -n "\$snapshot" \]\]; then\n\s+environment_restore',
                      prod_block, re.M) is not None)
@@ -2232,10 +2264,4 @@ notify_run = subprocess.run(
     env=dict(os.environ, HOME=tempfile.mkdtemp()))
 check_true("notify-in-without-value-returns", notify_run.returncode == 0)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  expected: %r\n  got:      %r" % (name, want, got))
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("All checks passed.")
-
+finish()

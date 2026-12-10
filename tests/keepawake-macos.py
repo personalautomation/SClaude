@@ -34,17 +34,8 @@ import time
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
 
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 tmp = tempfile.mkdtemp()
@@ -317,7 +308,4 @@ if sys.platform == "darwin":
     check("released-for-pmset", "pid %d(" % os.getpid() in listed
           and km.ASSERTION_NAME in listed, False)
 
-if failures:
-    print("\n%d failed: %s" % (len(failures), ", ".join(failures)))
-    sys.exit(1)
-print("\nall passed")
+finish()

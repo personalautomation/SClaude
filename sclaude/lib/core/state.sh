@@ -704,9 +704,16 @@ epilogue_dir() {
 }
 
 epilogue_state() {
-  local slug="$1" dir; dir="$(epilogue_dir)"
+  record_file "$(epilogue_dir)" "$1"
+}
+
+# <dir>/<slug>.json, made an empty record when it is missing or unreadable;
+# prints its path. The epilogue's and the QA watch's records (watch_state).
+#
+#   record_file <dir> <slug>
+record_file() {
+  local dir="$1" file="$1/$2.json"
   mkdir -p "$dir" 2>/dev/null || return 1
-  local file="$dir/$slug.json"
   # We create not only a missing file but an unreadable one too. Its writes
   # are whole now (state_file.py renames a finished file over it), but a file
   # left empty or cut short by the old writes, a full disk or a hand would be

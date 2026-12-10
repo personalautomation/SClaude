@@ -34,12 +34,8 @@ import tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def sh(script, **env):
@@ -298,11 +294,7 @@ def main():
             os.environ["HOME"] = env_home
         subprocess.run(["rm", "-rf", home])
 
-    for name, want, got in failures:
-        print("FAILED: %s\n  expected: %r\n  got:      %r" % (name, want, got))
-    total = 33
-    print("%d/%d passed" % (total - len(failures), total))
-    return 1 if failures else 0
+    finish()
 
 
 if __name__ == "__main__":

@@ -30,12 +30,8 @@ import tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def run_bash(script, cwd, home, instruments,
@@ -142,11 +138,11 @@ try:
     # --- a silent return still briefs a fresh session -------------------------
     with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
         run_src = fh.read()
-    fresh = run_src[run_src.index('local qa_fresh; qa_fresh='):]
+    fresh = run_src[run_src.index('qa_fresh="$(watch_notes'):]
     fresh = fresh[:fresh.index('issue_sync "$wt"')]
+    silent = fresh.split('reopened_by 2>/dev/null || true)" == "returned" ]]', 1)
     check("silent-return-branch-present",
-          'reopened_by 2>/dev/null || true)" == "returned" ]]' in fresh
-          and 'return_brief' in fresh.split("elif", 1)[1], True)
+          len(silent) == 2 and 'return_brief' in silent[1].split("fi\n", 1)[0], True)
 
     # --- `sclaude return` refuses an unfinished feature ----------------------
     src = "".join(open(os.path.join(ROOT, _p)).read()
@@ -160,8 +156,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

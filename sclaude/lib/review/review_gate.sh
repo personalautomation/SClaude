@@ -331,66 +331,8 @@ review_close_gate() {
     # itself on a head; when that does not finish either, the head is
     # unreviewed, and going on so is the person's word ([g] runs it again).
     if [[ "$word" == unfinished ]]; then
-      local unf_head unf_mark="$wt/.sclaude/local/feature/review-unfinished.head" unf_run=0
-      unf_head="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
-      # The person chose on the way in to go on with this head unreviewed: the
-      # close right after it is not asked again. Taken once — the mark goes
-      # back to the bare head, so a later step 4 on it asks afresh.
-      if [[ -z "$entry" && -f "$unf_mark" && "$(cat "$unf_mark" 2>/dev/null)" == "$unf_head go-on" ]]; then
-        printf '%s\n' "$unf_head" > "$unf_mark" 2>/dev/null
-        REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="" \
-          REVIEW_CLOSE_NOTE="the head unreviewed: the review in Actions did not finish"
-        return 0
-      fi
-      if [[ ! -f "$unf_mark" || "$(cat "$unf_mark" 2>/dev/null)" != "$unf_head" ]]; then
-        printf '%s\n' "$unf_head" > "$unf_mark" 2>/dev/null
-        review_unfinished_rerun "$wt" "$pr" && unf_run=1
-      fi
-      if [[ "$unf_run" -eq 0 ]]; then
-        unfinished=$((unfinished + 1))
-        warn ""
-        warn "  The automatic review of PR #$pr did not finish on ${unf_head:0:8}, run again as well: this head is unreviewed."
-        if review_go_on "$wt" && [[ "$unfinished" -le "$REVIEW_GO_ON_RETRIES" ]]; then
-          info "  [g] go on by itself is ticked: running it again in $((unfinished * REVIEW_GO_ON_PAUSE))s ($unfinished of $REVIEW_GO_ON_RETRIES)."
-          review_go_on_pause "$wt" $((unfinished * REVIEW_GO_ON_PAUSE)) \
-            && review_unfinished_rerun "$wt" "$pr" && unf_run=1
-        fi
-      fi
-      local unf_left=""
-      if [[ "$unf_run" -eq 0 ]]; then
-        if ! ask "${BOLD}Go on with this head unreviewed? n runs the review again [y/n] ${OFF}" answer yn; then
-          unf_left="Left open. Come back with: $SELF $slug"; ASKED_HOW=""
-        elif ! is_yes "$answer"; then
-          review_unfinished_rerun "$wt" "$pr" && unf_run=1 \
-            || unf_left="It could not be started again. Left open; come back with: $SELF $slug"
-        fi
-      fi
-      if [[ "$unf_run" -eq 1 ]]; then
-        # The rerun is a new review to wait for, with a wait of its own.
-        waited=0 announced=0
-        [[ "$edges" -eq 0 ]] || cycle_edge "$wt" review_close review_run sclaude "the review did not finish" note="it runs again"
-        continue
-      fi
-      if [[ -n "$unf_left" ]]; then
-        info "  $unf_left"
-        [[ "$edges" -eq 0 ]] || review_back_edge "$wt" review_close \
-          "$( [[ -n "$ASKED_HOW" ]] && echo person || echo none)" "$ASKED_HOW" note="the review in Actions did not finish"
-        # On the way in a 1 opens a session, which would find nothing to fix:
-        # the step stops here instead, as it does when GitHub's review cannot
-        # run, and the feature's topic hears it too.
-        if [[ -n "$entry" ]]; then
-          REVIEW_ENTRY_WORD=stopped
-          notify_feature "$slug" --wt "$wt" --quiet \
-            "The automatic review of PR #$pr did not finish on ${unf_head:0:8}; step 4 is stopped. Come back with: $SELF $slug" \
-            >/dev/null 2>&1 || true
-        fi
-        return 1
-      fi
-      [[ -n "$entry" ]] && printf '%s go-on\n' "$unf_head" > "$unf_mark" 2>/dev/null
-      REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" \
-        REVIEW_CLOSE_NOTE="the head unreviewed: the review in Actions did not finish"
-      [[ -n "$entry" ]] && REVIEW_ENTRY_WORD=unfinished
-      return 0
+      review_close_unfinished
+      case $? in 0) return 0 ;; 2) continue ;; *) return 1 ;; esac
     fi
     # On the way in the local pass comes first, whatever is still running:
     # what it finds is the session's; a wait is only for a close.
@@ -400,154 +342,8 @@ review_close_gate() {
       if [[ "$local_due" -eq 1 ]] && [[ -n "$entry" || "$word" == "ok" || "$word" == unknown || "$word" == yours:* \
             || "$word" == unreviewed* \
             || "$word" =~ ^open:\ [0-9]+\ review\ thread\(s\)\ open$ ]]; then
-        local_due=0
-        local count
-        # The search ended: the session's fixes are checked only when the
-        # person says so — a pass is paid for, and they stopped the review
-        # to stop paying for rounds.
-        if [[ -n "$(review_enough "$wt")" ]] && ! local_review_done "$wt"; then
-          [[ "$edges" -eq 0 ]] || review_leave_run "$wt" person "you ended the search"
-          count="$(local_review_count "$wt" "$pr")" || count="?"
-          echo ""
-          info "  You ended the search for new findings; $count thread(s) are open on PR #$pr."
-          if review_go_on "$wt"; then
-            info "  [g] go on by itself is ticked: checking the fixes with a review pass."
-            answer=1
-          else
-            # One choice of three, asked once: as two yes/no questions in a
-            # row it was answered twice, the second only after the first's "no".
-            info "    1) Check the fixes with a review pass — it resolves the threads they fixed and looks for nothing new"
-            local close_what close_label
-            { read -r close_what; read -r close_label; } < <(review_close_words "$wt")
-            info "    2) $close_what, with the $count thread(s) as they are"
-            info "    3) Leave it open and come back later"
-            # Asked again on anything but 1-3: a stray Enter left in the
-            # terminal read as "leave it open" and ended the step. No answer
-            # at all (nobody to ask) leaves it open, as before.
-            while :; do
-              ask "${BOLD}Choose 1-3: ${OFF}" answer "pick:3" \
-                "Check the fixes" "$close_label" "Leave it open" || { answer=3; ASKED_HOW=""; break; }
-              [[ "$answer" == [123] ]] && break
-              printf '%s\n' "  Answer 1, 2 or 3." >&2
-            done
-          fi
-          if [[ "$answer" != 1 ]]; then
-            if [[ "$answer" != 2 ]]; then
-              info "  Left open. Come back with: $SELF $slug"
-              review_back_edge "$wt" review_close "$( [[ -n "$ASKED_HOW" ]] && echo person || echo none)" \
-                "$ASKED_HOW" note="left open, $count thread(s)"
-              return 1
-            fi
-            [[ "$count" =~ ^[0-9]+$ ]] \
-              && state_set "$wt/.sclaude/local/feature/state.json" steps.review.left_open "$count" 2>/dev/null
-            local closes="${close_label#Close }"
-            say "${BOLD}${closes^} closes as you said, with the threads as they are.${OFF}"
-            REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" REVIEW_CLOSE_NOTE="$count thread(s) left as they are"
-            return 0
-          fi
-        fi
-        # The pass the gate runs is a block of the map's own: from the gate
-        # to the local review, and from it back to the gate, or on to a
-        # session with what it found (the way back below starts there).
-        # Standing in the block already (the pull request just opened, a
-        # session's push just made), the pass is that stay.
-        [[ "$edges" -eq 0 ]] || [[ "$(last_place "$wt" pr_check review_run review_close review preview)" == review_run ]] \
-          || cycle_edge "$wt" review_close review_run sclaude "review: local" note="${word}"
-        # On the way in, a head the gate reviewed already was reported where
-        # it ran: its table is not printed again before the session.
-        local fresh_pass=1
-        [[ -n "$entry" ]] && local_review_done "$wt" && fresh_pass=0
-        count="$(local_review "$wt" "$pr")" || count="failed"
-        [[ -n "$entry" ]] && REVIEW_ENTRY_COUNT="$count"
-        # Nothing printed is read as nothing found below, and recorded so.
-        if [[ "$count" =~ ^[0-9]*$ ]]; then
-          [[ "${count:-0}" -eq 0 && "$edges" -eq 1 ]] && cycle_edge "$wt" review_run review_close sclaude "nothing found"
-          [[ "${count:-0}" -gt 0 ]] && back_from=review_run
-        fi
-        if [[ "$count" == "failed" ]]; then
-          # Claude's usage limit (local_review_run): waited out here, and the
-          # pass run again — not the question, not [g]'s counted retries,
-          # which would meet the same limit until it resets. Not a failed
-          # review either: no edge out of the pass, which the map shows the
-          # feature still in, and the topic hears it once, from the wait.
-          local limit_file why_file why=""
-          limit_file="$(local_review_file "$wt" -limit)"
-          why_file="$(local_review_file "$wt" -why)"
-          [[ -s "$why_file" ]] && why="$(cat "$why_file" 2>/dev/null)"
-          rm -f "$why_file"
-          if [[ -f "$limit_file" ]]; then
-            local reset; reset="$(cat "$limit_file" 2>/dev/null)"
-            rm -f "$limit_file"
-            review_limit_wait "$wt" "${reset:-0}" "$slug"
-            local_due=1
-            continue
-          fi
-          [[ "$edges" -eq 0 ]] || cycle_edge "$wt" review_run review_close sclaude "the review on this machine" note="it did not complete"
-          failed=$((failed + 1))
-          warn ""
-          # The question carries why, and only that: what was printed before
-          # it (the flow, the pass's lines) is not its context, and the
-          # reason was printed in local_review's subshell, out of its reach.
-          # Here alone: the topic heard it from local_review already.
-          ask_forget
-          [[ -n "$why" ]] && warn_here "  $why"
-          warn "  The review on this machine did not complete on $(git -C "$wt" rev-parse --short HEAD 2>/dev/null) — it did not run, or a pass was refused (anything posted stays open); its log: $(local_review_file "$wt" .log)"
-          # On the way in the session opens on what is open, as before the
-          # gate was asked there; the pass runs again at its end.
-          if [[ -n "$entry" ]]; then
-            word="open: the review on this machine did not complete"
-            break
-          fi
-          # A "no" is not "leave": the review is what the person wants, so it
-          # runs again here, rather than at the next `sclaude` they would
-          # have to type. Only no answer at all (nobody to ask) leaves it open.
-          if review_go_on "$wt" && [[ "$failed" -le "$REVIEW_GO_ON_RETRIES" ]]; then
-            # After a pause that grows, a minute more each time: a failure
-            # that lasts — a usage limit, the network — would otherwise spend
-            # every retry in a minute.
-            info "  [g] go on by itself is ticked: reviewing it again in $((failed * REVIEW_GO_ON_PAUSE))s ($failed of $REVIEW_GO_ON_RETRIES)."
-            if review_go_on_pause "$wt" $((failed * REVIEW_GO_ON_PAUSE)); then
-              local_due=1
-              continue
-            fi
-          fi
-          if ! ask "${BOLD}Go on with this head unreviewed? n reviews it again [y/n] ${OFF}" answer yn; then
-            info "  Left open. Come back with: $SELF $slug"
-            review_back_edge "$wt" review_close none "" note="the review on this machine did not complete"
-            return 1
-          fi
-          is_yes "$answer" && REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" \
-            REVIEW_CLOSE_NOTE="the head unreviewed: the review on this machine did not complete" \
-            REVIEW_UNREVIEWED=1
-          if ! is_yes "$answer"; then
-            info "  Reviewing it again; Ctrl-C leaves, and the next \`$SELF\` starts it again."
-            local_due=1
-            continue
-          fi
-        elif [[ "$count" -eq 0 ]]; then
-          # Nothing left open: the step closes on this pass, and its round
-          # (found nothing, nothing to fix) ends the table the person last saw
-          # — unless that table is the one just printed on this head, by the
-          # pass on the way into step 4.
-          # Not to the topic: its line for this pass says nothing is open,
-          # and the numbers under it said the same again.
-          [[ "$fresh_pass" -eq 1 ]] && REVIEW_REPORT_QUIET=1 review_report_unshown "$wt" "$slug"
-          gate_reported=1
-        elif [[ "$count" -gt 0 ]]; then
-          # The round's table, the fix session's row with it (the session's
-          # end printed none, a pass being next: session_ended), where the
-          # person decides whether to go on fixing. Not to the topic: its
-          # line for this pass says what is open, and the fix session's start
-          # says the findings.
-          [[ "$fresh_pass" -eq 1 ]] && REVIEW_REPORT_QUIET=1 review_report "$wt" "$slug"
-          gate_reported=1
-          # Open by its own count, not by asking GitHub again: a finding in
-          # the conversation, or one still waiting to be posted, is no thread
-          # for the pull request to show.
-          word="open: the review on this machine leaves $count finding(s) open"
-          break
-        fi
-        continue
+        review_close_pass
+        case $? in 0) return 0 ;; 1) return 1 ;; 2) continue ;; esac
       fi
       break
     fi
@@ -788,6 +584,229 @@ review_close_gate() {
   # later step 4 owes it again.
   [[ "$polish" -eq 0 ]] || state_set "$wt/.sclaude/local/feature/state.json" steps.review.polish null
   return 0
+}
+
+# review_close_gate's answer `unfinished`: the review in Actions handed back
+# before it finished. Run inside the gate's loop, on its locals (wt, slug,
+# pr, entry, edges, unfinished, waited, announced, answer); 0 lets the step
+# close, 1 holds it, 2 asks the pull request again.
+review_close_unfinished() {
+  local unf_head unf_mark="$wt/.sclaude/local/feature/review-unfinished.head" unf_run=0
+  unf_head="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
+  # The person chose on the way in to go on with this head unreviewed: the
+  # close right after it is not asked again. Taken once — the mark goes
+  # back to the bare head, so a later step 4 on it asks afresh.
+  if [[ -z "$entry" && -f "$unf_mark" && "$(cat "$unf_mark" 2>/dev/null)" == "$unf_head go-on" ]]; then
+    printf '%s\n' "$unf_head" > "$unf_mark" 2>/dev/null
+    REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="" \
+      REVIEW_CLOSE_NOTE="the head unreviewed: the review in Actions did not finish"
+    return 0
+  fi
+  if [[ ! -f "$unf_mark" || "$(cat "$unf_mark" 2>/dev/null)" != "$unf_head" ]]; then
+    printf '%s\n' "$unf_head" > "$unf_mark" 2>/dev/null
+    review_unfinished_rerun "$wt" "$pr" && unf_run=1
+  fi
+  if [[ "$unf_run" -eq 0 ]]; then
+    unfinished=$((unfinished + 1))
+    warn ""
+    warn "  The automatic review of PR #$pr did not finish on ${unf_head:0:8}, run again as well: this head is unreviewed."
+    if review_go_on "$wt" && [[ "$unfinished" -le "$REVIEW_GO_ON_RETRIES" ]]; then
+      info "  [g] go on by itself is ticked: running it again in $((unfinished * REVIEW_GO_ON_PAUSE))s ($unfinished of $REVIEW_GO_ON_RETRIES)."
+      review_go_on_pause "$wt" $((unfinished * REVIEW_GO_ON_PAUSE)) \
+        && review_unfinished_rerun "$wt" "$pr" && unf_run=1
+    fi
+  fi
+  local unf_left=""
+  if [[ "$unf_run" -eq 0 ]]; then
+    if ! ask "${BOLD}Go on with this head unreviewed? n runs the review again [y/n] ${OFF}" answer yn; then
+      unf_left="Left open. Come back with: $SELF $slug"; ASKED_HOW=""
+    elif ! is_yes "$answer"; then
+      review_unfinished_rerun "$wt" "$pr" && unf_run=1 \
+        || unf_left="It could not be started again. Left open; come back with: $SELF $slug"
+    fi
+  fi
+  if [[ "$unf_run" -eq 1 ]]; then
+    # The rerun is a new review to wait for, with a wait of its own.
+    waited=0 announced=0
+    [[ "$edges" -eq 0 ]] || cycle_edge "$wt" review_close review_run sclaude "the review did not finish" note="it runs again"
+    return 2
+  fi
+  if [[ -n "$unf_left" ]]; then
+    info "  $unf_left"
+    [[ "$edges" -eq 0 ]] || review_back_edge "$wt" review_close \
+      "$( [[ -n "$ASKED_HOW" ]] && echo person || echo none)" "$ASKED_HOW" note="the review in Actions did not finish"
+    # On the way in a 1 opens a session, which would find nothing to fix:
+    # the step stops here instead, as it does when GitHub's review cannot
+    # run, and the feature's topic hears it too.
+    if [[ -n "$entry" ]]; then
+      REVIEW_ENTRY_WORD=stopped
+      notify_feature "$slug" --wt "$wt" --quiet \
+        "The automatic review of PR #$pr did not finish on ${unf_head:0:8}; step 4 is stopped. Come back with: $SELF $slug" \
+        >/dev/null 2>&1 || true
+    fi
+    return 1
+  fi
+  [[ -n "$entry" ]] && printf '%s go-on\n' "$unf_head" > "$unf_mark" 2>/dev/null
+  REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" \
+    REVIEW_CLOSE_NOTE="the head unreviewed: the review in Actions did not finish"
+  [[ -n "$entry" ]] && REVIEW_ENTRY_WORD=unfinished
+  return 0
+}
+
+# The pass review_close_gate runs on this machine, with what follows from
+# its count. Run inside the gate's loop, on its locals (wt, slug, pr, entry,
+# edges, word, local_due, back_from, failed, gate_reported, answer); 0 lets
+# the step close, 1 holds it, 2 asks the pull request again, 3 ends the
+# loop on the word it leaves.
+review_close_pass() {
+  local_due=0
+  local count
+  # The search ended: the session's fixes are checked only when the
+  # person says so — a pass is paid for, and they stopped the review
+  # to stop paying for rounds.
+  if [[ -n "$(review_enough "$wt")" ]] && ! local_review_done "$wt"; then
+    [[ "$edges" -eq 0 ]] || review_leave_run "$wt" person "you ended the search"
+    count="$(local_review_count "$wt" "$pr")" || count="?"
+    echo ""
+    info "  You ended the search for new findings; $count thread(s) are open on PR #$pr."
+    if review_go_on "$wt"; then
+      info "  [g] go on by itself is ticked: checking the fixes with a review pass."
+      answer=1
+    else
+      # One choice of three, asked once: as two yes/no questions in a
+      # row it was answered twice, the second only after the first's "no".
+      info "    1) Check the fixes with a review pass — it resolves the threads they fixed and looks for nothing new"
+      local close_what close_label
+      { read -r close_what; read -r close_label; } < <(review_close_words "$wt")
+      info "    2) $close_what, with the $count thread(s) as they are"
+      info "    3) Leave it open and come back later"
+      # Asked again on anything but 1-3: a stray Enter left in the
+      # terminal read as "leave it open" and ended the step. No answer
+      # at all (nobody to ask) leaves it open, as before.
+      while :; do
+        ask "${BOLD}Choose 1-3: ${OFF}" answer "pick:3" \
+          "Check the fixes" "$close_label" "Leave it open" || { answer=3; ASKED_HOW=""; break; }
+        [[ "$answer" == [123] ]] && break
+        printf '%s\n' "  Answer 1, 2 or 3." >&2
+      done
+    fi
+    if [[ "$answer" != 1 ]]; then
+      if [[ "$answer" != 2 ]]; then
+        info "  Left open. Come back with: $SELF $slug"
+        review_back_edge "$wt" review_close "$( [[ -n "$ASKED_HOW" ]] && echo person || echo none)" \
+          "$ASKED_HOW" note="left open, $count thread(s)"
+        return 1
+      fi
+      [[ "$count" =~ ^[0-9]+$ ]] \
+        && state_set "$wt/.sclaude/local/feature/state.json" steps.review.left_open "$count" 2>/dev/null
+      local closes="${close_label#Close }"
+      say "${BOLD}${closes^} closes as you said, with the threads as they are.${OFF}"
+      REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" REVIEW_CLOSE_NOTE="$count thread(s) left as they are"
+      return 0
+    fi
+  fi
+  # The pass the gate runs is a block of the map's own: from the gate
+  # to the local review, and from it back to the gate, or on to a
+  # session with what it found (the way back below starts there).
+  # Standing in the block already (the pull request just opened, a
+  # session's push just made), the pass is that stay.
+  [[ "$edges" -eq 0 ]] || [[ "$(last_place "$wt" pr_check review_run review_close review preview)" == review_run ]] \
+    || cycle_edge "$wt" review_close review_run sclaude "review: local" note="${word}"
+  # On the way in, a head the gate reviewed already was reported where
+  # it ran: its table is not printed again before the session.
+  local fresh_pass=1
+  [[ -n "$entry" ]] && local_review_done "$wt" && fresh_pass=0
+  count="$(local_review "$wt" "$pr")" || count="failed"
+  [[ -n "$entry" ]] && REVIEW_ENTRY_COUNT="$count"
+  # Nothing printed is read as nothing found below, and recorded so.
+  if [[ "$count" =~ ^[0-9]*$ ]]; then
+    [[ "${count:-0}" -eq 0 && "$edges" -eq 1 ]] && cycle_edge "$wt" review_run review_close sclaude "nothing found"
+    [[ "${count:-0}" -gt 0 ]] && back_from=review_run
+  fi
+  if [[ "$count" == "failed" ]]; then
+    # Claude's usage limit (local_review_run): waited out here, and the
+    # pass run again — not the question, not [g]'s counted retries,
+    # which would meet the same limit until it resets. Not a failed
+    # review either: no edge out of the pass, which the map shows the
+    # feature still in, and the topic hears it once, from the wait.
+    local limit_file why_file why=""
+    limit_file="$(local_review_file "$wt" -limit)"
+    why_file="$(local_review_file "$wt" -why)"
+    [[ -s "$why_file" ]] && why="$(cat "$why_file" 2>/dev/null)"
+    rm -f "$why_file"
+    if [[ -f "$limit_file" ]]; then
+      local reset; reset="$(cat "$limit_file" 2>/dev/null)"
+      rm -f "$limit_file"
+      review_limit_wait "$wt" "${reset:-0}" "$slug"
+      local_due=1
+      return 2
+    fi
+    [[ "$edges" -eq 0 ]] || cycle_edge "$wt" review_run review_close sclaude "the review on this machine" note="it did not complete"
+    failed=$((failed + 1))
+    warn ""
+    # The question carries why, and only that: what was printed before
+    # it (the flow, the pass's lines) is not its context, and the
+    # reason was printed in local_review's subshell, out of its reach.
+    # Here alone: the topic heard it from local_review already.
+    ask_forget
+    [[ -n "$why" ]] && warn_here "  $why"
+    warn "  The review on this machine did not complete on $(git -C "$wt" rev-parse --short HEAD 2>/dev/null) — it did not run, or a pass was refused (anything posted stays open); its log: $(local_review_file "$wt" .log)"
+    # On the way in the session opens on what is open, as before the
+    # gate was asked there; the pass runs again at its end.
+    if [[ -n "$entry" ]]; then
+      word="open: the review on this machine did not complete"
+      return 3
+    fi
+    # A "no" is not "leave": the review is what the person wants, so it
+    # runs again here, rather than at the next `sclaude` they would
+    # have to type. Only no answer at all (nobody to ask) leaves it open.
+    if review_go_on "$wt" && [[ "$failed" -le "$REVIEW_GO_ON_RETRIES" ]]; then
+      # After a pause that grows, a minute more each time: a failure
+      # that lasts — a usage limit, the network — would otherwise spend
+      # every retry in a minute.
+      info "  [g] go on by itself is ticked: reviewing it again in $((failed * REVIEW_GO_ON_PAUSE))s ($failed of $REVIEW_GO_ON_RETRIES)."
+      if review_go_on_pause "$wt" $((failed * REVIEW_GO_ON_PAUSE)); then
+        local_due=1
+        return 2
+      fi
+    fi
+    if ! ask "${BOLD}Go on with this head unreviewed? n reviews it again [y/n] ${OFF}" answer yn; then
+      info "  Left open. Come back with: $SELF $slug"
+      review_back_edge "$wt" review_close none "" note="the review on this machine did not complete"
+      return 1
+    fi
+    is_yes "$answer" && REVIEW_CLOSE_BY=person REVIEW_CLOSE_HOW="$ASKED_HOW" \
+      REVIEW_CLOSE_NOTE="the head unreviewed: the review on this machine did not complete" \
+      REVIEW_UNREVIEWED=1
+    if ! is_yes "$answer"; then
+      info "  Reviewing it again; Ctrl-C leaves, and the next \`$SELF\` starts it again."
+      local_due=1
+      return 2
+    fi
+  elif [[ "$count" -eq 0 ]]; then
+    # Nothing left open: the step closes on this pass, and its round
+    # (found nothing, nothing to fix) ends the table the person last saw
+    # — unless that table is the one just printed on this head, by the
+    # pass on the way into step 4.
+    # Not to the topic: its line for this pass says nothing is open,
+    # and the numbers under it said the same again.
+    [[ "$fresh_pass" -eq 1 ]] && REVIEW_REPORT_QUIET=1 review_report_unshown "$wt" "$slug"
+    gate_reported=1
+  elif [[ "$count" -gt 0 ]]; then
+    # The round's table, the fix session's row with it (the session's
+    # end printed none, a pass being next: session_ended), where the
+    # person decides whether to go on fixing. Not to the topic: its
+    # line for this pass says what is open, and the fix session's start
+    # says the findings.
+    [[ "$fresh_pass" -eq 1 ]] && REVIEW_REPORT_QUIET=1 review_report "$wt" "$slug"
+    gate_reported=1
+    # Open by its own count, not by asking GitHub again: a finding in
+    # the conversation, or one still waiting to be posted, is no thread
+    # for the pull request to show.
+    word="open: the review on this machine leaves $count finding(s) open"
+    return 3
+  fi
+  return 2
 }
 
 # Step 4's polish round, two marks of two scopes. `steps.review.polish` is

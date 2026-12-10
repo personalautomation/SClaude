@@ -21,15 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDEMO = os.path.join(ROOT, "skills", "sdemo")
 sys.path.insert(0, SDEMO)
 sys.path.insert(0, os.path.join(ROOT, "sclaude", "lib", "core"))
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append(name)
-        print("FAIL %s\n  got:  %r\n  want: %r" % (name, got, want))
-    else:
-        print("ok   %s" % name)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 FAKE = dict(os.environ, SDEMO_VOICE_ENGINE="fake")
@@ -130,4 +123,4 @@ console.log(JSON.stringify({ why, secs, blank, dead, after, arrow: spokenFor("A 
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-sys.exit(1 if failures else 0)
+finish()

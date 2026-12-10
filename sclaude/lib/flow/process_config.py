@@ -354,14 +354,18 @@ def config_of(tree):
     return cfg
 
 
-def on_map(nid):
-    """A place on the map drawn now: the block itself, or the one the flow
-    goes on to when this config draws none (PASS). "" when neither."""
-    drawn = all_nodes()
+def passed(nid, drawn):
+    """A place among `drawn`: the block itself, or the one the flow goes on
+    to when they hold none (PASS). "" when neither."""
     hops = 0
     while nid and nid not in drawn and hops < len(PASS):
         nid, hops = PASS.get(nid, ""), hops + 1
     return nid if nid in drawn else ""
+
+
+def on_map(nid):
+    """A place on the map drawn now (passed)."""
+    return passed(nid, all_nodes())
 
 
 EXAMPLE_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config.example.json")

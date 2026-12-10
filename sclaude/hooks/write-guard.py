@@ -589,6 +589,12 @@ def refuses(payload, team, readonly, depth=0, allow=(), lenient=False, why=None)
         """What cannot be told is refused, or with --lenient only near a guarded place."""
         return not lenient or named()
 
+    def somewhere(where):
+        """An unknown directory (None) as the read-only checkout, the safe side."""
+        if where is not None:
+            return where
+        return readonly[0] if readonly and unknown() else cwd
+
     def is_team(path):
         # As resolved: `.sclaude/people/../team/policy.json` is the team's.
         full = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
@@ -611,7 +617,7 @@ def refuses(payload, team, readonly, depth=0, allow=(), lenient=False, why=None)
         found = calls(command, cwd, seen) or []
         visited = []
         for there in [cwd] + seen:
-            there = there if there is not None else (readonly[0] if readonly and unknown() else cwd)
+            there = somewhere(there)
             if there not in visited:
                 visited.append(there)
         subs = substitutions(command)
@@ -628,8 +634,7 @@ def refuses(payload, team, readonly, depth=0, allow=(), lenient=False, why=None)
         for words, where in found:
             inner = inner_command([words[0].rsplit("/", 1)[-1]] + [unmask(w) for w in words[1:]])
             if inner is not None:
-                nested.append((inner, where if where is not None else
-                               (readonly[0] if readonly and unknown() else cwd)))
+                nested.append((inner, somewhere(where)))
         for text, where in nested:
             if depth >= 3:
                 return "a command nested this deep cannot be judged"
@@ -754,11 +759,7 @@ def main():
     if reason == REASON and "--step" in argv:
         reason = STEP_TEAM_REASON
     if reason:
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        }}))
+        _failsafe.decide(reason)
     return 0
 
 

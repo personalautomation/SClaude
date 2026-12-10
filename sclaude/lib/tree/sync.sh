@@ -139,19 +139,29 @@ sync_fetch() {
 #                                      git without merge-tree --write-tree,
 #                                      which came in 2.38)
 merge_conflicts() {
-  local wt="$1" tip=HEAD branch rc=0
-  branch="$(sync_branch_name "$wt")" || branch=""
+  local wt="$1" tip rc=0
   if [[ "${2:-}" != nofetch ]]; then
     sync_fetch "$wt" || return 2
   fi
-  [[ -n "$branch" ]] && git -C "$wt" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
-    && tip="refs/remotes/origin/$branch"
+  tip="$(sync_pr_tip "$wt")"
   merge_conflicts_at "$wt" "$tip" || rc=$?
   if [[ "$rc" -eq 0 && "$tip" != HEAD ]] \
      && ! git -C "$wt" merge-base --is-ancestor HEAD "$tip" 2>/dev/null; then
     merge_conflicts_at "$wt" HEAD || rc=$?
   fi
   return "$rc"
+}
+
+# What the pull request merges: the branch's tip on origin as last fetched,
+# HEAD when origin does not have it.
+#
+#   sync_pr_tip <wt>   → a ref name
+sync_pr_tip() {
+  local branch
+  branch="$(sync_branch_name "$1")" \
+    && git -C "$1" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
+    && { printf '%s\n' "refs/remotes/origin/$branch"; return 0; }
+  printf 'HEAD\n'
 }
 
 # The same for one revision, with nothing fetched.
@@ -273,12 +283,9 @@ merge_build_check() {
 #
 #   merge_check_pair <wt>   → "<tip> <main>"
 merge_check_pair() {
-  local wt="$1" tip=HEAD branch
+  local wt="$1"
   [[ -n "$wt" ]] || { echo; return 0; }
-  branch="$(sync_branch_name "$wt")" \
-    && git -C "$wt" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
-    && tip="refs/remotes/origin/$branch"
-  printf '%s %s\n' "$(git -C "$wt" rev-parse "$tip" 2>/dev/null)" \
+  printf '%s %s\n' "$(git -C "$wt" rev-parse "$(sync_pr_tip "$wt")" 2>/dev/null)" \
     "$(git -C "$wt" rev-parse origin/main 2>/dev/null)"
 }
 
@@ -337,10 +344,18 @@ sync_push_pending() {
   git -C "$wt" merge-base --is-ancestor "$(sync_source)" HEAD 2>/dev/null || return 1
   ! merge_under_way "$wt" && tree_clean "$wt" || return 1
   merge_conflicts_at "$wt" HEAD >/dev/null || return 1
-  # The push's words are kept: the product's pre-push hook runs here, and a
-  # failure said without what it found leaves nothing to go on.
-  local push_out
-  if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$wt" push -q origin "$branch" 2>&1)"; then
+  sync_push "$wt" "$branch"
+}
+
+# The branch with main merged in, pushed; when the push fails, said with what
+# it said: the product's pre-push hook runs here, and a failure said without
+# what it found leaves nothing to go on. Extra arguments go to git push.
+#
+#   sync_push <wt> <branch> [<push option>...]   → 0 pushed, 2 the push failed
+sync_push() {
+  local wt="$1" branch="$2" push_out
+  shift 2
+  if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$wt" push -q "$@" origin "$branch" 2>&1)"; then
     warn "  $SYNC_FROM is merged into $branch here, but the push failed. Push it by hand:"
     warn "    git -C $wt push origin $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
@@ -409,14 +424,7 @@ sync_deferred() {
     return 1
   fi
   [[ -n "$(sync_origin_tip "$wt")" ]] || return 0
-  local push_out
-  if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$wt" push -q --no-verify origin "$branch" 2>&1)"; then
-    warn "  $SYNC_FROM is merged into $branch here, but the push failed. Push it by hand:"
-    warn "    git -C $wt push origin $branch"
-    [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
-    return 2
-  fi
-  return 0
+  sync_push "$wt" "$branch" --no-verify
 }
 
 # The files where a merge the sync session made left conflict markers: a
@@ -758,27 +766,25 @@ sync_with_main() {
   rm -f "$(done_marker "$wt")"
   local before; before="$(git -C "$wt" rev-parse -q --verify HEAD 2>/dev/null || true)"
   session_watch_start "$wt" "$session"
+  local -a how=(--session-id "$session")
   if [[ -n "$resume" ]]; then
+    how=(--resume "$session")
     if [[ -n "$unfinished" ]]; then
       prompt="The merge with \`$(sync_source)\` is still under way here: nothing is left unmerged, but it is not committed. Check it and carry on with the sync as agreed above."
     else
       prompt="The branch still does not merge with \`$(sync_source)\`. These files conflict now:"$'\n\n'"$(printf '    %s\n' "${files[@]}")"$'\n\n'"Carry on with the sync as agreed above."
     fi
-    ( cd "$wt" && dev_env_load "$wt" && claude_launch --resume "$session" \
-        --model "$SYNC_MODEL" --effort "$SYNC_EFFORT" \
-        --permission-mode "$(step_mode review)" "${extra[@]}" \
-        -n "$(session_label sync "$n")/$slug" "$prompt" )
   else
     prompt="$(SCLAUDE_V_BRANCH="$branch" SCLAUDE_V_CONFLICTS="$conflicts" SCLAUDE_V_UNFINISHED="$unfinished" \
       SCLAUDE_V_REVIEWED="$reviewed" SCLAUDE_V_FROM="$(sync_source)" SCLAUDE_V_FROM_PARTS="$from_parts" \
       SCLAUDE_V_FROM_MAIN="$([[ -z "$from_parts" ]] && echo 1)" \
       SCLAUDE_V_UNREVIEWED="$([[ -z "$reviewed" && -z "$from_parts" ]] && echo 1)" \
       render_prompt sync "$slug" "$pr" "$issue" "$wt")" || { session_watch_stop; return 1; }
-    ( cd "$wt" && dev_env_load "$wt" && claude_launch --session-id "$session" \
-        --model "$SYNC_MODEL" --effort "$SYNC_EFFORT" \
-        --permission-mode "$(step_mode review)" "${extra[@]}" \
-        -n "$(session_label sync "$n")/$slug" "$prompt" )
   fi
+  ( cd "$wt" && dev_env_load "$wt" && claude_launch "${how[@]}" \
+      --model "$SYNC_MODEL" --effort "$SYNC_EFFORT" \
+      --permission-mode "$(step_mode review)" "${extra[@]}" \
+      -n "$(session_label sync "$n")/$slug" "$prompt" )
   session_watch_stop
   session_closed "$(done_marker "$wt")" "$wt" "$session" "" "" sync "$n" || true
 
@@ -801,10 +807,9 @@ sync_with_main() {
   # its friction review reads the log, and changes sclaude where sclaude was in
   # the way (run_friction; an empty log costs nothing). Keyed by the sync's
   # run, as a step's session by its.
-  local runs; runs="$(sync_runs_info "$state" | cut -f1)"
   # Not finished, it holds the cycle as a step's does: the run stops, and
   # `sclaude <feature>` returns to it first.
-  if ! run_friction "$wt" "$slug" "sync-${runs:-1}"; then
+  if ! run_friction "$wt" "$slug" "sync-$n"; then
     info "  The feature waits for it: $SELF $slug"
     return 1
   fi

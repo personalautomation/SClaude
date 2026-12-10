@@ -10,6 +10,7 @@
 # file is long, and edited by more than one line of work at a time.
 import glob
 import html
+import json
 import os
 import re
 import time
@@ -22,6 +23,65 @@ NOTES_DIR = "notes"
 NOTE_KEEP = 24 * 3600
 # Telegram's limit on a message, with room for the markup.
 NOTE_MAX = 3800
+
+
+def read_json(path):
+    """A record kept beside the notes, {} when it is missing, unreadable or
+    not an object."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_whole(path, data):
+    """The bot's record written whole or not at all, compact, in a directory
+    that is there; an OSError is the caller's."""
+    from keepawake import project_config  # here: it imports topics, which imports this
+    project_config.sclaude_module("state_file").write(path, data, indent=None)
+
+
+def write_json(path, data):
+    """The record written whole or not at all; a failure is the next turn's."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_whole(path, data)
+    except OSError:
+        pass
+
+
+def pid_exists(pid):
+    """Whether a process has the pid, another user's counting too (EPERM);
+    processes.alive takes only this user's."""
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (ValueError, TypeError, ProcessLookupError):
+        return False
+    except PermissionError:
+        return True
+
+
+def sclaude_args(pid):
+    """The words of pid's command line when it runs sclaude, past a bash or
+    sh (and its options) that runs the script; [] for any other process, or
+    none. Read exactly (procinfo's argv_of), so a path with a space stays
+    one word. A note a killed run left behind outlives it, and its pid may
+    be another process's by now (after a reboot, or when pids come round)."""
+    from keepawake import project_config
+    try:
+        args = project_config.sclaude_module("procinfo").argv_of(int(pid))
+    except (ValueError, TypeError):
+        return []
+    while args and not args[-1]:
+        args = args[:-1]
+    if args and os.path.basename(args[0]) in ("bash", "sh"):
+        args = args[1:]
+        while args and args[0].startswith("-"):
+            args = args[1:]
+    return args if args and os.path.basename(args[0]) == "sclaude" else []
 
 
 def pending(channel):

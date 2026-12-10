@@ -27,6 +27,9 @@ render_prompt() {
   local step="$1" slug="$2" pr="${3:-}" issue="${4:-}" wt="${5:-}"
   local file="$PROMPTS/$step.md"
   [[ -f "$file" ]] || die "no prompt for step $step: $file"
+  # The tree the product's settings are read in: the feature's, or the main
+  # checkout's for a step that has none.
+  local root="${wt:-${REPO:-.}}"
 
   local -x SCLAUDE_V_FEATURE="$slug"
   local -x SCLAUDE_V_PR="${pr:-—}"
@@ -37,12 +40,12 @@ render_prompt() {
   # server, and the plain address is as good as any.
   local -x SCLAUDE_V_DEV_URL="http://localhost:3000"
   # The deferred file the friction note points at (deferred.sh).
-  local -x SCLAUDE_V_DEFERRED="$(deferred_file "${wt:-${REPO:-.}}" "$slug")"
+  local -x SCLAUDE_V_DEFERRED="$(deferred_file "$root" "$slug")"
   local -x SCLAUDE_V_DEV_PORT="3000"
   # The product's manuals as its config names them, for the prompts to say
   # where they are rather than one product's pages.
   local -x SCLAUDE_V_MANUALS
-  SCLAUDE_V_MANUALS="$(python3 "$LIB/cycle/manual_names.py" "${wt:-${REPO:-.}}" 2>/dev/null || true)"
+  SCLAUDE_V_MANUALS="$(python3 "$LIB/cycle/manual_names.py" "$root" 2>/dev/null || true)"
   # And its own database, when it has one: the conditional paragraph about it
   # drops out of the prompt otherwise.
   local -x SCLAUDE_V_DB_API=""
@@ -54,8 +57,8 @@ render_prompt() {
   # prompt says only what holds for this product (dev_command, testRunner,
   # product_uses).
   local -x SCLAUDE_V_DEV_CMD="the dev command" SCLAUDE_V_PLAYWRIGHT="" SCLAUDE_V_VERCEL=""
-  declare -F dev_command >/dev/null && SCLAUDE_V_DEV_CMD="$(dev_command "${wt:-${REPO:-.}}")"
-  [[ "$(project_get testRunner "${wt:-${REPO:-.}}" 2>/dev/null || echo playwright)" == playwright ]] \
+  declare -F dev_command >/dev/null && SCLAUDE_V_DEV_CMD="$(dev_command "$root")"
+  [[ "$(project_get testRunner "$root" 2>/dev/null || echo playwright)" == playwright ]] \
     && SCLAUDE_V_PLAYWRIGHT=1
   declare -F product_uses >/dev/null && product_uses vercel && SCLAUDE_V_VERCEL=1
   # The product's keys, which its sessions reach through the key broker
@@ -142,8 +145,9 @@ render_prompt() {
       fi
       local dropped; dropped="$(state_get "$pstate" parts.dropped 2>/dev/null || true)"
       if [[ "$dropped" =~ ^[0-9]+$ ]]; then
-        SCLAUDE_V_PARTS_DROPPED="$dropped-$(state_get "$pstate" parts.total)"
-        [[ "$dropped" == "$(state_get "$pstate" parts.total)" ]] && SCLAUDE_V_PARTS_DROPPED="$dropped"
+        local total; total="$(state_get "$pstate" parts.total)"
+        SCLAUDE_V_PARTS_DROPPED="$dropped-$total"
+        [[ "$dropped" == "$total" ]] && SCLAUDE_V_PARTS_DROPPED="$dropped"
       fi
     fi
   fi

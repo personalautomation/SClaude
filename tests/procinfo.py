@@ -23,14 +23,8 @@ LIB = os.path.join(ROOT, "sclaude", "lib")
 sys.path.insert(0, os.path.join(LIB, "core"))
 import procinfo  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    print(("PASS  " if got == want else "FAIL  ") + name)
-    if got != want:
-        failures.append(name)
-        print("  want: %r\n  got:  %r" % (want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def sh(body):
@@ -165,7 +159,4 @@ for sub in sorted(set(called)):
         else [sub, "PATH=" + os.environ.get("PATH", "")]
     check("procinfo.py takes %s" % sub, procinfo.main(args) != 2, True)
 
-if failures:
-    print("FAILED: %d" % len(failures))
-    sys.exit(1)
-print("all good")
+finish()

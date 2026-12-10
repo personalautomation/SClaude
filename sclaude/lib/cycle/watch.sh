@@ -34,14 +34,7 @@ watch_dir() {
 # disk or a hand would stay dead, and a dead watch file is indistinguishable
 # from a feature nobody is waiting on.
 watch_state() {
-  local slug="$1" dir; dir="$(watch_dir)"
-  mkdir -p "$dir" 2>/dev/null || return 1
-  local file="$dir/$slug.json"
-  if [[ ! -s "$file" ]] || ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
-       "$file" 2>/dev/null; then
-    echo '{}' > "$file" || return 1
-  fi
-  echo "$file"
+  record_file "$(watch_dir)" "$1"
 }
 
 # Begin watching a feature. Called once the preview regression is green and the

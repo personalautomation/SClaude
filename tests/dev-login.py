@@ -29,15 +29,8 @@ PROXY = os.path.join(ROOT, "bin", "sclaude-proxy")
 # The first line of skills/sdemo/deeplink.js, by which the proxy finds it in a page.
 PROXY_HEAD = re.search(r'DEMO_SCRIPT_HEAD = "(.*)"', open(PROXY).read()).group(1)
 
-failures = []
-total = 0
-
-
-def check(name, got, want):
-    global total
-    total += 1
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def free_port():
@@ -321,10 +314,7 @@ def main():
         dev.shutdown()
         shutil.rmtree(root, ignore_errors=True)
 
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("%d/%d passed" % (total - len(failures), total))
-    return 1 if failures else 0
+    finish()
 
 
 # gh for demo.py's issue comment: the issue's comments live in a JSON file.

@@ -200,11 +200,7 @@ STRINGS = {
     "chrome.stopbrowser": ("⏹ Chrome", "⏹ Chrome"),
     "chrome.up":         ("✅ браузер запущен", "✅ browser running"),
     "chrome.down":       ("⏹ браузер не запущен", "⏹ browser not running"),
-    "chrome.output":     ("<b>chrome-debug</b>\n<pre>%(body)s</pre>",
-                          "<b>chrome-debug</b>\n<pre>%(body)s</pre>"),
     "chrome.start":      ("▶️ Запустить", "▶️ Start"),
-    "chrome.restart":    ("🔄 Перезапуск", "🔄 Restart"),
-    "chrome.stop":       ("⏹ Остановить", "⏹ Stop"),
 
     # settings
     "svc.title":         ("<b>Настройки</b>", "<b>Settings</b>"),
@@ -254,8 +250,6 @@ STRINGS = {
     "lang.name.en":      ("английский", "English"),
     "lang.auto.now":     ("как в Telegram (%(what)s)",
                           "following Telegram (%(what)s)"),
-    "lang.set":          ("🌍 Язык: <b>%(now)s</b>.",
-                          "🌍 Language: <b>%(now)s</b>."),
 
     # The docs. Split into sections: Telegram has a ceiling of 4096 bytes per
     # message, and both the installation and the design need telling.
@@ -319,7 +313,6 @@ STRINGS = {
     "code.nopassword":   ("Пароль — в ~/.config/code-server/config.yaml",
                           "The password is in ~/.config/code-server/config.yaml"),
     "code.folder":       ("Открыт: <b>%(name)s</b>", "Open in: <b>%(name)s</b>"),
-    "code.reopen":       ("📂 Открыть %(name)s", "📂 Open %(name)s"),
     "code.restart":      ("🔄 Перезапуск", "🔄 Restart"),
     "code.stop":         ("⏹ Остановить", "⏹ Stop"),
 
@@ -396,7 +389,6 @@ STRINGS = {
                           "Code-server will be about it."),
     "menu.machine":      ("💻 Весь ноутбук", "💻 The whole machine"),
     "card.devpage":      ("\n\n🖥 Dev-сервер: %(state)s", "\n\n🖥 Dev server: %(state)s"),
-    "card.codepage":     ("\n💻 code-server запущен.", "\n💻 code-server is running."),
     "card.phonelink":    ("с телефона", "from the phone"),
     "card.nodev":        ("\n\n🖥 Dev-сервера у фичи ещё нет.",
                           "\n\n🖥 The feature has no dev server yet."),
@@ -780,11 +772,6 @@ STRINGS = {
                           "Extended until <b>%(at)s</b>."),
 
     # holders
-    "hold.hard":         ("🔒 Идёт удалённая работа — сна не будет, пока это так.\n"
-                          "Держат: %(who)s.",
-                          "🔒 Remote work in progress — no sleep while that "
-                          "holds.\nHeld by: %(who)s."),
-    "hold.ssh":          ("SSH", "SSH"),
     "hold.code":         ("сессия code-server", "code-server session"),
     "hold.codesrv":      ("служба code-server", "code-server service"),
     "hold.tailnet":      ("трафик в tailnet", "tailnet traffic"),

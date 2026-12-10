@@ -49,10 +49,8 @@ FIELDS = ("number,title,body,state,url,labels,milestone,issueType,parent,"
 MAX_BLOCKERS = 10
 MAX_LINKS = 50
 
-# A blocker body is cut here. The snapshot travels to render_prompt.py as one
-# environment variable, and Linux refuses an exec whose single variable passes
-# 128 KiB: ten bodies at the 64 KiB GitHub allows would stop step 1 from
-# starting at all. Ten at this size leave room for everything else.
+# A blocker body is cut here, in UTF-8 bytes: ten bodies at the 64 KiB GitHub
+# allows would bury the issue itself under its blockers.
 MAX_BODY = 6000
 
 # How many mentioned numbers one query asks about. Only MAX_LINKS are shown,
@@ -77,18 +75,7 @@ BODY_FIELDS = BRIEF_FIELDS + " body"
 
 
 def fetch(number, cwd=None):
-    try:
-        done = subprocess.run(
-            ["gh", "issue", "view", str(number), "--json", FIELDS],
-            cwd=cwd, capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if done.returncode != 0:
-        return None
-    try:
-        return json.loads(done.stdout)
-    except ValueError:
-        return None
+    return issue_comments.view(number, FIELDS, cwd)
 
 
 def head(issue):
@@ -172,10 +159,7 @@ def link_total(issue, field):
 
 def cut(text, number):
     """A body no longer than MAX_BODY, saying where the rest is."""
-    if len(text) <= MAX_BODY:
-        return text
-    return (text[:MAX_BODY].rstrip() + "\n\n_…cut at %d characters; the rest: "
-            "`gh issue view %s`._" % (MAX_BODY, number))
+    return issue_comments.cut(text, MAX_BODY, "gh issue view %s" % number)
 
 
 def line(it, mark=""):
@@ -211,21 +195,23 @@ def mentions(issue, skip):
 
 
 def neighbours(issue):
-    """The neighbours, one line each: the title and state have already arrived.
+    """The neighbours, one line each — the title and state have already
+    arrived — and the numbers those lines show.
 
     The links arrive as an object {"nodes": [...], "totalCount": N} rather than
     a list — and that is not a formatting detail. Iterating such an object gives
     string keys, isinstance(..., dict) discards them, and the "Links" section
     quietly did not print at all: step 1 never saw either sub-issues or blockers.
     """
-    out = []
+    out, shown = [], set()
     for field, label in (("subIssues", "Sub-issues"),
                          ("blocking", "Blocking")):
-        rows, _ = capped(link_nodes(issue, field), link_total(issue, field))
+        rows, kept = capped(link_nodes(issue, field), link_total(issue, field))
+        shown.update(it.get("number") for it in kept)
         if rows:
             out.append("- **%s:**" % label)
             out.extend(rows)
-    return out
+    return out, shown
 
 
 def render(number, cwd=None):
@@ -329,9 +315,10 @@ def render(number, cwd=None):
             out.extend(rows)
             out.append("")
 
-    links = neighbours(issue)
-    for field in ("subIssues", "blocking"):
-        shown.update(it.get("number") for it in link_nodes(issue, field))
+    # As for the siblings: a link the cap left out is still listed if the
+    # description mentions it.
+    links, linked = neighbours(issue)
+    shown |= linked
     pointed = briefs(mentions(issue, shown), issue.get("url"), cwd)
     if pointed:
         links.append("- **Mentioned in the description:**")

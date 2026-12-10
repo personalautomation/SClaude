@@ -209,6 +209,8 @@ session_watch_start() {
     # terminal closed) watched on with nobody to act on what it saw, and
     # told the phone what the live one told it too.
     owner=$$
+    # The claude process, found by its session id in its arguments alone.
+    close_claude() { pkill -TERM -f -- "(--session-id|--resume) ($ids)( |$)" 2>/dev/null || true; }
     while sleep "${SESSION_POLL:-5}"; do
       kill -0 "$owner" 2>/dev/null || exit 0
       word="$(cat "$ctl" 2>/dev/null || true)"
@@ -219,7 +221,7 @@ session_watch_start() {
         # /exit would close it.
         [[ "$kind" == retro || -s "$done" ]] || echo "closed from sclaude's terminal ([n])" > "$done"
         rm -f "$watched_mark"
-        pkill -TERM -f -- "(--session-id|--resume) ($ids)( |$)" 2>/dev/null || true
+        close_claude
         exit 0
       fi
       if [[ "$word" == restart ]]; then
@@ -238,7 +240,7 @@ session_watch_start() {
         started="$(date +%s.%N)"
         ended="" seen="" verdict=""
         echo restarting > "$ctl"
-        pkill -TERM -f -- "(--session-id|--resume) ($ids)( |$)" 2>/dev/null || true
+        close_claude
         continue
       fi
       size="$(stat -c %s "$transcript" 2>/dev/null || echo 0)"
@@ -281,7 +283,7 @@ session_watch_start() {
           if (( $(date +%s) >= due )); then
             acted="$huuid"
             echo "$huuid" > "$limit_file"
-            pkill -TERM -f -- "(--session-id|--resume) ($ids)( |$)" 2>/dev/null || true
+            close_claude
           fi
         fi
         continue
@@ -348,7 +350,7 @@ session_watch_start() {
             # No watcher from here: the keys that need one are not offered
             # to a launch after this (session_key_has).
             rm -f "$watched_mark"
-            pkill -TERM -f -- "(--session-id|--resume) ($ids)( |$)" 2>/dev/null || true
+            close_claude
             exit 0
           fi ;;
         *) ended="" ;;

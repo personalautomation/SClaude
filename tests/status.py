@@ -26,17 +26,8 @@ import issue_context
 from issue_chain import MAX_DEPTH, chain, chain_numbers, nodes, progress
 from issue_comments import AC_OPEN, REQUEST, STATUS
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 URL = "https://github.com/o/r/issues/%s#issuecomment-%s"
@@ -237,6 +228,19 @@ check_true("links-count-by-total",
            "7 more" in issue_context.capped(many[:3], total=10, limit=3)[0][-1])
 check_true("links-closed-go-first-out", not any(" I3 " in r for r in cut))
 check_true("links-count-the-rest", "5 more" in cut[-1])
+# A sub-issue the cap left out of the links is still listed when the
+# description mentions it.
+subs = [{"number": 100 + n, "title": "S%d" % n, "state": "OPEN"}
+        for n in range(issue_context.MAX_LINKS + 1)]
+last = subs[-1]["number"]
+ISSUES[8] = {"number": 8, "title": "Epic too", "state": "OPEN",
+             "url": "https://github.com/o/r/issues/8",
+             "body": "Start with #%d." % last, "comments": [],
+             "subIssues": {"nodes": subs, "totalCount": len(subs)}}
+ISSUES[last] = subs[-1]
+capped_links = issue_context.render(8)
+check_true("context-capped-link-mentioned",
+           "Mentioned in the description:**\n  - #%d" % last in capped_links)
 check("context-mention-skips-shown-and-foreign",
       issue_context.mentions(ISSUES[7], {7, 3, 5, 30}), [24])
 
@@ -330,6 +334,8 @@ try:
     # A loop A → B → A is broken off rather than spun.
     issue_chain.fetch = stub({1: issue(1, 2), 2: issue(2, 1)})
     check("chain-cycle", [i["number"] for i in chain(1)], [1, 2])
+    # As main() passes it, a string: the loop back is still seen.
+    check("chain-cycle-from-argv", [i["number"] for i in chain("1")], [1, 2])
 
     # A pathological depth is cut off by the limit.
     deep = {n: issue(n, n + 1) for n in range(1, 16)}
@@ -534,13 +540,13 @@ for empty in ("", "null"):
     check_true("no-change-outcome-has-no-pr-%s" % (empty or "empty"),
                "Pull request #" not in nc and "no pull request" in nc)
 no_change_sh = io.open(os.path.join(lib, "cycle", "no_change.sh"), encoding="utf-8").read()
-finish = re.search(r'^no_change_finish\(\) \{.*?^\}', no_change_sh, re.M | re.S).group(0)
+no_change = re.search(r'^no_change_finish\(\) \{.*?^\}', no_change_sh, re.M | re.S).group(0)
 check_true("no-change-finish-writes-the-status",
-           'run_status "$slug" "$issue" "" "" 0 0 "$wt"' in finish)
-check_true("no-change-finish-sets-the-end-date", "issue_end_date" in finish)
+           'run_status "$slug" "$issue" "" "" 0 0 "$wt"' in no_change)
+check_true("no-change-finish-sets-the-end-date", "issue_end_date" in no_change)
 # Closed first, so the epilogue reads the issue as it ends (see below).
 check_true("no-change-close-before-status",
-           finish.find("issue_close_done") < finish.find("run_status"))
+           no_change.find("issue_close_done") < no_change.find("run_status"))
 
 
 # --- a red production keeps its label and gains a mark -----------------------
@@ -746,9 +752,4 @@ for _name, _state, _merge, _want in (
                           env=dict(os.environ, PATH=_bin + ":" + os.environ["PATH"])).stdout.strip()
     check_true("prod-carries-feature-" + _name.replace(" ", "-").replace("'", ""), _out == _want)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  expected: %r\n  got:      %r" % (name, want, got))
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

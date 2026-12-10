@@ -5,6 +5,11 @@
 
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
+import state_file  # noqa: E402
 
 
 DIR = os.path.join(".sclaude", "local", "dora")
@@ -24,7 +29,6 @@ def load(path, default):
 
 
 def save(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    """Written whole, under a temporary name of its own: two builds at once
+    sharing one <path>.tmp would rename each other's half into place."""
+    state_file.write(path, data, indent=1)

@@ -32,17 +32,8 @@ import tempfile
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib", "improve",
                       "local_branches.py")
 
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(repo, *args):
@@ -220,7 +211,4 @@ check("the workshop's place is workshop_dir's",
 check("the workbench's place is workbench_dir's",
       ('WORKBENCH_HEAD = "sclaude-workshop-"' in own, "workbench_dir() { printf '%s/sclaude-workshop-%s\\n'" in workbench), (True, True))
 
-if failures:
-    print("\n%d failed: %s" % (len(failures), ", ".join(failures)))
-    sys.exit(1)
-print("\nall passed")
+finish()

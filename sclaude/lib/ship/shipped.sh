@@ -41,37 +41,35 @@ deploy_head() {
 # Records what a successful deploy put on hosting. Silent on failure: a deploy
 # that worked must not be reported as broken because a note could not be filed.
 deploy_remember() {
-  local wt="$1" stage="$2" sha url
+  local wt="$1" stage="$2" state="$1/.sclaude/local/feature/state.json" sha url
   # Deployed, by whichever way: a failure recorded before is over
   # (regression_fix_block would tell a later session of it).
-  state_set "$wt/.sclaude/local/feature/state.json" "regression.$stage.deploy_failed" null 2>/dev/null || true
-  state_set "$wt/.sclaude/local/feature/state.json" "regression.$stage.after_failure" null 2>/dev/null || true
+  state_set "$state" "regression.$stage.deploy_failed" null 2>/dev/null || true
+  state_set "$state" "regression.$stage.after_failure" null 2>/dev/null || true
   sha="$(deploy_head "$wt" "$stage")" || return 0
   [[ -n "$sha" ]] || return 0
-  state_set "$wt/.sclaude/local/feature/state.json" "deploy.$stage.sha" "$sha" 2>/dev/null || true
-  # The pull request it was shipped for: the process map tells by it whether
-  # production carries the feature (prod_held in process_position.py), with no GitHub.
-  local pr
-  pr="$(state_get "$wt/.sclaude/local/feature/state.json" pr 2>/dev/null || true)"
-  [[ "$stage" == "prod" && "$pr" =~ ^[0-9]+$ ]] \
-    && state_set "$wt/.sclaude/local/feature/state.json" deploy.prod.pr "$pr" 2>/dev/null || true
-
-  # For prod, the deployment's own address as well as the commit. `vercel
-  # rollback` takes a url or an id and cannot be given a sha, so a record that
-  # holds only the commit describes what we shipped without naming the thing
-  # that could be moved away from. Asked of hosting rather than captured from
+  state_set "$state" "deploy.$stage.sha" "$sha" 2>/dev/null || true
+  # For prod, the pull request it was shipped for — the process map tells by
+  # it whether production carries the feature (prod_held in
+  # process_position.py), with no GitHub — and the deployment's own address
+  # as well as the commit. `vercel rollback` takes a url or an id and cannot
+  # be given a sha, so a record that holds only the commit describes what we
+  # shipped without naming the thing that could be moved away from. Asked of hosting rather than captured from
   # the deploy's output: `vercel --prod` runs inside run_block's subshell, which
   # hands back a pass or a fail and nothing else.
   if [[ "$stage" == "prod" ]]; then
+    local pr
+    pr="$(state_get "$state" pr 2>/dev/null || true)"
+    [[ "$pr" =~ ^[0-9]+$ ]] && state_set "$state" deploy.prod.pr "$pr" 2>/dev/null || true
     url="$(vercel_prod_current | cut -f1)" || url=""
-    [[ -n "$url" ]] && state_set "$wt/.sclaude/local/feature/state.json" deploy.prod.url "$url" \
+    [[ -n "$url" ]] && state_set "$state" deploy.prod.url "$url" \
       2>/dev/null || true
     # A fresh ship ends the rolled-back state. The mark is what makes
     # deploy_unchanged answer "changed" while production serves an older
     # release than main's HEAD; leaving it set after the next deploy would make
     # that answer permanent, and the skip it exists to prevent would never
     # happen again.
-    state_set "$wt/.sclaude/local/feature/state.json" rollback.prod.code null 2>/dev/null || true
+    state_set "$state" rollback.prod.code null 2>/dev/null || true
   fi
 }
 
@@ -86,8 +84,8 @@ deploy_remember() {
 # False on everything unknown — no record, no git, an unreadable HEAD. The
 # question is "do we know this is pointless", and not knowing is not a yes.
 deploy_unchanged() {
-  local wt="$1" stage="$2" was now
-  was="$(state_get "$wt/.sclaude/local/feature/state.json" "deploy.$stage.sha" 2>/dev/null || true)"
+  local wt="$1" stage="$2" state="$1/.sclaude/local/feature/state.json" was now
+  was="$(state_get "$state" "deploy.$stage.sha" 2>/dev/null || true)"
   [[ -n "$was" && "$was" != "null" ]] || return 1
 
   # A rolled-back production is never unchanged, whatever the commits say.
@@ -101,7 +99,7 @@ deploy_unchanged() {
   # Cleared by the deploy that follows: deploy_remember writes a new sha, and
   # the code below stops matching until the fix is itself shipped.
   if [[ "$stage" == "prod" ]] \
-     && [[ "$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.code 2>/dev/null || true)" == "done" ]]; then
+     && [[ "$(state_get "$state" rollback.prod.code 2>/dev/null || true)" == "done" ]]; then
     return 1
   fi
 

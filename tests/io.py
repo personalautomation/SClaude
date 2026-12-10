@@ -30,12 +30,8 @@ os.environ.pop("SCLAUDE_FROM_PHONE", None)
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def run_bash(script, cwd, stdin="", timeout=20):
@@ -676,11 +672,7 @@ def main():
         check("an empty label removes the whole list", "options" in q, False)
         check("the form is intact in doing so", q.get("form"), "pick:3")
 
-        total = 67
-        for name, want, got in failures:
-            print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-        print("%d/%d passed" % (total - len(failures), total))
-        return 1 if failures else 0
+        finish()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

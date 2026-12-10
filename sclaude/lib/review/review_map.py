@@ -19,8 +19,8 @@
 #     to the tree's HEAD), each hunk placed by its line in the newer version,
 #     so a place keeps its spot as the file grows around it;
 #   * the threads: GitHub's review threads (path, line, the commit a comment
-#     was posted on), and how each ended — fixed, declined ("Left as it is",
-#     decline_of), the person's to decide (review-yours; one a night decided
+#     was posted on), and how each ended — fixed, declined (resolved with
+#     "Left as it is" its last decision, decline_of), the person's to decide (review-yours; one a night decided
 #     is theirs too, the map does not tell it apart) or noted as undoing a settled fix (review-reversals: a reversal
 #     for good, however it was resolved later);
 #   * the findings the review put in the conversation, their file not in the
@@ -59,13 +59,13 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import claude_usage  # noqa: E402
 import cycle_steps  # noqa: E402
 import pr_context  # noqa: E402
+import review_log  # noqa: E402
 import review_report  # noqa: E402
 from local_review import FROM_LOCAL, JOURNAL, NOT_IN_DIFF  # noqa: E402
 import process_config  # noqa: E402
 import review_blocks  # noqa: E402
 from review_blocks import FEATURE_BLOCKS  # noqa: E402
 
-STATE = ".sclaude/local/feature/state.json"
 HISTORY = ".sclaude/local/feature/history.jsonl"
 REVERSALS = ".sclaude/local/feature/review-reversals"  # reversals_file in review_round.sh
 
@@ -107,11 +107,19 @@ MOVE_ALL = 0.8
 
 def ts(text):
     """An ISO time, with Z or an offset, as epoch seconds; None."""
-    import datetime
     try:
         return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
     except (TypeError, ValueError):
         return None
+
+
+def fork_point(tree, rev):
+    """Where <rev> forks from main, the first main the tree knows; ""."""
+    for main in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+        base = (git(tree, "merge-base", main, rev) or "").strip()
+        if base:
+            return base
+    return ""
 
 
 def git(tree, *args):
@@ -149,16 +157,12 @@ def jsonl(path):
 
 
 def repo_of(tree, state):
-    if state.get("repo"):
-        return state["repo"]
-    url = (git(tree, "remote", "get-url", "origin") or "").strip()
-    m = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?$", url)
-    return m.group(1) if m else ""
+    return state.get("repo") or review_log.repo_of(tree)
 
 
 # --- the rounds ----------------------------------------------------------------
 
-def rounds_of(tree, pr):
+def rounds_of(tree, pr, since=False):
     """The review's rounds on this pull request: the review report's rows
     (journal_runs in review_report.py — the one grouping of the journal),
     in order of time, each with its row's number (`seq`) and its count among
@@ -169,7 +173,8 @@ def rounds_of(tree, pr):
     found and read nothing that counts, and the commits after it are its
     fixes."""
     # As the report reads them: the pull request's rows, from its opening on.
-    since = review_report.pr_created(tree, pr) if pr else None
+    if since is False:
+        since = review_report.pr_created(tree, pr) if pr else None
     runs = review_report.journal_runs(os.path.join(tree, JOURNAL), since, pr or None)
     out, count = [], {}
     for j, run in enumerate(runs):
@@ -615,13 +620,18 @@ def threads_of(tree, nodes, rounds):
         # 2026-11-15: whether one resolved without a decline was applied
         # after all or left by hand cannot be told — a subagent's brief, a
         # reply's commit, a fix near its line each misread one case.
+        # Declined only once resolved, as the report and step 4's gate count
+        # it: an open thread with a "Left as it is" reply was reopened by the
+        # person, or its resolve call failed — it is open (the user's word,
+        # 2026-12-09).
+        left = bool(t.get("isResolved") and pr_context.decline_of(comments[1:]))
         if url in reversed_:
             outcome = "reversal"
         elif url in yours:
             # Decided at night or not, it waits for the person: one colour
             # (the user's word, 2026-11-17).
             outcome = "yours"
-        elif pr_context.decline_of(comments[1:]):
+        elif left:
             outcome = "declined"
         elif t.get("isResolved"):
             outcome = "fixed"
@@ -633,7 +643,9 @@ def threads_of(tree, nodes, rounds):
         # the thread's time.
         same = [i for i, x in enumerate(rounds) if x["head"] == commit]
         r = max([i for i in same if rounds[i]["t"] <= (ts(at) or 0)] or same[:1]) if same else None
-        line = t.get("originalLine") or t.get("line") or 0
+        # A local finding taken on its file has no line on GitHub: its first
+        # line names it (pr_context.outside_diff), as the report reads it.
+        line = t.get("originalLine") or t.get("line") or pr_context.outside_diff(first.get("body")) or 0
         if r is None:
             r = round_at(rounds, ts(at))
             # Posted on a commit between round heads: its line is carried to
@@ -646,13 +658,12 @@ def threads_of(tree, nodes, rounds):
                     "resolvedBy": ((t.get("resolvedBy") or {}).get("login")) or "",
                     # How a reversal's thread ended, for its hover: the
                     # outcome alone no longer says it.
-                    "resolved": bool(t.get("isResolved")), "left": bool(pr_context.decline_of(comments[1:])),
+                    "resolved": bool(t.get("isResolved")), "left": left,
                     "title": headline(first.get("body")),
                     "minor": pr_context.minor_of(first.get("body")) if bot else None,
                     # What the review last said a fix left out, for the hover:
-                    # only while the thread is open and not drawn declined.
-                    "stillOpen": "" if t.get("isResolved") or pr_context.decline_of(comments[1:])
-                    else pr_context.still_open_said([c.get("body") or "" for c in comments[1:]]),
+                    # only while the thread is open.
+                    "stillOpen": "" if t.get("isResolved") else pr_context.still_open_said([c.get("body") or "" for c in comments[1:]]),
                     # Not the review's "Still open:" reply: its signature
                     # names a head, which replied() would take for the fix,
                     # and its words may name another thread (cites).
@@ -681,9 +692,9 @@ def conversation_comments(tree, pr, repo):
 def conversation_findings(rounds, comments):
     """The review's findings posted in the conversation, as threads: on
     their file and line, in the round that posted them, `conv` set. No
-    thread holds them, so none is resolved: one is declined when a later
-    comment leaves it as it is and names its place, links it or quotes its
-    title, fixed when a fix of its round answers it (set once the fixes are
+    thread holds them, so none can be resolved or reopened: one is declined
+    when a later comment leaves it as it is (the decline is its end) and
+    names its place, links it or quotes its title, fixed when a fix of its round answers it (set once the fixes are
     placed), else open."""
     out = []
     for k, c in enumerate(comments):
@@ -1312,7 +1323,7 @@ def hands_of(tree, rounds, threads):
     return out
 
 
-def costs_of(tree, rounds):
+def costs_of(tree, rounds, since=None):
     """{round: dollars}, as the review's report prices it: each pass by its
     session (stopped ones too), and each launch of a fix session on the
     last round begun before the launch began (review_report.py, from the
@@ -1326,7 +1337,9 @@ def costs_of(tree, rounds):
             if cost is not None:
                 out[i] = out.get(i, 0.0) + cost
     groups = [{"at": datetime.datetime.fromtimestamp(r["t"], datetime.timezone.utc)} for r in rounds]
-    people = review_report.sessions(tree, groups[0]["at"])
+    # The sessions from the pull request's opening, as the report takes them:
+    # one that ended before the first round still prices that round.
+    people = review_report.sessions(tree, since)
     who = review_report.fixers(groups, people)
     for k, person in enumerate(people):
         mine = [i for i, m in enumerate(who) if k in m]
@@ -1339,10 +1352,11 @@ def costs_of(tree, rounds):
 # --- the whole -----------------------------------------------------------------
 
 def build(tree):
-    state = read_json(os.path.join(tree, STATE), {})
+    state = review_report.feature_state(tree)
     pr = str(state.get("pr") or "")
     repo = repo_of(tree, state)
-    rounds = rounds_of(tree, pr)
+    since = review_report.pr_created(tree, pr) if pr else None
+    rounds = rounds_of(tree, pr, since)
     if not rounds:
         return {"pr": pr, "rounds": [], "files": [], "hunks": [], "threads": [], "hands": []}
     head = (git(tree, "rev-parse", "HEAD") or "").strip()
@@ -1382,11 +1396,7 @@ def build(tree):
                 (fixes if h["path"] in own else carried).append(h)
     # The files: what the pull request changed by its first round, and every
     # file a fix or a thread touched since.
-    base = ""
-    for main in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
-        base = (git(tree, "merge-base", main, rounds[0]["head"]) or "").strip()
-        if base:
-            break
+    base = fork_point(tree, rounds[0]["head"])
     paths = []
     # The development before the review: the code the pull request wrote by
     # its first round, per file, and when its first commit was made.
@@ -1417,14 +1427,12 @@ def build(tree):
     # now (main merged in since is not the feature's): what the page's
     # summary opens with, before the development's share and the rounds'.
     total = None
-    for main in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
-        fork = (git(tree, "merge-base", main, ends[-1]) or "").strip()
-        if fork:
-            total = [0, 0]
-            for h in hunks(tree, fork, ends[-1]):
-                total[0] += h["add"]
-                total[1] += h["del"]
-            break
+    fork = fork_point(tree, ends[-1])
+    if fork:
+        total = [0, 0]
+        for h in hunks(tree, fork, ends[-1]):
+            total[0] += h["add"]
+            total[1] += h["del"]
     absent_end = absent_files(tree, ends[-1], paths)
     for r in rounds:
         sessions = r["sessions"]
@@ -1513,7 +1521,7 @@ def build(tree):
         h.pop("i", None)
     for t in threads:
         t.pop("_replies", None)
-    costs = costs_of(tree, rounds)
+    costs = costs_of(tree, rounds, since)
     for i, r in enumerate(rounds):
         r["cost"] = round(costs[i], 2) if i in costs else None
         r.pop("sessions", None)

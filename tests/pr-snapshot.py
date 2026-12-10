@@ -30,12 +30,8 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import pr_context  # noqa: E402
 import local_review  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def thread(k, path, size=200):
@@ -238,8 +234,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

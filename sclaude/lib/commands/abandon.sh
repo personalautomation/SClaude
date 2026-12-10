@@ -22,6 +22,15 @@
 # action separately, and refusing one does not cancel the rest: sometimes the
 # branches need tearing down while the issue stays.
 
+# GitHub's state of a pull request or an issue (OPEN, MERGED, CLOSED), empty
+# when there is no repository or gh to ask.
+#
+#   abandon_gh_state pr|issue <number> <repo>
+abandon_gh_state() {
+  [[ -n "$3" ]] && command -v gh >/dev/null 2>&1 || return 0
+  gh "$1" view "$2" --repo "$3" --json state --jq .state 2>/dev/null
+}
+
 # What the feature has to its name, one line per trace:
 #
 #   <kind>\t<what exactly>\t<explanation>
@@ -33,6 +42,8 @@
 # picture before agreeing to the first piece. Asking "remove the worktree?"
 # without showing that a branch, a PR and an issue stand behind it means leading
 # them blind.
+#
+#   abandon_traces <wt> [<pr>]   — <pr> found already, when the state has none
 abandon_traces() {
   # `state` on a line of its own, and this is a fix rather than a style: bash
   # assigns a `local` list left to right and does not see a name from the same
@@ -50,6 +61,7 @@ abandon_traces() {
   pr="$(state_get "$state" pr || true)"
   [[ "$issue" == "null" ]] && issue=""
   [[ "$pr" == "null" ]] && pr=""
+  [[ -n "${2:-}" ]] && pr="$2"
 
   dirty="$(worktree_dirt "$wt")"
   if [[ -n "$dirty" ]]; then
@@ -95,7 +107,7 @@ abandon_traces() {
               --json number --jq '.[0].number' 2>/dev/null)" || pr=""
     fi
     if [[ -n "$pr" ]]; then
-      pr_state="$(gh pr view "$pr" --repo "$repo" --json state --jq .state 2>/dev/null)" || pr_state=""
+      pr_state="$(abandon_gh_state pr "$pr" "$repo")" || pr_state=""
       case "$pr_state" in
         OPEN)   printf 'pr\t#%s\t%s\n' "$pr" "open — will be closed, not deleted" ;;
         MERGED) printf 'pr\t#%s\t%s\n' "$pr" "already merged — left alone" ;;
@@ -103,7 +115,7 @@ abandon_traces() {
       esac
     fi
     if [[ -n "$issue" ]]; then
-      issue_state="$(gh issue view "$issue" --repo "$repo" --json state --jq .state 2>/dev/null)" || issue_state=""
+      issue_state="$(abandon_gh_state issue "$issue" "$repo")" || issue_state=""
       case "$issue_state" in
         OPEN)   printf 'issue\t#%s\t%s\n' "$issue" "open — will be closed as not planned" ;;
         CLOSED) printf 'issue\t#%s\t%s\n' "$issue" "already closed — nothing to do" ;;
@@ -147,9 +159,16 @@ cmd_abandon() {
     parts_split "$state" || part_others=""
   fi
 
+  # The pull request by its branch when the state has none: step 3 may not
+  # have reached capture_pr (abandon_traces).
+  if [[ -z "$pr" && -n "$branch" && -n "$repo" ]] && command -v gh >/dev/null 2>&1; then
+    pr="$(gh pr list --repo "$repo" --head "$branch" --state open --limit 1 \
+            --json number --jq '.[0].number' 2>/dev/null)" || pr=""
+  fi
+
   echo ""
   info "Looking at what feature '$slug' has left around…"
-  traces="$(abandon_traces "$wt")"
+  traces="$(abandon_traces "$wt" "$pr")"
 
   echo ""
   echo "${BOLD}Feature '$slug' — everything it has:${OFF}"
@@ -224,17 +243,10 @@ cmd_abandon() {
   # We close rather than delete: deleting a PR through the API is not possible at
   # all, and there is no need — a closed PR remains the history of the decision
   # not to do this work.
-  if [[ -n "$repo" ]] && command -v gh >/dev/null 2>&1; then
-    if [[ -z "$pr" && -n "$branch" ]]; then
-      pr="$(gh pr list --repo "$repo" --head "$branch" --state open --limit 1 \
-              --json number --jq '.[0].number' 2>/dev/null)" || pr=""
-    fi
-    if [[ -n "$pr" ]] \
-       && [[ "$(gh pr view "$pr" --repo "$repo" --json state --jq .state 2>/dev/null)" == "OPEN" ]]; then
-      echo ""
-      ask "${BOLD}Close pull request #$pr? [y/n] ${OFF}" answer yn
-      is_yes "$answer" && want_pr=1 || want_pr=2
-    fi
+  if [[ -n "$pr" && "$(abandon_gh_state pr "$pr" "$repo")" == "OPEN" ]]; then
+    echo ""
+    ask "${BOLD}Close pull request #$pr? [y/n] ${OFF}" answer yn
+    is_yes "$answer" && want_pr=1 || want_pr=2
   fi
 
   # --- the branch in origin ----------------------------------------------
@@ -273,13 +285,10 @@ cmd_abandon() {
   # "Not planned" rather than "completed": the issue is closed because the work
   # was decided against, and in a milestone's report these two outcomes must not
   # look the same.
-  if [[ -n "$repo" ]] && command -v gh >/dev/null 2>&1; then
-    if [[ -n "$issue" ]] \
-       && [[ "$(gh issue view "$issue" --repo "$repo" --json state --jq .state 2>/dev/null)" == "OPEN" ]]; then
-      echo ""
-      ask "${BOLD}Close issue #$issue as not planned? [y/n] ${OFF}" answer yn
-      is_yes "$answer" && want_issue=1 || want_issue=2
-    fi
+  if [[ -n "$issue" && "$(abandon_gh_state issue "$issue" "$repo")" == "OPEN" ]]; then
+    echo ""
+    ask "${BOLD}Close issue #$issue as not planned? [y/n] ${OFF}" answer yn
+    is_yes "$answer" && want_issue=1 || want_issue=2
   fi
 
   # --- and now the work, in the same order --------------------------------

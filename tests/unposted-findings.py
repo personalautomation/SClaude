@@ -15,12 +15,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def load(name):
@@ -58,7 +54,7 @@ def snapshot(title, comments=(), log=LOG, flag_known=True):
                     "headRefOid": "abc"}
         return {"check_runs": [{"name": ctx.FINDINGS_CHECK, "output": {"title": title}}]}
 
-    def fake_gh(args, cwd=None):
+    def fake_gh(args, cwd=None, **_):
         calls.append(args)
         if "--allow-escape-sequences" in args and not flag_known:
             return None
@@ -88,8 +84,4 @@ check("no-result-in-log-no-section",
       "reached no thread" in snapshot("3 review findings posted as a comment, not as threads",
                                       log="nothing here"), False)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

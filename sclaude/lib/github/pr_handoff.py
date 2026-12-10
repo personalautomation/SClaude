@@ -40,7 +40,7 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import acceptance  # noqa: E402
 import issue_comments  # noqa: E402
 from pr_context import (FINDINGS_CHECK, GREEN, findings_red_explained, gh, gh_json,  # noqa: E402
-                        pr_view, review_mode)
+                        pr_view, review_mode, review_threads)
 from review_report import local_runs, pr_created  # noqa: E402
 
 
@@ -78,44 +78,12 @@ def milestones(cwd, numbers):
 
 # --- the summary -------------------------------------------------------------
 
-THREADS_QUERY = """
-query($owner: String!, $name: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      reviewThreads(first: 100, after: $after) {
-        pageInfo { hasNextPage endCursor }
-        nodes { isResolved }
-      }
-    }
-  }
-}
-"""
-
-
 def threads(cwd, pr, repo):
     """(all review threads, still open), or None when unreadable."""
-    owner, name = repo.split("/", 1)
-    total = unresolved = 0
-    after = None
-    while True:
-        args = ["api", "graphql", "-f", "query=%s" % THREADS_QUERY,
-                "-F", "owner=%s" % owner, "-F", "name=%s" % name,
-                "-F", "number=%s" % pr]
-        if after:
-            args += ["-f", "after=%s" % after]
-        data = gh_json(args, cwd=cwd)
-        try:
-            page = data["data"]["repository"]["pullRequest"]["reviewThreads"]
-        except (TypeError, KeyError):
-            return None
-        for t in page.get("nodes") or []:
-            total += 1
-            if not t.get("isResolved"):
-                unresolved += 1
-        info = page.get("pageInfo") or {}
-        if not info.get("hasNextPage"):
-            return total, unresolved
-        after = info.get("endCursor")
+    nodes = review_threads(cwd, pr, repo)
+    if nodes is None:
+        return None
+    return len(nodes), sum(1 for t in nodes if not t.get("isResolved"))
 
 
 def review_line(cwd, repo, head, stale=False):

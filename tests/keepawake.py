@@ -58,17 +58,8 @@ from keepawake.state import (HARD_HOLDERS, HOLD_SECONDS, REFUSAL_HOLDS,
 from keepawake import widgets  # noqa: E402
 widgets.enabled = lambda: False
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, failures, finish  # noqa: E402
 
 
 # The real state file must not be touched: it governs a live machine's sleep,
@@ -847,7 +838,9 @@ with sandbox() as box:
         return subprocess.run([sys.executable, writer] + list(args),
                               env=env, capture_output=True, text=True)
 
-    run("holders", "claude=1", "ssh=0", "code=0")
+    # A live SSH session: release must drop the hard hold too, or the
+    # machine stays held until the detector's next run.
+    run("holders", "claude=1", "ssh=1", "code=0")
     saved = read(box.path)
     check("holders recorded the counter", saved["holders"]["claude"]["count"], 1)
     check_true("holders extended the deadline", saved["until_ts"] > int(time.time()) + 3000)
@@ -1095,8 +1088,6 @@ with sandbox() as box:
     with state.locked() as st:
         st["restart_notify"] = 0
         st["restart_from_pid"] = 0
-
-    check_true("uptime_of gives a number", isinstance(shell.uptime_of(1), int))
 
     # --- the keyboard below the input box ----------------------------------
     #
@@ -2711,7 +2702,7 @@ check("no sessions at all — nobody", bash_around(999999, False), "no")
 # Busyness is written after the snapshot is swapped, so it is computed from the
 # claude count already taken: a repeat count_claude would compare transcript
 # sizes with themselves and would always answer "not busy".
-check_true("busyness is taken from the claude count rather than from is_busy",
+check_true("busyness is taken from the claude count already taken, not counted again",
            "(( claude )) || loaded" in ka_body)
 
 # ------------------------------------- the person at the terminal
@@ -5051,18 +5042,4 @@ finally:
             os.environ[_k] = _v
     shutil.rmtree(_stubs, ignore_errors=True)
 
-_sleeper = subprocess.Popen(["sleep", "30"])
-try:
-    time.sleep(1.2)
-    check_true("uptime_of counts a process's seconds", 1 <= shell.uptime_of(_sleeper.pid) <= 5)
-finally:
-    _sleeper.kill()
-    _sleeper.wait()
-
-if failures:
-    print("FAILED: %d" % len(failures))
-    for name, want, got in failures:
-        print("  %s\n    expected: %r\n    got:      %r" % (name, want, got))
-    sys.exit(1)
-
-print("keepawake: all checks passed")
+finish()

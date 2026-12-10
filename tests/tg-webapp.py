@@ -18,15 +18,8 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import tg_webapp  # noqa: E402
 import envs  # noqa: E402 — the bot's env file is read with its read_env
 
-failures = []
-total = 0
-
-
-def check(name, got, want):
-    global total
-    total += 1
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 TOKEN = "123456:ABC-test"
@@ -85,7 +78,4 @@ finally:
     os.unlink(fh.name)
 check("a missing env file is empty", envs.read_env("/nonexistent/env"), {})
 
-for name, want, got in failures:
-    print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-print("%d/%d passed" % (total - len(failures), total))
-sys.exit(1 if failures else 0)
+finish()

@@ -30,17 +30,8 @@ LIB = os.path.join(ROOT, "sclaude", "lib")
 sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, failures, finish  # noqa: E402
 
 
 def write(path, text):
@@ -304,7 +295,7 @@ try:
               {"context": pr_context.FINDINGS_CHECK, "state": "FAILURE"},
               {"name": "Vercel", "workflowName": "", "conclusion": "SUCCESS"}]
     real_gh, real_mode = pr_context.gh, pr_context.review_mode
-    pr_context.gh = lambda args, cwd=None: json.dumps({"statusCheckRollup": rollup})
+    pr_context.gh = lambda args, cwd=None, **_: json.dumps({"statusCheckRollup": rollup})
     pr_context.review_mode = lambda cwd: "local"
     got = pr_context.pr_view(None, 7, "statusCheckRollup")
     check("local-drops-actions", [c.get("name") for c in got["statusCheckRollup"]], ["Vercel"])
@@ -341,8 +332,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

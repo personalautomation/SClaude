@@ -69,6 +69,7 @@ from pr_context import (LOCAL_SIGNATURE, MINOR_KINDS, OUTSIDE_DIFF, RESOLVER_PRE
                         STILL_OPEN_PREFIX, QUOTA_LIMIT, decline_of, gh, headline, quota_reset,
                         minor_mark, review_threads, signed_locally, split_yours, still_open_said,
                         thread_line, yours)
+import state_file  # noqa: E402
 
 JOURNAL = ".sclaude/local/feature/review-rounds.jsonl"
 
@@ -77,7 +78,7 @@ JOURNAL = ".sclaude/local/feature/review-rounds.jsonl"
 # [<severity>] <title>`, and the ways a model drifts from it: the path in
 # backticks, a range of lines, a hyphen or en dash for the em dash, the
 # severity left out (important) or in another case.
-HEADING = re.compile(r"^###\s+`?(.+?):(\d+)(?:[-–]\d+)?`?\s+[—–-]\s+(.*)$")
+HEADING = re.compile(r"^###\s+`?(.+?)`?:(\d+)(?:[-–]\d+)?`?\s+[—–-]\s+(.*)$")
 # The severity `/code-review` gives a finding, as the prompt asks it at the
 # head of the title; nit and pre-existing are posted minor (MINOR_MARK in
 # pr_context.py), open work all the same, weighed by the fix session.
@@ -129,9 +130,13 @@ def gh_try(args, cwd):
 
 def already(found, f):
     """Whether a thread for this finding is there already: on its file, with
-    its title. A post that timed out may have been taken."""
+    its title, open or declined. A post that timed out may have been taken,
+    and a finding the author declined is not asked again. A thread resolved
+    with no decision (fixed) is not it: a fix undone comes back under the
+    same title, and is a finding to post again."""
     mark = "**%s**" % f["title"]
-    return any(t["path"] == f["path"] and mark in (t["bodies"][0] if t["bodies"] else "")
+    return any((not t["resolved"] or t.get("decision")) and t["path"] == f["path"]
+               and mark in (t["bodies"][0] if t["bodies"] else "")
                for t in found or [])
 
 
@@ -343,7 +348,7 @@ def post(cwd, pr, repo, head, f):
     def marked(text):
         return "%s\n\n%s" % (minor_mark(minor), text) if minor else text
 
-    core = "**%s**\n\n%s\n\n%s · %s</sub>" % (f["title"], f["body"], LOCAL_SIGNATURE, head[:7])
+    core = signed("**%s**\n\n%s" % (f["title"], f["body"]), head)
     body = marked(core)
     base = ["api", "repos/%s/pulls/%s/comments" % (repo, pr), "-f", "body=%s" % body,
             "-f", "commit_id=%s" % head, "-f", "path=%s" % f["path"]]
@@ -415,18 +420,25 @@ def keep(path, pending):
         if os.path.exists(path):
             os.remove(path)
         return
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(pending, fh, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    # Two passes at once: neither file is half-written, and the later one's
+    # list is the one kept.
+    state_file.write(path, pending)
+
+
+def signed(text, head):
+    """A comment of the local review's: its text and the signature line."""
+    return "%s\n\n%s · %s</sub>" % (text, LOCAL_SIGNATURE, head[:7])
+
+
+def reply(cwd, t, body):
+    """A reply on thread <t>; whether GitHub took it."""
+    return gh(["api", "graphql", "-f", "query=mutation($id:ID!,$b:String!){"
+               "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$b})"
+               "{comment{url}}}", "-F", "id=%s" % t["id"], "-f", "b=%s" % body], cwd) is not None
 
 
 def resolve(cwd, t, how, head):
-    reply = "%s%s\n\n%s · %s</sub>" % (RESOLVER_PREFIX, how or "fixed in %s." % head[:7],
-                                       LOCAL_SIGNATURE, head[:7])
-    gh(["api", "graphql", "-f", "query=mutation($id:ID!,$b:String!){"
-        "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$b})"
-        "{comment{url}}}", "-F", "id=%s" % t["id"], "-f", "b=%s" % reply], cwd)
+    reply(cwd, t, signed(RESOLVER_PREFIX + (how or "fixed in %s." % head[:7]), head))
     return gh(["api", "graphql", "-f", "query=mutation($id:ID!){resolveReviewThread("
                "input:{threadId:$id}){thread{isResolved}}}", "-F", "id=%s" % t["id"]],
               cwd) is not None
@@ -439,10 +451,7 @@ def still_open(cwd, t, why, head):
     leave OPEN out while it still holds; the code adds no rule of its own,
     which by the last comment or by a decision once kept a new gap after a
     push, or a thread reopened after a decline, from being said at all."""
-    reply = "%s%s\n\n%s · %s</sub>" % (STILL_OPEN_PREFIX, why, LOCAL_SIGNATURE, head[:7])
-    return gh(["api", "graphql", "-f", "query=mutation($id:ID!,$b:String!){"
-               "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$b})"
-               "{comment{url}}}", "-F", "id=%s" % t["id"], "-f", "b=%s" % reply], cwd) is not None
+    return reply(cwd, t, signed(STILL_OPEN_PREFIX + why, head))
 
 
 def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mode=""):

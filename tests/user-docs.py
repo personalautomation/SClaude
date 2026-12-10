@@ -28,12 +28,7 @@ import config_menu  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import benchlib  # noqa: E402
 
-failures = []
-
-
-def check(name, ok, detail=""):
-    if not ok:
-        failures.append((name, detail))
+from tally import check_true, finish  # noqa: E402
 
 
 with open(os.path.join(ROOT, "docs", "config.md")) as fh:
@@ -63,9 +58,9 @@ def walk(node, path):
             # The product's own name: its attributes are what is explained.
             if isinstance(value, dict):
                 for attr in value:
-                    check("example %s.<name>.%s" % (path, attr), named(attr))
+                    check_true("example %s.<name>.%s" % (path, attr), named(attr))
             continue
-        check("example key %s" % dotted, named(key))
+        check_true("example key %s" % dotted, named(key))
         if isinstance(value, dict):
             walk(value, dotted)
 
@@ -76,15 +71,15 @@ walk(example, "")
 for line in example["README"]:
     m = re.match(r"^([A-Za-z_]\w*)\s+—", line)
     if m:
-        check("README section %s" % m.group(1), named(m.group(1)))
+        check_true("README section %s" % m.group(1), named(m.group(1)))
     for key in re.findall(r"\b(?:cli|copyFromMain|teardown|sweep|envLink|envKeys|buildCache|testRunner|deps|deploy)\b", line):
-        check("README key %s" % key, named(key))
+        check_true("README key %s" % key, named(key))
 
 # --- what the code reads --------------------------------------------------------
 seen = benchlib.config_reads()
-check("the code's reads were found", len(seen) > 20, sorted(seen))
+check_true("the code's reads were found", len(seen) > 20, sorted(seen))
 for key in sorted(seen):
-    check("read by the code: %s" % key, named(key.split(".")[-1]), key)
+    check_true("read by the code: %s" % key, named(key.split(".")[-1]), key)
 
 # --- the choices ----------------------------------------------------------------
 rows = {}
@@ -93,27 +88,22 @@ for line in page.splitlines():
     if m:
         rows[m.group(1)] = m.group(2)
 for key, choices in config_menu.CHOICES.items():
-    check("choice %s in the table" % key, key in rows)
-    check("choice %s has its own section" % key,
-          ("### " + key) in page or re.search(r"^### .*\b%s\b" % re.escape(key), page, re.M))
+    check_true("choice %s in the table" % key, key in rows)
+    check_true("choice %s has its own section" % key,
+               ("### " + key) in page or re.search(r"^### .*\b%s\b" % re.escape(key), page, re.M))
     for value, _what in choices:
-        check("choice %s: %s" % (key, value), ("`%s`" % value) in rows.get(key, ""))
+        check_true("choice %s: %s" % (key, value), ("`%s`" % value) in rows.get(key, ""))
 
 # --- the commands ---------------------------------------------------------------
 with open(os.path.join(ROOT, "bin", "sclaude")) as fh:
     src = fh.read()
 dispatch = src[src.index("    new)"):src.index("    -h|--help|help)")]
 commands = re.findall(r"^    ([a-z][a-z-]*)(?:\|[a-z-]+)*\)", dispatch, re.M)
-check("the commands were found", len(commands) > 20, commands)
+check_true("the commands were found", len(commands) > 20, commands)
 with open(os.path.join(ROOT, "docs", "sclaude-guide.md")) as fh:
     guide = fh.read()
 for command in commands:
-    check("command %s in the guide" % command,
-          re.search(r"sclaude %s\b" % re.escape(command), guide) is not None)
+    check_true("command %s in the guide" % command,
+               re.search(r"sclaude %s\b" % re.escape(command), guide) is not None)
 
-if failures:
-    for name, detail in failures:
-        sys.stderr.write("FAIL %s%s\n" % (name, ("\n  " + str(detail)) if detail else ""))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-print("ok")
+finish()

@@ -32,17 +32,8 @@ run_sh = "".join(open(os.path.join(ROOT, "sclaude", "lib", m), encoding="utf-8")
 github = "".join(open(os.path.join(ROOT, "sclaude", "lib", _m),
               encoding="utf-8").read() for _m in ("github/github.sh", "github/issue_sync.sh", "github/board.sh", "github/outcome.sh"))
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def body_of(text, name):
@@ -370,9 +361,9 @@ remind = body_of(deploy, "remind_prod")
 check_true("remind-prod-exists", remind is not None)
 
 if remind:
-    # No answer to the ship question is not a no: both blocks mark it, and
+    # No answer to the ship question is not a no: the block marks it, and
     # the stop comes before the issue is closed as declined.
-    check_true("remind-prod-unanswered-both-blocks", remind.count("3) prod_unanswered=1") == 2)
+    check_true("remind-prod-unanswered-marked", remind.count("3) prod_unanswered=1") == 1)
     check_true("remind-prod-unanswered-keeps-the-mark",
                re.search(r'\[\[ "\$prod_unanswered" -eq 1 \]\] \\\n\s*\|\| state_set "[^"]*" prod_pass\.shipping null', remind) is not None)
     stop_at = remind.find('if [[ "$prod_unanswered" -eq 1 ]]')
@@ -759,10 +750,4 @@ piped = subprocess.run(
     capture_output=True, text=True, stdin=subprocess.DEVNULL)
 check("no-terminal-sleeps", piped.stdout.strip(), "slept 7")
 
-
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  expected: %r\n  got:      %r" % (name, want, got))
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

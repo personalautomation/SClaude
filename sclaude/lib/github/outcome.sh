@@ -159,22 +159,6 @@ status_outcome() {
   fi
 }
 
-# A feature's outcome — into its issue and into every parent.
-#
-# In a separate session rather than as a template in the script: "where this epic
-# stands now" is a judgement, not a substitution. The script assembles the chain,
-# the percentages and the labels itself and hands them over ready; writing two
-# sentences that need no re-checking is beyond it.
-#
-# Not as a cycle step: by this minute the feature's worktree has been removed
-# along with state.json — there is nowhere to record the step's completion, and
-# a `cd "$wt"` would no longer work. In its construction this is closest to the
-# friction review: a session outside STEPS, with a prompt of its own, launched
-# from the main repository.
-#
-# It breaks nothing: no issue, no gh, no network and we exit silently. There is
-# nothing to warn about: this is the end of a successful cycle, and a yellow line
-# would read as a failure.
 # An unclosed epilogue is offered when the menu opens.
 #
 # It is the only thing that was not picked up by itself. A feature in progress
@@ -234,17 +218,12 @@ offer_epilogues() {
 # says "now in production" — a prod deploy can follow a preview without main
 # moving. The outcome alone would miss new commits under an unchanged verdict.
 status_fingerprint() {
-  local wt="$1" pr="$2" merged="$3" preview="$4" prod="$5" sha
+  local pr="$1" merged="$2" preview="$3" prod="$4" sha
   sha="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" || sha=""
   [[ -n "$sha" ]] || return 1
   printf '%s %s %s %s %s' "$sha" "${pr:-}" "${merged:-}" "$preview" "$prod"
 }
 
-# The seventh argument is the feature's worktree, and it is optional: the
-# epilogue's own memory lives in that tree's state.json, so a caller without one
-# — cmd_epilogue, resuming a feature whose tree is already cleaned up — simply
-# keeps no record (with the tree still there, it passes it). That costs nothing there: a cleaned-up feature is reached
-# only by naming it, never by the menu offering it.
 # The issue chain says the preview is red, from a stop before (run_status
 # records it): green now, the status is written again rather than left wrong
 # for the whole of QA and the merge — on every green pass until a session has
@@ -257,6 +236,28 @@ status_green_again() {
   run_status "$1" "$2" "$3" "$4" 1 0 "$5"
 }
 
+# A feature's outcome — into its issue and into every parent.
+#
+# In a separate session rather than as a template in the script: "where this epic
+# stands now" is a judgement, not a substitution. The script assembles the chain,
+# the percentages and the labels itself and hands them over ready; writing two
+# sentences that need no re-checking is beyond it.
+#
+# Not as a cycle step: by this minute the feature's worktree has been removed
+# along with state.json — there is nowhere to record the step's completion, and
+# a `cd "$wt"` would no longer work. In its construction this is closest to the
+# friction review: a session outside STEPS, with a prompt of its own, launched
+# from the main repository.
+#
+# It breaks nothing: no issue, no gh, no network and we exit silently. There is
+# nothing to warn about: this is the end of a successful cycle, and a yellow line
+# would read as a failure.
+#
+# The seventh argument is the feature's worktree, and it is optional: the
+# epilogue's own memory lives in that tree's state.json, so a caller without one
+# — cmd_epilogue, resuming a feature whose tree is already cleaned up — simply
+# keeps no record (with the tree still there, it passes it). That costs nothing there: a cleaned-up feature is reached
+# only by naming it, never by the menu offering it.
 run_status() {
   local slug="$1" issue="$2" pr="$3" merged="$4" preview="$5" prod="$6" wt="${7:-}"
   # The eighth is the red preview, and it is deliberately not folded into
@@ -270,7 +271,8 @@ run_status() {
   # is not. Unlike the eighth, this one does reach the labels — it is what adds
   # the red mark — but neither of them touches the two `deployed-*` lines.
   local prod_red="${9:-0}"
-  local repo labels="" numbers prompt fingerprint=""
+  local repo labels="" numbers prompt fingerprint="" fstate=""
+  [[ -n "$wt" && -f "$wt/.sclaude/local/feature/state.json" ]] && fstate="$wt/.sclaude/local/feature/state.json"
 
   [[ -n "$issue" && "$issue" != "null" ]] || return 0
   command -v gh >/dev/null 2>&1 || return 0
@@ -285,11 +287,11 @@ run_status() {
   # either: they were applied in that same run, from these same values.
   # Red words still standing over a green preview are not "this", whatever the
   # fingerprint says.
-  if [[ -n "$wt" ]]; then
-    fingerprint="$(status_fingerprint "$wt" "$pr" "$merged" "$preview" "$prod" || true)"
+  if [[ -n "$fstate" ]]; then
+    fingerprint="$(status_fingerprint "$pr" "$merged" "$preview" "$prod" || true)"
     if [[ -n "$fingerprint" ]] \
-       && [[ "$fingerprint" == "$(state_get "$wt/.sclaude/local/feature/state.json" status.fingerprint 2>/dev/null || true)" ]] \
-       && [[ "$preview_red" == 1 || "$(state_get "$wt/.sclaude/local/feature/state.json" status.preview_red 2>/dev/null || true)" != true ]]; then
+       && [[ "$fingerprint" == "$(state_get "$fstate" status.fingerprint 2>/dev/null || true)" ]] \
+       && [[ "$preview_red" == 1 || "$(state_get "$fstate" status.preview_red 2>/dev/null || true)" != true ]]; then
       echo ""
       info "The status in issue #$issue already describes this — nothing changed, skipping."
       info "  To write it again anyway: $SELF epilogue $slug"
@@ -404,9 +406,9 @@ run_status() {
   # tree is already gone, and a shortened nothing is still nothing. The prompt
   # says what to do with an empty value.
   local shas="" psha dsha
-  if [[ -n "$wt" ]]; then
-    psha="$(state_get "$wt/.sclaude/local/feature/state.json" deploy.preview.sha 2>/dev/null || true)"
-    dsha="$(state_get "$wt/.sclaude/local/feature/state.json" deploy.prod.sha 2>/dev/null || true)"
+  if [[ -n "$fstate" ]]; then
+    psha="$(state_get "$fstate" deploy.preview.sha 2>/dev/null || true)"
+    dsha="$(state_get "$fstate" deploy.prod.sha 2>/dev/null || true)"
     [[ -n "$dsha" && "$dsha" != "null" ]] \
       && shas="production: $(git -C "$REPO" rev-parse --short "$dsha" 2>/dev/null || echo "$dsha")"
     [[ -n "$psha" && "$psha" != "null" ]] \
@@ -483,8 +485,6 @@ run_status() {
   # Every claude conversation belongs in the issue's table, the epilogue's
   # included. Recorded in the feature's state while there is one; the id is
   # named in advance even when there is no epilogue state, so the row has one.
-  local fstate=""
-  [[ -n "$wt" && -f "$wt/.sclaude/local/feature/state.json" ]] && fstate="$wt/.sclaude/local/feature/state.json"
   [[ -n "${session:-}" ]] || session="$(new_session_id)"
   # Before the merge a status is the preview's (red, or written again green):
   # the history says so, and the map plays it beside the preview.
@@ -493,37 +493,32 @@ run_status() {
   [[ -n "$fstate" ]] && SCLAUDE_ABOUT="$about" session_runs "$fstate" epilogue open "$session"
 
   session_watch_start "" "$session" "$done_file" "$cwd"
-  if [[ -n "$estate" && "$session" == "$(state_get "$estate" session 2>/dev/null || true)" ]]; then
+  local -a how=(--session-id "$session") said_to=("$prompt")
+  if [[ "$verb" == resumed ]]; then
     info "   resuming the interrupted epilogue"
-    ( cd "$cwd" && claude_launch --resume "$session" --model sonnet --effort medium \
-        --permission-mode auto "${extra[@]}" -n "$(session_label epilogue)/$slug" \
-        "Back in the epilogue for feature '$slug'. Pick up where the conversation left off." )
-  else
-    if [[ -n "$estate" ]]; then
-      state_set "$estate" session "$session"
-      state_set "$estate" issue "$issue"
-      state_set "$estate" started "$(date -Iseconds)"
-      state_set "$estate" done false
-      # The deployment's outcome goes into the state too, and that is no luxury:
-      # otherwise there is nothing to assemble a resumed epilogue from. It writes
-      # "where the feature is now" into the issue, and that is exactly these four
-      # values; without them they would have to be invented, and the invention
-      # would travel into the issue as fact.
-      state_set "$estate" pr "${pr:-}"
-      state_set "$estate" merged "${merged:-}"
-      state_set "$estate" preview "$preview"
-      state_set "$estate" prod "$prod"
-      state_set "$estate" preview_red "$preview_red"
-      ( cd "$cwd" && claude_launch --session-id "$session" --model sonnet --effort medium \
-          --permission-mode auto "${extra[@]}" -n "$(session_label epilogue)/$slug" "$prompt" )
-    else
-      # The state could not be created — we write the epilogue anyway: the
-      # section in the issue matters more than the ability to return to an
-      # interrupted session.
-      ( cd "$cwd" && claude_launch --session-id "$session" --model sonnet --effort medium \
-          --permission-mode auto "${extra[@]}" -n "$(session_label epilogue)/$slug" "$prompt" )
-    fi
+    how=(--resume "$session")
+    said_to=("Back in the epilogue for feature '$slug'. Pick up where the conversation left off.")
+  elif [[ -n "$estate" ]]; then
+    state_set "$estate" session "$session"
+    state_set "$estate" issue "$issue"
+    state_set "$estate" started "$(date -Iseconds)"
+    state_set "$estate" done false
+    # The deployment's outcome goes into the state too, and that is no luxury:
+    # otherwise there is nothing to assemble a resumed epilogue from. It writes
+    # "where the feature is now" into the issue, and that is exactly these four
+    # values; without them they would have to be invented, and the invention
+    # would travel into the issue as fact.
+    state_set "$estate" pr "${pr:-}"
+    state_set "$estate" merged "${merged:-}"
+    state_set "$estate" preview "$preview"
+    state_set "$estate" prod "$prod"
+    state_set "$estate" preview_red "$preview_red"
   fi
+  # Without its state (it could not be created) the epilogue is written
+  # anyway: the section in the issue matters more than the ability to return
+  # to an interrupted session.
+  ( cd "$cwd" && claude_launch "${how[@]}" --model sonnet --effort medium \
+      --permission-mode auto "${extra[@]}" -n "$(session_label epilogue)/$slug" "${said_to[@]}" )
   session_watch_stop
   # It said its comments are written, and the watcher closed it: the report is
   # printed here, since claude's screen went with it.
@@ -550,8 +545,8 @@ run_status() {
   # A red run arms the rewrite whether or not its words got written: a session
   # left pending about the red preview is replaced by the green one, rather
   # than finished later with the red words.
-  [[ -n "$wt" && "$preview_red" == 1 ]] \
-    && state_set "$wt/.sclaude/local/feature/state.json" status.preview_red true 2>/dev/null
+  [[ -n "$fstate" && "$preview_red" == 1 ]] \
+    && state_set "$fstate" status.preview_red true 2>/dev/null
 
   # There used to be a command here that the human had to remember and type
   # themselves. Now there is nothing to type: the menu itself offers to
@@ -583,13 +578,13 @@ run_status() {
   #
   # Only when it ran to the end: the early return above is the "did not start"
   # path, and marking that as written would silence the epilogue for good.
-  [[ -n "$fingerprint" && -n "$wt" ]] \
-    && state_set "$wt/.sclaude/local/feature/state.json" status.fingerprint "$fingerprint" 2>/dev/null
+  [[ -n "$fingerprint" && -n "$fstate" ]] \
+    && state_set "$fstate" status.fingerprint "$fingerprint" 2>/dev/null
   # And the red words armed above are cleared only by a green session that
   # said its comments are written (session_closed): one cut off after its
   # first reply leaves the red words standing, and the next green pass tries
   # again (status_green_again).
-  [[ -n "$wt" && "$preview_red" != 1 && "$written" -eq 1 ]] \
-    && state_set "$wt/.sclaude/local/feature/state.json" status.preview_red null 2>/dev/null
+  [[ -n "$fstate" && "$preview_red" != 1 && "$written" -eq 1 ]] \
+    && state_set "$fstate" status.preview_red null 2>/dev/null
   return 0
 }

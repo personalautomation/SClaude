@@ -33,12 +33,8 @@ os.environ.pop("SCLAUDE_FROM_PHONE", None)
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]")
@@ -177,11 +173,7 @@ def main():
         capture_output=True, text=True, start_new_session=True).stdout.strip()
     check("no terminal gives code 2 and silence", out, "[] rc=2")
 
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    total = 11
-    print("%d/%d passed" % (total - len(failures), total))
-    return 1 if failures else 0
+    finish()
 
 
 if __name__ == "__main__":

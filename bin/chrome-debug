@@ -241,13 +241,18 @@ def http(path):
         return json.load(r)
 
 
-def shared_pages():
+def browser_ws():
+    """The browser-wide target, the one that opens, closes and moves windows."""
+    return WS(http("/json/version")["webSocketDebuggerUrl"])
+
+
+def shared_pages(browser):
     """The page targets of the browser's own profile — not those of a window
     with cookies of its own (--window), which is a demo's, not the window the
     person and the sessions work in: a tab there is no answer to "is this
-    feature open?", and that window is not the one to bring forward."""
+    feature open?", and that window is not the one to bring forward.
+    `browser` is the browser target (browser_ws) the caller holds."""
     pages = [t for t in http("/json/list") if t.get("type") == "page"]
-    browser = WS(http("/json/version")["webSocketDebuggerUrl"])
     own = set(browser.call("Target.getBrowserContexts").get("browserContextIds") or [])
     if not own:
         return pages
@@ -268,10 +273,10 @@ def windows():
     background tab for a hidden window. Together they only agree on a window
     nobody can see.
     """
-    pages = shared_pages()
+    browser = browser_ws()
+    pages = shared_pages(browser)
     if not pages:
         return []
-    browser = WS(http("/json/version")["webSocketDebuggerUrl"])
     found = {}
     for page in pages:
         try:
@@ -346,11 +351,11 @@ if sys.argv[1] == "tab":
     url = sys.argv[2]
     origin = "/".join(url.split("/")[:3])
     try:
-        for tab in shared_pages():
+        browser = browser_ws()
+        for tab in shared_pages(browser):
             if "/".join(tab.get("url", "").split("/")[:3]) == origin:
                 print("present")
                 sys.exit(0)
-        browser = WS(http("/json/version")["webSocketDebuggerUrl"])
         browser.call("Target.createTarget", {"url": url, "background": True})
     except (IOError, OSError, KeyError, IndexError):
         print("failed")
@@ -388,7 +393,7 @@ def settled(target, deadline):
 if sys.argv[1] == "window":
     context = None
     try:
-        browser = WS(http("/json/version")["webSocketDebuggerUrl"])
+        browser = browser_ws()
         context = browser.call("Target.createBrowserContext")["browserContextId"]
         for url in sys.argv[2:]:
             target = browser.call("Target.createTarget", {
@@ -409,7 +414,7 @@ if sys.argv[1] == "window":
 
 if sys.argv[1] == "close-window":
     try:
-        browser = WS(http("/json/version")["webSocketDebuggerUrl"])
+        browser = browser_ws()
         browser.call("Target.disposeBrowserContext", {"browserContextId": sys.argv[2]})
     except (IOError, OSError, KeyError, IndexError):
         print("failed")
@@ -420,8 +425,8 @@ if sys.argv[1] == "close-window":
 if sys.argv[1] == "open":
     url = sys.argv[2]
     try:
-        browser = WS(http("/json/version")["webSocketDebuggerUrl"])
-        for tab in shared_pages():
+        browser = browser_ws()
+        for tab in shared_pages(browser):
             if tab.get("url", "").rstrip("/") == url.rstrip("/"):
                 WS(tab["webSocketDebuggerUrl"]).call("Page.bringToFront")
                 break
@@ -519,9 +524,9 @@ for window in found:
     if at_home(window):
         continue
     browser, window_id = window["browser"], window["id"]
-    page = WS(window["page"]["webSocketDebuggerUrl"])
     sw, sh = window["screen"][2:]
     try:
+        page = WS(window["page"]["webSocketDebuggerUrl"])
         browser.call("Browser.setWindowBounds",
                      {"windowId": window_id, "bounds": {"windowState": "normal"}})
         time.sleep(0.5)
@@ -585,6 +590,13 @@ launch() {
 }
 
 stop() { pkill -f "user-data-dir=$PROFILE"; }
+
+# Stopped for a restart: wait for the profile lock to clear, or the new process
+# hands its arguments to the old one over the singleton socket and exits.
+stop_for_restart() {
+  stop
+  for _ in $(seq 1 20); do alive || break; sleep 0.25; done
+}
 
 # The usage lives in the header comment and is printed from there, so the two
 # cannot drift apart: editing one edits the other.
@@ -675,10 +687,7 @@ if alive; then
       # tabs from the profile's saved session, so this costs the seconds and the
       # MCP server's attachment, not the work in them.
       echo "chrome-debug: window is out of the way and would not move — restarting"
-      stop
-      # Wait for the profile lock to clear, or the new process hands its
-      # arguments to the old one over the singleton socket and exits.
-      for _ in $(seq 1 20); do alive || break; sleep 0.25; done
+      stop_for_restart
       ;;
     orphaned)
       # The port still answers and the window may still look fine on paper,
@@ -692,8 +701,7 @@ if alive; then
         exit 1
       fi
       echo "chrome-debug: display restarted under the browser — restarting"
-      stop
-      for _ in $(seq 1 20); do alive || break; sleep 0.25; done
+      stop_for_restart
       ;;
     none)
       echo "chrome-debug: running on port $PORT with no window — opening one"

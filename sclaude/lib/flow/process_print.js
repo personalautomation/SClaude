@@ -47,8 +47,14 @@ function choosePrint() {
     + 'a page for the overview, and the commands';
   try { localStorage.setItem('process-print', JSON.stringify([paper, scale])); } catch (e) {}
 }
+// A choice saved before is taken only while the page still offers it: a
+// select set to a value it has no option for reads as "", no paper at all.
+const offer = (id, v) => {
+  const sel = document.getElementById(id);
+  if ([...sel.options].some((o) => o.value === String(v))) sel.value = String(v);
+};
 try { const saved = JSON.parse(localStorage.getItem('process-print') || 'null');
-  if (saved) { document.getElementById('paper').value = saved[0]; document.getElementById('scale').value = saved[1]; } } catch (e) {}
+  if (saved) { offer('paper', saved[0]); offer('scale', saved[1]); } } catch (e) {}
 document.getElementById('paper').onchange = choosePrint;
 document.getElementById('scale').onchange = choosePrint;
 document.getElementById('print').onclick = () => window.print();

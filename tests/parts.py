@@ -39,6 +39,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 import benchlib  # noqa: E402 — shell functions found by name
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -48,12 +49,6 @@ import _path  # noqa: E402,F401
 import acceptance  # noqa: E402
 import plan_parts  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main"]
@@ -775,9 +770,4 @@ check("local-review-whole-from-main", 'merge-base origin/main "$head"' in lr_src
 check("local-review-delta-skips-merges", "--first-parent --no-merges" in lr_src, True)
 check("local-review-block-first-read", 'scope="$(blocks_scope "$wt" "$head"' in lr_src, True)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    print("%d failed" % len(failures))
-    sys.exit(1)
-print("parts: ok")
+finish()

@@ -79,6 +79,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import acceptance  # noqa: E402
+import state_file  # noqa: E402
 
 FEATURE_BLOCKS = os.path.join(".sclaude", "local", "feature", "review-blocks.json")
 # reviewBlocks.size when the project sets none: the changed lines one pass
@@ -166,11 +167,7 @@ def load(path):
 
 
 def save(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=1)
-        fh.write("\n")
-    os.replace(tmp, path)
+    state_file.write(path, data, indent=1)
 
 
 def draft(wt, base, state_path, out):
@@ -213,13 +210,20 @@ def draft(wt, base, state_path, out):
     return 0
 
 
+def answer_json(answer):
+    """The JSON object a session answered with in file <answer>: a fence or
+    a sentence around it is tolerated, the object kept. Raises OSError or
+    ValueError when there is none."""
+    with open(answer, encoding="utf-8") as fh:
+        text = fh.read()
+    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+
+
 def take(answer, out, base, head):
-    """The cut's session answers with a JSON object and nothing else; a
-    fence or a sentence around it is tolerated, the object kept."""
+    """The cut's session answers with a JSON object and nothing else
+    (answer_json)."""
     try:
-        with open(answer, encoding="utf-8") as fh:
-            text = fh.read()
-        data = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        data = answer_json(answer)
     except (OSError, ValueError) as e:
         sys.stderr.write("no JSON object in the answer: %s\n" % e)
         return 1
@@ -353,9 +357,7 @@ def split(wt, path, k, head, answer, limit):
     places move, and the cut as it stood kept in `earlier`. The faults,
     nothing written, when they do not hold."""
     try:
-        with open(answer, encoding="utf-8") as fh:
-            text = fh.read()
-        parts = json.loads(text[text.index("{"):text.rindex("}") + 1]).get("blocks")
+        parts = answer_json(answer).get("blocks")
     except (OSError, ValueError, AttributeError) as e:
         return ["no JSON object of the shape asked for in the answer (%s)" % e]
     data = load(path)

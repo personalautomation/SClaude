@@ -47,18 +47,13 @@ import tempfile
 import time
 import uuid
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, failures, finish  # noqa: E402
 import benchlib  # noqa: E402 — shell functions found by name
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
 stand_ins = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def functions(names):
@@ -1380,7 +1375,7 @@ echo "watcher=[$SESSION_WATCHER]"
                          "if cmd == 'github-unread':\n    print(%r)\n    sys.exit(0)\n"
                          "sys.exit(0 if cmd == 'github-sync' else 1)\n" % unread)
         body = 'source "%s/core/state.sh"\nsource "%s/review/local_review.sh"\n' % (LIB, LIB)
-        body += functions(["review_close_gate", "review_back_edge", "review_leave_run", "review_enough_close", "review_session_since",
+        body += functions(["review_close_gate", "review_close_unfinished", "review_close_pass", "review_back_edge", "review_leave_run", "review_enough_close", "review_session_since",
                                 "review_stuck_say", "review_report_unshown", "review_close_report",
                                 "review_github_followup"])
         body += ('LIB="%s"; SELF=sclaude; BOLD=""; DIM=""; OFF=""; MERGE_POLL=1; REVIEW_WAIT_MAX=5; REVIEW_GO_ON_PAUSE=0\n'
@@ -1837,12 +1832,14 @@ echo "watcher=[$SESSION_WATCHER]"
           and "${REVIEW_REPORTED%%" not in unshown, True)
     # The table after a pass goes to the terminal only: the pass's own line
     # in the topic says what is open.
-    many = gate[gate.index('elif [[ "$count" -gt 0 ]]'):]
+    gate_pass = RUN[RUN.index("review_close_pass() {"):]
+    gate_pass = gate_pass[:gate_pass.index("\n}\n")]
+    many = gate_pass[gate_pass.index('elif [[ "$count" -gt 0 ]]'):]
     check("open-pass-table-not-to-the-topic",
           'REVIEW_REPORT_QUIET=1 review_report "$wt" "$slug"' in many[:1500], True)
     # A pass that leaves nothing open ends on the table, but not on one the
     # pass into step 4 printed on this head just now.
-    zero = gate[gate.index('elif [[ "$count" -eq 0 ]]; then'):]
+    zero = gate_pass[gate_pass.index('elif [[ "$count" -eq 0 ]]; then'):]
     zero = zero[:zero.index('elif [[ "$count" -gt 0 ]]')]
     check("nothing-open-table-unless-shown", "review_report_unshown" in zero and "review_report " not in zero, True)
     check("nothing-open-table-not-to-the-topic", 'REVIEW_REPORT_QUIET=1 review_report_unshown' in zero, True)
@@ -1894,7 +1891,7 @@ echo "watcher=[$SESSION_WATCHER]"
                 fh.write("2026-10-31T01:00:00 code hook a refusal\n  its reason\n"
                      "2026-10-31T01:05:00 code hook another\n")
         body = 'source "%s/core/state.sh"\nsource "%s/review/local_review.sh"\n' % (LIB, LIB)
-        body += functions(["friction_hold", "friction_before_retro"])
+        body += functions(["friction_hold", "friction_before_retro", "friction_owed_clear"])
         body += ('info() { echo "$*"; }\nwarn() { echo "$*"; }\nask_feed() { echo "FEED $2"; }\n'
                  # As the real one: the review closed, and the log read and
                  # moved unless it resumes an open review (its own batch).
@@ -2321,8 +2318,4 @@ check("polish-marked-at-step-2-end",
 for _d in polish_dirs:
     shutil.rmtree(_d, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

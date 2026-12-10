@@ -4,7 +4,6 @@
 #
 # Part of the bot that keepawake/telegramd.py runs.
 
-import html
 import logging
 import re
 import shutil
@@ -251,24 +250,18 @@ def said_sleep(bot, message_id, expires):
     # Not sent, it replaces nothing.
     if not message_id:
         return
-    sweep_trail(bot, int(time.time()), everything=True)
-    warn = read().get("warn_message_id") or 0
-    if warn and warn != message_id:
-        if not menus.retire(bot, warn):
-            trail(warn, 0)
-        with locked() as st:
-            if st.get("warn_message_id") == warn:
-                st["warn_message_id"] = 0
+    said_elsewhere(bot, message_id)
     trail(message_id, expires)
 
 
-def said_elsewhere(bot):
+def said_elsewhere(bot, keep=0):
     """A reply about sleep that has no line of its own — the menu widget
     shows it: every earlier line about sleep goes, the open warning too, as
-    after any other reply."""
+    after any other reply. keep: the reply's own message, when it is the
+    warning answered."""
     sweep_trail(bot, int(time.time()), everything=True)
     warn = read().get("warn_message_id") or 0
-    if warn:
+    if warn and warn != keep:
         if not menus.retire(bot, warn):
             trail(warn, 0)
         with locked() as st:
@@ -339,17 +332,12 @@ HOLD_LABELS = {"l": "widget.hold.left", "n": "widget.hold.now", "nx": "widget.ho
 HOLD_ACTIONS = {"x": "extend", "z": "sleep"}
 
 
-def plain(text):
-    """The bot's HTML as the text a widget sets."""
-    return html.unescape(re.sub(r"<[^>]+>", "", text or ""))
-
-
 def hold_state(data, now, status=""):
     """The widget's state: the deadline, its label, why it is coming, and
     what happened ("" while it waits for an answer)."""
     at = status_report.escape(status_report.local_for_lang(data.get("until_local")) or "?")
     return widgets.state({"u": data.get("until_ts") or 0, "a": at, "s": status,
-                          "w": "" if status else plain(sleep_reason(data, now))}, trim="w")
+                          "w": "" if status else status_report.plain(sleep_reason(data, now))}, trim="w")
 
 
 def settled_text(data, status):

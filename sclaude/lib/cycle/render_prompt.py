@@ -59,10 +59,6 @@ PR_FILES = {"pr-threads-file": ".sclaude/local/feature/pr/threads.md",
             "pr-resolved-file": ".sclaude/local/feature/pr/resolved.md"}
 
 
-def spills(body, root):
-    return bool(root) and len(body.encode("utf-8")) > BLOCK_INLINE_MAX
-
-
 def placed(text, blocks, spill_root):
     """Each block the template names, as it goes into the prompt — itself, or
     where it was written (spilled) — and the keys the prompt's conditionals
@@ -88,7 +84,7 @@ def placed(text, blocks, spill_root):
 def spilled(name, body, root):
     """The block, or where it was written when it is too long to be inlined."""
     size = len(body.encode("utf-8"))
-    if not spills(body, root):
+    if not root or size <= BLOCK_INLINE_MAX:
         return body
     rel = SPILL.format(name)
     try:

@@ -130,6 +130,7 @@ DEFAULTS = {"merge": "both"}
 def default(key):
     return DEFAULTS.get(key) or (CHOICES[key][0][0] if key in CHOICES else "")
 
+
 # A README line that opens a section: its key, a run of spaces, a dash.
 SECTION = re.compile(r"^([a-z][a-zA-Z_]*)\s+— (.*)$")
 
@@ -327,7 +328,7 @@ def main(argv):
     elif len(argv) >= 4 and argv[0] == "set":
         return set_value(argv[1], argv[2], argv[3])
     else:
-        sys.stderr.write(__doc__ or "usage: see the header of config_menu.py\n")
+        sys.stderr.write("usage: see the header of config_menu.py\n")
         return 2
     return 0
 

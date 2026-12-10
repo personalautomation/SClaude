@@ -22,17 +22,8 @@ def _cfg(path):
     return path
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -149,7 +140,4 @@ for cmd in ("cmd_menu", "cmd_status"):
     check("%s-runs-it-after-the-fetch" % cmd,
           -1 < body.find("review_branches") < body.find("prod_drift_report"), True)
 
-if failures:
-    print("\n%d failed: %s" % (len(failures), ", ".join(failures)))
-    sys.exit(1)
-print("\nall passed")
+finish()

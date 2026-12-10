@@ -25,12 +25,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO_PY = os.path.join(ROOT, "skills", "sdemo", "demo.py")
 WATCH = os.path.join(ROOT, "sclaude", "lib", "ship", "demo_progress.py")
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append("%s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def write(path, text):
@@ -236,9 +232,4 @@ check("demo.sh: the session's events stream into demo_progress.py",
       ("--output-format stream-json --verbose" in sh, "demo_progress.py\" watch" in sh,
        '| demo_progress "$wt" "$log"' in sh), (True, True, True))
 
-if failures:
-    print("FAIL tests/demo-progress.py")
-    for f in failures:
-        print("  - " + f)
-    sys.exit(1)
-print("ok tests/demo-progress.py")
+finish()

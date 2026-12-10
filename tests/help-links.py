@@ -17,16 +17,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import fail, finish  # noqa: E402
 import benchlib  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDRESS = "https://sclaude.dev/help/#"
 LINK = re.compile(re.escape(ADDRESS) + r"([a-z0-9-]+)")
-failures = []
-
-
-def fail(msg):
-    failures.append(msg)
 
 
 with open(os.path.join(ROOT, "docs", "troubleshooting.md"), encoding="utf-8") as f:
@@ -71,7 +67,4 @@ if benchlib.SITE_HERE:
     if 'BASE = "https://sclaude.dev/"' not in build or 'os.path.join(DOCS, "help", "index.html")' not in build:
         fail(f"site/build.py no longer writes the page at {ADDRESS}")
 
-for f in failures:
-    print("FAIL:", f)
-print("help-links: %s" % ("ok" if not failures else f"{len(failures)} failure(s)"))
-sys.exit(1 if failures else 0)
+finish()

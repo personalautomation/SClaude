@@ -33,15 +33,8 @@ def _cfg(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return path
 
-failures = []
-total = 0
-
-
-def check(name, got, want):
-    global total
-    total += 1
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 CONFIG = """# a comment with port = 1
@@ -299,6 +292,15 @@ def ensure_cases():
         cfg["database"]["local"]["cli"] = cli
         with open(os.path.join(a, ".sclaude/config.json"), "w") as fh:
             json.dump(cfg, fh)
+        # A rebuild of a stack not filled yet fills it once: the start it
+        # runs first leaves the migrations and the fill to the reset.
+        fills = open(seeded).read().count("run")
+        before = len(calls(root))
+        bash(root, 'db_rebuild "%s"' % a)
+        check("a rebuild of an unfilled stack fills it once",
+              open(seeded).read().count("run") - fills, 1)
+        check("and applies no migration before its reset",
+              any(c.startswith("migration up") for c in calls(root)[before:]), False)
 
         # The id kept to what the Supabase CLI keeps, 40 characters of
         # [a-zA-Z0-9_.-]: the containers carry that form, so a longer id names
@@ -1061,10 +1063,7 @@ def main():
     main_container_cases()
     main_up_cases()
     shared_cases()
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("%d/%d passed" % (total - len(failures), total))
-    return 1 if failures else 0
+    finish()
 
 
 if __name__ == "__main__":

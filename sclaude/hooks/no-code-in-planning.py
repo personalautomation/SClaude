@@ -131,6 +131,9 @@ GIT_WRITERS = {
 GIT_READ_ACTIONS = {
     "worktree": {"list"},
     "stash": {"list", "show"},
+    # `git config --get remote.origin.url` and `git tag -l` only print.
+    "config": {"--get", "--get-all", "--get-regexp", "-l", "--list", "get", "list"},
+    "tag": {"-l", "--list"},
 }
 
 # Package managers install dependencies but also answer questions. Hence a
@@ -173,6 +176,10 @@ NULL_TARGETS = frozenset(("/dev/null", "/dev/stdout", "/dev/stderr"))
 # sees it, so nothing written there can become code.
 SCRATCH = "/tmp/claude-{}".format(os.getuid())
 
+# What bash expands in a word after this check has read it: a variable, a
+# substitution, a glob or a brace. A path holding one is not a literal.
+EXPANDS = re.compile(r"[$`*?\[{]")
+
 
 def in_scratchpad(path):
     """Is the path strictly inside Claude Code's temp root?
@@ -213,7 +220,7 @@ def in_tree_as(path, relative):
     and makes folders in the product's source, and `../other/…` reaches
     another tree.
     """
-    if not path or re.search(r"[$`*?\[{]", path) or ".." in path.split("/"):
+    if not path or EXPANDS.search(path) or ".." in path.split("/"):
         return False
     normal = os.path.normpath(os.path.expanduser(path))
     if normal == relative:
@@ -232,31 +239,12 @@ def makes_only_allowed(name, words):
     path is absolute, so a `cd` earlier in the chain cannot move it; the
     log's folder, which mkdir alone may make, is relative to the tree.
     """
-    flags = PATH_MAKERS[name]
-    operands, skip = [], False
-    for word in words:
-        if skip:
-            skip = False
-            continue
-        if re.match(r"\d*>|&>|<", word):
-            skip = re.fullmatch(r"\d*>>?|&>>?|<<?<?", word) is not None
-            continue
-        if word.startswith("-"):
-            if word not in flags:
-                return False
-            continue
-        operands.append(word)
-    if not operands:
+    words = operands_of(words)
+    if any(w.startswith("-") and w not in PATH_MAKERS[name] for w in words):
         return False
-    for word in operands:
-        if re.search(r"[$`*?\[{]", word):
-            return False
-        if word.startswith(("/", "~")) and in_scratchpad(word):
-            continue
-        if name == "mkdir" and in_tree_as(word, LOG_DIR):
-            continue
-        return False
-    return True
+    operands = [w for w in words if not w.startswith("-")]
+    return bool(operands) and all(
+        literal_scratch(w) or (name == "mkdir" and in_tree_as(w, LOG_DIR)) for w in operands)
 
 
 # Commands that write only where their file operands say: cp to the last of
@@ -275,7 +263,7 @@ SED_LONG = ("--in-place", "--quiet", "--silent", "--regexp-extended",
 
 def literal_scratch(word):
     """A path written out in full inside the scratchpad, nothing bash expands."""
-    return not re.search(r"[$`*?\[{]", word) and word.startswith(("/", "~")) \
+    return not EXPANDS.search(word) and word.startswith(("/", "~")) \
         and in_scratchpad(word)
 
 
@@ -313,7 +301,7 @@ def writes_only_scratch(name, words):
                     return False
             else:
                 operands.append(word)
-        if len(operands) < 2 or any(re.search(r"[$`*?\[{]", w) for w in operands):
+        if len(operands) < 2 or any(EXPANDS.search(w) for w in operands):
             return False
         return literal_scratch(operands[-1])
     # sed
@@ -375,7 +363,7 @@ def allowed_path(path):
     plans = os.path.abspath(os.path.expanduser("~/.claude/plans"))
     if normalized.startswith(plans + os.sep) or in_scratchpad(path):
         return True
-    return normalized.endswith(os.path.join(".sclaude/local/feature", "friction.log"))
+    return normalized.endswith(LOG)
 
 
 # A quoted span on the command line. The text of a log entry lives in one, or
@@ -752,6 +740,7 @@ def writes(command):
     # already stripped heredocs; this scan runs before it and did not. It
     # reads the line tokenize() reads: in the raw one an apostrophe in
     # `"$(echo "it's")"` paired with a later one and hid the `>` between them.
+    tokens = tokenize(command)
     line = readable(command)
     line = QUOTED_VARIABLE.sub(r"\1", strip_heredocs(command) if line is None else line)
     unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", line)
@@ -782,11 +771,10 @@ def writes(command):
         # alone required the append to be the whole command, and a live
         # planning session lost an entry chained with its next reads to that.
         target = match.group(1)
-        target = assigned_target(target, tokenize(command)) or target
+        target = assigned_target(target, tokens) or target
         if target not in NULL_TARGETS and not in_scratchpad(target) and not is_log(target):
             return True
 
-    tokens = tokenize(command)
     if tokens is None:
         # An unclosed quote — it cannot be parsed, and it certainly cannot be
         # let through blindly.
@@ -820,26 +808,27 @@ def writes(command):
             continue
         name = words[0]
         rest = words[1:]
+        # The arguments as written, paths kept: strip_wrappers() cuts them.
+        args = raw[len(raw) - len(rest):]
         if name in READ_FLAGS and reads_only(rest, READ_FLAGS[name]):
             # Reading closes this command, not the chain: `node -p 1 && rm -rf
             # x` still writes. The same reasoning as for FLAG_WRITERS below.
             continue
-        if name in INTERPRETERS and program_in_command(raw[len(raw) - len(rest):]):
+        if name in INTERPRETERS and program_in_command(args):
             # Likewise this command alone.
             continue
         # Not behind xargs: the words it reads from stdin become operands
         # this check never saw (`… | xargs mkdir -p <scratch>/x`).
-        behind_xargs = "xargs" in (w.rsplit("/", 1)[-1] for w in raw[:len(raw) - len(rest)])
+        behind_xargs = "xargs" in (w.rsplit("/", 1)[-1] for w in raw[:len(raw) - len(args)])
         if name in PATH_MAKERS and not behind_xargs \
-                and makes_only_allowed(name, raw[len(raw) - len(rest):]):
+                and makes_only_allowed(name, args):
             # This command alone, like the reading flags above.
             continue
         # A variable set to a literal earlier in the command is read as that
         # literal, as for a redirection (assigned_value()).
         if name in ("cp", "sed") and not behind_xargs \
                 and writes_only_scratch(name, resolved_words(
-                    command, tokens, raw[len(raw) - len(rest):],
-                    start + len(raw) - len(rest))):
+                    command, tokens, args, start + len(raw) - len(args))):
             # This command alone, like mkdir and touch above.
             continue
         if name in WRITERS:
@@ -903,13 +892,7 @@ def deny(subject="", reason=REASON):
     # Into the log, so that the review between steps sees what the step tripped
     # over.
     note("plan", "hook", subject, reason)
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        }
-    }, ensure_ascii=False))
+    _failsafe.decide(reason)
     sys.exit(0)
 
 

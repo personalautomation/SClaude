@@ -225,7 +225,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/core/project.sh` | what the project says about itself, and the wizard that writes it |
 | `sclaude/lib/core/environment.sh` | which database this machine's features work against |
 | `sclaude/lib/core/developer.sh` | who is running it, and whether they maintain the orchestrator (`MAINTAINERS`) |
-| `sclaude/lib/core/procinfo.sh`, `procinfo.py` | what sclaude and keepawake's scripts ask about other processes, the ports they hold and the machine — a process's directory, name, parent, environment, the bytes it put out (Linux only), which ports listen and by whom, the load, the keyboard's idle time — from `/proc` and `ss` on Linux, from `ps`, `lsof` and the HID system on macOS; every caller asks here rather than reading `/proc` itself |
+| `sclaude/lib/core/procinfo.sh`, `procinfo.py` | what sclaude and keepawake's scripts ask about other processes, the ports they hold and the machine — a process's directory, name, parent, command line, environment, the bytes it put out (Linux only), which ports listen and by whom, the load, the keyboard's idle time — from `/proc` and `ss` on Linux, from `ps`, `lsof` and the HID system on macOS; every caller asks here rather than reading `/proc` itself |
 | `sclaude/lib/core/macos.sh` | what each bash entry point does first on macOS: Homebrew's bash 5 in place of the system's 3.2, and the GNU tools ahead of BSD's on `PATH`, for sclaude and everything it starts |
 | `sclaude/lib/core/launchd.sh` | sclaude's launchd agents on macOS (`launchd/*.plist`), which take the systemd units' place: `sclaude.*` on every Mac (the watcher, the proxy, and the phone's gate, which launchd starts on a connection to `127.0.0.1:3001` and hands its socket to by `launch_activate_socket`), `keepawake*` with the extras (the count, the hold, the bot, code-server); written and loaded by `install.sh`, brought up to date by `units_refresh` |
 | `sclaude/lib/commands/doctor.sh` | `sclaude doctor`: what this machine lacks, with the fix for each gap |
@@ -234,7 +234,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/core/state.sh` | the repository, `.sclaude/local/feature/state.json` and the cycle's record |
 | `sclaude/lib/core/feature_files.py` | every file kept beside a feature's state in `.sclaude/local/feature/`, with what it is for; `python3 feature_files.py [name]` lists them or explains one. `tests/feature-files.py` fails on a name the code writes out in full that is not listed, and on a listed one nothing names |
 | `sclaude/lib/core/state_schema.py` | every field of the feature's state, the epilogue's record and the QA watch, with what it means; `python3 state_schema.py` lists them, `python3 state_schema.py <path>` explains one. `tests/state-file.py` fails on a path the shell reads or writes that is not listed, and on a listed one nothing names |
-| `sclaude/lib/core/state_file.py` | how every writer changes `state.json`: under a lock (`state.json.lock`), written whole through a rename, so two writers never lose each other's change and a reader never finds it half written |
+| `sclaude/lib/core/state_file.py` | how every writer changes `state.json`: under a lock (`state.json.lock`), written whole through a rename, so two writers never lose each other's change and a reader never finds it half written; `write` is also how the workshop's record, the review blocks' cut and the DORA page's cache are written |
 | `sclaude/lib/tree/branches.sh` | sorting out branches with nothing left to hold; the feature's branch put on main's tip after its merge and epilogue (`branch_align_merged`, `aligned` in the state, which `retro_changed_code` counts from, and `aligned_off`, the merged head it was moved off, which `done` deletes a split feature's parts' branches against) |
 | `sclaude/lib/tree/worktree.sh` | preparing a feature's tree and the dev server |
 | `sclaude/lib/tree/dev_loopback.cjs` | loaded into a feature's server: a listen on every interface goes to 127.0.0.1 |
@@ -275,6 +275,7 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/hooks/*.py` | the steps' bans and the friction log |
 | `sclaude/prompts/*.md` | the steps' prompts and the shared includes (`_*.md`) |
 | `tests/*.py` | benches for the hooks, the prompts, the project's config, the acceptance criteria, the down blocks, the cycle's record, QA's hand-back, the choice of database, the functions whose failures are silent, choosing with arrow keys and the question channel |
+| `tests/lib/` | what the benches share: `benchlib.py` (shell functions found by name, a terminal to run them under) and `tally.py` (each check counted as it runs, the failed ones printed at the end, the exit code) |
 | `tests/run` | runs the benches side by side, longest first, each with a TMPDIR of its own; `--changed` for the ones a change touches |
 
 ## The menu and the action list

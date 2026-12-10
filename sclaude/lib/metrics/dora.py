@@ -69,9 +69,9 @@ EVERY = 6 * 3600
 
 # --- building -----------------------------------------------------------------
 
-def build(repo, now=None):
+def build(repo):
     data = dora_numbers.collect(repo)
-    page = dora_page.render(repo, data, dora_numbers.compute(repo, data, now))
+    page = dora_page.render(repo, data, dora_numbers.compute(repo, data))
     target = os.path.join(dora_store.out_dir(repo), dora_store.PAGE)
     tmp = target + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -80,12 +80,11 @@ def build(repo, now=None):
     return target
 
 
-def stale(repo, every=None):
-    if every is None:
-        try:
-            every = int(os.environ.get("SCLAUDE_DORA_EVERY") or EVERY)
-        except ValueError:
-            every = EVERY
+def stale(repo):
+    try:
+        every = int(os.environ.get("SCLAUDE_DORA_EVERY") or EVERY)
+    except ValueError:
+        every = EVERY
     try:
         return time.time() - os.path.getmtime(os.path.join(dora_store.out_dir(repo), dora_store.PAGE)) >= every
     except OSError:

@@ -60,6 +60,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401  every folder of sclaude/lib on the path
 import procinfo  # noqa: E402
 import product_secrets  # noqa: E402
+import state_file  # noqa: E402
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "hooks")
 sys.path.insert(0, HOOKS)
@@ -188,6 +189,15 @@ def history(what, op, **extra):
     row = {"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
            "what": what, "op": op}
     row.update({k: str(v) for k, v in extra.items() if v})
+    # The two fields history_add adds to every row: the sclaude process
+    # behind it, and the part of a feature built in parts it is about.
+    if os.environ.get("SCLAUDE_RUN"):
+        row["run"] = os.environ["SCLAUDE_RUN"]
+    try:
+        with open(os.path.join(feature, "state.json"), encoding="utf-8") as fh:
+            row.update(state_file.part_about(json.load(fh)))
+    except (OSError, ValueError, AttributeError):
+        pass
     try:
         with open(os.path.join(feature, "history.jsonl"), "a") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")

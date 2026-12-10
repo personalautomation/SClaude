@@ -23,6 +23,16 @@ TAIL = "  Tell the human and stop — the next move is theirs."
 CONTEXT = {"subject": ""}
 
 
+def decide(reason, decision="deny"):
+    """Print Claude Code's PreToolUse decision on this call."""
+    sys.stdout.write(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": decision,
+        "permissionDecisionReason": reason,
+    }}) + "\n")
+    sys.stdout.flush()
+
+
 def step():
     argv = sys.argv[1:]
     return argv[argv.index("--step") + 1] if "--step" in argv[:-1] else ""
@@ -44,11 +54,6 @@ def install(hook):
             note(step(), "failsafe", CONTEXT.get("subject", ""), reason)
         except Exception:  # noqa: BLE001 — the log is the lesser loss
             pass
-        sys.stdout.write(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason + TAIL,
-        }}) + "\n")
-        sys.stdout.flush()
+        decide(reason + TAIL)
         os._exit(0)
     sys.excepthook = refuse

@@ -20,12 +20,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import pr_context
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def fake_gh(rollup=(), comments=(), inline=()):
@@ -177,11 +173,7 @@ def main():
         check("naive-mark-parsed",
               pr_context.parse_ts("2026-09-06T10:00:00") is not None, True)
 
-        total = 25
-        for name, want, got in failures:
-            print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-        print("%d/%d passed" % (total - len(failures), total))
-        return 1 if failures else 0
+        finish()
     finally:
         pr_context.gh_json = original
 

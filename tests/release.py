@@ -14,11 +14,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, ".github", "release.py")
-failures = []
-
-
-def fail(msg):
-    failures.append(msg)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import fail, finish  # noqa: E402
 
 
 def git(cwd, *args):
@@ -139,7 +136,4 @@ for needed in ("site/build.py --releases", "types: [published]"):
 if "secrets." in workflow or "contents: write" in workflow:
     fail(".github/workflows/release.yml: a secret or a write to contents, which a tag needs no more")
 
-for f in failures:
-    print("FAIL:", f)
-print("release: %s" % ("ok" if not failures else f"{len(failures)} failure(s)"))
-sys.exit(1 if failures else 0)
+finish()

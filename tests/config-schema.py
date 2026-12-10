@@ -27,13 +27,9 @@ sys.path.insert(0, CORE)
 import config_menu  # noqa: E402
 import config_schema  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import fail, finish  # noqa: E402
 import benchlib  # noqa: E402
 
-failures = []
-
-
-def fail(msg):
-    failures.append(msg)
 
 
 schema = config_schema.schema()
@@ -115,7 +111,4 @@ with tempfile.TemporaryDirectory() as tmp:
     if propose(empty) != {}:
         fail("project_init.py: a repository with nothing to read no longer proposes {}")
 
-for f in failures:
-    print("FAIL:", f)
-print("config-schema: %s" % ("ok" if not failures else f"{len(failures)} failure(s)"))
-sys.exit(1 if failures else 0)
+finish()

@@ -30,14 +30,15 @@
 #
 #   demo_refresh <wt> <preview|epilogue>
 demo_refresh() {
-  local wt="$1" stage="$2" tool="$INSTRUMENTS/skills/sdemo/demo.py" verdict head script log findings before kept
+  local wt="$1" stage="$2" tool="$INSTRUMENTS/skills/sdemo/demo.py" verdict last head script log findings before kept
   [[ -f "$tool" ]] || return 0
   # A project that makes no demo videos (`demo: off`) has none to refresh.
   [[ "$(project_demo_mode "$wt")" == on ]] || return 0
   verdict="$(cd "$wt" && python3 "$tool" stale 2>/dev/null)" || return 0
   [[ "$verdict" == stale:* ]] || return 0
-  head="$(cd "$wt" && python3 "$tool" last 2>/dev/null | sed -n 's/^head: //p')"
-  script="$(cd "$wt" && python3 "$tool" last 2>/dev/null | sed -n 's/^script: //p')"
+  last="$(cd "$wt" && python3 "$tool" last 2>/dev/null)"
+  head="$(sed -n 's/^head: //p' <<<"$last")"
+  script="$(sed -n 's/^script: //p' <<<"$last")"
   log="$wt/.sclaude/local/demo/refresh.log"
   findings="$wt/.sclaude/local/demo/findings.md"
   echo ""

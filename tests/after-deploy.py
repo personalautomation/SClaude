@@ -28,14 +28,7 @@ import after_deploy  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import benchlib  # noqa: E402 — shell functions found by name
 
-failures = []
-
-
-def check(name, got, want):
-    ok = got == want
-    print(("ok   " if ok else "FAIL ") + name + ("" if ok else ": want %r, got %r" % (want, got)))
-    if not ok:
-        failures.append(name)
+from tally import check, finish  # noqa: E402
 
 
 # --- the prompts name the section as it is read -------------------------------
@@ -130,7 +123,4 @@ try:
 finally:
     subprocess.run(["rm", "-rf", tmp])
 
-if failures:
-    print("%d failed" % len(failures))
-    sys.exit(1)
-print("after-deploy: ok")
+finish()

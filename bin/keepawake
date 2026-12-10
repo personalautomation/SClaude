@@ -128,8 +128,8 @@ SOFT_SNAPSHOT="$LOG_DIR/.soft-counters"
 # assigned there does not survive as far as the parent.
 #
 # We always write to a separate file, and only run_once replaces the snapshot
-# with it. That is why status and is_busy, which call the same count_ functions,
-# do not spoil the baseline: they write to the same .new but never move it.
+# with it. That is why status, which calls the same count_ functions, does
+# not spoil the baseline: it writes to the same .new but never moves it.
 # Otherwise it would be enough to look at status more often to get "no growth"
 # every time and put the machine to sleep in the middle of the work.
 SOFT_SNAPSHOT_NEW="$SOFT_SNAPSHOT.new"
@@ -364,7 +364,7 @@ count_code() {
 
   local -A parent=() seen=()
   local -a mine=()
-  local me pid ppid uid tty anc hops entry
+  local me pid ppid uid tty anc entry
   me=$(id -u)
   while read -r pid ppid uid tty; do
     parent[$pid]=$ppid
@@ -376,7 +376,7 @@ count_code() {
   for entry in "${mine[@]}"; do
     read -r pid tty <<< "$entry"
     anc=$pid
-    for hops in 1 2 3 4 5 6; do
+    for _ in 1 2 3 4 5 6; do
       anc=${parent[$anc]:-}
       [[ -z "$anc" ]] && break
       (( anc <= 1 )) && break
@@ -768,14 +768,6 @@ loaded() {
   awk -v l="$load" -v t="$BUSY_LOADAVG" 'BEGIN{exit !(l > t)}'
 }
 
-# Whether the machine is busy with something: a live claude or noticeable load.
-# A long build without a single keystroke is work, and interrupting it with a
-# question is not the thing to do.
-is_busy() {
-  [[ "$(count_claude)" != "0" ]] && return 0
-  loaded
-}
-
 # Whether there is anyone alive at the machine right now: recent input in a
 # terminal or a code-server tab, or noticeable load.
 #
@@ -792,15 +784,6 @@ someone_around() {
   local idle; idle=$(idle_seconds)
   (( idle < IDLE_AFTER )) && return 0
   loaded
-}
-
-# Whether hard holders are holding while there are no traces of work. That is
-# precisely the reason to ask.
-idle_hard_hold() {
-  [[ "$(state get hard_hold)" == "True" ]] || return 1
-  is_busy && return 1
-  local idle; idle=$(idle_seconds)
-  (( idle >= IDLE_AFTER ))
 }
 
 # --- the run -----------------------------------------------------------------
@@ -842,12 +825,13 @@ run_once() {
   # hour. The detector counts it rather than the daemon: it already has all the
   # counters and access to /proc, leaving the daemon to read a ready number.
   state set idle_seconds "$(idle_seconds)" >/dev/null
-  # Busyness is assembled from the claude count already taken rather than by
-  # calling is_busy: by this line the soft holders' snapshot has already been
-  # swapped, and a repeat count_claude would compare transcript sizes with
-  # themselves. The answer would come out as "not busy" for any working session
-  # — and it is by this field that the daemon decides whether its question would
-  # get in the way.
+  # Busyness — a live claude or noticeable load: a long build without a
+  # keystroke is work, and a question would get in its way — is assembled from
+  # the claude count already taken rather than by counting again: by this line
+  # the soft holders' snapshot has already been swapped, and a repeat
+  # count_claude would compare transcript sizes with themselves. The answer
+  # would come out as "not busy" for any working session — and it is by this
+  # field that the daemon decides whether its question would get in the way.
   state set busy "$( { (( claude )) || loaded; } && echo 1 || echo 0 )" >/dev/null
 
   # We log only a change of picture: holders appeared or went away.
@@ -960,14 +944,14 @@ cmd_status() {
   # of a file from the Windows drive, and there are fifteen or so fields here.
   local now; now=$(date +%s)
   local fields
-  mapfile -t fields < <(state get until_ts updated_ts version decision hard_hold \
+  mapfile -t fields < <(state get until_ts updated_ts decision hard_hold \
     until_local holders.manual.until_ts \
     holders.ssh.count holders.code.count holders.tailscale.count \
     holders.claude.count holders.sclaude.count holders.dev.count \
     holders.vscode.count holders.codesrv.count)
-  local until=${fields[0]} updated=${fields[1]} version=${fields[2]}
-  local decision=${fields[3]} hard=${fields[4]} until_local=${fields[5]}
-  local manual=${fields[6]}
+  local until=${fields[0]} updated=${fields[1]}
+  local decision=${fields[2]} hard=${fields[3]} until_local=${fields[4]}
+  local manual=${fields[5]}
   local age=$((now - updated + 1))
 
   # --- the hold ----------------------------------------------------------
@@ -1035,22 +1019,22 @@ cmd_status() {
   # The addresses are real URLs with a scheme: Telegram rejects an <a href> on
   # anything that does not look like a link with a 400 error, not silently. A
   # bare IP and a string like "ssh user@host" do not qualify.
-  holder_line 'SSH session'        "${fields[7]}"  "$(count_ssh)" \
+  holder_line 'SSH session'        "${fields[6]}"  "$(count_ssh)" \
     "${tsip:+ssh://$USER@$tsip:22}"
-  holder_line 'code-server tab'    "${fields[8]}"  "$(count_code_session)" \
+  holder_line 'code-server tab'    "${fields[7]}"  "$(count_code_session)" \
     "${tsip:+http://$tsip:8080}"
   # The tailnet has no web interface — the link is Tailscale's own console,
   # where you can see who is in the network and when they were last active.
-  holder_line 'tailnet traffic'    "${fields[9]}"  "$(count_tailscale)" \
+  holder_line 'tailnet traffic'    "${fields[8]}"  "$(count_tailscale)" \
     'https://login.tailscale.com/admin/machines'
 
   printf '\n   Soft — give an hour from the last activity\n'
-  holder_line 'claude'             "${fields[10]}" "$(count_claude)"
-  holder_line 'sclaude'            "${fields[11]}" "$(count_sclaude)"
-  holder_line 'dev server'         "${fields[12]}" "$(count_dev)" \
+  holder_line 'claude'             "${fields[9]}"  "$(count_claude)"
+  holder_line 'sclaude'            "${fields[10]}" "$(count_sclaude)"
+  holder_line 'dev server'         "${fields[11]}" "$(count_dev)" \
     "${tsip:+http://$tsip:$DEV_PORT}"
-  holder_line 'VS Code'            "${fields[13]}" "$(count_vscode)"
-  holder_line 'code-server service' "${fields[14]}" "$(count_code_server)" \
+  holder_line 'VS Code'            "${fields[12]}" "$(count_vscode)"
+  holder_line 'code-server service' "${fields[13]}" "$(count_code_server)" \
     "${tsip:+http://$tsip:8080}"
 
   # The human's commands are not holders, but they move the deadline too, and

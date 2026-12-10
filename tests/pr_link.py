@@ -15,12 +15,8 @@ import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def run(pr_state, linked, mutation_ok=True, issue="40", body="Closes #40"):
@@ -156,8 +152,4 @@ check("nosuite is not called green", "regression is green" in out, False)
 calls, _ = run_issue("issue_close_done", "closed")
 check("closed issue is not closed again", "issue close" in calls, False)
 
-if failures:
-    for name, want, got in failures:
-        print(f"FAIL {name}: want {want!r}, got {got!r}")
-    sys.exit(1)
-print("ok")
+finish()

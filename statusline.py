@@ -50,9 +50,7 @@ def vislen(s):
     for ch in s:
         if WIDE_RE.match(ch) or unicodedata.east_asian_width(ch) in ("W", "F"):
             n += 2
-        elif unicodedata.combining(ch):
-            n += 0
-        else:
+        elif not unicodedata.combining(ch):
             n += 1
     return n
 
@@ -439,7 +437,17 @@ def folder_matches_branch(cwd, branch):
     return bool(rest) and folder.endswith("-" + rest) and len(folder) > len(rest) + 1
 
 
-def build(d, opts):
+def session_cwd(d):
+    return dig(d, "workspace", "current_dir") or d.get("cwd") or os.getcwd()
+
+
+def facts(d):
+    """(cwd, branch, feature state): read once, for every variant built."""
+    cwd = session_cwd(d)
+    return cwd, git_branch(cwd, d.get("session_id")), feature_state(d)
+
+
+def build(d, opts, known):
     """Assemble the three zones under one set of degradation flags."""
     icons = opts["icons"]
     bw = opts["barw"]
@@ -448,8 +456,7 @@ def build(d, opts):
         return sym + " " if icons else ""
 
     # --- left: the sclaude session, then the path ---
-    cwd = dig(d, "workspace", "current_dir") or d.get("cwd") or os.getcwd()
-    branch = git_branch(cwd, d.get("session_id"))
+    cwd, branch, state = known
     # A worktree folder named after its branch says the same thing twice; one
     # merged segment replaces both the path and the branch.
     merged = folder_matches_branch(cwd, branch)
@@ -467,7 +474,6 @@ def build(d, opts):
     mid = []
     if branch and not merged:
         mid.append(paint(ico("⎇") + branch, GREEN))
-    state = feature_state(d)
     pr = feature_pr(d, state)
     if pr:
         mid.append(paint("PR " + pr, ORANGE))
@@ -505,7 +511,7 @@ def build(d, opts):
     if opts.get("cache"):
         right.append(ico("💾") + opts["cache"])
 
-    five =dig(d, "rate_limits", "five_hour")
+    five = dig(d, "rate_limits", "five_hour")
     if opts["limit"] and isinstance(five, dict):
         piece = []
         when = fmt_reset(five.get("resets_at"))
@@ -569,11 +575,11 @@ def layout(left, middle, right, cols):
 SPACING = [dict(gap=4, lgap=3), dict(gap=3, lgap=2)]
 
 
-def spaced(d, opts, cols):
+def spaced(d, opts, known, cols):
     """The chosen variant with the widest gaps that still fit, else None."""
     for extra in SPACING:
         try:
-            line = layout(*build(d, dict(opts, **extra)), cols)
+            line = layout(*build(d, dict(opts, **extra), known), cols)
         except Exception:
             return None
         if line is not None:
@@ -646,9 +652,13 @@ def main():
     for opts in ladder:
         opts["cache"] = cache if opts["cache"] else None
 
+    try:
+        known = facts(d)
+    except Exception:
+        known = None
     for opts in ladder:
         try:
-            left, middle, right = build(d, opts)
+            left, middle, right = build(d, opts, known)
         except Exception:
             break
         line = layout(left, middle, right, cols)
@@ -661,20 +671,19 @@ def main():
                 room = vislen(name) - (fits(left, middle, right) - cols)
                 if room >= NAME_MIN:
                     try:
-                        left, middle, right = build(d, dict(opts, name_max=room))
+                        left, middle, right = build(d, dict(opts, name_max=room), known)
                     except Exception:
                         break
                     line = layout(left, middle, right, cols)
         if line is not None:
-            sys.stdout.write(spaced(d, opts, cols) or line)
+            sys.stdout.write(spaced(d, opts, known, cols) or line)
             return
 
     # Nothing fit, or something went wrong: fall back to the bare path, keeping
     # the sclaude session ahead of it — on a narrow terminal which job this
     # session has is worth more than the path it runs in.
     try:
-        cwd = dig(d, "workspace", "current_dir") or d.get("cwd") or os.getcwd()
-        line = paint(home_path(cwd), BLUE)
+        line = paint(home_path(session_cwd(d)), BLUE)
         label = sclaude_label(d)
         if label and vislen(label) + 1 + vislen(line) <= cols:
             line = paint(label, YELLOW) + " " + line

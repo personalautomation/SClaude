@@ -131,17 +131,17 @@ after_deploy_tell() {
 }
 
 remind_prod() {
-  local wt="$1" slug="$2" pr branch merged migrations=""
+  local wt="$1" slug="$2" state="$1/.sclaude/local/feature/state.json" pr branch merged migrations=""
   # [N] in sclaude's tab during step 4: production is the next step.
   stop_asked "the preview, QA and production" "$slug" && return 0
   # A ship marked by a pass that was cut off is not going on: this pass asks
   # again, and marks it again (below). So is its way into the epilogue.
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.shipping null 2>/dev/null || true
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue null 2>/dev/null || true
+  state_set "$state" prod_pass.shipping null 2>/dev/null || true
+  state_set "$state" prod_pass.epilogue null 2>/dev/null || true
   # A ship that failed before is not this pass's: its fix (regression_fix_block)
   # is over, or the ship is asked about again below.
-  state_set "$wt/.sclaude/local/feature/state.json" regression.prod.deploy_failed null 2>/dev/null || true
-  state_set "$wt/.sclaude/local/feature/state.json" regression.prod.after_failure null 2>/dev/null || true
+  state_set "$state" regression.prod.deploy_failed null 2>/dev/null || true
+  state_set "$state" regression.prod.after_failure null 2>/dev/null || true
   local issue preview_done=0 prod_done=0 prod_tried=0 prod_unanswered=0 qa_skipped=0 prod_said="" qa_said="" qa_quiet="" ASK_FEED_QUIET="" QA_FELL_BACK=""
   # The pull request the phone was just told is ready for the merge, by the
   # preview's one line below: merge_wait's own line would say it again there.
@@ -160,15 +160,15 @@ remind_prod() {
   # all. So the label is read from the two things it names, and both are already
   # written down.
   local preview_live=0
-  pr="$(state_get "$wt/.sclaude/local/feature/state.json" pr || echo "?")"
-  branch="$(state_get "$wt/.sclaude/local/feature/state.json" branch || true)"
+  pr="$(state_get "$state" pr || echo "?")"
+  branch="$(state_get "$state" branch || true)"
   # The issue's number, the branch and the PR are read here, once, and the rest
   # of the function works from them. The clean-up that used to remove the tree
   # in the middle of this function now stands at its end, so the state no longer
   # vanishes underfoot — but a single snapshot is still what this wants: the
   # values are asked for in several places below, and re-reading them would mean
   # a function whose behaviour changes depending on when each line ran.
-  issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue || true)"
+  issue="$(state_get "$state" issue || true)"
   [[ "$issue" == "null" ]] && issue=""
   [[ -n "$branch" ]] && merged="$(branch_pr_state "$branch")"
   # Production carries the feature and its last regression was not green: the
@@ -205,7 +205,7 @@ remind_prod() {
   # out: the next one of the same feature, adding none, reads it too — so
   # it is not said as this branch adding them.
   if [[ -z "$migrations" ]] \
-    && [[ -n "$(state_get "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations 2>/dev/null \
+    && [[ -n "$(state_get "$state" deploy.prod.migrations 2>/dev/null \
                 | grep -v '^null$')" ]]; then
     migrations=1
     promote_note="An earlier run of this feature recorded migrations: promote first, then ship (what production has already is not applied again)."
@@ -233,10 +233,10 @@ remind_prod() {
     echo "${BOLD}Feature $slug: PR #$pr is merged.${OFF}"
     # Seen here also when it was merged with nobody waiting: the history
     # keeps the first time only (process.py).
-    history_add "$wt/.sclaude/local/feature/state.json" merge merged
+    history_add "$state" merge merged
     # A sync left open is over with the merge: it was for a merge that has
     # happened (on GitHub, past it), and the issue's summary stops naming it.
-    sync_close_open "$wt/.sclaude/local/feature/state.json"
+    sync_close_open "$state"
   elif [[ -n "$offer_mode" ]]; then
     echo "${BOLD}Feature $slug: PR #$pr is open.${OFF}"
     if [[ "$(project_flow_mode merge)" == auto ]]; then
@@ -582,7 +582,7 @@ remind_prod() {
   ASK_FEED_QUIET=""
   if [[ -n "$qa_quiet" && -z "$QA_FELL_BACK" && "$preview_live" -eq 1 ]]; then
     local preview_url
-    preview_url="$(state_get "$wt/.sclaude/local/feature/state.json" regression.preview.url 2>/dev/null | grep -v '^null$' || true)"
+    preview_url="$(state_get "$state" regression.preview.url 2>/dev/null | grep -v '^null$' || true)"
     ask_feed say "🚀 Preview${preview_url:+ $preview_url}${qa_said:+ → $qa_said}"
     MERGE_READY_FED="$qa_ready"
   fi
@@ -640,8 +640,8 @@ remind_prod() {
   # Only that reopening, by the same rule run_step follows: QA's hand-back and
   # production's wait for a session, and a merge must not swallow them.
   if [[ "${merged:-}" == "MERGED" ]] \
-     && [[ "$(state_get "$wt/.sclaude/local/feature/state.json" step 2>/dev/null || true)" == "review" ]] \
-     && [[ "$(state_get "$wt/.sclaude/local/feature/state.json" reopened_by 2>/dev/null || true)" == "preview" ]]; then
+     && [[ "$(state_get "$state" step 2>/dev/null || true)" == "review" ]] \
+     && [[ "$(state_get "$state" reopened_by 2>/dev/null || true)" == "preview" ]]; then
     step_close_merged "$wt"
     issue_sync "$wt"
   fi
@@ -726,7 +726,7 @@ remind_prod() {
     # Closed before the epilogue reads it, as at the cycle's end below.
     issue_close_done "$issue" nodeploy
     run_status "$slug" "$issue" "$pr" "${merged:-}" 0 0 "$wt"
-    state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended "$(prod_pass_mark "$wt" nodeploy)"
+    state_set "$state" prod_pass.ended "$(prod_pass_mark "$wt" nodeploy)"
     if ! cycle_end_done "$slug" "$wt"; then
       info "Later: $SELF done $slug"
     fi
@@ -778,7 +778,7 @@ remind_prod() {
   # stage, while the feature's status stays the red it was rolled back for.
   local prod_red=""
   if [[ "$(regression_status "$wt" prod)" == failed \
-        && "$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.code 2>/dev/null || true)" != "done" ]]; then
+        && "$(state_get "$state" rollback.prod.code 2>/dev/null || true)" != "done" ]]; then
     prod_red="Production's last regression was red — this ships the fix. "
   fi
 
@@ -851,7 +851,7 @@ remind_prod() {
   # stands, and taken off by the next pass, which asks it again (as when this
   # one is cut off at the question).
   [[ "$prod_same" -eq 0 && "$ship_mode" != off ]] \
-    && { state_set "$wt/.sclaude/local/feature/state.json" prod_pass.shipping "$(date -Iseconds)" 2>/dev/null || true; }
+    && { state_set "$state" prod_pass.shipping "$(date -Iseconds)" 2>/dev/null || true; }
   # Where the ship's commands write in full; the screen shows them short
   # (block_quiet.py, run_block).
   local ship_log; ship_log="$wt/.sclaude/local/feature/logs/ship/ship_$(date +%F_%H-%M-%S).log"
@@ -865,7 +865,7 @@ remind_prod() {
     echo ""
     info "Production: not deployed — ship is off in the project config ($SELF config)."
     info "  Ship it by hand when you choose: cd $REPO && git pull --ff-only && $prod_cmd"
-  elif [[ -n "$migrations" ]]; then
+  else
     # The promote's own commands come from the project: which script applies
     # migrations to production, which paths hold them and the schema snapshot,
     # and how the tree is put back on dev afterwards. They were this product's
@@ -877,21 +877,24 @@ remind_prod() {
     # what is declared, and a missing promote leaves the migrations unshipped
     # where a guessed one would run something nobody named.
     local -a prod_cmds=("cd $REPO" "git pull --ff-only --autostash")
-    local promote_cmd schema_path
-    promote_cmd="$(project_get database.promote "$wt" || true)"
-    schema_path="$(project_get database.schemaFile "$wt" || true)"
-    if [[ -n "$promote_cmd" ]]; then
-      prod_cmds+=("$promote_cmd")
-      prod_cmds+=("git add $migrations_dir${schema_path:+ $schema_path}")
-      # Only with something to commit: a promote of what production has
-      # already (an earlier run's record, a rider's) changes no file, and a
-      # bare `git commit` then failed the block before the deploy.
-      prod_cmds+=("git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'")
-      prod_cmds+=("git push")
-    else
-      warn "  There are migrations to ship and the project names no promote command."
-      info "  They will not be applied to production by this block; .sclaude/config.json"
-      info "  describes it under database.promote."
+    local promote_cmd="" schema_path snapshot="" note="The branch adds no migrations."
+    if [[ -n "$migrations" ]]; then
+      note="$promote_note"
+      promote_cmd="$(project_get database.promote "$wt" || true)"
+      schema_path="$(project_get database.schemaFile "$wt" || true)"
+      if [[ -n "$promote_cmd" ]]; then
+        prod_cmds+=("$promote_cmd")
+        prod_cmds+=("git add $migrations_dir${schema_path:+ $schema_path}")
+        # Only with something to commit: a promote of what production has
+        # already (an earlier run's record, a rider's) changes no file, and a
+        # bare `git commit` then failed the block before the deploy.
+        prod_cmds+=("git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'")
+        prod_cmds+=("git push")
+      else
+        warn "  There are migrations to ship and the project names no promote command."
+        info "  They will not be applied to production by this block; .sclaude/config.json"
+        info "  describes it under database.promote."
+      fi
     fi
     prod_cmds+=("$prod_cmd")
     # What production uploads is the main tree, and sclaude keeps its own
@@ -902,12 +905,11 @@ remind_prod() {
     # .env.local is no declared environment, and outside the block: the block
     # stops at its first failure, and a promote that failed halfway is when
     # the tree is most likely left on production.
-    local snapshot=""
     [[ -n "$promote_cmd" ]] && snapshot="$(environment_snapshot "$REPO")"
 
     if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
       "Production" \
-      "$prod_red${prod_note:-$promote_note}" \
+      "$prod_red${prod_note:-$note}" \
       "$prod_ask" \
       "${prod_cmds[@]}"; then
       prod_done=1
@@ -922,21 +924,6 @@ remind_prod() {
     if [[ -n "$snapshot" ]]; then
       environment_restore "$REPO" "$snapshot" \
         || warn "  could not put the main tree's environment back — check: readlink $(environment_link "$REPO")"
-    fi
-  else
-    write_vercelignore "$REPO"
-    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
-      "Production" \
-      "$prod_red${prod_note:-The branch adds no migrations.}" \
-      "$prod_ask" \
-      "cd $REPO" \
-      "git pull --ff-only --autostash" \
-      "$prod_cmd"; then
-      prod_done=1
-      deploy_remember "$wt" prod
-    else
-      ship_rc=$?
-      case $ship_rc in 2) prod_tried=1 ;; 3) prod_unanswered=1 ;; esac
     fi
   fi
 
@@ -956,19 +943,19 @@ remind_prod() {
 
   # Unanswered, the question still stands: the map keeps the feature on it.
   [[ "$prod_unanswered" -eq 1 ]] \
-    || state_set "$wt/.sclaude/local/feature/state.json" prod_pass.shipping null 2>/dev/null || true
+    || state_set "$state" prod_pass.shipping null 2>/dev/null || true
 
   # Production starts with a question, which reaches the phone by itself:
   # the topic hears only how it ended.
   if [[ "$prod_done" -eq 1 ]]; then
-    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.deploy_failed null 2>/dev/null || true
-    history_add "$wt/.sclaude/local/feature/state.json" deploy.prod done
+    state_set "$state" regression.prod.deploy_failed null 2>/dev/null || true
+    history_add "$state" deploy.prod done
     local prod_url; prod_url="$(project_prod_url "$wt" 2>/dev/null || true)"
     # The terminal's line alone: the topic hears it in the finished line.
     [[ -n "$prod_said" ]] && say_here "$prod_said"
     ask_feed say "$(phase_line finished deploy production)${prod_url:+ · $prod_url}${prod_said:+ · $prod_said}"
   elif [[ "$prod_tried" -eq 1 ]]; then
-    history_add "$wt/.sclaude/local/feature/state.json" deploy.prod failed
+    history_add "$state" deploy.prod failed
     ask_feed alarm "$(phase_line failed deploy production) · the log is in the terminal"
   fi
 
@@ -989,7 +976,7 @@ remind_prod() {
     [[ -n "${promote_cmd:-}" && -n "$failed" && "$failed" != "cd $REPO" && "$failed" != git\ pull* ]] && began=1
     cycle_edge "$wt" prod review sclaude "the ship failed" note="at: ${failed:-?}"
     # The block's whole output, for the session that looks into it.
-    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.deploy_log \
+    state_set "$state" regression.prod.deploy_log \
       "$([[ -s "$ship_log" ]] && echo "$ship_log" || echo null)" 2>/dev/null || true
     ship_failed "$wt" "$slug" "$failed" "$began"
     return $?
@@ -1041,9 +1028,9 @@ remind_prod() {
     # a production that works.
     # This release's suite has not run yet: a red recorded of the one before
     # (held, then fixed forward) must not hold this one if its run says 2.
-    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.intruded null 2>/dev/null || true
-    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.status null 2>/dev/null || true
-    state_set "$wt/.sclaude/local/feature/state.json" regression.prod.unrunnable null 2>/dev/null || true
+    state_set "$state" regression.prod.intruded null 2>/dev/null || true
+    state_set "$state" regression.prod.status null 2>/dev/null || true
+    state_set "$state" regression.prod.unrunnable null 2>/dev/null || true
     regression_run "$wt" "$slug" prod
     local prod_rc=$?
 
@@ -1056,12 +1043,12 @@ remind_prod() {
     local intruders="" intruded=0
     if [[ "$prod_rc" -eq 1 ]]; then
       intruders="$(regression_deploy_intruded prod \
-        "$(state_get "$wt/.sclaude/local/feature/state.json" regression.prod.started 2>/dev/null || true)" \
-        "$(state_get "$wt/.sclaude/local/feature/state.json" regression.prod.finished 2>/dev/null || true)")" \
+        "$(state_get "$state" regression.prod.started 2>/dev/null || true)" \
+        "$(state_get "$state" regression.prod.finished 2>/dev/null || true)")" \
         && intruded=1
     fi
     if [[ "$intruded" -eq 1 ]]; then
-      state_set "$wt/.sclaude/local/feature/state.json" regression.prod.intruded \
+      state_set "$state" regression.prod.intruded \
         "$(cut -f1 <<< "$intruders" | paste -sd' ')" 2>/dev/null || true
       echo ""
       warn "Production was deployed again while its regression was running:"
@@ -1090,8 +1077,8 @@ remind_prod() {
     if [[ "$prod_rc" -eq 0 ]]; then
       # Green on the repeat after another release landed: that release is no
       # longer a reason for anything.
-      state_set "$wt/.sclaude/local/feature/state.json" regression.prod.intruded null 2>/dev/null || true
-      state_set "$wt/.sclaude/local/feature/state.json" regression.prod.attempts 0 2>/dev/null || true
+      state_set "$state" regression.prod.intruded null 2>/dev/null || true
+      state_set "$state" regression.prod.attempts 0 2>/dev/null || true
       regression_clear_mark "$wt" prod
     elif [[ "$prod_rc" -eq 2 ]] && project_prod_suite_declined "$wt"; then
       # No suite for production by the project's word — `prodRegression:
@@ -1206,12 +1193,12 @@ remind_prod() {
   # The feature stands at the epilogue from here (prod_pass.epilogue, read by
   # position): the demo takes minutes before the epilogue's own record exists,
   # and the feature's card said the retrospective was next, then went back.
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue true 2>/dev/null || true
+  state_set "$state" prod_pass.epilogue true 2>/dev/null || true
   qa_settle "$wt" "$issue"
   # No preview: nobody did QA on one either, and the demo before it never ran.
   [[ "$QA_MODE" == auto || "$no_preview" -eq 1 ]] && demo_refresh "$wt" epilogue
   run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_live" "$wt"
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue null 2>/dev/null || true
+  state_set "$state" prod_pass.epilogue null 2>/dev/null || true
   # The merge is in: the branch goes onto main's tip for a fix after it.
   # After the epilogue, whose demo is judged against the branch's own tree.
   [[ "${merged:-}" == "MERGED" ]] && branch_align_merged "$wt" "$branch"
@@ -1220,12 +1207,12 @@ remind_prod() {
   # run: opened again, the feature goes to the clean-up (cmd_resume). A new
   # ship, a second pull request or a pass cut off before here leaves it
   # standing apart.
-  [[ "$prod_live" -eq 1 ]] && state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended \
+  [[ "$prod_live" -eq 1 ]] && state_set "$state" prod_pass.ended \
     "$(prod_pass_mark "$wt")"
   # Nothing ships from here (ship off, or no production deploy named): the
   # pass is over all the same, and the next opening goes to the clean-up
   # rather than through the epilogue again.
-  [[ "$prod_live" -ne 1 && "$ship_mode" == off ]] && state_set "$wt/.sclaude/local/feature/state.json" prod_pass.ended \
+  [[ "$prod_live" -ne 1 && "$ship_mode" == off ]] && state_set "$state" prod_pass.ended \
     "$(prod_pass_mark "$wt" nodeploy)"
 
   # The merge is in main now, its migrations too, and the main local database

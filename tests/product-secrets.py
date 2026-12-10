@@ -12,13 +12,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, "sclaude", "lib")
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append(name)
-        print("FAIL %s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def run(repo, body):
@@ -69,7 +64,4 @@ check("run-block", "    secrets_export\n    for cmd in" in VERCEL, True)
 check("apply-preview", "secrets_export\n       cd \"$wt\" && eval \"$cmd\"" in VERCEL, True)
 check("rollback-sites", ROLLBACK.count("secrets_export"), 4)
 
-if failures:
-    print("%d check(s) failed" % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

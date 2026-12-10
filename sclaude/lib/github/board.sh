@@ -318,6 +318,27 @@ issue_status_now() {
   sed -n $'s/.*\tstatus=\\([^\t][^\t]*\\).*/\\1/p' <<<"$rows" | head -n 1
 }
 
+# One line of issue_status_items into the caller's locals item, project,
+# board, status_field, status_option and status (bash's dynamic scope).
+#
+#   board_row <line>
+board_row() {
+  local pair
+  item=""; project=""; board=""; status_field=""; status_option=""; status=""
+  local -a pairs
+  IFS=$'\t' read -r -a pairs <<< "$1"
+  for pair in "${pairs[@]}"; do
+    case "${pair%%=*}" in
+      item)          item="${pair#*=}" ;;
+      project)       project="${pair#*=}" ;;
+      board)         board="${pair#*=}" ;;
+      status_field)  status_field="${pair#*=}" ;;
+      status_option) status_option="${pair#*=}" ;;
+      status)        status="${pair#*=}" ;;
+    esac
+  done
+}
+
 # The walk both movers share: read where the issue lies on every board, and move
 # the ones that are still in `from` — or in the optional fourth argument, a
 # second column that counts as `from`.
@@ -352,20 +373,10 @@ issue_move_status() {
     return 0
   fi
 
-  local line key value
+  local line
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    item=""; project=""; board=""; status_field=""; status_option=""; status=""
-    while IFS='=' read -r key value; do
-      case "$key" in
-        item)          item="$value" ;;
-        project)       project="$value" ;;
-        board)         board="$value" ;;
-        status_field)  status_field="$value" ;;
-        status_option) status_option="$value" ;;
-        status)        status="$value" ;;
-      esac
-    done < <(tr '\t' '\n' <<< "$line")
+    board_row "$line"
     [[ -n "$item" && -n "$status_field" ]] || continue
 
     if ! column_is "$status" "$from" && ! column_is "$status" "$also"; then
@@ -403,7 +414,7 @@ issue_move_status() {
 # a warning. Exit 1 when a warning was given, so the hand-off knows it is not
 # finished and tries again.
 pr_board_set() {
-  local pr="$1" to="$2" issue="${3:-}" repo rows line key value failed=0
+  local pr="$1" to="$2" issue="${3:-}" repo rows line failed=0
   local item project board status_field status_option status
 
   [[ "$pr" =~ ^[0-9]+$ && -n "$to" ]] || return 0
@@ -434,17 +445,7 @@ pr_board_set() {
 
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    item=""; project=""; board=""; status_field=""; status_option=""; status=""
-    while IFS='=' read -r key value; do
-      case "$key" in
-        item)          item="$value" ;;
-        project)       project="$value" ;;
-        board)         board="$value" ;;
-        status_field)  status_field="$value" ;;
-        status_option) status_option="$value" ;;
-        status)        status="$value" ;;
-      esac
-    done < <(tr '\t' '\n' <<< "$line")
+    board_row "$line"
     [[ -n "$item" ]] || continue
     column_is "$status" "$to" && continue
     if [[ -z "$status_field" ]]; then

@@ -31,12 +31,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 PROMPT = os.path.join(ROOT, "sclaude", "prompts", "review.md")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(*args, cwd):
@@ -183,8 +179,4 @@ check("prompt: no loop of its own",
       re.search(r"\b(until|while)\b[^\n]*;\s*do\b[^\n]*sleep", prompt), None)
 check("prompt: not --watch as the wait", "gh pr checks <pr> --watch" in prompt, False)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

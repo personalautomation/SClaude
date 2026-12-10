@@ -106,15 +106,14 @@ def plan():
         text = open(os.path.join(ROOT, src), encoding="utf-8").read()
         anchors[src] = {}
         first[src] = name
-        parts = sections(text)
         if not split:
             pages.append((name, title, src, text.splitlines(), []))
             for i, h in enumerate(headings(text.splitlines())):
                 anchors[src].setdefault(slug(h), (name, i == 0))
             continue
-        intro = parts[0][1]
+        (_, intro), *parts = sections(text)
         children = []
-        for heading, lines in parts[1:]:
+        for heading, lines in parts:
             child = page_name(prefix, heading)
             children.append((child, heading))
             anchors[src][slug(heading)] = (child, True)
@@ -194,6 +193,10 @@ def build(out):
     return len(pages)
 
 
+def git(*args):
+    return subprocess.run(["git"] + list(args), capture_output=True, text=True)
+
+
 def edits_since_rebuild(out):
     """The clone's commits after its last rebuild, newest first, as
     "<sha> <author> <date> <subject>"; [] for a directory that is not a clone
@@ -204,13 +207,11 @@ def edits_since_rebuild(out):
         return []
     # An edit made on GitHub since the clone was last pulled is in no local
     # history: a clone behind its remote stops the build until it is pulled.
-    remotes = subprocess.run(["git", "-C", out, "remote"], capture_output=True, text=True).stdout.split()
-    if remotes:
-        fetched = subprocess.run(["git", "-C", out, "fetch", "-q"], capture_output=True, text=True)
+    if git("-C", out, "remote").stdout.split():
+        fetched = git("-C", out, "fetch", "-q")
         if fetched.returncode:
             sys.exit("wiki/build.py: could not fetch %s:\n%s" % (out, fetched.stderr.strip()))
-        counted = subprocess.run(["git", "-C", out, "rev-list", "--count", "HEAD..@{u}"],
-                                 capture_output=True, text=True)
+        counted = git("-C", out, "rev-list", "--count", "HEAD..@{u}")
         if counted.returncode:
             sys.exit("wiki/build.py: whether %s is behind its remote cannot be told — its "
                      "branch follows no remote branch (git -C %s branch -u origin/<branch>), "
@@ -220,8 +221,7 @@ def edits_since_rebuild(out):
             sys.exit("wiki/build.py: %s is %s commit(s) behind its remote; pull it first "
                      "(git -C %s pull --ff-only), then build again." % (out, behind, out))
     # Fields split by NUL: an author's name holds spaces.
-    done = subprocess.run(["git", "-C", out, "log", "--format=%h%x00%an%x00%ad%x00%s",
-                           "--date=short"], capture_output=True, text=True)
+    done = git("-C", out, "log", "--format=%h%x00%an%x00%ad%x00%s", "--date=short")
     if done.returncode:
         sys.exit("wiki/build.py: git could not read %s's history:\n%s"
                  % (out, done.stderr.strip()))
@@ -233,24 +233,23 @@ def edits_since_rebuild(out):
         edits.append(" ".join(fields))
     return edits
 
+
 def own_clone():
     """The wiki's clone kept in this checkout's git directory, cloned there
     from origin's address (SClaude.git -> SClaude.wiki.git) when missing."""
-    common = subprocess.run(["git", "-C", ROOT, "rev-parse", "--path-format=absolute",
-                             "--git-common-dir"], capture_output=True, text=True)
+    common = git("-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir")
     if common.returncode:
         sys.exit("wiki/build.py: %s is not a git checkout; name the clone: "
                  "wiki/build.py OUT_DIR" % ROOT)
     out = os.path.join(common.stdout.strip(), "wiki")
     if os.path.isdir(os.path.join(out, ".git")):
         return out
-    origin = subprocess.run(["git", "-C", ROOT, "remote", "get-url", "origin"],
-                            capture_output=True, text=True).stdout.strip()
+    origin = git("-C", ROOT, "remote", "get-url", "origin").stdout.strip()
     if not origin:
         sys.exit("wiki/build.py: no origin to find the wiki by; name the clone: "
                  "wiki/build.py OUT_DIR")
     url = re.sub(r"(\.git)?/?$", ".wiki.git", origin, count=1)
-    cloned = subprocess.run(["git", "clone", "-q", url, out], capture_output=True, text=True)
+    cloned = git("clone", "-q", url, out)
     if cloned.returncode:
         sys.exit("wiki/build.py: could not clone %s into %s:\n%s"
                  % (url, out, cloned.stderr.strip()))
@@ -270,7 +269,5 @@ if __name__ == "__main__":
     if edits and not overwrite:
         sys.exit("The wiki was edited since its last rebuild; read these before they are\n"
                  "overwritten, then run again with --overwrite:\n  " + "\n  ".join(edits))
-    sys.argv[1:] = args
-    n = build(sys.argv[1])
-    print("%d generated pages, %d hand-written, in %s"
-          % (n, len(os.listdir(PAGES)), sys.argv[1]))
+    n = build(args[0])
+    print("%d generated pages, %d hand-written, in %s" % (n, len(os.listdir(PAGES)), args[0]))

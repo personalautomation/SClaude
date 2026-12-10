@@ -33,17 +33,8 @@ def _cfg(path):
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def run_bash(script, cwd, modules=("core/io", "core/ui", "core/state", "core/project", "core/environment")):
@@ -426,7 +417,7 @@ try:
     asked = []
 
     def canned(options, fields):
-        def fake(args):
+        def fake(args, **_):
             asked.append(args)
             return {"data": {"repository": {
                 "projectsV2": {"nodes": [{"field": None},
@@ -446,7 +437,7 @@ try:
     project_init.gh_json = canned(["Inbox", "Doing"], [])
     check("board-guess-leaves-unknown-roles-out",
           project_init.guess_board(board_repo), {"columns": {"progress": "Doing"}})
-    project_init.gh_json = lambda args: None
+    project_init.gh_json = lambda args, **_: None
     check("board-guess-silent-without-gh", project_init.guess_board(board_repo), {})
 
     # command_missing: the first word of a plain command line (no assignment,
@@ -499,11 +490,4 @@ try:
 finally:
     shutil.rmtree(_mtmp, ignore_errors=True)
 
-
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-
-print("ok")
+finish()

@@ -34,14 +34,14 @@
 #                                       demo page (deeplink.js): the video,
 #                                       the step under way, the frame cut out
 #                                       with the point drawn on it
+#   demo.py open <email> <path> [<email> <path>]... [--feature F]
+#                                       the links in chrome-debug, laptop's
 #
 # A full demo that goes to the topic deletes the messages of every full demo
 # before it (withdraw_old): the topic keeps the current demo and every delta,
 # which stays true of the change it shows. The issue's demo comment carries
 # the current full demo alone. The feature's page keeps every recording, as
 # its history of versions.
-#   demo.py open <email> <path> [<email> <path>]... [--feature F]
-#                                       the links in chrome-debug, laptop's
 #
 # open puts every scenario in the laptop's chrome-debug at once: one window
 # per user, a browser context with cookies of its own (chrome-debug --window),
@@ -347,12 +347,8 @@ def again_from(wt, only, script):
     and the numbers of one mean nothing in the other."""
     last = results = None
     for entry in reversed(history(wt)):
-        try:
-            with open(os.path.join(wt, DEMO_DIR, entry["id"], "demo.json")) as fh:
-                found = json.load(fh)
-        except (OSError, ValueError, KeyError):
-            continue
-        if found.get("script") == script:
+        found = recording(wt, entry.get("id") or "")
+        if entry.get("id") and found.get("script") == script:
             last, results = entry, found
             break
     if not last:
@@ -446,11 +442,7 @@ def cmd_play(args, label, wt, where, live, only=""):
     if returncode or not os.path.isfile(os.path.join(out, "index.html")):
         die("the demo did not finish (exit %d); what it recorded is in %s"
             % (returncode, out))
-    try:
-        with open(os.path.join(out, "demo.json")) as fh:
-            results = json.load(fh)
-    except (OSError, ValueError):
-        results = {}
+    results = recording(wt, demo)
     # The commit the demo shows, and the tree it was played from — which is
     # what `stale` compares the code with: a demo plays the files as they
     # are, committed or not.
@@ -461,12 +453,10 @@ def cmd_play(args, label, wt, where, live, only=""):
     with open(os.path.join(out, "demo.json"), "w") as fh:
         json.dump(results, fh, indent=1)
     entry = remember(wt, demo, results)
-    # The tree of a full demo that played is what `stale` measures from: a
-    # ref keeps it, or git gc would prune an object nothing points to and
-    # the demo would read as stale for ever. One per feature, moved on.
+    # The tree of a full demo that played is what `stale` measures from,
+    # or the demo would read as stale for ever. One per feature, moved on.
     if entry["kind"] == "main" and not entry["broken"] and not entry.get("held") and entry["tree"]:
-        subprocess.run(["git", "-C", wt, "update-ref", DEMO_REF % label, entry["tree"]],
-                       capture_output=True)
+        keep_ref(wt, label, entry["tree"])
     write_feature_page(wt, label)
     # The feature's demo page, not this recording's: one address that always
     # shows the latest full demo and every change before it.
@@ -641,12 +631,27 @@ def stage(wt):
     named = os.environ.get("SCLAUDE_DEMO_STAGE", "").strip()
     if named:
         return named
+    return STAGES.get(feature_state(wt).get("step") or "", "by hand")
+
+
+def save_history(wt, entries):
+    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
+        json.dump(entries, fh, indent=1)
+
+
+def keep_ref(wt, label, tree):
+    """The tree of the last full demo, under DEMO_REF: what `stale` measures
+    from, kept from git gc, which would prune an object nothing points to."""
+    subprocess.run(["git", "-C", wt, "update-ref", DEMO_REF % label, tree], capture_output=True)
+
+
+def feature_state(wt):
+    """The feature's state (STATE), {} when it has none."""
     try:
-        with open(os.path.join(wt, ".sclaude", "local", "feature", "state.json")) as fh:
-            step = json.load(fh).get("step") or ""
+        with open(os.path.join(wt, STATE)) as fh:
+            return json.load(fh)
     except (OSError, ValueError):
-        step = ""
-    return STAGES.get(step, "by hand")
+        return {}
 
 
 def history(wt):
@@ -724,9 +729,7 @@ def remember(wt, demo, results):
                               "%s..%s" % (entry["base"], entry["head"])],
                              capture_output=True, text=True) if entry["base"] else None
         entry["commits"] = log.stdout.splitlines() if log and log.returncode == 0 else []
-    found = history(wt) + [entry]
-    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
-        json.dump(found, fh, indent=1)
+    save_history(wt, history(wt) + [entry])
     return entry
 
 
@@ -736,8 +739,7 @@ def keep_field(wt, demo, key, value):
     for e in entries:
         if e.get("id") == demo and not e.get("kept"):
             e[key] = value
-    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
-        json.dump(entries, fh, indent=1)
+    save_history(wt, entries)
 
 
 def keep_messages(wt, demo, ids):
@@ -782,8 +784,7 @@ def withdraw_old(wt, demo):
                 e["messages"] = kept
             else:
                 e.pop("messages", None)
-    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
-        json.dump(found, fh, indent=1)
+    save_history(wt, found)
     if stayed:
         why = [line for line in done.stderr.splitlines() if STAYED not in line and LEFT not in line]
         return "%d of %d earlier message(s) not deleted, kept to try again%s%s" % (
@@ -1141,11 +1142,7 @@ def issue_comment(wt, results, phone, here):
     and a new one posted — the newest in the issue, where a reader looks
     first."""
     import issue_comments
-    try:
-        with open(os.path.join(wt, ".sclaude", "local", "feature", "state.json")) as fh:
-            issue = json.load(fh).get("issue")
-    except (OSError, ValueError):
-        issue = None
+    issue = feature_state(wt).get("issue")
     if not issue:
         return "none — the feature has no issue"
     found = issue_comments.fetch(issue, cwd=wt)
@@ -1261,13 +1258,9 @@ def cmd_keep(args, label, wt):
              "head": git_head(wt), "tree": git_tree(wt), "title": main.get("title") or "",
              "change": "", "scenarios": main.get("scenarios") or 0, "broken": 0,
              "kept": reason, "recorded": main.get("recorded") or main["head"]}
-    # Read before the file is opened for writing, which empties it.
-    found = history(wt) + [entry]
-    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
-        json.dump(found, fh, indent=1)
+    save_history(wt, history(wt) + [entry])
     if entry["tree"]:
-        subprocess.run(["git", "-C", wt, "update-ref", DEMO_REF % label, entry["tree"]],
-                       capture_output=True)
+        keep_ref(wt, label, entry["tree"])
     write_feature_page(wt, label)
     print("kept: the demo %s still shows the feature on %s — %s"
           % (main["id"], entry["head"][:7], reason))
@@ -1290,12 +1283,10 @@ def cmd_publish(args, label, wt):
     for e in entries:
         if e.get("id") == args[0]:
             e.pop("held", None)
-    with open(os.path.join(wt, DEMO_DIR, "history.json"), "w") as fh:
-        json.dump(entries, fh, indent=1)
+    save_history(wt, entries)
     entry.pop("held", None)
     if entry["kind"] == "main" and entry.get("tree"):
-        subprocess.run(["git", "-C", wt, "update-ref", DEMO_REF % label, entry["tree"]],
-                       capture_output=True)
+        keep_ref(wt, label, entry["tree"])
     write_feature_page(wt, label)
     _, phone = demo_links(label)
     publish(wt, label, args[0], entry, recording(wt, args[0]), phone)
@@ -1323,11 +1314,7 @@ def cmd_users(label, wt):
 
 def cmd_criteria(label, wt):
     """The acceptance criteria, as sclaude keeps them in the feature's issue."""
-    try:
-        with open(os.path.join(wt, ".sclaude", "local", "feature", "state.json")) as fh:
-            issue = json.load(fh).get("issue")
-    except (OSError, ValueError):
-        issue = None
+    issue = feature_state(wt).get("issue")
     if not issue:
         die("%s has no issue, so no acceptance criteria" % label)
     done = subprocess.run([sys.executable, os.path.join(INSTRUMENTS, "sclaude", "lib",
@@ -1466,8 +1453,21 @@ def main(argv):
             only = next(it, "") or "failed"
         else:
             rest.append(arg)
-    if not rest or rest[0] not in ("link", "users", "db", "criteria", "open", "play", "stale",
-                                   "replay", "last", "parts", "keep", "publish", "at"):
+    # Called once label, wt and args are set below.
+    commands = {"at": lambda: cmd_at(args, label, wt),
+                "users": lambda: cmd_users(label, wt),
+                "db": lambda: cmd_db(label, wt),
+                "criteria": lambda: cmd_criteria(label, wt),
+                "last": lambda: cmd_last(label, wt),
+                "parts": lambda: cmd_parts(label, wt),
+                "replay": lambda: cmd_replay(label, wt, where),
+                "stale": lambda: cmd_stale(label, wt),
+                "play": lambda: cmd_play(args, label, wt, where, live, only),
+                "keep": lambda: cmd_keep(args, label, wt),
+                "publish": lambda: cmd_publish(args, label, wt),
+                "open": lambda: cmd_open(args, label, wt),
+                "link": lambda: cmd_link(args, label, wt, where)}
+    if not rest or rest[0] not in commands:
         die("usage: demo.py link <email> [<path>] | users | db | criteria | "
             "open <email> <path>... | play <demo.mjs> [--live] [--only failed|2,7] | stale | replay | last | parts | "
             "keep <reason> | publish <id> | at <link>  "
@@ -1478,32 +1478,8 @@ def main(argv):
         # The link names its feature: any session can read it, in any tree.
         label = label or link_moment(rest[1])[0]
     label, wt = feature(label)
-    if rest[0] == "at":
-        cmd_at(rest[1:], label, wt)
-    elif rest[0] == "users":
-        cmd_users(label, wt)
-    elif rest[0] == "db":
-        cmd_db(label, wt)
-    elif rest[0] == "criteria":
-        cmd_criteria(label, wt)
-    elif rest[0] == "last":
-        cmd_last(label, wt)
-    elif rest[0] == "parts":
-        cmd_parts(label, wt)
-    elif rest[0] == "replay":
-        cmd_replay(label, wt, where)
-    elif rest[0] == "stale":
-        cmd_stale(label, wt)
-    elif rest[0] == "play":
-        cmd_play(rest[1:], label, wt, where, live, only)
-    elif rest[0] == "keep":
-        cmd_keep(rest[1:], label, wt)
-    elif rest[0] == "publish":
-        cmd_publish(rest[1:], label, wt)
-    elif rest[0] == "open":
-        cmd_open(rest[1:], label, wt)
-    else:
-        cmd_link(rest[1:], label, wt, where)
+    args = rest[1:]
+    commands[rest[0]]()
 
 
 if __name__ == "__main__":

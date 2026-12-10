@@ -89,9 +89,24 @@ def lit_with():
     return lit
 
 
+# The page's maps after the first, in order: (name, heading, ▶ and a choice
+# of passes beside it — True, False for ▶ alone, None for neither).
+MAPS = [("overview", "The cycle at a glance", False),
+        ("auto", "Auto mode: the issues one after another", None),
+        ("workshop", "How a session changes sclaude", True),
+        ("friction", "The friction review", True),
+        ("regression", "A stage's regression", True),
+        ("sync", "Main and the branch", True),
+        ("parts", "A feature built in parts", True)]
+
+
+def _maps():
+    return "\n".join('<h2 id="map-%s">%s%s</h2><div class="card mini">%s</div>' % (
+        name, heading, "" if passes is None else play_head(name, heading, passes=passes),
+        process_diagram.diagram(name).svg()) for name, heading, passes in MAPS)
+
+
 def _page(label, demo=None):
-    detail = process_diagram.Diagram(*process_config.node_sets()[0])
-    overview = process_diagram.Diagram(*process_config.node_sets()[1])
     script = LIVE_SCRIPT.replace("/*LABEL*/", json.dumps(label)).replace(
         "/*POSITIONS*/", json.dumps(lit_with()))
     return """<!doctype html>
@@ -113,13 +128,7 @@ def _page(label, demo=None):
 <div>
 <h2 class="first-map" id="map-detail">The whole process%s</h2>
 <div class="card detail-card">%s</div>
-<h2 id="map-overview">The cycle at a glance%s</h2><div class="card mini">%s</div>
-<h2 id="map-auto">Auto mode: the issues one after another</h2><div class="card mini">%s</div>
-<h2 id="map-workshop">How a session changes sclaude%s</h2><div class="card mini">%s</div>
-<h2 id="map-friction">The friction review%s</h2><div class="card mini">%s</div>
-<h2 id="map-regression">A stage's regression%s</h2><div class="card mini">%s</div>
-<h2 id="map-sync">Main and the branch%s</h2><div class="card mini">%s</div>
-<h2 id="map-parts">A feature built in parts%s</h2><div class="card mini">%s</div>
+%s
 <h2 id="commands">Every command</h2>%s
 </div>
 <aside class="panel">
@@ -143,14 +152,7 @@ def _page(label, demo=None):
 """ % (process_diagram.esc(label), process_diagram.STYLE, LIVE_STYLE + PLAY_STYLE + REVIEW_STYLE, process_diagram.esc(label),
        ' · <a href="%s">🎬 demo: %s</a>' % (process_diagram.esc(demo[0]), process_diagram.esc(demo[1])) if demo else "",
        process_diagram.esc(label), process_diagram.LEGEND,
-       play_head("detail", "The whole process"), detail.svg(),
-       play_head("overview", "The cycle at a glance"), overview.svg(),
-       process_diagram.Diagram(*process_config.node_sets()[7]).svg(),
-       play_head("workshop", "How a session changes sclaude", passes=True), process_diagram.Diagram(*process_config.node_sets()[2]).svg(),
-       play_head("friction", "The friction review", passes=True), process_diagram.Diagram(*process_config.node_sets()[3]).svg(),
-       play_head("regression", "A stage's regression", passes=True), process_diagram.Diagram(*process_config.node_sets()[4]).svg(),
-       play_head("sync", "Main and the branch", passes=True), process_diagram.Diagram(*process_config.node_sets()[5]).svg(),
-       play_head("parts", "A feature built in parts", passes=True), process_diagram.Diagram(*process_config.node_sets()[6]).svg(),
+       play_head("detail", "The whole process"), process_diagram.diagram("detail").svg(), _maps(),
        process_doc.commands_table(), PLAYER_BAR, REVIEW_PANEL,
        process_doc.INTERACT_SCRIPT.replace("/*MODEL*/", json.dumps(process_doc.client_model())), PLAY_SCRIPT, script,
        REVIEW_SCRIPT, process_doc.URL_SCRIPT)

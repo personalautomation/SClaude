@@ -86,7 +86,7 @@ def write(path, data, **dump):
     folder = os.path.dirname(os.path.abspath(path))
     fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=folder)
     try:
-        with os.fdopen(fd, "w") as fh:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(data, fh, **dump)
             fh.write("\n")
         # mkstemp makes it private; the record it replaces was not.
@@ -105,7 +105,7 @@ def update(path, create=False):
     lock(path)
     try:
         try:
-            with open(path) as fh:
+            with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
         except FileNotFoundError:
             if not create:

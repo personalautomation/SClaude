@@ -106,6 +106,17 @@ def darwin_procargs(pid):
     return words, env
 
 
+def argv_of(pid):
+    """A process's words, as it was started with them; [] when unreadable."""
+    try:
+        if DARWIN:
+            return darwin_procargs(pid)[0]
+        with open("/proc/%d/cmdline" % int(pid), "rb") as fh:
+            return fh.read().decode(errors="replace").split("\0")
+    except (OSError, ValueError, TypeError):  # TypeError: macOS found no pid
+        return []
+
+
 def environ_of(pid):
     """A process's environment, one NAME=VALUE an entry; [] when unreadable."""
     try:

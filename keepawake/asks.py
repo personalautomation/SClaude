@@ -5,7 +5,6 @@
 # Part of the bot that keepawake/telegramd.py runs.
 
 import glob
-import html
 import json
 import logging
 import os
@@ -16,7 +15,7 @@ import time
 
 from keepawake.i18n import STRINGS, t
 from keepawake.state import locked, read
-from keepawake import menus, project_config, repos, sessions, status_report, topics, widgets
+from keepawake import menus, notices, project_config, repos, sessions, status_report, topics, widgets
 
 
 log = logging.getLogger("keepawake")
@@ -118,6 +117,22 @@ def pending_ask(channel):
     return data
 
 
+def ask_mark(question):
+    """What a shown question is remembered by: its id, on questions laid out
+    by this version; asked, the fallback key for one left over from the
+    previous (the daemon and the orchestrator are updated separately, and
+    they can diverge by one restart). None for no question."""
+    return (question.get("id") or question.get("asked") or 0) if question else None
+
+
+def moved_on(entry, question):
+    """Whether the channel now holds another question than the one entry
+    shows — answered at the laptop, "Delete them?" followed at once by
+    "Force-delete it?": a press or a reply must not answer a question it
+    was not shown. An entry kept before ids were (legacy) cannot tell."""
+    return bool(entry) and not entry.get("legacy") and entry.get("id") != ask_mark(question)
+
+
 # The labels of the options that mean a refusal, from i18n: "Go back" in the
 # action list, "none, go back" in the feature picker. We match on the start of
 # the string and in both languages — the list is drawn in English, but
@@ -167,7 +182,7 @@ def answer_ask(channel, reply, want=None):
     #
     # The answer carries the id of the question it answers. Without it an answer
     # is a bare "y" that fits any question, and the check above does not make it
-    # one: between it and os.replace the terminal can answer, the question can
+    # one: between it and the write the terminal can answer, the question can
     # close and the next one can open. That window cost a worktree — "n" to
     # "Ship to production?" was still travelling when "Remove all of it?" was
     # asked, and the orchestrator took the stale reply for an answer to it. The
@@ -181,19 +196,12 @@ def answer_ask(channel, reply, want=None):
     if not question or (want and (question.get("id") or "") != want):
         return False
     d = channel
-    tmp = os.path.join(d, "answer.json.%d" % os.getpid())
     try:
         os.makedirs(d, exist_ok=True)
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"reply": reply, "id": question.get("id") or ""},
-                      fh, ensure_ascii=False)
-        os.replace(tmp, os.path.join(d, "answer.json"))
+        notices.write_whole(os.path.join(d, "answer.json"),
+                            {"reply": reply, "id": question.get("id") or ""})
     except OSError as exc:
         log.warning("the answer was not written to the channel: %s", exc)
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
         return False
     return True
 
@@ -387,10 +395,7 @@ def ask_keyboard(repo_name, question):
         no = {"text": t("ask.no"), "callback_data": "answer:%s:n" % repo_name}
         return [[no, yes]]
     if form.startswith("pick:"):
-        try:
-            n = int(form.split(":", 1)[1])
-        except ValueError:
-            n = 0
+        n = _pick_n(question)
         # The options' labels, if the question passed them (see ask_publish in
         # io.sh). With them a button says what it will do; without them, only
         # its number. The difference is not cosmetic: among the options there is
@@ -631,7 +636,7 @@ def listed_options(question):
 
 def visible_length(text):
     # As Telegram counts a caption: the text the markup leaves, in UTF-16.
-    plain = html.unescape(re.sub(r"<[^>]+>", "", text))
+    plain = status_report.plain(text)
     return len(plain.encode("utf-16-le")) // 2
 
 
@@ -703,8 +708,7 @@ def widget_press(bot, raw, message_id, back=None):
     channel = channel_dir(key)
     question = pending_ask(channel)
     form = ((question or {}).get("form") or "").strip()
-    mark = (question.get("id") or question.get("asked") or 0) if question else None
-    if not question or (not entry.get("legacy") and entry.get("id") != mark):
+    if not question or moved_on(entry, question):
         # Answered at the laptop, or another question asked since: the loop
         # settles this message into what happened.
         return widgets.state({"s": "g"}), None
@@ -948,11 +952,7 @@ def check_channel(bot, key, name, slug, channel, repo):
                                   or (not topics.feature_dir(repo, slug)
                                       and not shown_asks().get(key))):
         return
-    # id is on questions laid out by this version; asked is the fallback key
-    # for a question left over from the previous one (the daemon and the
-    # orchestrator are updated separately, and they can diverge by one
-    # restart).
-    mark = (question.get("id") or question.get("asked") or 0) if question else None
+    mark = ask_mark(question)
     closed = closed_asks(channel)
     entry = get_shown(key, repo)
     # The shown question has closed — or another has taken its place between

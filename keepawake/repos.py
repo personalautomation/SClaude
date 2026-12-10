@@ -213,11 +213,11 @@ def main_branch_state(repo):
             "links": "" if empty else links_line(commit_links(repo, commit))}
 
 
-def repo_text(name):
-    # raw is the whole sclaude status table; it is no longer needed here, but
-    # features_of_name returns it along with the rows, and it has to be parsed
-    # for the buttons' sake anyway.
-    feats, _raw = features_of_name(name)
+def repo_text(name, feats=None):
+    # feats: the rows of features_of_name when the caller has them already
+    # (sessions.features_screen) — each read is a run of sclaude status.
+    if feats is None:
+        feats, _raw = features_of_name(name)
     if not feats:
         path = repo_path(name)
         if not path:

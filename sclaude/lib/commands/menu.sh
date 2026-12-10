@@ -112,10 +112,13 @@ cmd_menu() {
 
   local -a slugs=() labels=() issues=()
   local slug wt step issue
+  local -A issue_of=()
   while IFS=$'\t' read -r slug wt step; do
     [[ -z "$slug" ]] && continue
     issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null)" || issue=""
-    [[ "$issue" =~ ^[0-9]+$ ]] && issues+=("$issue")
+    [[ "$issue" =~ ^[0-9]+$ ]] || continue
+    issues+=("$issue")
+    issue_of[$slug]="$issue"
   done <<< "$rows"
 
   # A feature whose issue is still blocked says so next to its step: its plan
@@ -138,7 +141,7 @@ cmd_menu() {
     [[ -z "$slug" ]] && continue
     slugs+=("$slug")
     hint="$(step_label "$step" "$wt")"
-    issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null)" || issue=""
+    issue="${issue_of[$slug]:-}"
     [[ -n "$issue" && -n "${blocked[$issue]:-}" ]] && hint+=" · blocked by ${blocked[$issue]}"
     [[ -n "$auto_slug" && "$slug" == "$auto_slug" ]] && hint+=" · auto mode's"
     labels+=("$slug"$'\t'"$hint")

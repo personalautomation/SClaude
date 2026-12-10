@@ -49,6 +49,7 @@
 #   envs.py file <root> <name>              its .env file, absolute
 #   envs.py ref <root> <name>               its Supabase project ref, if hosted
 #   envs.py value <root> <name> <key>       one value from its file
+#   envs.py key <root> <supabaseUrl|database>  the name that key has in the files
 #   envs.py link <root>                     the file that points at the environment
 #   envs.py current <root> <tree>           the environment the tree is on
 #   envs.py settled <root> <tree>           the same, only when the Supabase
@@ -92,33 +93,33 @@ def main_config(repo, tree=None):
     session can edit: one that dropped "protected" from prod there was let
     push to it. Main as the remote has it, else the main checkout's copy,
     else the tree's when there is no main at all. {} when none has one;
-    Unreadable when the one found is not a JSON object.
+    Unreadable when the one found is not a JSON object, or git did not answer.
     """
     import subprocess
-    text, has_main = None, False
-    try:
-        has_main = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "-q", "origin/main"],
-                                  capture_output=True, timeout=5).returncode == 0
-        if has_main:
-            done = subprocess.run(["git", "-C", repo, "show", "origin/main:.sclaude/config.json"],
-                                  capture_output=True, timeout=5)
+
+    def git(*args):
+        # A git that did not answer says nothing about main: read as "no
+        # main", the tree's copy would decide, which is the session's to edit.
+        try:
+            return subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=5)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise Unreadable("git did not answer: %s" % exc)
+
+    text = None
+    has_main = git("rev-parse", "--verify", "-q", "origin/main").returncode == 0
+    if has_main:
+        done = git("show", "origin/main:.sclaude/config.json")
+        try:
             text = done.stdout.decode("utf-8") if done.returncode == 0 else None
-    except (OSError, subprocess.SubprocessError):
-        has_main = False
-    except UnicodeDecodeError as exc:
-        raise Unreadable("origin/main:.sclaude/config.json: %s" % exc)
+        except UnicodeDecodeError as exc:
+            raise Unreadable("origin/main:.sclaude/config.json: %s" % exc)
     # A main without the file: its own checkout's copy, a product being set up
     # whose config has not merged yet, but never the tree's, the session's to
     # edit.
     source = "origin/main"
-    main = None
-    try:
-        common = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute",
-                                 "--git-common-dir"], capture_output=True, text=True, timeout=5)
-        main = os.path.dirname(common.stdout.strip()) if common.returncode == 0 else None
-    except (OSError, subprocess.SubprocessError):
-        pass
     if text is None:
+        common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+        main = os.path.dirname(common.stdout.decode().strip()) if common.returncode == 0 else None
         for where in ((main,) if has_main else (main, repo, tree)):
             path = os.path.join(where, ".sclaude", "config.json") if where else ""
             if path and os.path.isfile(path):
@@ -285,12 +286,11 @@ def deployed(root, data=None):
 def production(root, data=None):
     """Production: the protected environment, or of several the one answering
     at a public address. None when that does not single one out."""
-    guarded = [n for n, e in environments(root, data).items() if e.get("protected")]
+    guarded = {n: e for n, e in environments(root, data).items() if e.get("protected")}
     if len(guarded) == 1:
-        return guarded[0]
-    public = [n for n in guarded
-              if isinstance(environments(root, data)[n].get("siteUrl"), str)
-              and environments(root, data)[n]["siteUrl"].startswith("https://")]
+        return next(iter(guarded))
+    public = [n for n, e in guarded.items()
+              if isinstance(e.get("siteUrl"), str) and e["siteUrl"].startswith("https://")]
     return public[0] if len(public) == 1 else None
 
 
@@ -310,64 +310,27 @@ def guarded(root):
         return {}
 
 
+USAGE = "usage: envs.py <command> <root> [...], as the header of envs.py lists\n"
+# The commands that answer about the root alone, and those about one name (or
+# tree) given after it.
+WHOLE = {"link": link_name, "deployed": deployed, "production": production,
+         "site": production_site}
+NAMED = {"file": env_file, "ref": ref, "current": current, "settled": settled,
+         "key": lambda root, name, data: keys(root, data).get(name)}
+
+
+def say(found):
+    if not found:
+        return 1
+    print(found)
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
-        sys.stderr.write(__doc__ or "")
+        sys.stderr.write(USAGE)
         return 2
-    what, root = argv[0], argv[1]
-    rest = argv[2:]
-    # Which file a name stands for is a protection too: a tree that mapped
-    # "dev" to .env.prod had the orchestrator link production in as dev. So
-    # names and files come from main as well; the files resolve in the tree.
-    if what == "link":
-        print(link_name(root, guarded(root)))
-        return 0
-    if what == "names":
-        for name in environments(root, guarded(root)):
-            print(name)
-        return 0
-    if what == "choices":
-        # The environments a feature on this machine may be pointed at.
-        data = guarded(root)
-        for name in environments(root, data):
-            if not protected(root, name, data) and runnable(root, name, data):
-                print(name)
-        return 0
-    if what == "protected" and rest:
-        return 0 if protected(root, rest[0], guarded(root)) else 1
-    if what == "runnable" and rest:
-        return 0 if runnable(root, rest[0], guarded(root)) else 1
-    if what in ("file", "ref", "current", "settled") and rest:
-        found = {"file": env_file, "ref": ref, "current": current, "settled": settled}[what](
-            root, rest[0], guarded(root))
-        if not found:
-            return 1
-        print(found)
-        return 0
-    if what == "value" and len(rest) >= 2:
-        found = value(root, rest[0], rest[1], guarded(root))
-        if found is None:
-            return 1
-        print(found)
-        return 0
-    if what == "deployed":
-        found = deployed(root, guarded(root))
-        if not found:
-            return 1
-        print(found)
-        return 0
-    if what == "production":
-        found = production(root, guarded(root))
-        if not found:
-            return 1
-        print(found)
-        return 0
-    if what == "site":
-        found = production_site(root, guarded(root))
-        if not found:
-            return 1
-        print(found)
-        return 0
+    what, root, rest = argv[0], argv[1], argv[2:]
     if what == "main-config":
         # 0 and the JSON; 3 with no config anywhere; anything else, an
         # uncaught exception's 1 included, is a config that cannot be read.
@@ -376,17 +339,28 @@ def main(argv):
         except Exception as exc:  # noqa: BLE001
             sys.stderr.write("%s\n" % exc)
             return 2
-        if not found:
-            return 3
-        print(json.dumps(found))
-        return 0
+        return say(json.dumps(found)) if found else 3
     if what == "old":
-        found = old_shape(root)
-        if not found:
-            return 1
-        print(found)
+        return say(old_shape(root))
+    # Which file a name stands for is a protection too: a tree that mapped
+    # "dev" to .env.prod had the orchestrator link production in as dev. So
+    # names and files come from main as well; the files resolve in the tree.
+    data = guarded(root)
+    if what in ("names", "choices"):
+        # choices: the environments a feature on this machine may be pointed at.
+        for name in environments(root, data):
+            if what == "names" or runnable(root, name, data):
+                print(name)
         return 0
-    sys.stderr.write(__doc__ or "")
+    if what in WHOLE:
+        return say(WHOLE[what](root, data))
+    if what in NAMED and rest:
+        return say(NAMED[what](root, rest[0], data))
+    if what in ("protected", "runnable") and rest:
+        return 0 if (protected if what == "protected" else runnable)(root, rest[0], data) else 1
+    if what == "value" and len(rest) >= 2:
+        return say(value(root, rest[0], rest[1], data))
+    sys.stderr.write(USAGE)
     return 2
 
 

@@ -25,7 +25,7 @@
 # Never a reason to hold the step. The plan keeps its own copy and every later
 # step falls back to it.
 sync_acceptance() {
-  local wt="$1" slug="$2" ac_issue verdict out word line
+  local wt="$1" slug="$2" ac_issue verdict out word
   ac_issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue || true)"
 
   # The hook should have made this impossible. Should it have been bypassed —
@@ -44,15 +44,24 @@ sync_acceptance() {
   case "$word" in
     written)    info "  Acceptance criteria posted as a comment on issue #$ac_issue — QA ticks them there." ;;
     unchanged|nothing) ;;
-    differs)    warn "  The plan's acceptance criteria differ from issue #$ac_issue — the issue was left as it is:"
-                while IFS= read -r line; do info "    $line"; done < <(tail -n +2 <<<"$out")
-                info "  The issue is where corrections land. If the plan is right, edit the criteria in GitHub." ;;
+    differs)    acceptance_differs "$ac_issue" "the issue was left as it is" "$(tail -n +2 <<<"$out")" ;;
     torn)       warn "  The criteria comment on issue #$ac_issue has one marker without the other — nothing was written."
                 info "  Mend the pair in GitHub (<!-- sclaude:ac --> … <!-- /sclaude:ac -->); the next approved plan writes them." ;;
     own-heading) warn "  Issue #$ac_issue already has an \"Acceptance criteria\" heading in its description — nothing was added."
                 info "  The agreed list is in .sclaude/local/feature/plan.md; copy it there if QA should tick it." ;;
     *)          warn "  Could not write the acceptance criteria to issue #$ac_issue — they are in .sclaude/local/feature/plan.md only." ;;
   esac
+}
+
+# The plan's criteria that read otherwise than the issue's, and where to
+# correct them.
+#
+#   acceptance_differs <issue> <what was done> <lines>
+acceptance_differs() {
+  local line
+  warn "  The plan's acceptance criteria differ from issue #$1 — $2:"
+  while IFS= read -r line; do [[ -z "$line" ]] || info "    $line"; done <<<"$3"
+  info "  The issue is where corrections land. If the plan is right, edit the criteria in GitHub."
 }
 
 # The criteria step 2 added to the plan, appended to the issue's list.
@@ -81,16 +90,9 @@ extend_acceptance() {
                 details="$(grep -v ' reads differently$' <<<"$details" || true)"
                 info "  Acceptance criteria on issue #$ac_issue updated from the plan:"
                 while IFS= read -r line; do [[ -n "$line" ]] && info "    $line"; done <<<"$details"
-                if [[ -n "$differ" ]]; then
-                  warn "  The plan's acceptance criteria differ from issue #$ac_issue — only new ones are added:"
-                  while IFS= read -r line; do info "    $line"; done <<<"$differ"
-                  info "  The issue is where corrections land. If the plan is right, edit the criteria in GitHub."
-                fi ;;
+                [[ -z "$differ" ]] || acceptance_differs "$ac_issue" "only new ones are added" "$differ" ;;
     unchanged|nothing) ;;
-    differs)    [[ -n "$details" ]] || return 0
-                warn "  The plan's acceptance criteria differ from issue #$ac_issue — only new ones are added:"
-                while IFS= read -r line; do info "    $line"; done <<<"$details"
-                info "  The issue is where corrections land. If the plan is right, edit the criteria in GitHub." ;;
+    differs)    [[ -z "$details" ]] || acceptance_differs "$ac_issue" "only new ones are added" "$details" ;;
     *)          warn "  Could not add the new acceptance criteria to issue #$ac_issue ($word) — they are in .sclaude/local/feature/plan.md only." ;;
   esac
 }

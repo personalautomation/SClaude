@@ -24,17 +24,8 @@ os.environ["KEEPAWAKE_TOPICS"] = os.path.join(_TMP, "topics")
 from keepawake import asks, card_view, handling, i18n, menu_widget, menus, notices, processes, repos, review_keys, sessions, sleep_warning, state, telegramd, topics, widgets  # noqa: E402
 from keepawake.state import read  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 class Bot(object):
@@ -929,10 +920,4 @@ try:
 finally:
     shutil.rmtree(_TMP, ignore_errors=True)
 
-if failures:
-    print("FAILED: %d" % len(failures))
-    for name, want, got in failures:
-        print("  %s\n    expected: %r\n    got:      %r" % (name, want, got))
-    sys.exit(1)
-
-print("widgets: all checks passed")
+finish()

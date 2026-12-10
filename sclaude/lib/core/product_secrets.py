@@ -99,6 +99,11 @@ def protected_scopes(config):
     return names
 
 
+def file_of(spec):
+    """The secrets file `secrets` names, as written: either form, or None."""
+    return spec if isinstance(spec, str) else (spec.get("file") if isinstance(spec, dict) else None)
+
+
 def load(repo):
     """(file, variables, keys) of the product's secrets; (None, {}, []) when it
     names none. Each key is a dict: name, service, rights, scope, var, as,
@@ -107,7 +112,7 @@ def load(repo):
     spec = config.get("secrets")
     if not spec:
         return None, {}, []
-    rel = spec if isinstance(spec, str) else (spec.get("file") if isinstance(spec, dict) else None)
+    rel = file_of(spec)
     if not rel:
         raise Unreadable("the key secrets in .sclaude/config.json names no file")
     path = rel if os.path.isabs(rel) else os.path.join(repo, rel)
@@ -125,7 +130,8 @@ def load(repo):
                              "var": var, "as": var, "value": variables[var], "sessions": True,
                              "broker": True})
         return rel, variables, keys
-    for name, k in (spec.get("keys") or {}).items():
+    named = spec.get("keys")
+    for name, k in (named if isinstance(named, dict) else {}).items():
         if not isinstance(k, dict) or k.get("service") not in KEY_VARS:
             print("product_secrets.py: key %s names no known service, skipped" % name, file=sys.stderr)
             continue
@@ -181,8 +187,7 @@ def masked(repo, text):
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "file":
-        spec = envs.config(sys.argv[2]).get("secrets")
-        rel = spec if isinstance(spec, str) else (spec.get("file") if isinstance(spec, dict) else None)
+        rel = file_of(envs.config(sys.argv[2]).get("secrets"))
         if rel:
             print(rel if os.path.isabs(rel) else os.path.join(sys.argv[2], rel))
         return

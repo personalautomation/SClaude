@@ -21,13 +21,8 @@ STATE_SH = os.path.join(CORE, "state.sh")
 sys.path.insert(0, CORE)
 import state_file  # noqa: E402
 
-failures = []
-
-
-def check(name, ok):
-    print(("ok   " if ok else "FAIL ") + name)
-    if not ok:
-        failures.append(name)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check_true, finish  # noqa: E402
 
 
 RAISE = r"""
@@ -43,9 +38,9 @@ for _ in range(int(sys.argv[3])):
 with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "state.json")
     state_file.write(path, {"n": 0})
-    check("written whole: a file of its own, readable", json.load(open(path)) == {"n": 0})
-    check("readable by others, as the record it replaces was",
-          oct(os.stat(path).st_mode & 0o777) == "0o644")
+    check_true("written whole: a file of its own, readable", json.load(open(path)) == {"n": 0})
+    check_true("readable by others, as the record it replaces was",
+               oct(os.stat(path).st_mode & 0o777) == "0o644")
 
     bad = []
     stop = threading.Event()
@@ -66,11 +61,11 @@ with tempfile.TemporaryDirectory() as tmp:
     codes = [w.wait() for w in writers]
     stop.set()
     t.join()
-    check("both writers ran", codes == [0, 0])
-    check("no raise lost between two writers", json.load(open(path))["n"] == 2 * per)
-    check("the reader never found the file half written", not bad)
+    check_true("both writers ran", codes == [0, 0])
+    check_true("no raise lost between two writers", json.load(open(path))["n"] == 2 * per)
+    check_true("the reader never found the file half written", not bad)
     left = sorted(f for f in os.listdir(tmp) if f != "state.json")
-    check("nothing left beside it but its lock", left == ["state.json.lock"])
+    check_true("nothing left beside it but its lock", left == ["state.json.lock"])
 
     # An exception inside update leaves the record as it was.
     try:
@@ -79,18 +74,18 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(0)
     except SystemExit:
         pass
-    check("an exit inside update writes nothing", json.load(open(path))["n"] == 2 * per)
+    check_true("an exit inside update writes nothing", json.load(open(path))["n"] == 2 * per)
 
     missing = os.path.join(tmp, "none.json")
     try:
         with state_file.update(missing):
             pass
-        check("a missing record is not made up", False)
+        check_true("a missing record is not made up", False)
     except FileNotFoundError:
-        check("a missing record is not made up", True)
+        check_true("a missing record is not made up", True)
     with state_file.update(missing, create=True) as data:
         data["a"] = 1
-    check("create=True starts one", json.load(open(missing)) == {"a": 1})
+    check_true("create=True starts one", json.load(open(missing)) == {"a": 1})
 
     # state_set from several shells at once, each on a field of its own: the
     # read-modify-write is under the lock, so none overwrites another's field.
@@ -100,8 +95,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for sh in shells:
         sh.wait()
     got = json.load(open(path)).get("f", {})
-    check("state_set from six shells at once: every field landed",
-          got == {"k%d" % k: 15 for k in range(6)})
+    check_true("state_set from six shells at once: every field landed",
+               got == {"k%d" % k: 15 for k in range(6)})
 
 # The writers find state_file.py at ${STATE_CORE:-${LIB:-}/core} and swallow
 # their errors (`2>/dev/null || true`): without either variable the state
@@ -109,12 +104,12 @@ with tempfile.TemporaryDirectory() as tmp:
 # module, and state.sh sets STATE_CORE as it is sourced.
 with open(os.path.join(ROOT, "bin", "sclaude")) as fh:
     text = fh.read()
-check("bin/sclaude sets LIB before it sources the modules",
-      0 <= text.find("\nLIB=") < text.find('source "$LIB/$_module.sh"'))
-check("bin/sclaude sources core/state", "core/state " in text)
+check_true("bin/sclaude sets LIB before it sources the modules",
+           0 <= text.find("\nLIB=") < text.find('source "$LIB/$_module.sh"'))
+check_true("bin/sclaude sources core/state", "core/state " in text)
 out = subprocess.run(["bash", "-c", 'source "%s"; echo "$STATE_CORE"' % STATE_SH],
                      capture_output=True, text=True).stdout.strip()
-check("state.sh names its own folder in STATE_CORE", out == CORE)
+check_true("state.sh names its own folder in STATE_CORE", out == CORE)
 writers = []
 for folder, _, files in os.walk(os.path.join(ROOT, "sclaude", "lib")):
     for name in files:
@@ -133,7 +128,7 @@ for folder, _, files in os.walk(os.path.join(ROOT, "sclaude", "lib")):
             head = body[:body.index(block)].rsplit("\n", 1)[-1]
             if "import state_file" in block.split("\nPY")[0] and 'PYTHONPATH="${STATE_CORE:-${LIB:-}/core}"' not in head:
                 bad.append(name)
-check("every shell writer through state_file is told where it is", not bad and len(writers) >= 6)
+check_true("every shell writer through state_file is told where it is", not bad and len(writers) >= 6)
 
 # Every field the shell names is in the schema (state_schema.py), and every
 # entry there is named somewhere: a mistyped path reads as "not set", without
@@ -154,13 +149,13 @@ for name in SHELL:
     for m in CALL.finditer(text):
         path = re.sub(r"\$\{?[A-Za-z_]+\}?", state_schema.WILD, m.group(1) or m.group(2))
         paths.setdefault(path, "%s:%d" % (os.path.relpath(name, ROOT), text.count("\n", 0, m.start()) + 1))
-check("the shell names many state fields (the scan works)", len(paths) > 100)
-check("a misspelt field is unknown, a variable is known",
-      (state_schema.known("regression.<*>.misspelt"), state_schema.known("friction.<*>.<*>")) == (False, True))
-check("the scan reads a field on the line after its file", "regression.<*>.failed_tests" in paths)
-check("the scan reads snapshots too", "rollback.prod.code" in paths and "friction.<*>.session" in paths)
+check_true("the shell names many state fields (the scan works)", len(paths) > 100)
+check_true("a misspelt field is unknown, a variable is known",
+           (state_schema.known("regression.<*>.misspelt"), state_schema.known("friction.<*>.<*>")) == (False, True))
+check_true("the scan reads a field on the line after its file", "regression.<*>.failed_tests" in paths)
+check_true("the scan reads snapshots too", "rollback.prod.code" in paths and "friction.<*>.session" in paths)
 unknown = sorted("%s (%s)" % (p, w) for p, w in paths.items() if not state_schema.known(p))
-check("every state field the shell names is in state_schema.py: %s" % unknown, not unknown)
+check_true("every state field the shell names is in state_schema.py", not unknown, str(unknown))
 
 
 def named(pattern):
@@ -173,11 +168,8 @@ def named(pattern):
 
 stale = sorted(p for p, _, _ in state_schema.FIELDS
                if p not in state_schema.WRITTEN_WHOLE and not named(p))
-check("every entry of state_schema.py is named in the code: %s" % stale, not stale)
+check_true("every entry of state_schema.py is named in the code", not stale, str(stale))
 patterns = [p for p, _, _ in state_schema.FIELDS]
-check("state_schema.py lists each path once", len(patterns) == len(set(patterns)))
+check_true("state_schema.py lists each path once", len(patterns) == len(set(patterns)))
 
-if failures:
-    print("%d failed" % len(failures))
-    sys.exit(1)
-print("state-file: ok")
+finish()

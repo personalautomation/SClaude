@@ -31,17 +31,8 @@ REAL_CARD = card_view.card
 from keepawake.i18n import STRINGS, t  # noqa: E402
 from keepawake.state import read  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 CALLS = []
@@ -168,7 +159,7 @@ check_true("the Menu button is plain again",
 
 view = press("svc_restart")
 check_true("the restart restarts the bot's unit",
-           units.command("restart", webmenu.BOT_UNIT) in SPAWNED[-1][-1])
+           units.command("restart", state.BOT_UNIT) in SPAWNED[-1][-1])
 check("its line in the chat is reported on by the new process",
       read().get("restart_notify"), MESSAGE[0])
 check("as a line, with no Settings menu under it", read().get("restart_page"), True)
@@ -190,7 +181,7 @@ with state.locked() as st:
     st["restart_page"] = True
 view = press("restart_wait:%d" % (time.time() - webmenu.RESTART_WAIT - 5))
 check("a bot not back in time is said to be so",
-      (view["text"], view["follow"]), (t("svc.notback", log=units.log_command(webmenu.BOT_UNIT)), None))
+      (view["text"], view["follow"]), (t("svc.notback", log=units.log_command(state.BOT_UNIT)), None))
 with state.locked() as st:
     st["restart_page"] = False
 # A restart whose line never reached the chat still ends the page's wait.
@@ -361,7 +352,7 @@ try:
 finally:
     asks.answer_ask = saved_answer
     sessions.start_sclaude, asks.pending_ask = saved_start, saved_pending
-services.code_password = lambda: "pw<1>"
+services.code_config = lambda key: "pw<1>" if key == "password" else ""
 services.code_running = lambda: True
 view = press("menu_code", home="shop/alpha")
 check_true("the page shows code-server's password", "pw&lt;1&gt;" in view["text"])
@@ -555,6 +546,13 @@ try:
               sessions.sclaude_busy(box, "alpha", own), t("feat.sclauderegr", stage="preview"))
     finally:
         sessions.REGRESSION_HOLDER, sessions._is_sclaude = saved_holder, saved_is
+    # tests/run reads the same note for its pid (regression_running).
+    with open(os.path.join(ROOT, "tests", "run"), encoding="utf-8") as fh:
+        run_pid = re.search(r'm = re\.search\(r"(.+?)", fh\.readline', fh.read())
+    check_true("tests/run still reads the holder note with a pattern", run_pid)
+    if run_pid:
+        found = re.search(run_pid.group(1), "alpha, the preview regression, since 10:00 (pid 4242)")
+        check("tests/run takes the pid out of the note's shape", found and found.group(1), "4242")
     check("the local review running",
           sessions.sclaude_busy(box, "alpha", {"review": {"local": {"running": _iso(60)}}}),
           t("feat.sclaudereview"))
@@ -851,9 +849,4 @@ finally:
             setattr(home(n), n, f)
     subprocess.Popen = lambda args, **kw: SPAWNED.append(args)
 
-if failures:
-    print("webmenu: FAILED: %d" % len(failures))
-    for name, want, got in failures:
-        print("  %s\n    expected: %r\n    got:      %r" % (name, want, got))
-    sys.exit(1)
-print("webmenu: all checks passed")
+finish()

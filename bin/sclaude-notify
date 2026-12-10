@@ -188,6 +188,14 @@ def multipart(fields, files):
     return "multipart/form-data; boundary=" + edge, b"".join(out)
 
 
+def described(exc):
+    """The description in a refused call's answer, or ""."""
+    try:
+        return json.loads(exc.read().decode()).get("description", "")
+    except Exception:
+        return ""
+
+
 def journal(method, fields, out=None, error=None, files=None):
     """The call into the feature's journal of its topic (keepawake's
     tg_journal), which keeps what was sent and none of how. Only with --in:
@@ -199,10 +207,7 @@ def journal(method, fields, out=None, error=None, files=None):
             sys.path.insert(0, root)
         from keepawake import tg_journal
         if error is not None:
-            try:
-                error = json.loads(error.read().decode()).get("description") or error
-            except Exception:
-                pass
+            error = described(error) or error
         tg_journal.note(feature + "/.sclaude/local/feature",
                         tg_journal.outgoing(method, fields, out, error, files))
     except Exception:
@@ -235,19 +240,24 @@ def send(params, raw):
         kind, data = multipart(fields, files)
         req = urllib.request.Request(url.rsplit("/", 1)[0] + "/" + method, data=data,
                                      headers={"Content-Type": kind})
+    return post(req, method, fields, videos[:10] or None, 120 if videos else 15)
+
+
+def post(req, method, fields, files=None, timeout=15):
+    """Telegram's answer to req, the call noted in the journal either way."""
     try:
-        with urllib.request.urlopen(req, timeout=120 if videos else 15) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             out = json.load(resp)
     except urllib.error.HTTPError as exc:
         # Read once here for the journal, and kept for every reader after it.
         body = exc.read()
         exc.read = lambda: body
-        journal(method, fields, error=exc, files=videos[:10])
+        journal(method, fields, error=exc, files=files)
         raise
     except Exception as exc:
-        journal(method, fields, error=exc, files=videos[:10])
+        journal(method, fields, error=exc, files=files)
         raise
-    journal(method, fields, out, files=videos[:10])
+    journal(method, fields, out, files=files)
     return out
 
 
@@ -260,21 +270,9 @@ def message_ids(out):
 
 
 def call(method, **fields):
-    req = urllib.request.Request(url.rsplit("/", 1)[0] + "/" + method,
-                                 data=urllib.parse.urlencode(fields).encode())
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            out = json.load(resp)
-    except urllib.error.HTTPError as exc:
-        body = exc.read()
-        exc.read = lambda: body
-        journal(method, fields, error=exc)
-        raise
-    except Exception as exc:
-        journal(method, fields, error=exc)
-        raise
-    journal(method, fields, out)
-    return out
+    return post(urllib.request.Request(url.rsplit("/", 1)[0] + "/" + method,
+                                       data=urllib.parse.urlencode(fields).encode()),
+                method, fields)
 
 
 # deleteMessage's refusals that no later try changes: the message is gone
@@ -456,12 +454,7 @@ try:
         code = getattr(exc, "code", None)
         if not videos or (code is not None and not (400 <= code < 500 and code != 429)):
             raise
-        why = ""
-        if code is not None:
-            try:
-                why = json.loads(exc.read().decode()).get("description", "")
-            except Exception:
-                why = ""
+        why = described(exc) if code is not None else ""
         videos = []
         out = deliver()
         # Its last words are what demo.py reads (TEXT_ONLY in skills/sdemo).
@@ -475,12 +468,7 @@ try:
     if print_ids:
         print("sent: " + " ".join(map(str, message_ids(out))))
 except Exception as exc:
-    detail = ""
-    if hasattr(exc, "read"):
-        try:
-            detail = json.loads(exc.read().decode()).get("description", "")
-        except Exception:
-            detail = ""
+    detail = described(exc)
     sys.stderr.write("sclaude-notify: did not send: %s%s\n"
                      % (type(exc).__name__, ": " + detail if detail else ""))
     sys.exit(1)

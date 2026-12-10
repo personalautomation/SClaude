@@ -36,16 +36,12 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import fail, finish  # noqa: E402
 import benchlib  # noqa: E402
 if not benchlib.SITE_HERE:
     print("site: skipped — the site is not checked out here")
     sys.exit(0)
 DOCS = os.path.join(ROOT, "docs")
-failures = []
-
-
-def fail(msg):
-    failures.append(msg)
 
 
 run = subprocess.run([sys.executable, os.path.join(ROOT, "site", "build.py"), "--check"],
@@ -317,7 +313,4 @@ with open(os.path.join(DOCS, "llms-full.txt"), encoding="utf-8") as f:
 if "## Who checks what" not in full or "<p>" in full:
     fail("docs/llms-full.txt: the materials' text is missing, or still HTML")
 
-for f in failures:
-    print("FAIL:", f)
-print("site: %s" % ("ok" if not failures else f"{len(failures)} failure(s)"))
-sys.exit(1 if failures else 0)
+finish()

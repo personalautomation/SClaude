@@ -20,14 +20,8 @@ import sys
 import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
-failed = 0
-
-
-def check(name, got, want):
-    global failed
-    if got != want:
-        failed += 1
-        print("FAIL %s: want %r, got %r" % (name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def label(*args):
@@ -194,4 +188,4 @@ for args, want in (
         (("friction", "done"), "Friction review of done")):
     check("title " + " ".join(args), title(*args), want)
 
-sys.exit(1 if failed else 0)
+finish()

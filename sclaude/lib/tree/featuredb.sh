@@ -46,12 +46,6 @@ db_cli() {
   echo "${cli:-npx --yes supabase}"
 }
 
-# The environment a tree is on: the one whose file its .env.local points at
-# (environment.sh). Empty when the product names no environments.
-db_env_name() {
-  environment_current "$1"
-}
-
 # Should this tree have a stack of its own right now?
 #
 # Not the main repository: its stack is the one everybody already has, on the
@@ -66,7 +60,7 @@ db_wanted() {
   [[ -f "$wt/supabase/config.toml" ]] || return 1
   want="$(project_get database.local.environment "$wt" 2>/dev/null || true)"
   [[ -n "$want" ]] || return 1
-  [[ "$(db_env_name "$wt")" == "$want" ]]
+  [[ "$(environment_current "$wt")" == "$want" ]]
 }
 
 # The TCP port ranges Windows keeps from everybody, as "start-end" words: on
@@ -483,10 +477,15 @@ ensure_db() {
   # migration — two resets, the second wiping the first one's fill under its
   # tests, and the fill run twice. The second waits, finds the stack current
   # and the fill done (db_lock). Only here, not around the start (above).
-  local stale="" reset_failed=""
+  #
+  # Neither under db_rebuild, which resets and fills it next: a stack not
+  # filled yet was filled here and then again there, a copy of minutes twice.
+  local stale="" reset_failed="" rebuilding="${DB_REBUILDING:-}"
   db_lock "$wt"
-  [[ -n "${DB_REBUILDING:-}" ]] || stale="$(db_stale "$wt" "$dir" | paste -sd, - | sed 's/,/, /g')"
-  if [[ -n "$stale" ]]; then
+  [[ -n "$rebuilding" ]] || stale="$(db_stale "$wt" "$dir" | paste -sd, - | sed 's/,/, /g')"
+  if [[ -n "$rebuilding" ]]; then
+    :
+  elif [[ -n "$stale" ]]; then
     info "  database: applied migrations no longer match their files ($stale) — building it again from this feature's migrations…"
     state_set "$state" db.ready false
     state_set "$state" db.copied false
@@ -516,7 +515,7 @@ ensure_db() {
   # that cannot sign anybody in cannot be looked at.
   # Not after a reset that failed: a fill over half a schema fails too, or
   # worse, and db_rebuild leaves it unfilled the same way.
-  [[ -n "$reset_failed" || "$(state_get "$state" db.ready 2>/dev/null)" == "true" ]] || db_fill "$wt"
+  [[ -n "$reset_failed$rebuilding" || "$(state_get "$state" db.ready 2>/dev/null)" == "true" ]] || db_fill "$wt"
   db_unlock
   # Said when the stack was started here, else once in this process: a
   # database already up said so again at every session and regression.
@@ -751,6 +750,15 @@ db_feature_up() {
   return 1
 }
 
+# The copy given up, said, and the stack built again from the feature's own
+# migrations when it was set back to main's schema for the copy ($2): the seed
+# fills it instead.
+db_copy_failed() {
+  rm -f "$1/.sclaude/local/feature/db-copy.sql"
+  [[ -n "$2" ]] && db_feature_rebuild "$1"
+  warn "  database: $3; filling from the seed instead"
+}
+
 # Fills a new stack with the main local database's data, when the project asks
 # for that (`copyFromMain`) and the main stack is running. Fails otherwise, and
 # the caller falls back to the project's setup.
@@ -855,13 +863,9 @@ db_copy_main() {
        <(ls "$wt/supabase/migrations" 2>/dev/null | db_file_versions | awk -v n="$newest" '$0 + 0 <= n + 0'); then
     if [[ "$(db_applied "$feature")" != "$theirs" ]]; then
       info "  database: setting this feature's schema back to the main database's ($newest) for the copy…"
-      if ! (cd "$wt" && $(db_cli "$wt") db reset --version "$newest" --no-seed \
-              --workdir "$wt/.sclaude/local/feature/supabase") >> "$log" 2>&1; then
-        rm -f "$dump"
-        db_feature_rebuild "$wt"
-        warn "  database: setting it back failed — see .sclaude/local/feature/db.log; filling from the seed instead"
-        return 1
-      fi
+      (cd "$wt" && $(db_cli "$wt") db reset --version "$newest" --no-seed \
+         --workdir "$wt/.sclaude/local/feature/supabase") >> "$log" 2>&1 \
+        || { db_copy_failed "$wt" 1 "setting it back failed — see .sclaude/local/feature/db.log"; return 1; }
       reset=1
     fi
     wipe="$(docker exec "$feature" psql -U supabase_admin -d postgres -Atc \
@@ -870,9 +874,7 @@ db_copy_main() {
     # again: without the list to empty them by, main's rows would point at
     # nothing — the very fault this copy is shaped against.
     if [[ -n "$reset" && -z "$wipe" ]]; then
-      rm -f "$dump"
-      db_feature_rebuild "$wt"
-      warn "  database: could not list this feature's tables to empty them — see .sclaude/local/feature/db.log; filling from the seed instead"
+      db_copy_failed "$wt" 1 "could not list this feature's tables to empty them — see .sclaude/local/feature/db.log"
       return 1
     fi
   fi
@@ -886,9 +888,7 @@ db_copy_main() {
     # load beside them and point at nothing. Not set back, the schema is
     # main's already and the rows go in as before.
     if [[ -n "$reset" ]]; then
-      rm -f "$dump"
-      db_feature_rebuild "$wt"
-      warn "  database: emptying this feature's tables failed — see .sclaude/local/feature/db.log; filling from the seed instead"
+      db_copy_failed "$wt" 1 "emptying this feature's tables failed — see .sclaude/local/feature/db.log"
       return 1
     fi
     warn "  database: emptying this feature's tables failed — main's rows go in beside the feature's, as before"
@@ -904,13 +904,11 @@ db_copy_main() {
   # do not apply over them, leave it on a schema that is neither: it is built
   # again from the feature's migrations, and the seed fills it.
   if [[ "$rc" -ne 0 ]]; then
-    [[ -n "$reset" ]] && db_feature_rebuild "$wt"
-    warn "  database: loading the copy failed — see .sclaude/local/feature/db.log; filling from the seed instead"
+    db_copy_failed "$wt" "$reset" "loading the copy failed — see .sclaude/local/feature/db.log"
     return 1
   fi
   if [[ -n "$reset" ]] && ! db_feature_up "$wt"; then
-    db_feature_rebuild "$wt"
-    warn "  database: filling from the seed instead of the copy"
+    db_copy_failed "$wt" 1 "its migrations did not apply over the copy"
     return 1
   fi
   errors="$(grep -c 'ERROR:' <<<"$out")"
@@ -954,7 +952,7 @@ db_shared_env() {
   local wt="$1" want name
   want="$(project_get database.local.environment "$wt" 2>/dev/null || true)"
   [[ -n "$want" ]] || return 1
-  name="$(db_env_name "$wt")"
+  name="$(environment_current "$wt")"
   [[ -n "$name" && "$name" != "$want" ]] || return 1
   echo "$name"
 }

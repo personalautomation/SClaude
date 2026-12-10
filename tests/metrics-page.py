@@ -26,12 +26,8 @@ import dev_quality  # noqa: E402
 import metrics_extra as mx  # noqa: E402
 from issue_comments import AC_CLOSE, AC_OPEN, REQUEST  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def compact(entry):
@@ -70,10 +66,7 @@ def main():
         extra_checks(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("%d failures" % len(failures) if failures else "ok")
-    return 1 if failures else 0
+    finish()
 
 
 def usage_checks(root):

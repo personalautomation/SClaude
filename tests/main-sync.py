@@ -27,15 +27,9 @@ import sys
 import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
-failed = 0
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 LOG = ".sclaude/team/deferred/9-x.tsv"
-
-
-def check(name, got, want):
-    global failed
-    if got != want:
-        failed += 1
-        print("FAIL %s: want %r, got %r" % (name, want, got))
 
 
 def git(cwd, *args):
@@ -507,4 +501,4 @@ with tempfile.TemporaryDirectory() as tmp:
     check("wait: stops on the conflict", rc, 3)
     check("wait: says why", "no longer merges" in out, True)
 
-sys.exit(1 if failed else 0)
+finish()

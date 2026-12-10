@@ -16,12 +16,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from render_prompt import RenderError, render
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, failures, finish  # noqa: E402
 
 
 def main():
@@ -250,11 +246,7 @@ def main():
 
         # Five assemblies with the blocks filled, five with them empty, and the
         # rest are the checks above.
-        total = 41
-        for name, want, got in failures:
-            print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-        print("%d/%d passed" % (total - len(failures), total))
-        return 1 if failures else 0
+        finish()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

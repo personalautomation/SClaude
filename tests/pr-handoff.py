@@ -28,17 +28,12 @@ import subprocess
 import sys
 import tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, failures, finish  # noqa: E402
 import benchlib  # noqa: E402 — shell functions found by name
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def functions(names):
@@ -130,7 +125,7 @@ HARNESS = "\n".join([
     functions(["column_is"]),
     functions(["pr_milestone", "pr_setup"]),
     functions(["issue_status_items", "issue_status_now",
-               "pr_board_set", "pr_qa_handoff", "pr_qa_handoff_now"]),
+               "board_row", "pr_board_set", "pr_qa_handoff", "pr_qa_handoff_now"]),
     'QA_DONE=Done PROGRESS_FROM=Backlog PROGRESS_TO="In progress"',
 ])
 
@@ -299,17 +294,19 @@ WFILE = os.path.join(wdir, "demo.json")
 SLOG, NLOG = os.path.join(tmp, "sclaude.log"), os.path.join(tmp, "notify.log")
 
 
-def sweep(status, watch, rc=0, says=""):
+def sweep(status, watch, rc=0, says="", comments="[]"):
     with open(WFILE, "w") as fh:
         json.dump(watch, fh)
     for f in (SLOG, NLOG):
         open(f, "w").close()
     setup([[r"graphql", {"data": {"repository": {"issue": {"projectItems": {"nodes": [
-        {"fieldValueByName": {"name": status}}]}}}}}, 0], [r"comments", "[]", 0]])
+        {"fieldValueByName": {"name": status}}]}}}}}, 0], [r"comments", comments, 0]])
     subprocess.run([os.path.join(wbin, "sclaude-watch")], capture_output=True, timeout=60,
                    env=dict(ENV, HOME=home, FAKE_SCLAUDE_LOG=SLOG, FAKE_NOTIFY_LOG=NLOG,
                             FAKE_SCLAUDE_RC=str(rc), FAKE_SCLAUDE_SAYS=says))
-    return open(SLOG).read(), open(NLOG).read(), json.load(open(WFILE))
+    with open(NLOG, "rb") as fh:
+        told = fh.read().decode("utf-8", "replace")
+    return open(SLOG).read(), told, json.load(open(WFILE))
 
 
 BASE = {"feature": "demo", "issue": 7, "pr": 40, "repo": "o/r", "root": tmp,
@@ -393,6 +390,35 @@ check("timer-partial-retried", ran != "", True)
 check("timer-partial-told-once", told, "")
 ran, told, w = sweep("In progress", dict(BASE, status="Done", handoff="done"))
 check("timer-return-resets", w.get("handoff"), None)
+# A return quotes the start of what QA said. Cut by bytes, a long comment in
+# a two-byte script used to end mid-letter, and Telegram's request refused
+# the whole message.
+said = [[{"created_at": "2026-10-02T00:00:00Z", "user": {"login": "qa"}, "body": "Ж" * 700}]]
+ran, told, w = sweep("In progress", dict(BASE, status="In QA"), comments=json.dumps(said))
+check("timer-return-told", "returned to development" in told, True)
+check("timer-return-quote-is-whole-letters", "\ufffd" in told, False)
+check("timer-return-verdict", (w.get("status"), w.get("verdict")), ("In progress", "returned"))
+# The move goes down only with its verdict, after gh gave the notes: a run
+# killed mid-gh (a sleep, the timer stopped) leaves the old column, and the
+# next look does the whole return again — a notice twice at worst, never a
+# return lost with QA's verdict left as passed. A gh in front of the fake one
+# keeps the watch file as it stands when the notes are asked for.
+slowbin = os.path.join(tmp, "slowbin")
+os.makedirs(slowbin, exist_ok=True)
+SNAP = os.path.join(tmp, "watch-at-gh.json")
+with open(os.path.join(slowbin, "gh"), "w") as fh:
+    fh.write('#!/usr/bin/env bash\ncase "$*" in *comments*) cp "%s" "%s" ;; esac\n'
+             'exec "%s" "$@"\n' % (WFILE, SNAP, os.path.join(bindir, "gh")))
+os.chmod(os.path.join(slowbin, "gh"), 0o755)
+saved_path = ENV["PATH"]
+ENV["PATH"] = slowbin + os.pathsep + saved_path
+try:
+    sweep("In progress", dict(BASE, status="Done", handoff="done"))
+finally:
+    ENV["PATH"] = saved_path
+at_gh = json.load(open(SNAP)) if os.path.exists(SNAP) else {}
+check("timer-return-moved-after-gh", (at_gh.get("status"), at_gh.get("handoff")),
+      ("Done", "done"))
 old_watch = dict(BASE, status="In QA")
 del old_watch["root"]
 ran, told, w = sweep("Done", old_watch)
@@ -445,8 +471,5 @@ finally:
     pr_handoff.gh_json = saved
 
 shutil.rmtree(tmp)
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+
+finish()

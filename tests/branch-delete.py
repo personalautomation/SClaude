@@ -33,14 +33,10 @@ import tempfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
-failures = []
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
            GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def git(cwd, *args):
@@ -355,8 +351,4 @@ finally:
         busy.wait()
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

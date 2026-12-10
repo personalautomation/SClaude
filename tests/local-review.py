@@ -47,17 +47,8 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import pr_context  # noqa: E402
 import local_review  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def recorded(journal_text):
@@ -560,6 +551,17 @@ try:
     before_n = len(threads())
     review("FINDINGS: 0\n")
     check("no-duplicate-thread", len(threads()), before_n)
+    # A thread resolved with that title and no decision is not it: a fix
+    # undone comes back under the same title, and is posted again. One the
+    # author declined and resolved still is: a declined finding is not
+    # asked again.
+    same = {"path": "a.py", "title": "Missing check"}
+    thread_of = {"path": "a.py", "bodies": ["**Missing check** more"], "decision": None}
+    check("resolved-same-title-posted-again",
+          (local_review.already([dict(thread_of, resolved=True)], same),
+           local_review.already([dict(thread_of, resolved=False)], same),
+           local_review.already([dict(thread_of, resolved=True, decision="by design")], same)),
+          (False, True, True))
     check("partial-cached-count", out.strip(), str(open_before + 2))
     prompts()
 
@@ -571,6 +573,9 @@ try:
         "### c.ts:3 — [pre_existing] old\nz\n### d.ts:4 — untagged\nw\nFINDINGS: 4\n")
     check("severity-read", [(f["severity"], f["title"]) for f in found],
           [("important", "real"), ("nit", "small"), ("pre-existing", "old"), ("important", "untagged")])
+    found, _, _, _ = local_review.parse("### `src/a.py`:12 — [nit] t\nx\n### `b.py:3` — u\ny\nFINDINGS: 2\n")
+    check("heading-backticks-round-the-path-only", [(f["path"], f["line"]) for f in found],
+          [("src/a.py", 12), ("b.py", 3)])
     write(os.path.join(repo, "a.txt"), "e5\n")
     git("commit", "-qam", "more5", cwd=repo)
     git("push", "-q", cwd=repo)
@@ -1068,8 +1073,4 @@ with open(os.path.join(LIB, "review", "local_review.sh"), encoding="utf-8") as f
 check_true("pass-claude-is-the-killed-process",
            "exec claude -p --session-id" in src and "| exec claude" not in src)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

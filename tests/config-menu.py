@@ -26,17 +26,8 @@ LIB = os.path.join(ROOT, "sclaude", "lib")
 EXAMPLE = os.path.join(ROOT, "sclaude", "config.example.json")
 MENU = os.path.join(LIB, "core", "config_menu.py")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def menu(*args):
@@ -245,8 +236,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

@@ -29,12 +29,8 @@ from keepawake import notices  # noqa: E402
 from keepawake import i18n  # noqa: E402
 from keepawake import topics as feature_topics  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def notice(text, slug="feat-a", ended=""):
@@ -652,14 +648,41 @@ with open(os.path.join(act_channel, "notes", activities.RECORD_FILE), "w") as fh
              % (time.time(), time.time()))
 check("a record written wrong reads as none", activities.load(act_channel), {"open": {}, "last": {}})
 
+# Whose a pid is: sclaude_args reads the exact words, so a checkout path
+# with a space and a bash with options still name sclaude (asks_for_new,
+# _is_sclaude); processes.alive takes a pid that came round to another
+# user's process for ended, notices.pid_exists for alive.
+from keepawake import processes  # noqa: E402
+spaced = os.path.join(box, "My Projects", "bin")
+os.makedirs(spaced)
+with open(os.path.join(spaced, "sclaude"), "w") as fh:
+    fh.write("sleep 30\n")
+run = subprocess.Popen(["bash", "-e", os.path.join(spaced, "sclaude"), "new", "--issue", "4"])
+try:
+    for _ in range(50):
+        if notices.sclaude_args(run.pid):
+            break
+        time.sleep(0.1)
+    check("a sclaude run by bash with options, its path with a space, is sclaude",
+          notices.sclaude_args(run.pid), [os.path.join(spaced, "sclaude"), "new", "--issue", "4"])
+    check("and is asked for `sclaude new`", feature_topics.asks_for_new(run.pid), True)
+finally:
+    run.kill()
+    run.wait()
+sleeper = subprocess.Popen(["sleep", "30"])
+check("another process is not sclaude", notices.sclaude_args(sleeper.pid), [])
+sleeper.kill()
+sleeper.wait()
+check("nor a pid that is none", (notices.sclaude_args("x"), notices.sclaude_args(None)), ([], []))
+# Only where pid 1 is another user's (launchd on macOS; not a rootless container).
+if os.getuid() != 0 and (not os.path.exists("/proc/1") or os.stat("/proc/1").st_uid != os.getuid()):
+    check("a recorded pid now another user's has ended for the process record",
+          (processes.alive(1), notices.pid_exists(1)), (False, True))
+
 # A feature's channel is removed whole when it ends, its notes with it.
 notice("Review — PR #7, session 4")
 check("notes do not keep an ended feature's channel", feature_topics.clear_channel(channel), True)
 
 shutil.rmtree(box, ignore_errors=True)
-if failures:
-    print("notices: FAILED: %d" % len(failures))
-    for name, want, got in failures:
-        print("  %s\n    expected: %r\n    got:      %r" % (name, want, got))
-    sys.exit(1)
-print("notices: all checks passed")
+
+finish()

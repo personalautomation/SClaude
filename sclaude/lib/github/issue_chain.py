@@ -31,9 +31,7 @@
 # Silent on any trouble: no gh, no network, no permissions — empty output and
 # exit code 0. The section in the issue is a benefit, not a condition of the
 # cycle working.
-import json
 import os
-import subprocess
 import sys
 
 # This file is run as a script, from whatever directory the orchestrator is in,
@@ -55,12 +53,10 @@ MAX_DEPTH = 10
 import issue_comments  # noqa: E402
 from issue_comments import AC_OPEN, REQUEST, ROLLBACK, STATUS  # noqa: E402
 
-# The snapshot travels to render_prompt.py as one environment variable, and the
-# prompt it ends up in reaches claude as one argument; Linux refuses an exec
-# whose single string passes 128 KiB, and run_status then skips the epilogue
-# without a word. So the snapshot as a whole is held to MAX_SNAPSHOT, which
-# leaves room for the rest of the prompt, and every limit here is in UTF-8
-# bytes — a Russian thread is twice its length in characters.
+# The snapshot as a whole is held to MAX_SNAPSHOT: render_prompt.py moves a
+# long block into a file the session reads, and what it reads there is read
+# into its context all the same. Every limit here is in UTF-8 bytes — a
+# Russian thread is twice its length in characters.
 #
 # The descriptions and our own comments come first and are not cut, apart from
 # the "User request" comments, which step 2 keeps growing and which arrive from
@@ -74,24 +70,15 @@ MAX_DISCUSSION = 40000
 
 
 def fetch(number, cwd=None):
-    try:
-        done = subprocess.run(
-            ["gh", "issue", "view", str(number), "--json", FIELDS],
-            cwd=cwd, capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if done.returncode != 0:
-        return None
-    try:
-        return json.loads(done.stdout)
-    except ValueError:
-        return None
+    return issue_comments.view(number, FIELDS, cwd)
 
 
 def chain(number, cwd=None):
     """An issue and its parents, from the bottom up. The issue itself first."""
     out, seen = [], set()
-    current = number
+    # An int, as the parents' numbers are: a loop back to the issue itself is
+    # then seen as one.
+    current = int(number)
     while current is not None and len(out) < MAX_DEPTH:
         if current in seen:
             break

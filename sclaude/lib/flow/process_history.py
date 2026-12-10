@@ -55,12 +55,6 @@ def _when(text):
     return at if at.tzinfo else at.replace(tzinfo=datetime.timezone.utc)
 
 
-def _row(at, what, op, **extra):
-    row = {"at": at, "what": what, "op": op}
-    row.update({k: v for k, v in extra.items() if v})
-    return row
-
-
 def history_rows(lines):
     """The file's rows in the order they happened; one written in the same
     second as another stays after it."""
@@ -294,6 +288,29 @@ class _Places:
         self.list.append({"pass": [kind, index], "from": at, "to": at})
 
 
+# The sittings a stay's `s` adds up, (from, to) each: what the time metric
+# lays side by side, so a minute two maps both timed counts once. Taken off
+# the stays before the history goes out.
+SPANS = "_spans"
+
+
+def _sat(step, a, b):
+    """A sitting from a to b, added to a stay's time and spans."""
+    step["s"] += _seconds(a, b) or 0
+    step.setdefault(SPANS, []).append((a, b))
+
+
+def _left_open(step, sitting, now, cut):
+    """A sitting left open: going on by sclaude's state, up to now; else it
+    ended unseen, where `cut` says (_unseen_end), a guess the page marks."""
+    end = now or cut and cut(sitting)
+    if end and _when(end) > _when(sitting):
+        _sat(step, sitting, end)
+        if not now:
+            step["to"] = end  # a stay going on has no end yet
+    step["live" if now else "unsure"] = True
+
+
 def _friction_way(rows, workshop_sessions, now=None, cut=None):
     """A friction review's way through its map, from its rows."""
     ops = [r["op"] for r in rows]
@@ -314,8 +331,7 @@ def _friction_way(rows, workshop_sessions, now=None, cut=None):
                 way.append({"n": "f_review", "s": 0, "from": r["at"]})
             sitting, session = r["at"], r.get("session") or session
         elif r["op"] in ("end", "stall", "finish") and sitting:
-            way[-1]["s"] += _seconds(sitting, r["at"]) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, r["at"]))
+            _sat(way[-1], sitting, r["at"])
             way[-1]["to"] = r["at"]
             sitting = None
             if r["op"] == "stall":
@@ -324,16 +340,8 @@ def _friction_way(rows, workshop_sessions, now=None, cut=None):
             outcome = r["outcome"]
         if r["op"] == "verdict":
             verdict = r.get("verdict", "")
-    # A sitting left open: going on by sclaude's state, up to now; else it
-    # ended unseen, where `cut` says (_unseen_end), a guess the page marks.
     if sitting and way[-1]["n"] == "f_review":
-        end = now or cut and cut(sitting)
-        if end and _when(end) > _when(sitting):
-            way[-1]["s"] += _seconds(sitting, end) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, end))
-            if not now:
-                way[-1]["to"] = end  # a stay going on has no end yet
-        way[-1]["live" if now else "unsure"] = True
+        _left_open(way[-1], sitting, now, cut)
     if not (outcome or verdict):
         return way
     if session in workshop_sessions:
@@ -349,10 +357,6 @@ def _friction_way(rows, workshop_sessions, now=None, cut=None):
     return way
 
 
-# The sittings a stay's `s` adds up, (from, to) each: what the time metric
-# lays side by side, so a minute two maps both timed counts once. Taken off
-# the stays before the history goes out.
-SPANS = "_spans"
 
 
 def _timed(node, a, b):
@@ -409,8 +413,7 @@ def _sync_way(rows, now=None, cut=None):
                 # One opened in place of a conversation that died: that one
                 # ended here, and this is a sitting of the same stay.
                 if sitting:
-                    way[-1]["s"] += _seconds(sitting, r["at"]) or 0
-                    way[-1].setdefault(SPANS, []).append((sitting, r["at"]))
+                    _sat(way[-1], sitting, r["at"])
                 way[-1]["k"] = way[-1].get("k", 1) + 1
             else:
                 way.append({"n": "sync", "from": r["at"], "s": 0})
@@ -421,22 +424,13 @@ def _sync_way(rows, now=None, cut=None):
             if way[-1].get("k", 1) > 1:
                 way[-1]["k"] -= 1
         elif r["op"] in ("end", "finish", "stall") and sitting:
-            way[-1]["s"] += _seconds(sitting, r["at"]) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, r["at"]))
+            _sat(way[-1], sitting, r["at"])
             way[-1]["to"] = r["at"]
             sitting = None
         if r["op"] in ("finish", "close"):
             way += [{"n": "merge_check"}, {"n": "main_in"}, {"n": "y_on"}]
-    # A sitting left open: going on by sclaude's state, up to now; else it
-    # ended unseen, where `cut` says (_unseen_end), a guess the page marks.
     if sitting and way[-1]["n"] == "sync":
-        end = now or cut and cut(sitting)
-        if end and _when(end) > _when(sitting):
-            way[-1]["s"] += _seconds(sitting, end) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, end))
-            if not now:
-                way[-1]["to"] = end  # a stay going on has no end yet
-        way[-1]["live" if now else "unsure"] = True
+        _left_open(way[-1], sitting, now, cut)
     return way
 
 
@@ -475,8 +469,7 @@ def _parts_way(rows, first, on=False, now=None, cut=None):
     def close(at):
         nonlocal sitting, by
         if sitting:
-            way[-1]["s"] += _seconds(sitting, at) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, at))
+            _sat(way[-1], sitting, at)
             way[-1]["to"] = at
         sitting, by = None, None
 
@@ -514,16 +507,8 @@ def _parts_way(rows, first, on=False, now=None, cut=None):
         elif what == "parts" and op == "joined":
             close(at)
             way.append({"n": "p_join", "from": at, "to": at})
-    # A sitting left open: going on by sclaude's state, up to now; else it
-    # ended unseen, where `cut` says (_unseen_end), a guess the page marks.
     if sitting:
-        end = now or cut and cut(sitting)
-        if end and _when(end) > _when(sitting):
-            way[-1]["s"] += _seconds(sitting, end) or 0
-            way[-1].setdefault(SPANS, []).append((sitting, end))
-            if not now:
-                way[-1]["to"] = end
-        way[-1]["live" if now else "unsure"] = True
+        _left_open(way[-1], sitting, now, cut)
     if on and way[-1]["n"] in ("p_whole", "p_join"):
         if way[-1]["n"] != "p_join":
             way.append({"n": "p_join"})
@@ -756,6 +741,30 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
         quiet[key] = False
         held_at[key] = at
 
+    def to_workshop(r):
+        """A row of a change to sclaude: its session's pass, begun at the
+        first; one naming no session goes on in the last."""
+        session = r.get("session") or (list(workshop)[-1] if workshop else "")
+        if session not in workshop:
+            workshop[session] = []
+            places.detour("workshop", session, r["at"])
+        workshop[session].append(r)
+
+    def to_regression(stage, r, fresh):
+        """A row of a stage's run: its last pass, or a new one."""
+        key = last_run.get(stage)
+        if fresh or key is None:
+            key = last_run[stage] = "%s-%d" % (stage, len(regression))
+            regression[key] = []
+            places.detour("regression", key, r["at"])
+        regression[key].append(r)
+
+    def new_sync(at):
+        key = last_run["sync"] = str(len(syncs))
+        syncs[key] = []
+        places.detour("sync", key, at)
+        return key
+
     for r in rows:
         what, op, at = r["what"], r["op"], r["at"]
         head, _, rest = what.partition(".")
@@ -786,11 +795,7 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
                 if a != b:
                     edges.append(r if (a, b) == _edge(r) else dict(r, op="%s %s" % (a, b)))
             elif on == "workshop":
-                session = r.get("session") or (list(workshop)[-1] if workshop else "")
-                if session not in workshop:
-                    workshop[session] = []
-                    places.detour("workshop", session, at)
-                workshop[session].append(r)
+                to_workshop(r)
             elif on == "friction" and r.get("key"):
                 fp = r[FPASS]
                 if fp not in friction:
@@ -802,19 +807,12 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
                     places.detour("friction", fp, at)
                 friction[fp].append(r)
             elif on == "regression" and r.get("stage") in STAGE_NODE:
-                key = last_run.get(r["stage"])
-                if key is None:
-                    key = last_run[r["stage"]] = "%s-%d" % (r["stage"], len(regression))
-                    regression[key] = []
-                    places.detour("regression", key, at)
-                regression[key].append(r)
+                to_regression(r["stage"], r, False)
             elif on == "sync":
                 # Main found moved with a conflict, or only the deferred
                 # logs: a sync of its own begins; its other ways go on in it.
                 if _edge(r)[0] == "y_when" or last_run.get("sync") is None:
-                    key = last_run["sync"] = str(len(syncs))
-                    syncs[key] = []
-                    places.detour("sync", key, at)
+                    new_sync(at)
                 syncs[last_run["sync"]].append(r)
         elif head == "steps" and rest in process_model.NODES:
             if op == "open":
@@ -833,9 +831,7 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
             if op == "open" and (key is None or any(x["op"] in ("finish", "close")
                                                     for x in syncs[key])
                                  or [x["op"] for x in syncs[key] if x["what"] != EDGE][-1:] == ["drop"]):
-                key = last_run["sync"] = str(len(syncs))
-                syncs[key] = []
-                places.detour("sync", key, at)
+                key = new_sync(at)
             if key is not None:
                 syncs[key].append(r)
         elif what in ("retro", "epilogue"):
@@ -868,13 +864,7 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
                 or what == "rollback.prod":
             # A stage's run is a pass on the regression map, its fixing
             # sessions and a rollback with it.
-            stage = "prod" if what == "rollback.prod" else rest
-            key = last_run.get(stage)
-            if (head, op) == ("regression", "start") or key is None:
-                key = last_run[stage] = "%s-%d" % (stage, len(regression))
-                regression[key] = []
-                places.detour("regression", key, at)
-            regression[key].append(r)
+            to_regression("prod" if what == "rollback.prod" else rest, r, (head, op) == ("regression", "start"))
         elif what == "deploy.preview":
             if op == "start":
                 places.enter("preview", at, what)
@@ -920,11 +910,7 @@ def history(state, lines, here=None, transcripts=None, pass_rows=None):
         elif what == "workshop" and op == "none" and r.get("session") not in workshop:
             pass  # let write there, and changed nothing: no pass
         elif what == "workshop":
-            session = r.get("session") or (list(workshop)[-1] if workshop else "")
-            if session not in workshop:
-                workshop[session] = []
-                places.detour("workshop", session, at)
-            workshop[session].append(r)
+            to_workshop(r)
         # A command is the next process's: it says nothing of when the run
         # before it left off.
         if what != "command":

@@ -17,14 +17,8 @@ QUIET = os.path.join(ROOT, "sclaude", "lib", "ship", "block_quiet.py")
 VERCEL = open(os.path.join(ROOT, "sclaude", "lib", "ship", "vercel.sh")).read()
 DEPLOY = open(os.path.join(ROOT, "sclaude", "lib", "ship", "deploy.sh")).read()
 
-failed = 0
-
-
-def check(name, got, want):
-    global failed
-    if got != want:
-        failed += 1
-        print("FAIL %s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -98,9 +92,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
 check("run-block-uses-it-but-not-for-cd",
       ('"$cmd" != cd\\ * ]]' in VERCEL, 'block_quiet.py" "$SCLAUDE_BLOCK_LOG" "$cmd"' in VERCEL), (True, True))
-check("production-blocks-log", DEPLOY.count('SCLAUDE_BLOCK_LOG="$ship_log" run_block'), 2)
+check("production-blocks-log", DEPLOY.count('SCLAUDE_BLOCK_LOG="$ship_log" run_block'), 1)
 
-if failed:
-    print("%d check(s) failed" % failed)
-    sys.exit(1)
-print("All checks passed.")
+finish()

@@ -6,6 +6,15 @@
 # Part of sclaude; pulled in with source from bin/sclaude.
 # It does not run on its own.
 
+# Returning a feature to step 1. Step 1 is closed by the plan's approval inside
+# the session, and development begins right after the exit — the pause at which
+# one could change one's mind is gone. This command is that "changed my mind":
+# the plan turned out to be the wrong one, and it has to be discussed afresh.
+#
+# The only transition that moves the state backwards, which is why it asks. What
+# step 2 wrote stays in the worktree: what to do with code already written is the
+# human's decision, and it is taken in conversation rather than by a command's
+# flag. Step 1 will see those changes and ask about them itself.
 cmd_replan() {
   require_repo
   local slug="${1:-}" wt state step answer
@@ -112,9 +121,6 @@ cmd_return() {
   cmd_resume "$slug"
 }
 
-# The clean-up is the only irreversible command here, which is why it checks the
-# fact of the merge with GitHub rather than trusting the state, and asks before
-# every deletion.
 # Reviewing the friction by hand: usually this happens by itself, after every
 # step, but the log stays to hand — and going back to what was reviewed is
 # sometimes needed too.
@@ -163,11 +169,6 @@ cmd_friction() {
   run_friction "$wt" "$slug" "$lkey" "$reread"
 }
 
-# Returning to an interrupted epilogue. As a separate command, because by this
-# moment the feature is closed and cleared away: it is not in the menu, nor in
-# the action list — there is nothing to show, and the tree does not exist. The
-# only way back is to name it, and the warn in run_status names exactly this
-# command.
 # The regression on demand, outside a step's gate.
 #
 # It runs the stage and reports; it does not open fixing sessions and does not
@@ -247,6 +248,11 @@ cmd_regression() {
   return 1
 }
 
+# Returning to an interrupted epilogue. As a separate command, because by this
+# moment the feature is closed and cleared away: it is not in the menu, nor in
+# the action list — there is nothing to show, and the tree does not exist. The
+# only way back is to name it, and the warn in run_status names exactly this
+# command.
 cmd_epilogue() {
   require_repo
   local slug="${1:-}" file

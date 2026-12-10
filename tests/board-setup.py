@@ -19,16 +19,8 @@ sys.path.insert(0, os.path.join(LIB, "github"))
 sys.path.insert(0, LIB)
 import board_setup  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    check(name, bool(got), True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 template = board_setup.template()
@@ -256,9 +248,4 @@ check("offer-no-is-kept", declined(), "declined")
 out = offer("y")
 check_true("offer-not-asked-again", "asked" not in out)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  expected: %r\n  got:      %r" % (name, want, got))
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

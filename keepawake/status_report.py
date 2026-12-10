@@ -3,6 +3,7 @@
 #
 # Part of the bot that keepawake/telegramd.py runs.
 
+import html
 import logging
 import re
 
@@ -16,12 +17,6 @@ log = logging.getLogger("keepawake")
 
 def strip_ansi(text):
     return re.sub(r"\033\[[0-9;]*m", "", text)
-
-
-def hard_hold_text(data):
-    # When a hard holder is holding there is no deadline at all — and showing
-    # "this much left" would be a lie.
-    return t("hold.hard", who=holders_line(data, "hard"))
 
 
 # The markers with which keepawake status marks a link inside a name:
@@ -46,6 +41,11 @@ def escape(text):
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
+def plain(text):
+    """The bot's HTML as the text it shows: tags off, entities read."""
+    return html.unescape(re.sub(r"<[^>]+>", "", text or ""))
+
+
 def local_for_lang(label):
     # state.py writes "HH:MM dd.mm" — the order a Russian reader is used to.
     # For English we swap the day and the month; we do not touch the format in
@@ -67,23 +67,28 @@ def holders_line(data, kind=None):
     # is up, nobody else" was shown as "holders: nobody" — in the very warning
     # about imminent sleep where a person needs to understand what exactly is
     # holding the machine.
-    labels = {"ssh": None, "code": t("hold.code"), "tailscale": t("hold.tailnet"),
-              "claude": t("hold.claude"), "dev": t("hold.dev"),
-              "codesrv": t("hold.codesrv"), "sclaude": t("hold.sclaude"),
-              "vscode": t("hold.vscode")}
     wanted = {"hard": HARD_HOLDERS, "soft": SOFT_HOLDERS}.get(kind)
-    names = []
+    return ", ".join(text for name, text in live_holders(data)
+                     if not wanted or name in wanted) or t("hold.nobody")
+
+
+# The holders as status names them, in the order they are listed.
+HOLDER_KEYS = (("ssh", None), ("code", "hold.code"), ("tailscale", "hold.tailnet"),
+               ("claude", "hold.claude"), ("dev", "hold.dev"), ("codesrv", "hold.codesrv"),
+               ("sclaude", "hold.sclaude"), ("vscode", "hold.vscode"))
+
+
+def live_holders(data):
+    """[(name, its words)] of every holder counted now."""
     counts = data.get("holders") or {}
-    for name, label in labels.items():
-        if wanted and name not in wanted:
-            continue
+    found = []
+    for name, key in HOLDER_KEYS:
         n = (counts.get(name) or {}).get("count") or 0
-        if not n:
-            continue
-        # For SSH the number of sessions is meaningful, for the others it is
-        # not.
-        names.append(ssh_holders(n) if name == "ssh" else label)
-    return ", ".join(names) or t("hold.nobody")
+        if n:
+            # For SSH the number of sessions is meaningful, for the others
+            # it is not.
+            found.append((name, ssh_holders(n) if name == "ssh" else t(key)))
+    return found
 
 
 def hold_reasons(data, now):
@@ -103,20 +108,10 @@ def hold_reasons(data, now):
     left = manual_until(data, now)
     if left:
         reasons.append((left, t("hold.manual", at=local_label(left))))
-    counts = data.get("holders") or {}
-    labels = [("ssh", None), ("code", t("hold.code")), ("tailscale", t("hold.tailnet")),
-              ("claude", t("hold.claude")), ("dev", t("hold.dev")),
-              ("codesrv", t("hold.codesrv")), ("sclaude", t("hold.sclaude")),
-              ("vscode", t("hold.vscode"))]
-    for name, label in labels:
-        n = (counts.get(name) or {}).get("count") or 0
-        if not n:
-            continue
-        text = ssh_holders(n) if name == "ssh" else label
-        # Hard ones hold while they are alive, soft ones for an hour beyond
-        # their last appearance. Nothing more precise can be said, and the order
-        # between them is set by the list anyway.
-        reasons.append((0, text))
+    # Hard ones hold while they are alive, soft ones for an hour beyond their
+    # last appearance. Nothing more precise can be said, and the order between
+    # them is set by the list anyway.
+    reasons += [(0, text) for _name, text in live_holders(data)]
     # The manual deadline always comes first: it is the only one whose duration
     # we know, and it is the one that outlives everything else.
     reasons.sort(key=lambda r: -r[0])

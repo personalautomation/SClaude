@@ -26,7 +26,6 @@
 # deleted: still one message, and the phone still rings.
 #
 # A module of its own, handed to notices.check (acts), as review_keys is.
-import json
 import math
 import os
 import time
@@ -56,13 +55,7 @@ def _path(channel):
 
 def load(channel, now=None):
     now = time.time() if now is None else now
-    try:
-        with open(_path(channel), encoding="utf-8") as fh:
-            rec = json.load(fh)
-    except (OSError, ValueError):
-        rec = {}
-    if not isinstance(rec, dict):
-        rec = {}
+    rec = notices.read_json(_path(channel))
     def whole(v):
         return (isinstance(v, dict) and type(v.get("id")) is int and isinstance(v.get("text"), str)
                 and all(type(v.get(k) or 0) in (int, float) and math.isfinite(v.get(k) or 0)
@@ -78,14 +71,7 @@ def load(channel, now=None):
 
 
 def save(channel, rec):
-    path = _path(channel)
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + ".new", "w", encoding="utf-8") as fh:
-            json.dump(rec, fh, ensure_ascii=False)
-        os.replace(path + ".new", path)
-    except OSError:
-        pass
+    notices.write_json(_path(channel), rec)
 
 
 def last_message(thread, msg):

@@ -7,9 +7,7 @@
 import json
 import logging
 import os
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from keepawake.i18n import t
 from keepawake import menus, phone_access, repos, sessions, status_report, units
@@ -56,18 +54,25 @@ def code_running():
     return units.active("code-server.service")
 
 
+def code_config(key):
+    """A value of code-server's config.yaml, "" when it has none."""
+    path = os.path.expanduser("~/.config/code-server/config.yaml")
+    try:
+        with open(path) as fh:
+            for line in fh:
+                if line.strip().startswith(key + ":"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
 def code_url():
     # We take the address from the config rather than a constant: it is tied to
     # the address in the tailnet, and if that changes the message must change it
     # too.
-    path = os.path.expanduser("~/.config/code-server/config.yaml")
-    try:
-        for line in open(path):
-            if line.strip().startswith("bind-addr:"):
-                return "http://" + line.split(":", 1)[1].strip()
-    except OSError:
-        pass
-    return "http://localhost:8080"
+    addr = code_config("bind-addr")
+    return "http://" + addr if addr else "http://localhost:8080"
 
 
 def code_local():
@@ -133,13 +138,13 @@ IDLE_UNKNOWN = 999999
 def chrome_screen():
     """(text, keyboard) of the Chrome screen, from one look at tailscale."""
     config = phone_access.serve_config()
-    return chrome_text(config), chrome_keyboard(config)
+    return chrome_text(), chrome_keyboard(config)
 
 
-def chrome_text(config=None):
+def chrome_text():
     # The laptop's browser and the proxy it opens features through. Each
     # feature's addresses and dev server are on its card, and phone access
-    # in Settings. config is kept for the callers that look at tailscale once.
+    # in Settings.
     state_label = t("chrome.up") if phone_access.port_open(CHROME_PORT) else t("chrome.down")
     proxy_label = t("chrome.proxyup") if phone_access.port_open(DEV_PORT) else t("chrome.proxydown")
     return t("chrome.title", state=state_label, proxy=proxy_label, port=CHROME_PORT)
@@ -152,18 +157,6 @@ def code_folder():
     # too.
     choice = repos.repo_choice()
     return os.path.basename(choice) if choice else "~"
-
-
-def code_password():
-    """code-server's password from its config, or ""."""
-    path = os.path.expanduser("~/.config/code-server/config.yaml")
-    try:
-        for line in open(path):
-            if line.strip().startswith("password:"):
-                return line.split(":", 1)[1].strip()
-    except OSError:
-        pass
-    return ""
 
 
 def code_keyboard(folder=""):
@@ -202,7 +195,7 @@ def code_text(folder_name=""):
     if menus.ON_PAGE:
         # The page is not kept in the chat's history, and is let in for the
         # owner only: the password can be shown where it is typed.
-        pw = code_password()
+        pw = code_config("password")
         return t("code.titlepage", state=state_label,
                  folder=t("code.folder", name=status_report.escape(folder_name or code_folder())),
                  password=t("code.password", pw=status_report.escape(pw)) if pw else t("code.nopassword"))

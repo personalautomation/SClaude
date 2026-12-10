@@ -18,7 +18,7 @@ import time
 
 import statusline
 from keepawake.i18n import t
-from keepawake import asks, cycle_table, menus, processes, project_config, repos, shell, status_report, topics
+from keepawake import asks, cycle_table, menus, notices, processes, project_config, repos, shell, status_report, topics
 
 
 log = logging.getLogger("keepawake")
@@ -190,11 +190,14 @@ def run_open(run):
     return not ended or bool(resumed and resumed > ended)
 
 
+def _last_run(runs):
+    return runs[-1] if isinstance(runs, list) and runs and isinstance(runs[-1], dict) else {}
+
+
 def last_open(data, place):
     """The session of <place>'s last run in the state while that run is open
     (run_open), and when it began or was taken up; ("", None) when not."""
-    runs = (data.get(place) or {}).get("runs")
-    last = runs[-1] if isinstance(runs, list) and runs and isinstance(runs[-1], dict) else {}
+    last = _last_run((data.get(place) or {}).get("runs"))
     if not (last.get("session") and run_open(last)):
         return "", None
     return last["session"], _when(last.get("resumed")) or _when(last.get("started"))
@@ -309,17 +312,8 @@ def regression_alive(slug, stage, run):
 
 
 def _is_sclaude(pid):
-    """Whether pid runs sclaude: a note a killed run left behind outlives
-    it, and its pid may be another process's by now (after a reboot, or
-    when pids come round)."""
-    try:
-        args = subprocess.run(["ps", "-ww", "-o", "args=", "-p", str(pid)],
-                              capture_output=True, text=True, timeout=5).stdout.split()
-    except (OSError, subprocess.SubprocessError):
-        return False
-    if args and os.path.basename(args[0]) in ("bash", "sh"):
-        args = args[1:]
-    return bool(args) and os.path.basename(args[0]) == "sclaude"
+    """Whether pid runs sclaude (notices.sclaude_args)."""
+    return bool(notices.sclaude_args(pid))
 
 
 def _ago(text, now):
@@ -336,7 +330,7 @@ def started_lately(data, now=None):
     node = (data.get("steps") or {}).get(data.get("step") or "") or {}
     for runs in [node.get("runs")] + [(data.get(a["name"]) or {}).get("runs")
                                       for a in cycle_table.steps.AFTER]:
-        last = runs[-1] if isinstance(runs, list) and runs and isinstance(runs[-1], dict) else {}
+        last = _last_run(runs)
         if run_open(last):
             times.append(last.get("resumed") or last.get("started"))
     stage, _fix = fix_open(data)
@@ -365,8 +359,6 @@ def sclaude_busy(repo, slug, data=None, now=None):
         return rec["caption"]
     data = feature_state(repo, slug) if data is None else data
     for stage, run in sorted((data.get("regression") or {}).items()):
-        if not (isinstance(run, dict) and run.get("status") == "running"):
-            continue
         # "running" is left behind by a run killed with Ctrl-C or a closed
         # terminal: believed only while a live process stands behind it.
         if regression_alive(slug, stage, run):
@@ -385,7 +377,25 @@ def sclaude_busy(repo, slug, data=None, now=None):
 BUSY = "sclaude:"
 
 
-def card_status(repo, slug, session=None):
+def steps_done(label):
+    """Whether sclaude's label says the steps are over ("4/7 done, …",
+    "steps done, shipping to production", "all done"; step_label in
+    steps.sh)."""
+    return " done" in label or label.startswith("all done")
+
+
+def state_word(state, done):
+    """The i18n key of a card's line on its session: Claude Code names the
+    states its own way and adds to them — "waiting" is a session that asks
+    the person something — and a state not known here is still an open
+    session, never "none is open"."""
+    if not state:
+        return "feat.nosessiondone" if done else "feat.nosession"
+    return {"working": "feat.working", "busy": "feat.working", "blocked": "feat.blocked",
+            "waiting": "feat.blocked"}.get(state, "feat.idle")
+
+
+def card_status(repo, slug, session=None, data=None):
     """What the feature's card says it is doing — the value it is drawn
     from and the one check_card_states compares, so the card changes when
     sclaude's own work starts and ends: the session's state; "working" for
@@ -396,7 +406,7 @@ def card_status(repo, slug, session=None):
     if session is None:
         session = feature_session(repo, slug)[0]
     state = session_state(session)
-    data = feature_state(repo, slug)
+    data = feature_state(repo, slug) if data is None else data
     # A demo's recording (demo_refresh's, a part's) works in the worktree too,
     # and read as the step's own: the card said "6/7 epilogue · the step is
     # running" for the eight minutes before the epilogue began.
@@ -410,7 +420,7 @@ def card_status(repo, slug, session=None):
     return BUSY + busy if busy else state
 
 
-def feature_links(repo, slug):
+def feature_links(repo, slug, data=None):
     # The feature's issue and pull request. The numbers here are exact — the
     # orchestrator put them there itself — so there is no need to parse a
     # commit's text as in the repository's card.
@@ -418,10 +428,10 @@ def feature_links(repo, slug):
     # The issue first: it holds the statement of what all this is being done
     # for, whereas the PR appears only at the third step and until then simply
     # does not exist.
-    data = feature_state(repo, slug)
     slug_gh = repos.gh_slug(repo)
     if not slug_gh:
         return []
+    data = feature_state(repo, slug) if data is None else data
     links = []
     issue = data.get("issue")
     if issue:
@@ -547,31 +557,25 @@ def feature_card(name, slug, feats=None, slim=False):
         return t("feat.gone", slug=status_report.escape(slug))
     repo = repos.repo_path(name)
     session, _step = feature_session(repo, slug) if repo else ("", "")
-    state = card_status(repo, slug, session)
-    # Claude Code names the states its own way and adds to them: "waiting" is
-    # a session that asks the person something. A state not known here is
-    # still an open session, never "none is open".
+    # Read once for the card's two uses of it.
+    data = feature_state(repo, slug) if repo else {}
+    state = card_status(repo, slug, session, data)
     if state.startswith(BUSY):
         note = t("feat.sclaude", what=state[len(BUSY):])
-    elif not state:
-        note = (t("feat.nosessiondone") if " done" in row[1] or row[1].startswith("all done")
-                else t("feat.nosession"))
     else:
-        note = {"working": t("feat.working"), "busy": t("feat.working"),
-                "blocked": t("feat.blocked"), "waiting": t("feat.blocked")}.get(
-                    state, t("feat.idle"))
+        note = t(state_word(state, steps_done(row[1])))
         # How long the open session stays cheap to go on with: on the page,
         # drawn anew at each press. A card in the chat would keep the minutes
         # it was drawn with.
-        if menus.ON_PAGE:
+        if state and menus.ON_PAGE:
             note += cache_note(session)
+    links = repos.links_line(feature_links(repo, slug, data)) if repo else ""
     if slim:
         return t("feat.cardslim", repo=status_report.escape(name), slug=status_report.escape(slug),
-                 wt=status_report.escape(row[2] or "—"),
-                 links=repos.links_line(feature_links(repo, slug)) if repo else "")
+                 wt=status_report.escape(row[2] or "—"), links=links)
     return t("feat.card", repo=status_report.escape(name), slug=status_report.escape(slug),
              step=status_report.escape(row[1]), wt=status_report.escape(row[2] or "—"), session=note,
-             links=repos.links_line(feature_links(repo, slug)) if repo else "")
+             links=links)
 
 
 # How many features get buttons. Eight: more rows do not fit on a phone's
@@ -581,12 +585,21 @@ def feature_card(name, slug, feats=None, slim=False):
 FEATURE_BUTTONS = 8
 
 
-def features_keyboard(name):
+def features_screen(name, note=""):
+    """The repository's list of features, its text (note added) and its
+    buttons, from one `sclaude status`: each is a run of sclaude, and the
+    text and the buttons asked for it once each."""
+    feats, _ = repos.features_of_name(name)
+    return repos.repo_text(name, feats) + note, features_keyboard(name, feats)
+
+
+def features_keyboard(name, feats=None):
     # The second level: the selected repository's features, a button each.
     # The step and the actions on a feature are on its card, in its topic, and
     # the button takes it there (the topic: callback).
     rows = []
-    feats, _ = repos.features_of_name(name)
+    if feats is None:
+        feats, _ = repos.features_of_name(name)
     for slug, step, _wt in feats[:FEATURE_BUTTONS]:
         label = "%s — %s" % (slug, step)
         # We cut shorter than before. Telegram splits a row between buttons

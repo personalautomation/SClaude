@@ -294,10 +294,10 @@ def of_repo(line, repo):
         return False
 
 
-def git(cwd, *args):
+def git(cwd, *args, timeout=60):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
     return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True,
-                          text=True, timeout=60, env=env)
+                          text=True, timeout=timeout, env=env)
 
 
 def publish(developer, url, repo, log=None, cache=None):
@@ -325,10 +325,8 @@ def publish(developer, url, repo, log=None, cache=None):
     try:
         if not os.path.isdir(os.path.join(cache, ".git")):
             os.makedirs(os.path.dirname(cache), exist_ok=True)
-            done = subprocess.run(["git", "clone", "-q", url, cache],
-                                  capture_output=True, text=True, timeout=120,
-                                  env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
-            if done.returncode != 0:
+            # From here, not the cache's parent: a relative url or cache is the caller's.
+            if git(".", "clone", "-q", url, cache, timeout=120).returncode != 0:
                 return False
         for _ in range(2):
             branch = git(cache, "symbolic-ref", "--short", "HEAD").stdout.strip() or "main"
@@ -365,8 +363,7 @@ def main():
         return 0 if publish(sys.argv[2], sys.argv[3], sys.argv[4]) else 1
     if len(sys.argv) < 3:
         return 0
-    return 0 if append(sys.argv[1], sys.argv[2],
-                       sys.argv[3] if len(sys.argv) > 3 else None) else 1
+    return 0 if append(sys.argv[1], sys.argv[2]) else 1
 
 
 if __name__ == "__main__":

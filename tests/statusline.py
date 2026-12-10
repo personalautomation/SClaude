@@ -15,12 +15,8 @@ spec.loader.exec_module(sl)
 
 TMP = tempfile.mkdtemp()
 sl.SPEND_FILE = os.path.join(TMP, "spend.json")
-FAILS = []
-
-
-def check(name, got, want):
-    if got != want:
-        FAILS.append("%s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def plain(s):
@@ -95,7 +91,4 @@ tick("c", 1.1, 1, window=2_000_018_000)
 check("resumed session's spend counts from its new baseline",
       round(json.load(open(sl.SPEND_FILE))["spend"], 6), 1.8)  # a: $0.8 + c: $1.0
 
-if FAILS:
-    print("\n".join(FAILS))
-    sys.exit(1)
-print("ok")
+finish()

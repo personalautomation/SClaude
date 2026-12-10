@@ -45,26 +45,19 @@ capture_plan() {
     [[ "$pending" =~ ^[0-9]+(\.[0-9]+)?$ ]] || pending=0
   fi
 
-  python3 - "$wt" "$session" "$LIB" "$pending" <<'PY'
+  python3 - "$wt" "$(transcript_dir "$wt")/$session.jsonl" "$LIB" "$pending" <<'PY'
 import json
 import os
 import sys
 
-wt, session = sys.argv[1], sys.argv[2]
+wt = sys.argv[1]
 sys.path.insert(0, sys.argv[3])
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from presented_plan import PlanCalls, plan_text
 from session_end import chain
 
-# The project's directory in ~/.claude/projects — the path with everything but
-# letters and digits replaced by a hyphen. Verified against every directory on
-# this machine.
-encoded = "".join(c if c.isalnum() else "-" for c in wt)
-transcript = os.path.expanduser(
-    os.path.join("~/.claude/projects", encoded, session + ".jsonl")
-)
 # Where the conversation went on, should Claude Code have given it a new id.
-transcript = chain(transcript)[-1]
+transcript = chain(sys.argv[2])[-1]
 
 try:
     with open(transcript) as fh:

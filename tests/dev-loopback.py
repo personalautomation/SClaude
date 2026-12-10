@@ -20,15 +20,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 SHIM = os.path.join(LIB, "tree", "dev_loopback.cjs")
 
-failures = []
-total = 0
-
-
-def check(name, got, want):
-    global total
-    total += 1
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 # Each call listens the way its line says and prints the address it got.
@@ -196,10 +189,7 @@ def main():
             launcher.kill()
             shutil.rmtree(wt)
 
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("%d/%d passed" % (total - len(failures), total))
-    return 1 if failures else 0
+    finish()
 
 
 if __name__ == "__main__":

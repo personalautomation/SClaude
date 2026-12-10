@@ -80,8 +80,9 @@ from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 # realpath, not just abspath: install.sh symlinks this file into
 # ~/.local/bin, and resolving through that link is how "../sclaude/lib" still
 # finds the repo rather than ~/.local/sclaude/lib, which does not exist.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)),
-                                "..", "sclaude", "lib"))
+OWN_FILE = os.path.realpath(__file__)
+ROOT = os.path.dirname(os.path.dirname(OWN_FILE))
+sys.path.insert(0, os.path.join(ROOT, "sclaude", "lib"))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import feature_db  # noqa: E402 — PORT_SLOTS, the single source of truth
 import dev_login  # noqa: E402
@@ -293,10 +294,11 @@ def host_label(host):
     return ""
 
 
-def cookie_label(header):
+def cookie_value(header, wanted):
+    """The value of the cookie named `wanted` in a Cookie header, or ""."""
     for part in header.split(";"):
         name, _, value = part.strip().partition("=")
-        if name == COOKIE:
+        if name == wanted:
             return value.strip()
     return ""
 
@@ -304,6 +306,17 @@ def cookie_label(header):
 def is_local(host):
     name = host.rsplit(":", 1)[0].lower()
     return name in ("localhost", "127.0.0.1", "[::1]") or name.endswith(".localhost")
+
+
+def feature_origin(host, label):
+    """The feature's own origin on this machine, on the port `host` came to."""
+    port = host.rsplit(":", 1)[1] if ":" in host and not host.endswith("]") else ""
+    return "http://%s.localhost%s" % (label, ":" + port if port else "")
+
+
+def asked(url, key="f"):
+    """A query parameter's first value, or ""."""
+    return (parse_qs(url.query).get(key) or [""])[0]
 
 
 # --- the proxy's own pages ---------------------------------------------------
@@ -360,11 +373,10 @@ def listing(host, probed, note="", code_up=None):
     string building, no I/O, so it is safe to call straight from the event
     loop once the blocking work is done."""
     local = is_local(host)
-    port = host.rsplit(":", 1)[1] if ":" in host and not host.endswith("]") else ""
     rows = []
     for label, wt, live, live_services, login, anybody, demo in probed:
         if local:
-            plain = "http://%s.localhost%s/" % (label, ":" + port if port else "")
+            plain = feature_origin(host, label) + "/"
         else:
             plain = "/__sclaude/select?f=%s" % label
         # Signed in by default where the project asks for it; signing out
@@ -420,6 +432,10 @@ def listing(host, probed, note="", code_up=None):
             "opened for a while is stopped again, its database with it.</p>")
     lead = "<p>%s</p>" % html.escape(note) if note else ""
     return page("Features", "<h1>Features</h1>%s%s%s" % (lead, table, hint))
+
+
+async def no_feature(host, label):
+    return respond("404 Not Found", await gather_listing(host, "No such feature: %s" % label))
 
 
 async def gather_listing(host, note=""):
@@ -740,23 +756,20 @@ async def login_page(url, host, headers):
     every feature shares one host (the cookie routes it), so a session cookie
     there may be another feature's and says nothing: the phone always signs
     in afresh. A project with no devLogin gets the feature as it is."""
-    query = parse_qs(url.query)
-    label = (query.get("f") or [""])[0] or host_label(host)
-    nxt = dev_login.safe_next((query.get("next") or ["/"])[0])
-    asked = (query.get("as") or [""])[0]
-    who = dev_login.valid_address(asked)
-    if asked and not who:
+    label = asked(url) or host_label(host)
+    nxt = dev_login.safe_next(asked(url, "next") or "/")
+    named = asked(url, "as")
+    who = dev_login.valid_address(named)
+    if named and not who:
         return respond("400 Bad Request", page("Not signed in", (
             "<h1>Not signed in</h1><p>%s is not an address to sign in as.</p>")
-            % html.escape(asked), "👤"))
+            % html.escape(named), "👤"))
     found = feature(label)
     if not found:
-        return respond("404 Not Found",
-                       await gather_listing(host, "No such feature: %s" % label))
+        return await no_feature(host, label)
     wt, fport, _base = found
     local = is_local(host)
-    port = host.rsplit(":", 1)[1] if ":" in host and not host.endswith("]") else ""
-    origin = "http://%s.localhost%s" % (label, ":" + port if port else "")
+    origin = feature_origin(host, label)
     if local and host_label(host) != label:
         # To the feature's host first, which is where its cookies are read.
         there = {"next": nxt}
@@ -794,11 +807,10 @@ async def login_page(url, host, headers):
 async def users_page(url, host):
     """/__sclaude/users: the users of a feature's own local database, each a
     link that signs in as them."""
-    label = (parse_qs(url.query).get("f") or [""])[0] or host_label(host)
+    label = asked(url) or host_label(host)
     found = feature(label)
     if not found:
-        return respond("404 Not Found",
-                       await gather_listing(host, "No such feature: %s" % label))
+        return await no_feature(host, label)
     wt, fport, _base = found
     if not await asyncio.to_thread(answers, fport):
         return status_page(label, wt, start_state(label, wt))
@@ -818,86 +830,25 @@ async def users_page(url, host):
             "<p>This database has no users yet: run the project's seed.</p>"), "👤"))
 
 
+JSON = "application/json; charset=utf-8"
+# The pages about one feature, named by `f`: its JSON answers, then the rest.
+FEATURE_JSON = {"/__sclaude/flow/state": lambda label, wt: flow_state(label, wt),
+                "/__sclaude/flow/review": lambda label, wt: review_map(label, wt)}
+FEATURE_PAGES = ("/__sclaude/select", "/__sclaude/start", "/__sclaude/flow", "/__sclaude/code")
+
+
 async def own_page(target, host, headers=None):
     """The response to a /__sclaude/ request."""
     url = urlsplit(target)
+    headers = headers or {}
     if url.path == "/__sclaude/login":
-        return await login_page(url, host, headers or {})
+        return await login_page(url, host, headers)
     if url.path == "/__sclaude/users":
         return await users_page(url, host)
-    if url.path == "/__sclaude/select":
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        if not feature(label):
-            return respond("404 Not Found",
-                           await gather_listing(host, "No such feature: %s" % label))
-        return respond("303 See Other", "", (
-            "Location: /",
-            "Set-Cookie: %s=%s; Path=/; SameSite=Lax" % (COOKIE, label)))
     if url.path == "/__sclaude/ping":
         # What sclaude asks many times a step: is the proxy here? The list
         # would answer too, but it probes every feature's port to draw itself.
         return respond("200 OK", "sclaude-proxy")
-    if url.path == "/__sclaude/start":
-        # A failed start is not retried on its own; this is the retry.
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        found = feature(label)
-        if not found:
-            return respond("404 Not Found",
-                           await gather_listing(host, "No such feature: %s" % label))
-        STARTING.pop(label, None)
-        start_state(label, found[0])
-        local = is_local(host)
-        port = host.rsplit(":", 1)[1] if ":" in host and not host.endswith("]") else ""
-        target = ("http://%s.localhost%s/" % (label, ":" + port if port else "")) if local else "/"
-        return respond("303 See Other", "", ("Location: %s" % target,))
-    if url.path == "/__sclaude/flow":
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        found = feature(label)
-        if not found:
-            return respond("404 Not Found",
-                           await gather_listing(host, "No such feature: %s" % label))
-        # From the Mini App (start=1): the map is opened to look at the
-        # feature, so its dev server comes up with it, as opening it would.
-        if (parse_qs(url.query).get("start") or [""])[0] == "1" and found[1] \
-                and not await asyncio.to_thread(answers, found[1]):
-            start_state(label, found[0])
-        model = process_map()
-        demo = await asyncio.to_thread(latest_demo, found[0])
-        return respond("200 OK", model.page(label, model.config_of(found[0]),
-                                            (demo_href(label, demo[0]), demo[1]) if demo else None))
-    if url.path == "/__sclaude/code":
-        # code-server on the tree, its service started first when it is down.
-        # From this machine only: the phone has the gate's own.
-        # Starting a service is not for another site's page to do: a link
-        # followed passes, an image or a fetch from elsewhere does not.
-        if cross_site("GET", headers or {}):
-            return respond("403 Forbidden", page("Refused", "<p>Open it from the list.</p>"))
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        found = feature(label)
-        if not found or not is_local(host):
-            return respond("404 Not Found",
-                           await gather_listing(host, "No such feature: %s" % label))
-        # Started only when nothing answers yet: the socket, or a code-server
-        # run some other way, is already the way in.
-        if not await asyncio.to_thread(code_running) and not await asyncio.to_thread(code_answers):
-            try:
-                done = await asyncio.to_thread(
-                    subprocess.run, ["bash", "-c", keepawake_units().command("start", CODE_SERVICE)],
-                    stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-                why = (done.stderr.strip() or "it would not start") if done.returncode else ""
-            except (OSError, subprocess.TimeoutExpired) as exc:
-                why = str(exc) or "the service manager did not answer"
-            if why:
-                return respond("502 Bad Gateway", page("Not started", (
-                    "<h1>code-server did not start</h1><p>%s</p>" % html.escape(why))))
-        # Whatever the service says: active comes the moment it forks, the
-        # port only once it has bound — and with the socket, at once.
-        for _ in range(20):
-            if await asyncio.to_thread(code_answers):
-                break
-            await asyncio.sleep(0.5)
-        return respond("303 See Other", "", (
-            "Location: %s/?%s" % (code_local()[0], urlencode({"folder": found[0]})),))
     if url.path == "/__sclaude/bpmn":
         # The whole cycle with no feature's place on it: the printed page,
         # drawn from the model now rather than read from a build, as this
@@ -906,29 +857,72 @@ async def own_page(target, host, headers=None):
         return respond("200 OK", model.doc(model.config_of(main[0]) if main else None))
     if url.path == "/__sclaude/dora":
         return respond("200 OK", await asyncio.to_thread(dora_page))
-    if url.path == "/__sclaude/flow/state":
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        found = feature(label)
-        if not found:
-            return respond("404 Not Found", json.dumps({"error": "no such feature"}),
-                           kind="application/json; charset=utf-8")
-        body = await flow_state(label, found[0])
-        return respond("200 OK", body, kind="application/json; charset=utf-8")
-    if url.path == "/__sclaude/flow/review":
-        label = (parse_qs(url.query).get("f") or [""])[0]
-        found = feature(label)
-        if not found:
-            return respond("404 Not Found", json.dumps({"error": "no such feature"}),
-                           kind="application/json; charset=utf-8")
-        body = await review_map(label, found[0])
-        return respond("200 OK", body, kind="application/json; charset=utf-8")
     if url.path.startswith(DEMO_PREFIX):
-        return await asyncio.to_thread(demo_file, url.path, (headers or {}).get("range", ""))
+        return await asyncio.to_thread(demo_file, url.path, headers.get("range", ""))
     if url.path == "/__sclaude/clear":
         return respond("303 See Other", "", (
             "Location: /__sclaude/",
             "Set-Cookie: %s=; Path=/; Max-Age=0; SameSite=Lax" % COOKIE))
-    return respond("200 OK", await gather_listing(host))
+    if url.path not in FEATURE_PAGES and url.path not in FEATURE_JSON:
+        return respond("200 OK", await gather_listing(host))
+    # code-server on the tree, its service started first when it is down.
+    # From this machine only: the phone has the gate's own.
+    # Starting a service is not for another site's page to do: a link
+    # followed passes, an image or a fetch from elsewhere does not.
+    code = url.path == "/__sclaude/code"
+    if code and cross_site("GET", headers):
+        return respond("403 Forbidden", page("Refused", "<p>Open it from the list.</p>"))
+    label = asked(url)
+    found = feature(label)
+    if url.path in FEATURE_JSON:
+        if not found:
+            return respond("404 Not Found", json.dumps({"error": "no such feature"}), kind=JSON)
+        return respond("200 OK", await FEATURE_JSON[url.path](label, found[0]), kind=JSON)
+    if not found or (code and not is_local(host)):
+        return await no_feature(host, label)
+    if url.path == "/__sclaude/select":
+        return respond("303 See Other", "", (
+            "Location: /",
+            "Set-Cookie: %s=%s; Path=/; SameSite=Lax" % (COOKIE, label)))
+    if url.path == "/__sclaude/start":
+        # A failed start is not retried on its own; this is the retry.
+        STARTING.pop(label, None)
+        start_state(label, found[0])
+        target = (feature_origin(host, label) + "/") if is_local(host) else "/"
+        return respond("303 See Other", "", ("Location: %s" % target,))
+    if url.path == "/__sclaude/flow":
+        # From the Mini App (start=1): the map is opened to look at the
+        # feature, so its dev server comes up with it, as opening it would.
+        if asked(url, "start") == "1" and found[1] \
+                and not await asyncio.to_thread(answers, found[1]):
+            start_state(label, found[0])
+        model = process_map()
+        demo = await asyncio.to_thread(latest_demo, found[0])
+        return respond("200 OK", model.page(label, model.config_of(found[0]),
+                                            (demo_href(label, demo[0]), demo[1]) if demo else None))
+    if url.path != "/__sclaude/code":
+        return respond("404 Not Found", page("Not found", "<p>No such page.</p>"))
+    # /__sclaude/code. Started only when nothing answers yet: the socket, or
+    # a code-server run some other way, is already the way in.
+    if not await asyncio.to_thread(code_running) and not await asyncio.to_thread(code_answers):
+        try:
+            done = await asyncio.to_thread(
+                subprocess.run, ["bash", "-c", keepawake_units().command("start", CODE_SERVICE)],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+            why = (done.stderr.strip() or "it would not start") if done.returncode else ""
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            why = str(exc) or "the service manager did not answer"
+        if why:
+            return respond("502 Bad Gateway", page("Not started", (
+                "<h1>code-server did not start</h1><p>%s</p>" % html.escape(why))))
+    # Whatever the service says: active comes the moment it forks, the
+    # port only once it has bound — and with the socket, at once.
+    for _ in range(20):
+        if await asyncio.to_thread(code_answers):
+            break
+        await asyncio.sleep(0.5)
+    return respond("303 See Other", "", (
+        "Location: %s/?%s" % (code_local()[0], urlencode({"folder": found[0]})),))
 
 
 # --- a recorded demo ----------------------------------------------------------
@@ -946,8 +940,7 @@ DEMO_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 # with the current file in its place — from the file's first line to the end
 # of its <script> — so a demo recorded before a change to the player plays
 # with the change.
-DEMO_SCRIPT = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..",
-                           "skills", "sdemo", "deeplink.js")
+DEMO_SCRIPT = os.path.join(ROOT, "skills", "sdemo", "deeplink.js")
 DEMO_SCRIPT_HEAD = "// A place in a demo's video, in the page's address"
 DEMO_KINDS = {".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8",
               ".webm": "video/webm", ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8"}
@@ -1014,6 +1007,10 @@ def demo_page(text):
     return text[:start] + script + text[end:]
 
 
+def no_demo(heading):
+    return respond("404 Not Found", page("No demo", "<h1>%s</h1>" % heading, "🎬"))
+
+
 def demo_file(path, wanted=""):
     parts = path[len(DEMO_PREFIX):].split("/")
     # The page names its videos relative to itself: under the slash.
@@ -1026,23 +1023,23 @@ def demo_file(path, wanted=""):
             with open(os.path.join(found[0], DEMO_DIR, "index.html"), "rb") as fh:
                 return respond("200 OK", demo_page(fh.read().decode("utf-8", "replace")))
         except (OSError, TypeError):
-            return respond("404 Not Found", page("No demo", "<h1>No demo of this feature</h1>", "🎬"))
+            return no_demo("No demo of this feature")
     if len(parts) != 3 or not DEMO_ID.match(parts[1]):
-        return respond("404 Not Found", page("No demo", "<h1>No such demo</h1>", "🎬"))
+        return no_demo("No such demo")
     label, demo, name = parts
     name = name or "index.html"
     kept = name.startswith(DEMO_FILE_PREFIX)
     kind = "application/octet-stream" if kept else DEMO_KINDS.get(os.path.splitext(name)[1])
     found = feature(label)
     if not found or not kind or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$", name):
-        return respond("404 Not Found", page("No demo", "<h1>No such demo</h1>", "🎬"))
+        return no_demo("No such demo")
     file = os.path.join(found[0], DEMO_DIR, demo, name)
     if name.endswith(".html") and not kept:
         try:
             with open(file, "rb") as fh:
                 return respond("200 OK", demo_page(fh.read().decode("utf-8", "replace")))
         except OSError:
-            return respond("404 Not Found", page("No demo", "<h1>No such demo</h1>", "🎬"))
+            return no_demo("No such demo")
     try:
         size = os.path.getsize(file)
         span = RANGE.match(wanted.strip())
@@ -1063,7 +1060,7 @@ def demo_file(path, wanted=""):
             fh.seek(start)
             data = fh.read(end - start + 1)
     except OSError:
-        return respond("404 Not Found", page("No demo", "<h1>No such demo</h1>", "🎬"))
+        return no_demo("No such demo")
     head = ["HTTP/1.1 %s" % status, "Content-Type: %s" % kind,
             "Content-Length: %d" % len(data), "Accept-Ranges: bytes",
             "Cache-Control: no-store", "Connection: close"]
@@ -1116,13 +1113,17 @@ CODE_LOCAL = "http://127.0.0.1:8080"
 CODE_SERVICE = os.environ.get("SCLAUDE_CODE_SERVICE") or "code-server.service"
 
 
+def keepawake_module(name):
+    """A module of keepawake, imported on first use: the plain proxy never
+    loads the bot."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    return importlib.import_module("keepawake." + name)
+
+
 def keepawake_units():
     """keepawake/units.py: a service as systemd's unit or launchd's agent."""
-    root = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from keepawake import units
-    return units
+    return keepawake_module("units")
 
 
 def code_local():
@@ -1269,8 +1270,7 @@ def flow_state(label, wt):
 # The review's map of a feature (sclaude/lib/review/review_map.py), drawn
 # under the review step of its process map: its answer kept REVIEW_MAP_FRESH
 # seconds — it reads git, GitHub's threads and the tree's transcripts.
-REVIEW_MAP = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "sclaude", "lib",
-                          "review", "review_map.py")
+REVIEW_MAP = os.path.join(ROOT, "sclaude", "lib", "review", "review_map.py")
 REVIEW_MAP_FRESH = float(os.environ.get("SCLAUDE_REVIEW_MAP_FRESH") or 30)
 REVIEW_MAPS = {}
 
@@ -1350,7 +1350,7 @@ async def handle(reader, writer):
 
         label = host_label(host)
         if not label:
-            label = cookie_label(headers.get("cookie", ""))
+            label = cookie_value(headers.get("cookie", ""), COOKIE)
         if not label:
             writer.write(respond("200 OK", await gather_listing(host)))
             await writer.drain()
@@ -1358,8 +1358,7 @@ async def handle(reader, writer):
 
         found = feature(label)
         if not found:
-            writer.write(respond("404 Not Found",
-                                 await gather_listing(host, "No such feature: %s" % label)))
+            writer.write(await no_feature(host, label))
             await writer.drain()
             return
         wt, port, _base = found
@@ -1430,14 +1429,6 @@ GATE_FULLSCREEN = True
 AUTH_BODY_LIMIT = 8192
 
 GATE = {"token": "", "owner": 0, "open": 0, "last": 0.0}
-
-
-def gate_cookie(header):
-    for part in header.split(";"):
-        name, _, value = part.strip().partition("=")
-        if name == GATE_COOKIE:
-            return value.strip()
-    return ""
 
 
 # The Mini App's own frame. Telegram shows no address bar in a Mini App and has
@@ -1556,10 +1547,7 @@ async def post_body(method, headers, reader):
 # reports. What the menu shows and does is keepawake's (webmenu.py), imported
 # on the first call so that the plain proxy never loads the bot.
 def webmenu():
-    root = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from keepawake import webmenu as module
+    module = keepawake_module("webmenu")
     # keepawake logs what a press did; the gate's own lines go to stderr too.
     import logging
     if not logging.getLogger("keepawake").handlers:
@@ -1590,7 +1578,7 @@ async def menu_api(body):
     # off the loop.
     out = await asyncio.to_thread(webmenu().answer, GATE["token"], GATE["owner"],
                                   user, action, context, int(time.time()), label, home)
-    return respond("200 OK", json.dumps(out), kind="application/json; charset=utf-8")
+    return respond("200 OK", json.dumps(out), kind=JSON)
 
 
 MENU_STYLE = """
@@ -1792,11 +1780,11 @@ async def gate_own(method, target, headers, reader):
     url = urlsplit(target)
     if url.path == "/__sclaude/tg":
         # No feature is the list of them all, the bot's first row.
-        label = (parse_qs(url.query).get("f") or [""])[0]
+        label = asked(url)
         if label and not LABEL.match(label):
             return respond("404 Not Found", page("Not found", "<p>No such feature.</p>"))
         # p: a path of the gate's own to show instead — code-server's.
-        path = (parse_qs(url.query).get("p") or [""])[0]
+        path = asked(url, "p")
         # code-server, or a feature's process map (FLOW_PREFIX).
         if path and not ((path.startswith(CODE_PREFIX) or path.startswith(FLOW_PREFIX))
                          and GATE_PATH.match(path)):
@@ -1923,7 +1911,7 @@ async def gate_handle(reader, writer):
             await writer.drain()
             return
         if cross_site(method, headers) or not tg_webapp.cookie_valid(
-                gate_cookie(headers.get("cookie", "")), GATE["token"]):
+                cookie_value(headers.get("cookie", ""), GATE_COOKIE), GATE["token"]):
             sys.stderr.write("gate: refused %s %s\n" % (method, path))
             writer.write(respond("403 Forbidden", page(
                 "Closed", "<h1>Closed</h1><p>Open the feature from the bot: the 📱 "
@@ -1999,19 +1987,15 @@ def without_prefix(head, prefix):
 GATE_CODE_EVERY = float(os.environ.get("SCLAUDE_GATE_CODE_EVERY") or 30)
 
 
-def gate_root():
-    return os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
-
-
 def gate_code_stamp():
     """The newest of the gate's own file, keepawake's and sclaude's library."""
     newest = 0.0
     try:
-        newest = os.stat(os.path.realpath(__file__)).st_mtime
+        newest = os.stat(OWN_FILE).st_mtime
     except OSError:
         pass
     for top in ("keepawake", os.path.join("sclaude", "lib")):
-        for folder, _dirs, files in os.walk(os.path.join(gate_root(), top)):
+        for folder, _dirs, files in os.walk(os.path.join(ROOT, top)):
             for name in files:
                 if name.endswith(".py"):
                     try:
@@ -2025,13 +2009,12 @@ def gate_code_runs():
     """Whether the code on disk now compiles and imports, tried in a child: a
     file caught half-written keeps this gate up rather than leaving the
     socket to start one that dies."""
-    root = gate_root()
     probe = ("import sys; me, root = sys.argv[1], sys.argv[2]; "
              "compile(open(me).read(), me, 'exec'); "
              "sys.path.insert(0, root); sys.path.insert(0, root + '/sclaude/lib'); "
              "import _path, tg_webapp; import keepawake.webmenu")
     try:
-        return subprocess.run([sys.executable, "-c", probe, os.path.realpath(__file__), root],
+        return subprocess.run([sys.executable, "-c", probe, OWN_FILE, ROOT],
                               capture_output=True, timeout=60).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -2077,8 +2060,7 @@ async def gate_main():
                          "KEEPAWAKE_CHAT_ID in %s\n" % GATE_ENV)
         sys.exit(1)
     GATE.update(token=token, owner=int(owner), last=time.time())
-    socketed = os.environ.get("LISTEN_PID") == str(os.getpid()) \
-        and int(os.environ.get("LISTEN_FDS") or 0) >= 1
+    socketed = systemd_socket()
     launchd = [] if socketed else launchd_sockets(LAUNCHD_SOCKET)
     if socketed:
         # sclaude-gate.socket holds the port; exiting when idle gives it back
@@ -2093,11 +2075,8 @@ async def gate_main():
             os.close(extra)
         socketed = True
     else:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         # Loopback only: funnel connects from this machine, and nothing else may.
-        sock.bind(("127.0.0.1", GATE_PORT))
-        sock.listen(128)
+        sock = bound_socket("127.0.0.1", GATE_PORT)
     sock.setblocking(False)
     server = await asyncio.start_server(gate_handle, sock=sock, limit=HEAD_LIMIT)
     tick = min(TICK, max(GATE_IDLE / 4, 0.1), GATE_CODE_EVERY)
@@ -2126,17 +2105,23 @@ async def gate_main():
     sys.stderr.write("sclaude-proxy --gate: nobody looked for %ds; closing\n" % GATE_IDLE)
 
 
-def listening_socket():
-    """systemd's socket when started by sclaude-proxy.socket, else our own."""
-    if os.environ.get("LISTEN_PID") == str(os.getpid()) \
-            and int(os.environ.get("LISTEN_FDS") or 0) >= 1:
-        sock = socket.socket(fileno=3)
-        sock.setblocking(False)
-        return sock
+def systemd_socket():
+    """Whether systemd started this process with a listening socket (fd 3)."""
+    return os.environ.get("LISTEN_PID") == str(os.getpid()) \
+        and int(os.environ.get("LISTEN_FDS") or 0) >= 1
+
+
+def bound_socket(host, port):
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind((BIND, PORT))
+    sock.bind((host, port))
     sock.listen(128)
+    return sock
+
+
+def listening_socket():
+    """systemd's socket when started by sclaude-proxy.socket, else our own."""
+    sock = socket.socket(fileno=3) if systemd_socket() else bound_socket(BIND, PORT)
     sock.setblocking(False)
     return sock
 
@@ -2148,7 +2133,6 @@ def listening_socket():
 # In place, not by exiting: under systemd an exit takes the unit's whole
 # cgroup down, every dev server the proxy started with it. The same process
 # keeps the socket systemd handed it (fd 3) and its LISTEN_PID.
-OWN_FILE = os.path.realpath(__file__)
 
 
 def own_mtime():

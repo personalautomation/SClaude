@@ -29,12 +29,8 @@ import tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(wt, *args):
@@ -278,8 +274,4 @@ demo_refresh %(wt)s epilogue
 os.environ.clear()
 os.environ.update(saved_env)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    sys.exit(1)
-print("demo-refresh: all passed")
+finish()

@@ -263,6 +263,10 @@ PLANNING = [
     ("git worktree list --porcelain", ALLOW),
     ("git stash list", ALLOW),
     ("git stash show -p", ALLOW),
+    ("git config --get remote.origin.url", ALLOW),
+    ("git tag -l 'v*'", ALLOW),
+    ("git config user.email x@y", DENY),
+    ("git tag v1", DENY),
     # An entry may describe a command. One that mentioned `;`, a pipe or an
     # arrow used to read as a chain, and the only file step 1 may write refused
     # the entries that matter most to it.
@@ -1016,7 +1020,7 @@ def main():
                           env=dict(os.environ, CLAUDE_PROJECT_DIR=PRODUCT))
     reason = json.loads(done.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
     if not reason.endswith("carry on with the step's own work.") or "stop" in reason:
-        failures.append(("core-open-goes-on", reason))
+        failures.append(("core-open", "sclaude core-open", "goes on with the step", reason))
 
     for command, step, want in BY_STEP:
         got = run("forbidden-commands.py", command, step=step)
@@ -1106,14 +1110,14 @@ def main():
             elif os.path.exists(ref):
                 os.remove(ref)
 
-        def verdict(command):
+        def verdict(command, cwd=None):
             # The tree is its own main checkout here: the environments are
             # read from main's config, and this tree's is the one under test.
             argv = [sys.executable, os.path.join(HOOKS, "forbidden-commands.py"), "--step", "code",
                     "--root", tree]
             full = dict(os.environ, CLAUDE_PROJECT_DIR=tree)
             full.pop("SUPABASE_WORKDIR", None)
-            out = subprocess.run(argv, input=json.dumps({"tool_name": "Bash", "cwd": tree,
+            out = subprocess.run(argv, input=json.dumps({"tool_name": "Bash", "cwd": cwd or tree,
                                  "tool_input": {"command": command}}),
                                  text=True, capture_output=True, timeout=20, env=full).stdout
             try:
@@ -1283,6 +1287,14 @@ def main():
                               ("cp envs/prod/.env .env.local", "deny")):
             if verdict(command) != want:
                 failures.append(("shared", command, want, verdict(command)))
+        # The session's own directory is where a relative path starts, not
+        # the tree's root.
+        if verdict("ln -sf prod/.env ../.env.local", os.path.join(tree, "envs")) != "deny":
+            failures.append(("shared", "a relative path from the session's directory", "deny",
+                             verdict("ln -sf prod/.env ../.env.local", os.path.join(tree, "envs"))))
+        if verdict("cat prod/.env | tee ../.env.local", os.path.join(tree, "envs")) != "deny":
+            failures.append(("shared", "a pipeline from the session's directory", "deny",
+                             verdict("cat prod/.env | tee ../.env.local", os.path.join(tree, "envs"))))
     finally:
         shutil.rmtree(tree, ignore_errors=True)
 

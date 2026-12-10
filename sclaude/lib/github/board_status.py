@@ -2,10 +2,7 @@
 #
 # Where issues stand on GitHub, for the terminal's issue picker (pick_start in
 # picker.sh, through `issue_list.py rows`): drawn in yellow, rightmost, after
-# the labels.
-#
-#   board_status.py <owner/repo> <number>...
-#       one line "<number>\t<status>" per issue that has one
+# the labels. `statuses` is imported; nothing runs this file.
 #
 # The status is the issue's "Status" column on its project board — the first
 # board that gives one, as issue_status_now in board.sh reads it. An issue on
@@ -15,11 +12,10 @@
 # One GraphQL request for all the issues, an alias per number: a request per
 # issue would be felt every time the picker opens.
 #
-# Silent on any trouble — no gh, no network, no project scope: empty output and
-# exit code 0, so the picker draws as it did before this column existed.
+# Silent on any trouble — no gh, no network, no project scope: no statuses,
+# so the picker draws as it did before this column existed.
 import json
 import subprocess
-import sys
 
 
 def query(numbers):
@@ -80,15 +76,3 @@ def statuses(repo, numbers):
             found[n] = status
     return found
 
-
-def main(argv):
-    if len(argv) < 1 or "/" not in argv[0]:
-        print("usage: board_status.py <owner/repo> <number>...", file=sys.stderr)
-        return 2
-    for n, status in sorted(statuses(argv[0], argv[1:]).items()):
-        print("%d\t%s" % (n, status))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

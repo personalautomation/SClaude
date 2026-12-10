@@ -26,14 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    print(("PASS  " if got == want else "FAIL  ") + name)
-    if got != want:
-        failures.append(name)
-        print("  want: %r\n  got:  %r" % (want, got))
+from tally import check, finish  # noqa: E402
 
 
 from keepawake import sessions, shell  # noqa: E402
@@ -165,7 +158,4 @@ for flag, want in (("1", False), ("", True)):
               asks.at_terminal({"pid": kid}), want)
         p.kill()
 
-if failures:
-    print("FAILED: %d" % len(failures))
-    sys.exit(1)
-print("all good")
+finish()

@@ -26,6 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401  every folder of sclaude/lib on the path
 import config_schema  # noqa: E402  the address of the schema the file names
+from pr_context import gh_json  # noqa: E402  None on any failure of gh
 
 # The regression parts sclaude understands, in the order they are worth running:
 # the cheap and local first, so a typo fails in seconds rather than after a
@@ -86,9 +87,10 @@ PROD_HINTS = [
 def scripts(root):
     try:
         with open(os.path.join(root, "package.json"), encoding="utf-8") as fh:
-            return json.load(fh).get("scripts") or {}
-    except (OSError, ValueError):
+            found = json.load(fh).get("scripts")
+    except (OSError, ValueError, AttributeError):
         return {}
+    return found if isinstance(found, dict) else {}
 
 
 def guess_regression(root):
@@ -102,14 +104,7 @@ def guess_regression(root):
             # `db:schema` writes the snapshot unless it is told to check, and a
             # regression that rewrote one would be reporting on a file it had
             # just changed. The flag is sclaude's, not the project's.
-            if part == "schema":
-                commands[part] = "npm run %s -- --check" % name
-            elif part == "e2e":
-                # The address is substituted by the caller for a deployed stage;
-                # absent, it means this machine's dev server.
-                commands[part] = "npm run %s" % name
-            else:
-                commands[part] = "npm run %s" % name
+            commands[part] = "npm run %s%s" % (name, " -- --check" if part == "schema" else "")
             local.append(part)
             if part in DEPLOYED_PARTS:
                 deployed.append(part)
@@ -196,8 +191,7 @@ def guess_environments(root):
     except OSError:
         return out
     for file in names:
-        if not file.startswith(".env.") or file.endswith(".example") \
-                or file in (".env.local", ".env.example") or file.endswith(".local"):
+        if not file.startswith(".env.") or file.endswith((".example", ".local")):
             continue
         name = file[len(".env."):]
         if not name or not os.path.isfile(os.path.join(root, file)):
@@ -230,20 +224,6 @@ DATE_ROLES = [
 ]
 
 
-def gh_json(args):
-    try:
-        done = subprocess.run(["gh"] + args, capture_output=True, text=True,
-                              timeout=20)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if done.returncode != 0:
-        return None
-    try:
-        return json.loads(done.stdout)
-    except ValueError:
-        return None
-
-
 def origin_repo(root):
     """(owner, name) of the repository's origin on GitHub, or None."""
     try:
@@ -271,7 +251,8 @@ def guess_board(root):
                     "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"
                     "projectsV2(first:5){nodes{field(name:\"Status\"){"
                     "... on ProjectV2SingleSelectField{options{name}}}}}"
-                    "issueFields(first:50){nodes{... on IssueFieldDate{name dataType}}}}}"])
+                    "issueFields(first:50){nodes{... on IssueFieldDate{name dataType}}}}}"],
+                   timeout=20)
     repo = ((data or {}).get("data") or {}).get("repository") or {}
     board = {}
 
@@ -317,7 +298,7 @@ def main():
     if deployed:
         proposal["regression"]["preview"] = list(deployed)
         proposal["regression"]["prod"] = list(deployed)
-    manual = [p for p in local or [] if p in MANUAL_PARTS]
+    manual = [p for p in local if p in MANUAL_PARTS]
     if manual and proposal["manuals"]:
         proposal["regression"]["manual"] = manual
 
@@ -342,11 +323,7 @@ def main():
     # Empty sections are dropped rather than written as `{}`: a config should
     # say what the project has, and an empty object invites somebody to fill it
     # in when the honest answer may be that there is nothing to fill.
-    for key in ("regression", "database", "commands"):
-        if not proposal.get(key):
-            proposal.pop(key, None)
-    if not proposal.get("manuals"):
-        proposal.pop("manuals", None)
+    proposal = {key: value for key, value in proposal.items() if value}
 
     # The schema's address first, so the file opens in an editor with its
     # keys completed and a misspelt one marked (config_schema.py). Not on

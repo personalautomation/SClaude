@@ -27,7 +27,7 @@
 import os
 import re
 import subprocess
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from statistics import median
 
 DAY = 86400
@@ -369,11 +369,25 @@ def ai(sessions, records, issues, history, when, since, now):
     }
 
 
+def local_midnight(day):
+    """A date's local midnight, with the offset that day has: a Monday
+    reached by adding weeks to another keeps the other's offset, an hour off
+    across a change of summer time."""
+    return datetime(day.year, day.month, day.day).astimezone()
+
+
+def week_end(monday):
+    """The local midnight a week after <monday>: <monday> plus a week keeps
+    its own offset, and a feature ending just after midnight would land in
+    one week on one chart and the next on another."""
+    return local_midnight(monday.date() + timedelta(weeks=1))
+
+
 def weekly(sessions, weeks, when):
     """[(monday, spend, cache hit, refusals per 100 calls, features in work)]."""
     out = []
     for monday in weeks:
-        end = monday + timedelta(weeks=1)
+        end = week_end(monday)
         mine = [s for s in sessions if when(s.get("start")) and monday <= when(s["start"]) < end]
         tok = {"input": 0, "cache_read": 0, "cache_write": 0}
         for s in mine:
@@ -397,13 +411,18 @@ def deferred_age(paths, now):
     for path in paths:
         try:
             with open(path, encoding="utf-8") as fh:
-                for line in fh:
-                    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", line)
-                    if m:
-                        y, mo, d = (int(x) for x in m.groups())
-                        ages.append((now.date() - now.date().replace(year=y, month=mo, day=d)).days)
-        except (OSError, ValueError):
+                lines = fh.readlines()
+        except OSError:
             continue
+        for line in lines:
+            m = re.match(r"(\d{4})-(\d{2})-(\d{2})", line)
+            if not m:
+                continue
+            # A date that is no day (2026-13-01) is that line's loss alone.
+            try:
+                ages.append((now.date() - date(*(int(x) for x in m.groups()))).days)
+            except ValueError:
+                continue
     return med(ages), (max(ages) if ages else None)
 
 
@@ -500,7 +519,7 @@ def human_ai(sessions, records, sizes, weeks, when):
 
     weekly_rows = []
     for monday in weeks:
-        end = monday + timedelta(weeks=1)
+        end = week_end(monday)
         mine = [s for s in mains if when(s.get("start")) and monday <= when(s["start"]) < end]
         n = sum(len(s.get("human") or []) for s in mine)
         calls = sum(sum((s.get("tools") or {}).values()) for s in mine)

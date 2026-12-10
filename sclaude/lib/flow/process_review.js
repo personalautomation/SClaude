@@ -51,6 +51,8 @@ const reviewMap = (() => {
   const isReview = (id) => !!id && REVIEW.has((processMap.model.base || {})[id] || id);
   const dark = () => document.documentElement.dataset.theme === 'dark'
     || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  // Lines added and removed, summed: [+a, −d].
+  const addDel = (xs) => xs.reduce((a, x) => [a[0] + (x.add || 0), a[1] + (x.del || 0)], [0, 0]);
   const h = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   // Colour is a category, tone a count. The hue says how the thread a fix
   // answered ended — the rare ones that ask for the person (would undo a
@@ -178,14 +180,15 @@ const reviewMap = (() => {
   // review rewrote — what the development wrote, what of it is
   // still there, and what was written since.
   function blocksTable() {
-    if (!data || !data.rounds.length) return '';
+    // An error's answer has no rounds (draw says the error).
+    if (!data || !(data.rounds || []).length) return '';
     // Every round's changes summed, as the header's +a −d, with what the
     // person asked for and the code moved between files apart.
-    const sum = (f) => data.hunks.filter((x) => x.r < roundsShown.length && f(x)).reduce((a, x) => [a[0] + x.add, a[1] + x.del], [0, 0]);
+    const sum = (f) => addDel(data.hunks.filter((x) => x.r < roundsShown.length && f(x)));
     // First the pull request as it is now and the development's share of
     // it, then what the rounds changed (the user's word, 2026-11-26).
     const devf = (data.dev && data.dev.files) || {};
-    const dev = Object.values(devf).reduce((a, f) => [a[0] + (f.add || 0), a[1] + (f.del || 0)], [0, 0]);
+    const dev = addDel(Object.values(devf));
     const own = sum((x) => !x.asked && x.outcome !== 'moved'), asked = sum((x) => x.asked);
     const inside = insideAsks(data, roundsShown.length);
     const hidden = inside ? ' <span class="muted">— and ' + insideSay(inside) + ' (feat or Requirement:), counted below as yours</span>' : '';
@@ -222,7 +225,7 @@ const reviewMap = (() => {
     const by = {};
     ths.forEach((t) => { by[t.outcome] = (by[t.outcome] || 0) + 1; });
     // Added and removed lines of the hunks that pass `f`, as +a −d.
-    const sum = (f) => data.hunks.filter((x) => f(x) && x.r < roundsShown.length).reduce((a, x) => [a[0] + x.add, a[1] + x.del], [0, 0]);
+    const sum = (f) => addDel(data.hunks.filter((x) => f(x) && x.r < roundsShown.length));
     const say3 = (f) => {
       const [own, asked, moved] = [sum((x) => f(x) && !x.asked && x.outcome !== 'moved'), sum((x) => f(x) && x.asked), sum((x) => f(x) && !x.asked && x.outcome === 'moved')];
       return pm(...own) + ' in review fixes' + (asked[0] || asked[1] ? ', ' + pm(...asked) + ' you asked for' : '') + (moved[0] || moved[1] ? ', ' + pm(...moved) + ' moved between files' : '');
@@ -238,7 +241,7 @@ const reviewMap = (() => {
       return all && hs.filter((x) => x.asked).reduce((a, x) => a + x.add + x.del, 0) * 2 > all;
     }).map(([, i]) => roundName(i, true));
     const cost = rs.reduce((a, [r]) => a + (r.cost || 0), 0);
-    const per = rs.filter(([r]) => !r.stopped).slice(-6).map(([, i]) => data.threads.filter((t) => t.r === i).length);
+    const per = rs.filter(([r]) => !r.stopped).slice(-6).map(([, i]) => ths.filter((t) => t.r === i).length);
     const over = b.lines != null && b.lines > data.blockSize;
     // The block it was cut from: 1a from 1, 1a2 from 1a.
     const fromParent = /[a-z]\d+$/.test(b.id) ? b.id.replace(/\d+$/, '') : /[a-z]$/.test(b.id) ? b.id.slice(0, -1) : '';
@@ -351,8 +354,8 @@ const reviewMap = (() => {
   }
 
   // --- the data ------------------------------------------------------------
-  function load(force) {
-    if (loading || (!force && Date.now() - fetched < 30000)) return;
+  function load() {
+    if (loading || Date.now() - fetched < 30000) return;
     if (!data) body.innerHTML = '<p class="muted rv-wait">Reading the review…</p>';
     loading = fetch('/__sclaude/flow/review?f=' + encodeURIComponent(label), {cache: 'no-store'})
       .then((r) => r.ok ? r.json() : Promise.reject(r.status))
@@ -368,17 +371,16 @@ const reviewMap = (() => {
     d.threads.forEach((t) => { if (until == null || (t.t || 0) * 1000 <= until) n[t.outcome] = (n[t.outcome] || 0) + 1; });
     // Lines added and removed, every round's changes summed; the person's
     // own asks during the review are the development's, counted apart.
-    const sum = (xs) => xs.reduce((a, x) => [a[0] + x.add, a[1] + x.del], [0, 0]);
     // A round with no recorded answer draws none of its fixes in the
     // icicles (draw(), below): the header counts as they draw, and names
     // those fixes apart in its note.
     const stopped = (x) => !!(d.rounds[x.r] || {}).stopped;
     const inRounds = d.hunks.filter((x) => x.r < rounds.length);
     const own = inRounds.filter((x) => !x.asked && x.outcome !== 'moved');
-    const [rAdd, rDel] = sum(own.filter((x) => !stopped(x)));
-    const [sAdd, sDel] = sum(own.filter(stopped));
-    const [aAdd, aDel] = sum(inRounds.filter((x) => x.asked));
-    const [mAdd, mDel] = sum(inRounds.filter((x) => !x.asked && x.outcome === 'moved'));
+    const [rAdd, rDel] = addDel(own.filter((x) => !stopped(x)));
+    const [sAdd, sDel] = addDel(own.filter(stopped));
+    const [aAdd, aDel] = addDel(inRounds.filter((x) => x.asked));
+    const [mAdd, mDel] = addDel(inRounds.filter((x) => !x.asked && x.outcome === 'moved'));
     const linesSay = 'Lines the review\'s own fixes added (+) and removed (−), every round\'s changes summed: '
       + 'a spot rewritten in several rounds counts each time; tests, docs and migrations count too.\n'
       + 'What the person asked for during the review (feat and Requirement: commits, beige on the map) and code moved from one file to another (mauve) are counted apart: '
@@ -459,8 +461,9 @@ const reviewMap = (() => {
     const rowsAt = (f) => rowsOf[f] = rowsOf[f] || {h: [], t: []};
     d.hunks.forEach((x) => rowsAt(x.path).h.push(x.r));
     d.threads.forEach((t) => { if (t.r != null) rowsAt(t.path).t.push(t.r); });
-    const cutOf = {};
-    cutBlocks.forEach((b) => b.files.forEach((f) => { if (!(f in cutOf)) cutOf[f] = b.n; }));
+    // Each file's block in the cut (below, the columns are grouped by it).
+    const blockOf = {};
+    cutBlocks.forEach((b) => b.files.forEach((f) => { if (!(f in blockOf)) blockOf[f] = b.n; }));
     const moves = {};
     d.threads.forEach((t) => (((t.fixedIn || {}).files) || []).forEach((b) => {
       if (b !== t.path && t.r != null && t.r < rounds.length) moves[t.path + '\n' + b] = (moves[t.path + '\n' + b] || 0) + 1;
@@ -469,7 +472,7 @@ const reviewMap = (() => {
     const headOf = (f) => { while (before[f]) f = before[f]; return f; };
     Object.entries(moves).sort((a, b) => b[1] - a[1]).forEach(([k]) => {
       const [a, b] = k.split('\n');
-      if (after[a] || before[b] || headOf(a) === b || (devf[b] || {}).add || (cutOf[b] && cutOf[b] !== cutOf[a])) return;
+      if (after[a] || before[b] || headOf(a) === b || (devf[b] || {}).add || (blockOf[b] && blockOf[b] !== blockOf[a])) return;
       const ra = rowsAt(a), rb = rowsAt(b);
       const from = Math.min(...rb.h, ...rb.t);
       if (!isFinite(from) || ra.h.some((r) => r >= from) || ra.t.some((r) => r > from)) return;
@@ -546,8 +549,6 @@ const reviewMap = (() => {
     // file is in one — in the order above within a block; the files the cut
     // does not name (written after it) come last. A round of block 1 not
     // opening block 4's files is the cut, not a gap.
-    const blockOf = {};
-    cutBlocks.forEach((b) => b.files.forEach((f) => { if (!(f in blockOf)) blockOf[f] = b.n; }));
     const hasBlocks = cutBlocks.length > 0;
     if (hasBlocks) {
       const rank = (f) => (blockOf[f] || 999) * 2 + (touched.has(f) ? 0 : 1);
@@ -778,11 +779,7 @@ const reviewMap = (() => {
       const i = rounds.findIndex((r) => r.t >= e.until);
       if (i < 0) return;
       const next = (d.earlier[j + 1] || d).blocks || [];
-      // Its parts' ids: letters after a block named by a number, numbers
-      // after one named by a letter (review_blocks.py split) — block 10 is
-      // no part of block 1.
-      const tail = /\d$/.test(e.split) ? /^[a-z]$/ : /^\d+$/;
-      const parts = next.filter((b) => b.id.startsWith(e.split) && tail.test(b.id.slice(e.split.length))).map((b) => b.id);
+      const parts = partsOf(e, next).map((b) => b.id);
       svg.push('<g class="rv-cut" data-cut="' + j + '" data-r="' + i + '"><title>✂ — a block split: block ' + h(e.split) + ' split into ' + h(parts.join(', '))
         + ' before this round: click for what happened</title>'
         + '<line x1="0" x2="' + W + '" y1="' + ys[i] + '" y2="' + ys[i] + '"/>'
@@ -2672,7 +2669,8 @@ const reviewMap = (() => {
     const declined = ths.filter((t) => t.outcome === 'declined' || (t.outcome === 'reversal' && t.left)).length;
     const vals = series.map(([, v]) => v ? v.changed : 0);
     const tail = series.slice(-2).map(([, v]) => v);
-    const latest = (data.rounds.length - 1);
+    // The rounds shown, not every round: a play stops at its moment.
+    const latest = roundsShown.length - 1;
     const says = [];
     const hasDown = all.some((q) => q.ri === last && q.kids.length);
     const ended = last < latest && !hasDown;
@@ -2955,13 +2953,19 @@ const reviewMap = (() => {
   // was, and the parts it became, each with what it answers for.
   const card = document.createElement('div');
   card.id = 'rv-cutcard'; card.hidden = true; document.body.append(card);
+  // A split's parts among the blocks after it: letters after a block named
+  // by a number, numbers after one named by a letter (review_blocks.py
+  // split) — block 10 is no part of block 1.
+  function partsOf(e, next) {
+    const tail = /\d$/.test(e.split) ? /^[a-z]$/ : /^\d+$/;
+    return next.filter((b) => b.id.startsWith(e.split) && tail.test(b.id.slice(e.split.length)));
+  }
   function cutCard(j, ri) {
     const e = (data.earlier || [])[j];
     if (!e) return '';
     const was = e.blocks.find((b) => b.id === e.split) || {files: [], criteria: []};
     const next = (data.earlier[j + 1] || data).blocks || [];
-    const tail = /\d$/.test(e.split) ? /^[a-z]$/ : /^\d+$/;
-    const parts = next.filter((b) => b.id.startsWith(e.split) && tail.test(b.id.slice(e.split.length)));
+    const parts = partsOf(e, next);
     const when = stamp(e.until);
     const crit = (b) => b.criteria.length ? b.criteria.length + (b.criteria.length === 1 ? ' criterion (' : ' criteria (')
       + h(b.criteria.join(', ')) + ')' : 'no criterion of its own';

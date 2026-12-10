@@ -41,6 +41,18 @@ auto_record() { printf '%s/auto.json' "${ASK_DIR:-$REPO/.git/sclaude}"; }
 
 aq() { python3 "$LIB/github/auto_queue.py" "$@"; }
 
+# How many items the list <key> of the JSON file <file> holds; 0 when none.
+#
+#   auto_count <file> <key>
+#
+# -1 when the file cannot be read: neither empty nor something to take.
+# auto_build and auto_confirm show such a queue and ask about it rather
+# than read it as no work; auto_loop's "> 0" takes it as none left.
+auto_count() {
+  python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get(sys.argv[2]) or []))' "$1" "$2" 2>/dev/null \
+    || echo -1
+}
+
 # A line of auto mode's own to the phone. Not ask_feed: that writes to a
 # feature's topic, and these lines are the run's — said between features, or
 # with none at work — so they go to the main chat.
@@ -336,7 +348,7 @@ auto_build() {
   local cands="$1" queue="$2" answer log
   answer="$(mktemp "${TMPDIR:-/tmp}/sclaude-auto-answer.XXXXXX")"
   log="$(mktemp "${TMPDIR:-/tmp}/sclaude-auto-log.XXXXXX")"
-  if [[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["issues"]))' "$cands" 2>/dev/null)" =~ ^[1-9] ]]; then
+  if (( $(auto_count "$cands" issues) > 0 )); then
     info "  A session reads the issues and orders them (${AUTO_MODEL:-sonnet})…"
     # The prompt on stdin: a hundred issues with their descriptions pass the
     # 128 KiB one argument may hold.
@@ -361,7 +373,7 @@ auto_confirm() {
   local cands="$1" queue="$2" reply n
   while :; do
     echo ""
-    if [[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["queue"]))' "$queue" 2>/dev/null)" == 0 ]]; then
+    if (( $(auto_count "$queue" queue) == 0 )); then
       info "Auto mode: no open issue to take."
       aq show "$queue"
       return 1
@@ -395,7 +407,7 @@ PY
     rm -f "$queue.answer"
     # None of them an issue the queue may take: a typo, asked again over the
     # queue as it was.
-    if [[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["queue"]))' "$queue.mine" 2>/dev/null)" == 0 ]]; then
+    if (( $(auto_count "$queue.mine" queue) == 0 )); then
       warn "  Nothing of $reply can be taken: not an open issue of the list, or one whose blocker you left out."
       rm -f "$queue.mine"
       continue
@@ -566,7 +578,7 @@ auto_loop() {
     fi
     next="$(aq next "$rec" "$cands")"
     if [[ -z "$next" ]]; then
-      if [[ "$(aq rec "$rec" get queue | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" -gt 0 ]] \
+      if (( $(auto_count "$rec" queue) > 0 )) \
          && auto_waiting "$cands"; then
         auto_end "stopped: what is left of the queue waits on its blockers" blocked
       else
@@ -657,8 +669,8 @@ auto_rebuild() {
     rm -f "$cands" "$queue"
     return 1
   fi
-  aq rec "$rec" set queue "$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["queue"]))' "$queue")"
-  aq rec "$rec" set skipped "$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["skipped"]))' "$queue")"
+  aq rec "$rec" set queue "$(aq rec "$queue" get queue || echo '[]')"
+  aq rec "$rec" set skipped "$(aq rec "$queue" get skipped || echo '[]')"
   rm -f "$cands" "$queue"
 }
 

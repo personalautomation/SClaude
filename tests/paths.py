@@ -41,18 +41,8 @@ import sys
 import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
-
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def run_bash(script, cwd, modules=("core/ui", "core/state"), env=None):
@@ -462,7 +452,6 @@ check("lib: _path finds a module in any folder", probe.stdout.strip(), "ok")
 # The benches find a shell function by its name alone (tests/lib/benchlib.py),
 # wherever it lives, so that moving one between modules touches no bench.
 # That holds while a name is defined once in the whole library.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 import benchlib  # noqa: E402
 check("lib: every shell function name is defined once", benchlib.duplicates(), [])
 # Cut out whole: a `}` at the start of a line inside a heredoc is the text's.
@@ -474,11 +463,4 @@ check("lib: benchlib finds functions in any folder and in bin/sclaude",
       all(benchlib.where(n) for n in ("state_set", "session_watch_start", "regression_gate")),
       True)
 
-
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-
-print("ok")
+finish()

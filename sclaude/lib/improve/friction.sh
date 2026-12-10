@@ -183,10 +183,7 @@ run_friction() {
     # What [g] held was in that log, and went with it. Put off, the review
     # has ended here: owed for this key, it is owed no more.
     friction_log_read "$state" "$key"
-    if [[ "$(state_get "$state" friction_owed 2>/dev/null || true)" == "$key" ]]; then
-      state_set "$state" friction_owed null 2>/dev/null || true
-      state_set "$state" friction_owed_told null 2>/dev/null || true
-    fi
+    friction_owed_clear "$state" "$key"
     history_add "$state" "friction.$key" deferred
     history_edge "$state" f_rules f_classify sclaude "rules only, matched" key="$key"
     history_edge "$state" f_classify f_defer sclaude "its rows" key="$key"
@@ -568,10 +565,7 @@ sys.stdout.write(sys.stdin.read().replace("<workshop-rules>", os.environ["WORKSH
   state_set "$state" "friction.$key.done" true
   state_set "$state" "friction.$key.finished" "$(date -Iseconds)"
   # Owed before the retrospective (friction_before_retro), and now read.
-  if [[ "$(state_get "$state" friction_owed 2>/dev/null || true)" == "$key" ]]; then
-    state_set "$state" friction_owed null 2>/dev/null
-    state_set "$state" friction_owed_told null 2>/dev/null
-  fi
+  friction_owed_clear "$state" "$key"
   # And we forget the id: the review took place, and there is nowhere left to
   # return to. Left behind, it is as poisonous as a step's dead id, only the
   # other way round — it is alive. The next step's review reads this same field,
@@ -835,14 +829,25 @@ friction_hold() {
   history_add "$state" "friction.$key" held
   history_edge "$state" f_rules f_away setting "$([[ "$why" == "[g]" ]] && echo "[g] in step 4" || echo "$why")" key="$key"
   n="$(grep -cE '^20[0-9]{2}-' "$wt/.sclaude/local/feature/friction.log" 2>/dev/null)" || n="${n:-0}"
+  local kept="$n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept"
   if [[ "$why" == "[g]" ]]; then
-    info "  [g] go on by itself is ticked: the friction review waits for you, $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept;"
+    info "  [g] go on by itself is ticked: the friction review waits for you, $kept;"
   else
-    info "  Auto mode: the friction review waits for you, $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept;"
+    info "  Auto mode: the friction review waits for you, $kept;"
   fi
   info "  the next friction review reads them, and whatever later sessions add — at the latest, before the retrospective."
-  ask_feed say "Friction review held for you ($why): $n entr$([[ "$n" == 1 ]] && echo y || echo ies) kept, read before the retrospective at the latest."
+  ask_feed say "Friction review held for you ($why): $kept, read before the retrospective at the latest."
   return 0
+}
+
+# Nothing owed before the retrospective any more (friction_before_retro):
+# with <key>, only when what is owed is that key.
+#
+#   friction_owed_clear <state> [<key>]
+friction_owed_clear() {
+  [[ -z "${2:-}" || "$(state_get "$1" friction_owed 2>/dev/null || true)" == "$2" ]] || return 0
+  state_set "$1" friction_owed null 2>/dev/null || true
+  state_set "$1" friction_owed_told null 2>/dev/null || true
 }
 
 # The log was read under <key>, by a review or by the put-off of proposals:
@@ -911,8 +916,7 @@ print(1 + sum(1 for k in (json.load(open(sys.argv[1])).get("friction") or {}) if
       key="unread-$n"
     fi
     if [[ -z "$key" ]]; then
-      state_set "$state" friction_owed null 2>/dev/null || true
-      state_set "$state" friction_owed_told null 2>/dev/null || true
+      friction_owed_clear "$state"
       return 0
     fi
     # Once each: a review that ran and still left its key owed would come

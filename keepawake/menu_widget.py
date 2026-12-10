@@ -14,7 +14,6 @@
 import html
 import json
 import logging
-import re
 import time
 
 from keepawake import status_report, widgets
@@ -95,7 +94,7 @@ def fit(text, rows, actions):
         # Even that one (a link too long): no buttons, the app has them.
         rows, actions = [], []
     if size({"t": text, "r": rows}) > room:
-        plain = html.unescape(re.sub(r"<[^>]+>", "", text))
+        plain = status_report.plain(text)
         lines = plain.split("\n")
         while len(lines) > 1 and size({"t": html.escape("\n".join(lines + ["…"])), "r": rows}) > room:
             lines.pop()
@@ -190,9 +189,7 @@ def press(bot, wq, now):
             if answer.get("text") is None:
                 # Nothing changed on the screen: the same screen again,
                 # which the widget hears and stops waiting.
-                screen_obj, actions = json.loads(current_state(rec)), rec.get("actions") or []
-                screen_obj.pop("n", None)
-                screen_obj.pop("x", None)
+                screen_obj, actions = last_screen(rec), rec.get("actions") or []
             else:
                 screen_obj, actions = screen(answer)
             data = stamped(rec, screen_obj)
@@ -200,9 +197,7 @@ def press(bot, wq, now):
             # Whatever failed, the widget hears it: the screen it had, marked.
             log.exception("the menu widget's press %s: %s", action, exc)
             answer, actions = {}, rec.get("actions") or []
-            screen_obj = json.loads(current_state(rec))
-            screen_obj.pop("n", None)
-            screen_obj.pop("x", None)
+            screen_obj = last_screen(rec)
             data = stamped(rec, dict(screen_obj, x=1))
         # Kept whether or not the edit was answered: one that timed out may
         # have been applied, and a tap on the screen it left — the counter
@@ -221,3 +216,11 @@ def press(bot, wq, now):
 
 def current_state(rec):
     return rec.get("state") or widgets.state({"t": "", "r": []})
+
+
+def last_screen(rec):
+    """The screen the widget shows, without its counter and failure mark."""
+    screen_obj = json.loads(current_state(rec))
+    screen_obj.pop("n", None)
+    screen_obj.pop("x", None)
+    return screen_obj

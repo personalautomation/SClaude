@@ -49,6 +49,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)),
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from acceptance import plan_verdict  # noqa: E402
 from presented_plan import plan_text  # noqa: E402
+from _failsafe import decide  # noqa: E402 — not installed: this hook fails open
 
 # The hint goes through systemMessage: a hook has no channel of its own to the
 # terminal, and what has to be said is for the human rather than the model. The
@@ -129,14 +130,7 @@ def main():
 
     verdict = plan_verdict(plan)
     if verdict in ("missing", "empty"):
-        reason = MISSING if verdict == "missing" else EMPTY
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": reason,
-            }
-        }, ensure_ascii=False))
+        decide(MISSING if verdict == "missing" else EMPTY)
         return 0
 
     print(json.dumps({
@@ -144,7 +138,7 @@ def main():
             "hookEventName": "PreToolUse",
             "systemMessage": HINT,
         }
-    }, ensure_ascii=False))
+    }))
     return 0
 
 

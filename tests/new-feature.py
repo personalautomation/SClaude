@@ -29,12 +29,8 @@ sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from issue_list import slugify, suggest  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 CASES = [
@@ -165,8 +161,4 @@ check("the empty menu asks the picker for its config row",
       subprocess.run(["bash", "-c", MENU], capture_output=True, text=True).stdout.split(),
       ["START", "config=1", "env=", "AFTER", "config="])
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

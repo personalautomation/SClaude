@@ -670,21 +670,15 @@ def configured(cfg):
     """The maps as cfg draws them, for what is drawn, lit or played inside:
     the model's tables stand in for the config's own meanwhile."""
     global NODES, EDGES, OVERVIEW_NODES, OVERVIEW_EDGES
-    global DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES, SYNC_NODES, SYNC_EDGES
+    global DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES
     saved = (NODES, EDGES, OVERVIEW_NODES, OVERVIEW_EDGES,
-             DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES, SYNC_NODES, SYNC_EDGES)
+             DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES)
     try:
         NODES, EDGES = process_config.for_config(cfg, NODES, EDGES)
         REGRESSION_NODES, REGRESSION_EDGES = process_config.for_config(cfg, REGRESSION_NODES, REGRESSION_EDGES)
         OVERVIEW_NODES, OVERVIEW_EDGES = process_config.for_config(cfg, OVERVIEW_NODES, OVERVIEW_EDGES)
         DETAILS = process_config._variant_details(cfg)
-
-        def on(nid, nodes):
-            hops = 0
-            while nid and nid not in nodes and hops < len(process_config.PASS):
-                nid, hops = process_config.PASS.get(nid, ""), hops + 1
-            return nid if nid in nodes else ""
-        POSITIONS = {k: on(o, OVERVIEW_NODES) for k, o in saved[5].items()}
+        POSITIONS = {k: process_config.passed(o, OVERVIEW_NODES) for k, o in saved[5].items()}
         ALIAS = {k: v for k, v in saved[6].items() if k in OVERVIEW_NODES}
         # A block of the glance carries the letters of the step
         # it stands for: what happens inside it shows outside too.
@@ -697,4 +691,4 @@ def configured(cfg):
         yield
     finally:
         (NODES, EDGES, OVERVIEW_NODES, OVERVIEW_EDGES,
-         DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES, SYNC_NODES, SYNC_EDGES) = saved
+         DETAILS, POSITIONS, ALIAS, REGRESSION_NODES, REGRESSION_EDGES) = saved

@@ -42,12 +42,8 @@ os.environ.pop("SCLAUDE_FROM_PHONE", None)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def verdict(raw):
@@ -250,8 +246,4 @@ check("free-text-wrapped-prompt-erased-upwards", "\x1b[1A" in screen, True)
 said, screen = typed([b"half"], end_feature=True, poll=0.3)
 check("free-text-feature-ended-mid-line", (said, "has ended elsewhere" in screen), (None, True))
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

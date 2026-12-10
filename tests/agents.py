@@ -102,12 +102,7 @@ out.indexFetches = asked.filter((p) => p === "/agents/index.json").length;
 console.log(JSON.stringify(out));
 """
 
-failures = []
-
-
-def check(cond, what):
-    if not cond:
-        failures.append(what)
+from tally import check_true, finish  # noqa: E402
 
 
 def main():
@@ -127,78 +122,79 @@ def main():
         return 1
     o = json.loads(run.stdout)
 
-    check(o["browser"]["type"].startswith("text/html") and o["browser"]["body"].lower() == "<!doctype html>",
-          f"a browser gets the page: {o['browser']}")
-    check(o["browser"]["vary"] == "Accept", "the page says Vary: Accept")
-    check('rel="alternate"; type="text/markdown"' in o["browser"]["link"] and 'rel="nlweb"' in o["browser"]["link"],
-          f"the page's Link names the twin and NLWeb: {o['browser']['link']}")
-    check(o["md"]["status"] == 200 and o["md"]["type"].startswith("text/markdown")
-          and o["md"]["body"].startswith("# AI SDLC") and o["md"]["vary"] == "Accept" and int(o["md"]["tokens"]) > 100,
-          f"Markdown asked for, the twin comes: {o['md']}")
-    check(o["home"] == "# SClaude", f"the main page as Markdown is llms.txt: {o['home']!r}")
-    check(o["help"]["type"].startswith("text/markdown") and o["help"]["body"] == "# ", f"the help as Markdown: {o['help']}")
-    check(o["missing"] == 404, "a page with no twin still gets the site's answer")
-    check(o["missingPage"]["status"] == 404 and o["missingPage"]["link"] is None, "a 404 names no twin")
-    check(o["css"]["vary"] is None, "a file that has no twin is passed untouched")
-    check(o["accepts"] == [True, False, True, False, False, False, False], f"Accept negotiation: {o['accepts']}")
+    check_true(f"a browser gets the page: {o['browser']}",
+               o["browser"]["type"].startswith("text/html") and o["browser"]["body"].lower() == "<!doctype html>")
+    check_true("the page says Vary: Accept", o["browser"]["vary"] == "Accept")
+    check_true(f"the page's Link names the twin and NLWeb: {o['browser']['link']}",
+               'rel="alternate"; type="text/markdown"' in o["browser"]["link"] and 'rel="nlweb"' in o["browser"]["link"])
+    check_true(f"Markdown asked for, the twin comes: {o['md']}",
+               o["md"]["status"] == 200 and o["md"]["type"].startswith("text/markdown")
+               and o["md"]["body"].startswith("# AI SDLC") and o["md"]["vary"] == "Accept" and int(o["md"]["tokens"]) > 100)
+    check_true(f"the main page as Markdown is llms.txt: {o['home']!r}", o["home"] == "# SClaude")
+    check_true(f"the help as Markdown: {o['help']}", o["help"]["type"].startswith("text/markdown") and o["help"]["body"] == "# ")
+    check_true("a page with no twin still gets the site's answer", o["missing"] == 404)
+    check_true("a 404 names no twin", o["missingPage"]["status"] == 404 and o["missingPage"]["link"] is None)
+    check_true("a file that has no twin is passed untouched", o["css"]["vary"] is None)
+    check_true(f"Accept negotiation: {o['accepts']}", o["accepts"] == [True, False, True, False, False, False, False])
 
     init = o["init"]["body"]["result"]
-    check(init["protocolVersion"] == "2025-06-18" and "tools" in init["capabilities"], f"initialize: {init}")
-    check(o["initialized"]["status"] == 202, "a notification is accepted with 202")
+    check_true(f"initialize: {init}", init["protocolVersion"] == "2025-06-18" and "tools" in init["capabilities"])
+    check_true("a notification is accepted with 202", o["initialized"]["status"] == 202)
     names = [t["name"] for t in o["tools"]["body"]["result"]["tools"]]
-    check(names == ["search", "fetch", "list_materials", "ask"], f"tools: {names}")
+    check_true(f"tools: {names}", names == ["search", "fetch", "list_materials", "ask"])
     res = o["search"]["body"]["result"]["structuredContent"]["results"]
-    check(res and res[0]["id"] == "spec-driven-development", f"search ranks the material first: {res[:2]}")
-    check(json.loads(o["search"]["body"]["result"]["content"][0]["text"])["results"] == res, "the text content is the same results")
-    check(o["searchHelp"]["body"]["result"]["structuredContent"]["results"][0]["id"] == "help:linger", "search finds a help entry by its code")
+    check_true(f"search ranks the material first: {res[:2]}", res and res[0]["id"] == "spec-driven-development")
+    check_true("the text content is the same results", json.loads(o["search"]["body"]["result"]["content"][0]["text"])["results"] == res)
+    check_true("search finds a help entry by its code", o["searchHelp"]["body"]["result"]["structuredContent"]["results"][0]["id"] == "help:linger")
     doc = o["fetch"]["body"]["result"]["structuredContent"]
-    check(doc["id"] == "ai-sdlc" and doc["text"].startswith("# AI SDLC") and doc["url"].endswith("/materials/ai-sdlc.html"),
-          f"fetch by address: {doc['id']}")
-    check(o["fetchHelp"]["body"]["result"]["structuredContent"]["url"].endswith("/help/#linger"), "fetch a help entry")
-    check(o["fetchNone"]["body"]["result"].get("isError") is True, "fetch of an unknown id is a tool error")
-    check(len(o["list"]["body"]["result"]["structuredContent"]["materials"]) >= 20, "list_materials lists the materials")
-    check(o["askTool"]["body"]["result"]["structuredContent"]["_meta"]["response_type"] == "answer", "the ask tool answers NLWeb")
-    check(o["unknown"]["body"]["error"]["code"] == -32601, "an unknown method is -32601")
-    check(o["nullParams"]["body"]["result"]["protocolVersion"] == "2025-11-25", "params: null is taken as none")
-    check([a["id"] for a in o["batch"]["body"]] == [13, 14], "a batch answers every message")
-    check(o["unknownTool"]["body"]["error"]["code"] == -32602, "an unknown tool is -32602")
-    check(o["fetchAnchor"]["body"]["result"]["structuredContent"]["id"] == "ai-sdlc", "fetch takes an address with a fragment")
-    check(o["init"]["version"] == "2025-06-18", "the header says the version initialize settled")
-    check(o["snippets"] and not o["snippets"][0].endswith("…"), f"a whole entry's snippet is not marked cut: {o['snippets'][-1:]}")
-    check(o["words"] == {"aiInAgain": 0, "stem": 1, "plural": [1] * 8, "asTyped": [1] * 4}, f"word matching: {o['words']}")
-    check(o["fetchForms"] == ["ai-sdlc"] * 6 + ["help:linger", "help:linger", None], f"fetch by address: {o['fetchForms']}")
-    check(o["emptyBatch"]["status"] == 400 and o["emptyBatch"]["body"]["error"]["code"] == -32600, "an empty batch is Invalid Request")
-    check(o["badVersion"]["status"] == 400, "an unsupported MCP-Protocol-Version is refused")
-    check(o["get"] == 405, "GET /mcp opens no stream")
+    check_true(f"fetch by address: {doc['id']}",
+               doc["id"] == "ai-sdlc" and doc["text"].startswith("# AI SDLC") and doc["url"].endswith("/materials/ai-sdlc.html"))
+    check_true("fetch a help entry", o["fetchHelp"]["body"]["result"]["structuredContent"]["url"].endswith("/help/#linger"))
+    check_true("fetch of an unknown id is a tool error", o["fetchNone"]["body"]["result"].get("isError") is True)
+    check_true("list_materials lists the materials", len(o["list"]["body"]["result"]["structuredContent"]["materials"]) >= 20)
+    check_true("the ask tool answers NLWeb", o["askTool"]["body"]["result"]["structuredContent"]["_meta"]["response_type"] == "answer")
+    check_true("an unknown method is -32601", o["unknown"]["body"]["error"]["code"] == -32601)
+    check_true("params: null is taken as none", o["nullParams"]["body"]["result"]["protocolVersion"] == "2025-11-25")
+    check_true("a batch answers every message", [a["id"] for a in o["batch"]["body"]] == [13, 14])
+    check_true("an unknown tool is -32602", o["unknownTool"]["body"]["error"]["code"] == -32602)
+    check_true("fetch takes an address with a fragment", o["fetchAnchor"]["body"]["result"]["structuredContent"]["id"] == "ai-sdlc")
+    check_true("the header says the version initialize settled", o["init"]["version"] == "2025-06-18")
+    check_true(f"a whole entry's snippet is not marked cut: {o['snippets'][-1:]}", o["snippets"] and not o["snippets"][0].endswith("…"))
+    check_true(f"word matching: {o['words']}", o["words"] == {"aiInAgain": 0, "stem": 1, "plural": [1] * 8, "asTyped": [1] * 4})
+    check_true(f"fetch by address: {o['fetchForms']}", o["fetchForms"] == ["ai-sdlc"] * 6 + ["help:linger", "help:linger", None])
+    check_true("an empty batch is Invalid Request", o["emptyBatch"]["status"] == 400 and o["emptyBatch"]["body"]["error"]["code"] == -32600)
+    check_true("an unsupported MCP-Protocol-Version is refused", o["badVersion"]["status"] == 400)
+    check_true("GET /mcp opens no stream", o["get"] == 405)
 
     ask = o["ask"]
-    check(ask["_meta"] == {"response_type": "answer", "response_format": "conversational_search", "version": "0.55"},
-          f"NLWeb _meta: {ask.get('_meta')}")
-    check(ask["results"][0]["url"].endswith("/materials/ai-code-review.html")
-          and ask["results"][0]["@type"] == "TechArticle", f"NLWeb's first result: {ask['results'][0].get('url')}")
-    check(o["askEmpty"]["error"]["code"] == "INVALID_QUERY", "an empty question is INVALID_QUERY")
-    check(o["askNone"]["error"]["code"] == "NO_RESULTS", "no match is NO_RESULTS")
+    check_true(f"NLWeb _meta: {ask.get('_meta')}",
+               ask["_meta"] == {"response_type": "answer", "response_format": "conversational_search", "version": "0.55"})
+    check_true(f"NLWeb's first result: {ask['results'][0].get('url')}",
+               ask["results"][0]["url"].endswith("/materials/ai-code-review.html")
+               and ask["results"][0]["@type"] == "TechArticle")
+    check_true("an empty question is INVALID_QUERY", o["askEmpty"]["error"]["code"] == "INVALID_QUERY")
+    check_true("no match is NO_RESULTS", o["askNone"]["error"]["code"] == "NO_RESULTS")
 
     cat = o["/.well-known/ai-catalog.json"]
-    check(cat["type"] == "application/ai-catalog+json" and cat["cors"] == "*", "the catalog's type and CORS")
+    check_true("the catalog's type and CORS", cat["type"] == "application/ai-catalog+json" and cat["cors"] == "*")
     card_url = cat["body"]["entries"][0]["url"]
-    check(card_url == "https://sclaude.dev/mcp/server-card", f"the catalog names the card: {card_url}")
+    check_true(f"the catalog names the card: {card_url}", card_url == "https://sclaude.dev/mcp/server-card")
     card = o["/mcp/server-card"]["body"]
-    check(card == o["/.well-known/mcp/server-card.json"]["body"], "both card addresses serve one card")
+    check_true("both card addresses serve one card", card == o["/.well-known/mcp/server-card.json"]["body"])
     with open(os.path.join(ROOT, "site", "agents", "server.json")) as f:
         entry = json.load(f)
-    check(all(card.get(k) == entry.get(k) for k in ("name", "version", "description", "title", "websiteUrl", "repository", "icons")),
-          "the card repeats the registry entry (server.json)")
-    check(card["remotes"][0]["url"] == "https://sclaude.dev/mcp" and card["remotes"][0]["type"] == "streamable-http",
-          "the card names /mcp")
-    check(init["protocolVersion"] in card["remotes"][0]["supportedProtocolVersions"], "the card's versions are the server's")
+    check_true("the card repeats the registry entry (server.json)",
+               all(card.get(k) == entry.get(k) for k in ("name", "version", "description", "title", "websiteUrl", "repository", "icons")))
+    check_true("the card names /mcp",
+               card["remotes"][0]["url"] == "https://sclaude.dev/mcp" and card["remotes"][0]["type"] == "streamable-http")
+    check_true("the card's versions are the server's", init["protocolVersion"] in card["remotes"][0]["supportedProtocolVersions"])
     aj = o["/.well-known/agents.json"]["body"]
     ops = {a["operationId"] for f in aj["flows"] for a in f["actions"]}
     spec_ops = {op["operationId"] for p in o["/openapi.json"]["body"]["paths"].values() for op in p.values()}
-    check(aj["sources"][0]["path"] == "https://sclaude.dev/openapi.json" and ops <= spec_ops,
-          f"agents.json's actions are operations of openapi.json: {ops - spec_ops}")
-    check(o["preflight"] == 204, "CORS preflight")
-    check(o["indexFetches"] == 1, f"the index is fetched once and kept: {o['indexFetches']}")
+    check_true(f"agents.json's actions are operations of openapi.json: {ops - spec_ops}",
+               aj["sources"][0]["path"] == "https://sclaude.dev/openapi.json" and ops <= spec_ops)
+    check_true("CORS preflight", o["preflight"] == 204)
+    check_true(f"the index is fetched once and kept: {o['indexFetches']}", o["indexFetches"] == 1)
 
     # The routes in routes.py are the only requests that reach the
     # Worker: every address it answers needs one.
@@ -208,20 +204,17 @@ def main():
     routes = [p[len("sclaude.dev"):] for p in routes_py.ROUTES]
     with open(os.path.join(ROOT, "site", "agents", "wrangler.toml")) as f:
         config = "\n".join(line for line in f if not line.lstrip().startswith("#"))
-    check(not re.search(r"^\s*(\[\[)?routes?\b", config, re.M),
-          "wrangler.toml names no route: wrangler deploy would set it to fail closed")
+    check_true("wrangler.toml names no route: wrangler deploy would set it to fail closed",
+               not re.search(r"^\s*(\[\[)?routes?\b", config, re.M))
     with open(WORKER) as f:
         answered = re.findall(r'^  "(/[^"]*)": \[', f.read(), re.M) + [
             "/mcp", "/ask", "/", "/index.html", "/help/", "/help/index.html", "/materials/ai-sdlc.html"]
     for path in answered:
-        check(any(path.startswith(r[:-1]) if r.endswith("*") else path == r for r in routes),
-              f"no route in routes.py takes {path}")
-    check("sclaude.dev/*" not in routes, "the Worker is not routed in front of every file")
+        check_true(f"no route in routes.py takes {path}",
+                   any(path.startswith(r[:-1]) if r.endswith("*") else path == r for r in routes))
+    check_true("the Worker is not routed in front of every file", "sclaude.dev/*" not in routes)
 
-    for f in failures:
-        print("FAIL:", f)
-    print("agents: %s" % ("ok" if not failures else f"{len(failures)} failed"))
-    return 1 if failures else 0
+    finish()
 
 
 if __name__ == "__main__":

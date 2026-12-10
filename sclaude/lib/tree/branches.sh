@@ -353,33 +353,31 @@ classify_branches() {
 # Shows the breakdown and, if there is anything to delete, offers to do it.
 # Called where the human is looking at the overall picture anyway.
 review_branches() {
-  local rows drop keep table answer branch reason
+  local rows drop keep answer branch reason
   rows="$(classify_branches)" || return 0
   [[ -z "$rows" ]] && return 0
 
   drop="$(printf '%s\n' "$rows" | awk -F'\t' '$1 == "drop"')"
   keep="$(printf '%s\n' "$rows" | awk -F'\t' '$1 == "keep"')"
 
+  # The rows of one bucket as a table: the branch and why.
+  branches_table() {
+    local table="" branch reason
+    while IFS=$'\t' read -r _ branch reason; do
+      [[ -n "$branch" ]] && table+="  $branch"$'\t'"$reason"$'\n'
+    done <<< "$1"
+    align_columns "$table"
+  }
   if [[ -n "$keep" ]]; then
     echo "${BOLD}Branches in progress:${OFF}"
-    table=""
-    while IFS=$'\t' read -r _ branch reason; do
-      [[ -z "$branch" ]] && continue
-      table+="  $branch"$'\t'"$reason"$'\n'
-    done <<< "$keep"
-    align_columns "$table"
+    branches_table "$keep"
   fi
 
   [[ -z "$drop" ]] && return 0
 
   echo ""
   echo "${BOLD}Branches with nothing left to hold:${OFF}"
-  table=""
-  while IFS=$'\t' read -r _ branch reason; do
-    [[ -z "$branch" ]] && continue
-    table+="  $branch"$'\t'"$reason"$'\n'
-  done <<< "$drop"
-  align_columns "$table"
+  branches_table "$drop"
 
   echo ""
   ask "Delete them? [y/n] " answer yn
@@ -463,7 +461,8 @@ branches_parts_delete() {
         warn "  local branch $part kept: it carries commits the feature's branch did not take"
       fi
     fi
-    theirs="$(git -C "$REPO" ls-remote --heads origin "$part" 2>/dev/null | cut -f1)"
+    # By its full name: a pattern also matches refs/heads/<x>/<part>.
+    theirs="$(git -C "$REPO" ls-remote origin "refs/heads/$part" 2>/dev/null | cut -f1)"
     [[ -n "$theirs" ]] || continue
     if parts_held "$theirs" "$@"; then
       git -C "$REPO" push origin --delete "$part" >/dev/null 2>&1 \

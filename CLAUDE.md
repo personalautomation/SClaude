@@ -360,10 +360,18 @@ breaks the other silently — grep before you edit:
   second sclaude (`feature_busy`); `tests/webmenu.py` writes the shape
   regression.sh writes. Reworded on one side alone, the card stops saying a
   regression is running, and Continue starts a second sclaude mid-run.
+  `regression_running` in `tests/run` reads the note's `(pid N)` too, and
+  then the lock itself, to run the benches on half the cores beside a
+  regression; `tests/webmenu.py` checks its pattern takes the pid out of
+  that shape.
 
   <!-- Added by Claude on 2026-11-24 at the user's request, in a
   retrospective: the card said no session was open while sclaude ran a
   regression, and then said one ran for hours after it was killed. -->
+
+- The dev registry's default, `$HOME/.claude/sclaude/dev` (`DEV_REGISTRY` in
+  `sclaude/lib/tree/worktree.sh`), is repeated by `bin/wsl-update`, which
+  reads the products from it; `tests/wsl-update.py` checks the two agree.
 
 - The record of a topic's messages, `~/.local/state/keepawake/topics/<thread>`
   (`KEEPAWAKE_TOPICS` in tests), is named once, by `topic_ledger` in
@@ -1022,7 +1030,15 @@ and a temporary directory by its real path (`/private/var/…`, which git and
 `python3 tests/<name>.py` — each file is standalone and exits non-zero on
 failure. `tests/run` runs several side by side, the longest first (the times
 of the last run are kept in the git directory), with stdin closed, and prints
-the output of the ones that fail.
+the output of the ones that fail. It runs them niced, and on half the cores
+while a feature's regression holds the machine's queue, so a product's e2e
+beside it do not fail on timeouts. Every bench counts its checks through
+`tests/lib/tally.py` (`check`, `check_true`, `fail`, `finish`), which names
+the failed ones at the end and sets the exit code, rather than keep its own
+count; a new one does too. Three keep their own: `tests/hooks.py`, whose
+cases say a hook's verdict in four fields, and `tests/lint.py` and
+`tests/site-mobile.py`, which report an outside tool's scan rather than
+checks.
 
 Before a commit, run the tests that touch what changed: every test file that
 names a changed file (a test sources or runs the modules it guards by name).

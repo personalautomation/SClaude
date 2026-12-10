@@ -450,9 +450,9 @@ feature_actions() {
     for label in "${labels[@]}"; do
       # We do not take a separator into a numbered list: an empty item with a
       # number is an invitation to press into nowhere.
-      [[ "$label" == $'\t' ]] && { i=$i; continue; }
+      [[ "$label" == $'\t' ]] && continue
       menu+="  $i)"$'\t'"$label"$'\n'
-      options+=("$(cut -f1 <<< "$label")")
+      options+=("${label%%$'\t'*}")
       i=$((i + 1))
     done
     echo ""

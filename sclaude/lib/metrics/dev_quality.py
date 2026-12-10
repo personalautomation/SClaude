@@ -23,7 +23,6 @@ import glob
 import json
 import os
 import re
-import subprocess
 
 from difflib import SequenceMatcher
 
@@ -32,6 +31,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from issue_comments import AC_CLOSE, AC_OPEN, REQUEST
 from metrics import STAGES, STEPS
+from metrics_extra import TEST_PATH
+import dora_sources
+import dora_store
 
 REVIEW_LOG = os.path.join(".sclaude", "local", "review-context.log")
 DEFERRED_GLOBS = (os.path.join(".sclaude", "team", "deferred", "*.tsv"),
@@ -40,17 +42,7 @@ DEFERRED_GLOBS = (os.path.join(".sclaude", "team", "deferred", "*.tsv"),
 # (sclaude/githooks), any other Claude Code session with its own two.
 BY_CLAUDE = re.compile(r"^(Sclaude-Session:|Claude-Session:|Co-Authored-By: Claude)", re.M | re.I)
 # A path that is a test by any of the usual conventions.
-TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e|spec|specs)/|\.(test|spec)\.[a-z]+$|_test\.[a-z]+$")
 MIGRATION_PATH = re.compile(r"(^|/)migrations/")
-
-
-def git(repo, *args):
-    try:
-        done = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True,
-                              timeout=120, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return done.stdout if done.returncode == 0 else None
 
 
 def regression(records):
@@ -142,37 +134,29 @@ def review_log(repo):
 
 def acceptance(repo, name, issues, cache_path):
     """{issue: [ticked, total]} for each issue, from its criteria comment."""
-    try:
-        with open(cache_path, encoding="utf-8") as fh:
-            kept = json.load(fh)
-    except (OSError, ValueError):
-        kept = {}
+    kept = dora_store.load(cache_path, {})
     for issue in issues:
         key = str(issue)
         if key in kept or not name:
             continue
-        try:
-            done = subprocess.run(
-                ["gh", "api", "repos/%s/issues/%s/comments" % (name, issue), "--paginate",
-                 "-q", ".[] | select(.body | contains(%s)) | .body" % json.dumps(AC_OPEN)],
-                cwd=repo, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
-        except (OSError, subprocess.TimeoutExpired):
+        body = dora_sources.run(
+            ["gh", "api", "repos/%s/issues/%s/comments" % (name, issue), "--paginate",
+             "-q", ".[] | select(.body | contains(%s)) | .body" % json.dumps(AC_OPEN)], cwd=repo)
+        if body is None:
             break
-        if done.returncode != 0:
-            break
-        body = done.stdout
         block = body.split(AC_OPEN, 1)[1].split(AC_CLOSE, 1)[0] if AC_OPEN in body else ""
         ticked = len(re.findall(r"^\s*[-*] \[[xX]\]", block, re.M))
         total = ticked + len(re.findall(r"^\s*[-*] \[ \]", block, re.M))
         kept[key] = [ticked, total]
     try:
-        tmp = cache_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(kept, fh)
-        os.replace(tmp, cache_path)
+        dora_store.save(cache_path, kept)
     except OSError:
         pass
     return {k: v for k, v in kept.items() if k in {str(i) for i in issues}}
+
+
+def git(repo, *args):
+    return dora_sources.run(["git", "-C", repo] + list(args), timeout=120)
 
 
 def history(repo, since):
@@ -320,11 +304,7 @@ def requirement_moves(node):
 def requirements(repo, name, issues, cache_path, limit=60):
     """{issue: requirement_moves} for each issue, ten asked of GitHub at a time
     and each kept once read: a finished feature's history does not move."""
-    try:
-        with open(cache_path, encoding="utf-8") as fh:
-            kept = json.load(fh)
-    except (OSError, ValueError):
-        kept = {}
+    kept = dora_store.load(cache_path, {})
     todo = [str(i) for i in issues if str(i) not in kept][:limit]
     if name and todo:
         owner, _, short = name.partition("/")
@@ -332,12 +312,10 @@ def requirements(repo, name, issues, cache_path, limit=60):
             batch = todo[i:i + 10]
             query = "query { repository(owner: %s, name: %s) { %s } }" % (
                 json.dumps(owner), json.dumps(short), "".join(ISSUE_FIELDS % {"n": n} for n in batch))
+            raw = dora_sources.run(["gh", "api", "graphql", "-f", "query=" + query], cwd=repo, timeout=90)
             try:
-                done = subprocess.run(["gh", "api", "graphql", "-f", "query=" + query], cwd=repo,
-                                      capture_output=True, text=True, timeout=90,
-                                      stdin=subprocess.DEVNULL)
-                found = json.loads(done.stdout)["data"]["repository"] if done.returncode == 0 else None
-            except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+                found = json.loads(raw)["data"]["repository"]
+            except (TypeError, ValueError, KeyError):
                 found = None
             if not found:
                 break
@@ -345,10 +323,7 @@ def requirements(repo, name, issues, cache_path, limit=60):
                 node = found.get("i" + n)
                 kept[n] = requirement_moves(node) if node else None
     try:
-        tmp = cache_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(kept, fh)
-        os.replace(tmp, cache_path)
+        dora_store.save(cache_path, kept)
     except OSError:
         pass
     return {k: v for k, v in kept.items() if v and k in {str(i) for i in issues}}

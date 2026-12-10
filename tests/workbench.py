@@ -26,14 +26,7 @@ import benchlib  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    print(("PASS  " if got == want else "FAIL  ") + name)
-    if got != want:
-        failures.append(name)
-        print("  want: %r\n  got:  %r" % (want, got))
+from tally import check, finish  # noqa: E402
 
 
 def git(*args, cwd=None):
@@ -206,7 +199,4 @@ cmd_workshop
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    print("FAILED: %d" % len(failures))
-    sys.exit(1)
-print("all good")
+finish()

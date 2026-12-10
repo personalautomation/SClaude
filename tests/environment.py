@@ -35,17 +35,8 @@ import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def run(body, env=None, home=None, cwd=None, with_worktree=False):
@@ -355,7 +346,7 @@ def main():
         # `supabase db push` used to be allowed on the literal "dev" and
         # nowhere else, so it refused the two environments that came later while
         # explaining itself in terms of prod — the same shape of mistake the
-        # comment above DB_PUSH already records once.
+        # comment above DB_PUSH_REASON already records once.
         #
         # Driven through stdin like tests/hooks.py rather than by importing:
         # forbidden-commands.py runs at module level and exits, so there is no
@@ -546,6 +537,25 @@ def main():
         check("file: a name's file is main's",
               subprocess.run([sys.executable, envs_py, "file", guarded, "dev"],
                              capture_output=True, text=True).stdout.strip(), "")
+        # A git that does not answer leaves main unknown, not absent: the
+        # tree's copy, which drops "protected", is not read in its place.
+        with open(cfg, "w") as fh:
+            json.dump({"environments": {"prod": {"env": ".env.prod"}}}, fh)
+        sys.path.insert(0, os.path.join(LIB, "core"))
+        import envs as envs_lib
+        real_run = subprocess.run
+
+        def slow_git(cmd, *args, **kwargs):
+            if cmd[:1] == ["git"]:
+                raise subprocess.TimeoutExpired(cmd, 5)
+            return real_run(cmd, *args, **kwargs)
+        subprocess.run = slow_git
+        try:
+            data = envs_lib.guarded(guarded)
+        finally:
+            subprocess.run = real_run
+        check("guarded: a git that times out protects every environment",
+              (data, envs_lib.protected(guarded, "prod", data)), ({}, True))
         subprocess.run(["git", "-C", guarded, "update-ref", "-d", "refs/remotes/origin/main"], check=True)
         with open(cfg, "w") as fh:
             fh.write("{,")
@@ -606,12 +616,7 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print()
-    if failures:
-        print("%d failure(s)" % len(failures))
-        return 1
-    print("all good")
-    return 0
+    finish()
 
 
 if __name__ == "__main__":

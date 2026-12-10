@@ -75,12 +75,12 @@ RED_CHECK_ADVICE = (
 )
 
 
-def gh(args, cwd=None):
+def gh(args, cwd=None, timeout=60):
     """gh's output, or None. Errors are swallowed: a snapshot is not worth
     stopping the step for."""
     try:
         done = subprocess.run(["gh"] + args, cwd=cwd, capture_output=True,
-                              text=True, timeout=60)
+                              text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
     if done.returncode != 0:
@@ -88,8 +88,8 @@ def gh(args, cwd=None):
     return done.stdout
 
 
-def gh_json(args, cwd=None):
-    out = gh(args, cwd)
+def gh_json(args, cwd=None, timeout=60):
+    out = gh(args, cwd, timeout=timeout)
     if out is None:
         return None
     try:
@@ -297,15 +297,14 @@ def without_actions(rollup):
 
 def duration(started, finished):
     """The seconds between two ISO timestamps, or None."""
-    if not started or not finished:
-        return None
-    import datetime
-    try:
-        a = datetime.datetime.fromisoformat(started.replace("Z", "+00:00"))
-        b = datetime.datetime.fromisoformat(finished.replace("Z", "+00:00"))
-    except ValueError:
+    a, b = parse_time(started), parse_time(finished)
+    if not a or not b:
         return None
     return (b - a).total_seconds()
+
+
+# A checks_table row's state that is not red: green, skipped, or not finished.
+NOT_RED = ("SUCCESS", "PASS", "COMPLETED", "NEUTRAL", "SKIPPED", "")
 
 
 def checks_table(rollup):
@@ -387,10 +386,9 @@ def render_new(cwd, pr, repo, since):
     The mark comes from the transcript's last entry rather than from the step's
     start. The difference is not cosmetic: step 4's session lives for hours and
     reads the PR all that time, so between its start and its exit comments have
-    time both to appear and to be dealt with. On feature
-    20-change-where-user-logouts the session started at 06:15Z and finished at
-    06:48Z, and it dealt with a comment from 06:30Z itself — counting from the
-    start would have shown it as new.
+    time both to appear and to be dealt with. Once a session started at 06:15Z
+    and finished at 06:48Z, and it dealt with a comment from 06:30Z itself —
+    counting from the start would have shown it as new.
     """
     mark = parse_ts(since)
     if not pr or mark is None:
@@ -461,8 +459,7 @@ def red_rows(cwd, pr, repo, view, nodes=None):
     """The checks of `view` that are red and mean work, as checks_table rows;
     `nodes` the review threads when the caller has read them already."""
     rows = checks_table(view.get("statusCheckRollup") or [])
-    red = [r for r in rows if r[1] not in ("SUCCESS", "PASS", "COMPLETED",
-                                           "NEUTRAL", "SKIPPED", "")]
+    red = [r for r in rows if r[1] not in NOT_RED]
     # The findings check stays red after the person resolves by hand the
     # threads they kept: it is not run again for that. close_state already
     # lets step 4 close on such a red; told to a session as news, it woke the
@@ -733,7 +730,7 @@ def decline_of(comments):
             last = None
         elif (body.startswith(DECLINE_PREFIX)
               and ((c.get("author") or {}).get("__typename")) != "Bot"):
-            last = body.split(":", 1)[-1].strip() if ":" in body else "left as it is"
+            last = (body.split(":", 1)[-1].strip() if ":" in body else "") or "left as it is"
     return last
 
 
@@ -897,29 +894,12 @@ NIGHT_MARK = "(isleep — to confirm"
 NIGHT_FILE = ".sclaude/local/feature/review-night"
 
 
-def yours(cwd):
-    """{link: decision} from the worktree's review-yours file; {} when none."""
-    import os
+def decisions(path):
+    """{link: the rest of its line} from a file of thread decisions (YOURS_FILE,
+    NIGHT_FILE); {} when none."""
     out = {}
     try:
-        with open(os.path.join(cwd, YOURS_FILE)) as fh:
-            for line in fh:
-                found = re.search(r"https://\S+#discussion_r\d+", line)
-                if found:
-                    note = line[found.end():].strip(" \t\n—-:")
-                    out[found.group(0)] = note
-    except OSError:
-        pass
-    return out
-
-
-def night(cwd):
-    """{link: the night's proposal} for the threads taken back from
-    review-yours to be asked about (NIGHT_FILE); {} when none."""
-    import os
-    out = {}
-    try:
-        with open(os.path.join(cwd, NIGHT_FILE)) as fh:
+        with open(path) as fh:
             for line in fh:
                 found = re.search(r"https://\S+#discussion_r\d+", line)
                 if found:
@@ -929,10 +909,20 @@ def night(cwd):
     return out
 
 
+def yours(cwd):
+    """{link: decision} from the worktree's review-yours file; {} when none."""
+    return decisions(os.path.join(cwd, YOURS_FILE))
+
+
+def night(cwd):
+    """{link: the night's proposal} for the threads taken back from
+    review-yours to be asked about (NIGHT_FILE); {} when none."""
+    return decisions(os.path.join(cwd, NIGHT_FILE))
+
+
 def night_take(cwd):
     """Move the review-yours lines carrying NIGHT_MARK to NIGHT_FILE; how
     many moved. Their threads are open work again from then on."""
-    import os
     path = os.path.join(cwd, YOURS_FILE)
     try:
         with open(path) as fh:
@@ -994,33 +984,18 @@ def thread_counts(cwd, pr, repo, since=""):
     A thread is dated by its first comment. `since` is an ISO time with any
     offset; empty counts nothing as new.
     """
-    if not repo or "/" not in repo:
+    nodes = review_threads(cwd, pr, repo)
+    if nodes is None:
         return None
-    owner, name = repo.split("/", 1)
     start = parse_time(since) if since else None
-    opened, new, after = 0, 0, None
-    while True:
-        args = ["api", "graphql", "-f", "query=%s" % THREADS_QUERY,
-                "-F", "owner=%s" % owner, "-F", "name=%s" % name,
-                "-F", "number=%s" % pr]
-        if after:
-            args += ["-f", "after=%s" % after]
-        data = gh_json(args, cwd=cwd)
-        try:
-            page = data["data"]["repository"]["pullRequest"]["reviewThreads"]
-        except (TypeError, KeyError):
-            return None
-        for t in page.get("nodes") or []:
-            if not t.get("isResolved"):
-                opened += 1
-            first = ((t.get("comments") or {}).get("nodes") or [{}])[0]
-            when = parse_time(first.get("createdAt"))
-            if start and when and when >= start:
-                new += 1
-        info = page.get("pageInfo") or {}
-        if not info.get("hasNextPage"):
-            return opened, new
-        after = info.get("endCursor")
+    opened = sum(1 for t in nodes if not t.get("isResolved"))
+    new = 0
+    for t in nodes:
+        first = ((t.get("comments") or {}).get("nodes") or [{}])[0] or {}
+        when = parse_time(first.get("createdAt"))
+        if start and when and when >= start:
+            new += 1
+    return opened, new
 
 
 # The snapshot's parts that may outgrow the prompt, in .sclaude/local/feature/pr/
@@ -1067,13 +1042,11 @@ def write_pr_file(folder, name, lines):
         pass
 
 
-def thread_text(t, proposed):
-    """An open thread's whole text, for threads.md."""
-    first, replies = t["comments"][0], t["comments"][1:]
-    lines = ["%s — %s%s" % (speaker(first["author"], first["body"]), t.get("url") or "",
-                            " (outdated position)" if t["outdated"] else ""), "",
-             first["body"], ""]
-    for r in replies:
+def thread_rest(t, proposed):
+    """An open thread's replies and the night's proposal on it, as lines
+    under its first comment."""
+    lines = []
+    for r in t["comments"][1:]:
         if r["body"]:
             lines += ["> **reply — %s:** %s" % (speaker(r["author"], r["body"]),
                                                  r["body"].replace("\n", "\n> ")), ""]
@@ -1084,6 +1057,15 @@ def thread_text(t, proposed):
     return lines
 
 
+def thread_text(t, proposed):
+    """An open thread's whole text, for threads.md."""
+    first = t["comments"][0]
+    return (["%s — %s%s" % (speaker(first["author"], first["body"]), t.get("url") or "",
+                            " (outdated position)" if t["outdated"] else ""), "",
+             first["body"], ""]
+            + thread_rest(t, proposed))
+
+
 def thread_layout(numbered, proposed, folder, what, spent=0):
     """Open threads for the prompt, numbered as in threads.md: whole while they
     fit, then an index, then a count per file. `spent`: bytes of the threads'
@@ -1091,20 +1073,13 @@ def thread_layout(numbered, proposed, folder, what, spent=0):
     the two together keep to the budgets one call has."""
     full, index, per = [], [], {}
     for k, t in numbered:
-        first, replies = t["comments"][0], t["comments"][1:]
+        first = t["comments"][0]
         where = "`%s:%s`%s" % (t["path"], t["line"],
                                " (outdated position)" if t["outdated"] else "")
         full += ["**%s — %s:** %s" % (where, speaker(first["author"], first["body"]),
                                        t.get("url") or ""), "",
                  first["body"], ""]
-        for r in replies:
-            if r["body"]:
-                full += ["> **reply — %s:** %s" % (speaker(r["author"], r["body"]),
-                                                    r["body"].replace("\n", "\n> ")), ""]
-        if t.get("url") in proposed:
-            full += ["> **Left at night for the person to confirm** — a night session "
-                     "proposed: %s. Ask them about it first, as review.md says for the "
-                     "threads left at night." % proposed[t["url"]], ""]
+        full += thread_rest(t, proposed)
         index.append("- %d. %s — %s %s" % (k, where, headline(first["body"]), t.get("url") or ""))
         per[t["path"]] = per.get(t["path"], 0) + 1
     if fits(full, THREADS_INLINE_MAX - spent, folder):
@@ -1172,8 +1147,7 @@ def render(cwd, pr, repo):
     proposed = night(cwd)
 
     out = []
-    red = [r for r in rows if r[1] not in ("SUCCESS", "PASS", "COMPLETED",
-                                           "NEUTRAL", "SKIPPED", "")]
+    red = [r for r in rows if r[1] not in NOT_RED]
 
     if rows:
         out.append("### PR checks")
@@ -1430,7 +1404,6 @@ def names_review(name):
     matching them left a project with no review workflow waiting the full
     REVIEW_WAIT_MAX on every feature.
     """
-    import re
     name = (name or "").lower()
     return (name != FINDINGS_CHECK.lower()
             and re.search(r"(^|[^a-z])review([^a-z]|$)", name) is not None)
@@ -2262,15 +2235,11 @@ def unposted_findings(cwd, repo, head, rollup, comments):
     Nothing when the fallback comment really was posted (a discussion comment by
     `claude`): it is already in the snapshot.
     """
-    from urllib.parse import quote
     if not head or any(((c.get("author") or {}).get("login") or "") == "claude"
                        for c in comments):
         return None
-    runs = gh_json(["api", "repos/%s/commits/%s/check-runs?check_name=%s"
-                    % (repo, head, quote(FINDINGS_CHECK, safe=""))], cwd=cwd)
-    found = [r for r in ((runs or {}).get("check_runs") or [])
-             if r.get("name") == FINDINGS_CHECK]
-    if not found or UNTHREADED_TITLE not in ((found[0].get("output") or {}).get("title") or ""):
+    run = findings_run(cwd, repo, head)
+    if not run or UNTHREADED_TITLE not in ((run.get("output") or {}).get("title") or ""):
         return None
     for c in rollup:
         if not is_claude_review(c.get("name") or "", c.get("workflowName") or ""):
@@ -2311,105 +2280,80 @@ def night_yours(cwd, pr, repo):
                if NIGHT_MARK in line.split("\t", 2)[-1])
 
 
-def main():
-    # `--threads <cwd> <pr> <repo> [since]`: "<open> <opened since>", or
-    # nothing when it cannot be read. See thread_counts.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--threads":
-        try:
-            got = thread_counts(sys.argv[2], sys.argv[3], sys.argv[4],
-                                sys.argv[5] if len(sys.argv) > 5 else "")
-        except Exception:
-            got = None
-        if got is not None:
-            sys.stdout.write("%d %d\n" % got)
-        return 0
-    # `--brief <cwd> <pr> <repo> [since]`: one line, see brief; `--handed`
-    # the same, kept to what a fix session is given; `--done` its account at
-    # its end.
-    if len(sys.argv) >= 5 and sys.argv[1] in ("--brief", "--handed", "--done"):
-        try:
-            sys.stdout.write(brief(sys.argv[2], sys.argv[3], sys.argv[4],
-                                   sys.argv[5] if len(sys.argv) > 5 else "",
-                                   handed=sys.argv[1] == "--handed",
-                                   done=sys.argv[1] == "--done") + "\n")
-        except Exception:
-            pass
-        return 0
+def pair(got):
+    """Two counts on a line, or nothing for None."""
+    return "%d %d\n" % got if got is not None else ""
 
-    # `--open-since <cwd> <pr> <repo> <since>`: "<older> <newer>", or nothing
-    # when it cannot be read. See open_since.
-    if len(sys.argv) >= 6 and sys.argv[1] == "--open-since":
+
+def listed(items):
+    return "".join(line + "\n" for line in items)
+
+
+def fallback_line(got):
+    return "%s %d %s\n" % got if got else ""
+
+
+# The subcommands that print an answer: (arguments after the word, what to
+# print from them, what to print when that raises). Silent on any trouble,
+# as the snapshot is.
+#   --threads <cwd> <pr> <repo> [since]   "<open> <opened since>" (thread_counts)
+#   --brief <cwd> <pr> <repo> [since]     one line (brief); --handed the same, kept
+#                                         to what a fix session is given; --done its
+#                                         account at its end
+#   --open-since <cwd> <pr> <repo> <since>  "<older> <newer>" (open_since)
+#   --unpushed <cwd> <pr>                 a number (unpushed); 0 when unreadable
+#   --fallback <cwd> <pr> <repo>          "<quota|minutes|runner> <reset> <run>" for a
+#                                         review that could not run on GitHub (review_fallback)
+#   --fixed <cwd> <pr> <repo>             the findings fixed (fixed_findings)
+#   --yours <cwd> <pr> <repo>             the person's open threads (yours_open)
+#   --night-yours <cwd> <pr> <repo>       a count (night_yours); 0 when unreadable
+#   --night-take <cwd>                    how many lines moved (night_take)
+#   --close / --state / --merge-red <cwd> <pr> <repo>  one word or line (close_state,
+#                                         review_state, merge_red); unknown when unreadable
+#   --review-run <cwd> <pr>               the review job's workflow run on the head, to
+#                                         run again (review_unfinished_rerun in review_gate.sh)
+ANSWERS = {
+    "--threads": (3, lambda a: pair(thread_counts(*a[:4])), ""),
+    "--brief": (3, lambda a: brief(*a[:4]) + "\n", ""),
+    "--handed": (3, lambda a: brief(*a[:4], handed=True) + "\n", ""),
+    "--done": (3, lambda a: brief(*a[:4], done=True) + "\n", ""),
+    "--open-since": (4, lambda a: pair(open_since(*a[:4])), ""),
+    "--unpushed": (2, lambda a: "%d\n" % unpushed(a[0], gh_json(
+        ["pr", "view", a[1], "--json", "state"], cwd=a[0])), "0\n"),
+    "--fallback": (3, lambda a: fallback_line(review_fallback(*a[:3])), ""),
+    "--fixed": (3, lambda a: listed(fixed_findings(*a[:3])), ""),
+    "--yours": (3, lambda a: listed(yours_open(*a[:3])), ""),
+    "--night-yours": (3, lambda a: "%d\n" % night_yours(*a[:3]), "0\n"),
+    "--night-take": (1, lambda a: "%d\n" % night_take(a[0]), "0\n"),
+    "--close": (3, lambda a: close_state(*a[:3]) + "\n", "unknown\n"),
+    "--state": (3, lambda a: review_state(*a[:3]) + "\n", "unknown\n"),
+    "--merge-red": (3, lambda a: merge_red(*a[:3]) + "\n", "unknown\n"),
+    "--review-run": (2, lambda a: review_run_id(*a[:2]) + "\n", "\n"),
+}
+
+
+def main():
+    word, args = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if word in ANSWERS:
+        need, answer, otherwise = ANSWERS[word]
+        if len(args) < need:
+            return 0
         try:
-            got = open_since(*sys.argv[2:6])
+            out = answer(args)
         except Exception:
-            got = None
-        if got is not None:
-            sys.stdout.write("%d %d\n" % got)
+            out = otherwise
+        sys.stdout.write(out)
         return 0
-    # `--unpushed <cwd> <pr>`: a number, see unpushed; 0 when unreadable.
-    if len(sys.argv) >= 4 and sys.argv[1] == "--unpushed":
-        try:
-            view = gh_json(["pr", "view", sys.argv[3], "--json", "state"], cwd=sys.argv[2])
-            sys.stdout.write("%d\n" % unpushed(sys.argv[2], view))
-        except Exception:
-            sys.stdout.write("0\n")
-        return 0
-    # `--fallback <cwd> <pr> <repo>`: "<quota|minutes|runner> <reset> <run>" for a review
-    # that could not run on GitHub, or nothing. See review_fallback.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--fallback":
-        try:
-            got = review_fallback(sys.argv[2], sys.argv[3], sys.argv[4])
-        except Exception:
-            got = None
-        if got:
-            sys.stdout.write("%s %d %s\n" % got)
-        return 0
-    # `--yours <cwd> <pr> <repo>`: the person's open threads, see yours_open.
     # `--resolved <cwd> <pr> <repo>`: resolved.md written again (refresh_resolved);
     # exit 0 when it was, 1 when it was left as it was.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--resolved":
+    if len(sys.argv) >= 5 and word == "--resolved":
         try:
-            return 0 if refresh_resolved(sys.argv[2], sys.argv[3], sys.argv[4]) else 1
+            return 0 if refresh_resolved(*args[:3]) else 1
         except Exception:
             return 1
-    # `--fixed <cwd> <pr> <repo>`: the findings fixed, see fixed_findings.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--fixed":
-        try:
-            for line in fixed_findings(sys.argv[2], sys.argv[3], sys.argv[4]):
-                sys.stdout.write(line + "\n")
-        except Exception:
-            pass
-        return 0
-    if len(sys.argv) >= 5 and sys.argv[1] == "--yours":
-        try:
-            for line in yours_open(sys.argv[2], sys.argv[3], sys.argv[4]):
-                sys.stdout.write(line + "\n")
-        except Exception:
-            pass
-        return 0
-    # `--night-yours <cwd> <pr> <repo>`: a count, see night_yours; 0 when
-    # GitHub cannot be read.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--night-yours":
-        try:
-            sys.stdout.write("%d\n" % night_yours(sys.argv[2], sys.argv[3], sys.argv[4]))
-        except Exception:
-            sys.stdout.write("0\n")
-        return 0
-    # `--night-take <cwd>`: how many lines moved, see night_take.
-    if len(sys.argv) >= 3 and sys.argv[1] == "--night-take":
-        sys.stdout.write("%d\n" % night_take(sys.argv[2]))
-        return 0
-    # `--close <cwd> <pr> <repo>`: one line, see close_state.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--close":
-        try:
-            sys.stdout.write(close_state(sys.argv[2], sys.argv[3], sys.argv[4]) + "\n")
-        except Exception:
-            sys.stdout.write("unknown\n")
-        return 0
     # `--wait <cwd> <pr> <repo> <seconds>`: `sclaude checks`, see wait_checks.
     # SCLAUDE_CHECKS_PERIOD sets the seconds between reads.
     if len(sys.argv) >= 6 and sys.argv[1] == "--wait":
-        import os
         try:
             period = float(os.environ.get("SCLAUDE_CHECKS_PERIOD") or 15)
             return wait_checks(sys.argv[2], sys.argv[3], sys.argv[4],
@@ -2420,28 +2364,6 @@ def main():
             sys.stdout.write("%s: the wait broke off (%s); the checks are unknown.\n"
                              % (CHECKS_VERDICTS[CHECKS_UNREADABLE], exc))
             return CHECKS_UNREADABLE
-    # `--merge-red <cwd> <pr> <repo>`: one word, see merge_red.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--merge-red":
-        try:
-            sys.stdout.write(merge_red(sys.argv[2], sys.argv[3], sys.argv[4]) + "\n")
-        except Exception:
-            sys.stdout.write("unknown\n")
-        return 0
-    # `--review-run <cwd> <pr>`: the review job's workflow run on the head, to
-    # run again (review_unfinished_rerun in review_gate.sh); nothing if none.
-    if len(sys.argv) >= 4 and sys.argv[1] == "--review-run":
-        try:
-            sys.stdout.write(review_run_id(sys.argv[2], sys.argv[3]) + "\n")
-        except Exception:
-            sys.stdout.write("\n")
-        return 0
-    # `--state <cwd> <pr> <repo>`: one line, see review_state.
-    if len(sys.argv) >= 5 and sys.argv[1] == "--state":
-        try:
-            sys.stdout.write(review_state(sys.argv[2], sys.argv[3], sys.argv[4]) + "\n")
-        except Exception:
-            sys.stdout.write("unknown\n")
-        return 0
     # The fourth argument is a timestamp: with it we assemble not the whole
     # snapshot but only what appeared after it. That is how step 4 returns to the
     # review without re-reading from scratch what it has already dealt with.

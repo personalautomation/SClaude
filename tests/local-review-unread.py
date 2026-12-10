@@ -16,12 +16,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "sclaude", "lib", "review", "local_review.py")
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(cwd, *args):
@@ -87,7 +83,4 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, out = run(home, "since", journal, head)
     check("owed: the next call reads the same range again until it is read", out.strip(), base)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-print("local-review-unread: %s" % ("ok" if not failures else "%d failed" % len(failures)))
-sys.exit(1 if failures else 0)
+finish()

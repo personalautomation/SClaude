@@ -546,16 +546,17 @@ run_step() {
     # to a prompt nobody built and then filed away by watch_seen at the end of
     # this same function: consumed without ever having been shown. A hand-back
     # arriving late is precisely when the transcript is most likely to be gone.
-    local qa_fresh; qa_fresh="$(watch_notes "$slug")"
+    local qa_fresh returned=""; qa_fresh="$(watch_notes "$slug")"
     # A return with nothing collected is still a return — the card moved with
     # no comment, or the reason is on a line the copy missed — and the session
     # must hear that it was sent back, or it opens on an empty list of review
     # comments and calls the step done.
-    if [[ -n "$qa_fresh" ]]; then
-      prompt="$(printf '%s\n\n%s\n\n%s\n' "$prompt" "$(return_brief "$wt" "$issue" "$pr")" "$qa_fresh")"
-    elif [[ "$step" == "review" \
-            && "$(state_get "$state" reopened_by 2>/dev/null || true)" == "returned" ]]; then
+    if [[ -n "$qa_fresh" ]] || [[ "$step" == "review" \
+          && "$(state_get "$state" reopened_by 2>/dev/null || true)" == "returned" ]]; then
       prompt="$(printf '%s\n\n%s\n' "$prompt" "$(return_brief "$wt" "$issue" "$pr")")"
+      [[ -n "$qa_fresh" ]] && prompt="$(printf '%s\n\n%s\n' "$prompt" "$qa_fresh")"
+      # Whether QA sent it back goes on the line below.
+      returned=" · returned by QA"
     fi
     # We update the summary here rather than only at transitions: the session's
     # id is known right now, and the step will live for hours. Otherwise a dash
@@ -565,14 +566,8 @@ run_step() {
     # Told something by sclaude — a session that could not be resumed is
     # opened afresh, and what was meant for it still reaches it.
     [[ -n "$told" ]] && prompt="$(printf '%s\n\n%s\n' "$prompt" "$told")"
-    # After the QA notes are read: whether QA sent it back goes on the line.
-    local brief returned=""
-    brief="$(review_brief "$wt" "$step")"
+    local brief; brief="$(review_brief "$wt" "$step")"
     [[ "$step" == "review" ]] && { review_round_ends "$wt"; review_round_begins "$wt"; }
-    if [[ -n "$qa_fresh" ]] || [[ "$step" == "review" \
-          && "$(state_get "$state" reopened_by 2>/dev/null || true)" == "returned" ]]; then
-      returned=" · returned by QA"
-    fi
     ask_feed say "$(phase_line started step "$step" "$(step_session_number "$state" "$step" "$session")")$(review_block_told "$wt" "$step")${brief:+ · $brief}$returned"
     RUN_STEP_LAUNCHED=1
     state_set "$state" "steps.$step.gate" null

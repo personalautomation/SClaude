@@ -20,12 +20,8 @@ import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def milestone(pages, fails=False):
@@ -114,10 +110,4 @@ check("sync-unread-waits", sync("", 1), "")
 check("sync-found-then-failed", sync("123\\n456\\n", 1),
       "-X PATCH repos/o/r/issues/comments/123")
 
-
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("\n%d failure(s)" % len(failures))
-    sys.exit(1)
-print("ok")
+finish()

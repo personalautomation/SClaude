@@ -29,12 +29,8 @@ import time
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def in_pty(argv, env, timeout=30):
@@ -411,8 +407,4 @@ check("tab-title-in-a-terminal", "\x1b]0;12-login · social\x07".encode() in in_
 quiet = subprocess.run(["bash", "-c", TITLE], capture_output=True, stdin=subprocess.DEVNULL, cwd=ROOT)
 check("tab-title-without-a-terminal", quiet.stdout + quiet.stderr, b"")
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

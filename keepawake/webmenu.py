@@ -77,13 +77,6 @@ def pause(seconds):
     unlocked(time.sleep, seconds)
 
 
-# Buttons the page leaves out.
-HIDDEN = ()
-
-# The bot's unit, which the page's restart restarts: the chat's restart
-# restarts the process it runs in, and here that is the gate.
-BOT_UNIT = state.BOT_UNIT
-
 # How long the page waits for the restarted bot before it says it is not back.
 RESTART_WAIT = 60
 
@@ -167,10 +160,8 @@ def help_for(action, done):
 
 
 def rows_for_page(rows, main):
-    """The keyboard without what the page cannot do, and with a way back
-    from every screen but the menu itself."""
-    out = [[b for b in row if b.get("callback_data") not in HIDDEN] for row in rows]
-    out = [row for row in out if row]
+    """The keyboard with a way back from every screen but the menu itself."""
+    out = [row for row in rows if row]
     # A screen's own "Back" may lead one level up rather than to the menu;
     # either way it is the way back, and a second one would only confuse.
     if not main and not any(b.get("callback_data") == "menu_back"
@@ -665,12 +656,8 @@ def press(bot, user, action, context, now, home=""):
         subprocess.Popen(["bash", "-c", "sleep 2; " + phone_access.FUNNEL_OFF],
                          start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for target in ({}, {"chat_id": bot.chat_id}):
-            try:
-                bot.call("setChatMenuButton", menu_button=botapi.MENU_COMMANDS, **target)
-            except Exception as exc:
-                log.warning("setChatMenuButton: %s", exc)
         # The commands follow: the funnel is about to go.
+        bot.menu_button(online=False)
         bot.commands(online=False)
         log.info("the menu page: phone access turned off")
         bot.screen = (t("chrome.gatedown"), [])
@@ -686,7 +673,7 @@ def press(bot, user, action, context, now, home=""):
             st["restart_notify"] = said
             st["restart_from_pid"] = 0
             st["restart_page"] = True
-        units.restart_later(BOT_UNIT, 1)
+        units.restart_later(state.BOT_UNIT, 1)
         bot.screen = (t("svc.restarting"), [])
         # The chat's line changes when the bot is back; the page asks until
         # then, since nothing tells it.
@@ -697,7 +684,7 @@ def press(bot, user, action, context, now, home=""):
         if not state.read().get("restart_page"):
             bot.screen = (t("svc.restarted"), menus.services_keyboard())
         elif now - int(action.split(":", 1)[1] or 0) > RESTART_WAIT:
-            bot.screen = (t("svc.notback", log=units.log_command(BOT_UNIT)), menus.services_keyboard())
+            bot.screen = (t("svc.notback", log=units.log_command(state.BOT_UNIT)), menus.services_keyboard())
         else:
             bot.screen = (t("svc.restarting"), [])
             bot.follow = action
@@ -753,8 +740,7 @@ def press(bot, user, action, context, now, home=""):
             bot.screen = card_view.card(name, slug, note=busy, in_topic=False)
             return key
         if action.startswith("fc:acts") and channel and not asks.pending_ask(channel):
-            sessions.start_sclaude(repos.repo_path(asks.split_key(key)[0]),
-                                    ["actions", asks.split_key(key)[1]])
+            sessions.start_sclaude(repos.repo_path(name), ["actions", slug])
             # The start goes on behind the press (a tab opening, or the
             # background start after TAB_WAIT): its time and sclaude's both.
             wait_question(channel, None, seconds=sessions.TAB_WAIT + 6)

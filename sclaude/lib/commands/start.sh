@@ -28,7 +28,7 @@ suggest_slug() {
 # back to it (q leaves them, as it leaves them in the menu), and a fetch for
 # each return would wait on gh again and could lose the list it had shown.
 start_feature() {
-  local choice issues=""
+  local choice issues="" issue title
   # Only for a person at the terminal: without one the picker asks no one.
   if person_at_terminal && ! issues="$(fetch_issues)"; then
     # Without gh at all there is nothing to report.
@@ -47,7 +47,8 @@ start_feature() {
       config) cmd_config; continue ;;
       manual) cmd_new ;;
       auto)   cmd_auto ;;
-      issue*) cmd_new "" "$(cut -f2 <<< "$choice")" "$(cut -f3 <<< "$choice")" ;;
+      issue*) IFS=$'\t' read -r _ issue title <<< "$choice"
+              cmd_new "" "$issue" "$title" ;;
     esac
     return 0
   done
@@ -216,16 +217,17 @@ PY
 
 cmd_resume() {
   require_repo
-  local slug="$1" wt step
+  local slug="$1" wt step fstate
   local ASK_SLUG="$slug"   # its questions go to its channel (ask_channel)
   wt="$(feature_worktree "$slug")" || die "no such feature: $slug (list them with: $SELF status)"
-  step="$(state_get "$wt/.sclaude/local/feature/state.json" step)" || die "corrupted state: $wt/.sclaude/local/feature/state.json"
+  fstate="$wt/.sclaude/local/feature/state.json"
+  step="$(state_get "$fstate" step)" || die "corrupted state: $fstate"
 
   # The PR may have appeared at any moment — step 3 creates it itself, and if
   # the session closed by another route the number did not reach the state. We
   # ask gh rather than relying on the step advancing: step 4 needs that number in
   # its prompt.
-  [[ -z "$(state_get "$wt/.sclaude/local/feature/state.json" pr || true)" ]] && capture_pr "$wt"
+  [[ -z "$(state_get "$fstate" pr || true)" ]] && capture_pr "$wt"
 
   # What the watcher saw while no session was open. It changes nothing itself —
   # that is the whole design — so this is where its finding is acted on.
@@ -277,7 +279,7 @@ cmd_resume() {
       # session by run_step, and without this there is no session to hand them
       # to: the review is recorded as finished and nothing reopens it.
       qa_take_back "$wt" "$slug" || true
-      step="$(state_get "$wt/.sclaude/local/feature/state.json" step)" || true
+      step="$(state_get "$fstate" step)" || true
       # Deliberately NOT acknowledged here: the comments have not been delivered
       # yet. run_step hands them to the session and calls watch_seen once it
       # has, which is the only moment at which they have actually been read.
@@ -298,7 +300,7 @@ cmd_resume() {
   # code — it read the retrospective's commits as a preview nobody tested,
   # said QA was skipped, and ran the epilogue a second time for nothing, and
   # came to the same clean-up.
-  local fstate="$wt/.sclaude/local/feature/state.json" cleanup_left="" ended
+  local cleanup_left="" ended
   if [[ "$step" == "done" ]]; then
     ended="$(state_get "$fstate" prod_pass.ended 2>/dev/null || true)"
     if [[ "$(state_get "$fstate" no_change 2>/dev/null || true)" == "true" \
@@ -352,26 +354,10 @@ cmd_resume() {
     fi
   done
 
-  # A friction fix that was committed and never sent.
-  #
-  # No push of sclaude's own checkout here any more: the review sessions do not
-  # commit to it (they change the product), and a change to sclaude itself is
-  # proposed deliberately.
-
-
   prepare_worktree "$wt"
   run_step "$wt" "$slug" "$step"
 }
 
-# Returning a feature to step 1. Step 1 is closed by the plan's approval inside
-# the session, and development begins right after the exit — the pause at which
-# one could change one's mind is gone. This command is that "changed my mind":
-# the plan turned out to be the wrong one, and it has to be discussed afresh.
-#
-# The only transition that moves the state backwards, which is why it asks. What
-# step 2 wrote stays in the worktree: what to do with code already written is the
-# human's decision, and it is taken in conversation rather than by a command's
-# flag. Step 1 will see those changes and ask about them itself.
 # An issue for a feature created before sclaude learned to create them — and for
 # one whose human declined at the start and then changed their mind. Without this
 # such a feature stays without an issue for ever: the question is asked only in

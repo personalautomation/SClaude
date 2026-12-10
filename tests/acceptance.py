@@ -24,17 +24,8 @@ from acceptance import (AC_CLOSE, AC_OPEN, NOTE, PLACEHOLDER, merge_section,
                         tick_all, reword, plan_criteria)
 import issue_comments  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
-
-
-def check_true(name, got):
-    if not got:
-        failures.append((name, "true", got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, check_true, finish  # noqa: E402
 
 
 def body(inner, before="## User request\n\nWhatever.\n\n"
@@ -666,10 +657,4 @@ check_true("cases-tick-leaves-the-cases", "  - a dash otherwise." in edited[-1][
 check("comment-id-from-url", issue_comments.comment_id({"url": URL % 42}), "42")
 check("comment-id-missing", issue_comments.comment_id({"url": ""}), None)
 
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-
-print("ok")
+finish()

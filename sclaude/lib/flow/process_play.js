@@ -48,12 +48,21 @@ const player = (() => {
     drawMetrics();
   }
   function stop() {
-    token++; paused = false; clear(); bar.hidden = true; playing = null; at = 0;
-    bar.querySelector('.pl-pause').textContent = '⏸';
-    document.body.classList.remove('pl-paused');
+    token++; setPaused(false); clear(); bar.hidden = true; playing = null; at = 0;
     document.querySelectorAll('#hist li.on').forEach((li) => li.classList.remove('on'));
     document.querySelectorAll('.play').forEach((b) => { b.textContent = '▶'; b.classList.remove('on'); });
   }
+  // Paused or playing on, the ⏸ button and the page say which; playing on
+  // closes the "left the map" dialog that paused it.
+  function setPaused(on) {
+    paused = on;
+    bar.querySelector('.pl-pause').textContent = on ? '▶' : '⏸';
+    document.body.classList.toggle('pl-paused', on);
+    if (!on) document.getElementById('pl-off').hidden = true;
+  }
+  // A map's play button, lit as the one playing.
+  function lit(b) { if (b) { b.textContent = '■'; b.classList.add('on'); } }
+  const passSel = (map) => document.querySelector('select.pass[data-pass="' + map + '"]');
   // What the person put in and Claude cost, by kind: {input, cost, wait}.
   function addUp(into, m) {
     Object.entries(m || {}).forEach(([k, v]) => { into[k] = (into[k] || 0) + v; });
@@ -66,7 +75,7 @@ const player = (() => {
   let played = null, current = null, inPlay = new Set();
   // The detailed map's places as the overview draws them; one place
   // standing for several in a row is entered once, their times summed.
-  function onMap(steps, map) {
+  function onMap(steps) {
     const out = [];
     steps.forEach((s) => {
       if (s.pass) { out.push(s); return; }
@@ -134,7 +143,7 @@ const player = (() => {
   }
   // Times entered and time taken so far, inside the block at its top left;
   // the ⏱ of the metrics says both when it is checked.
-  function tag(g, n, s) {
+  function tag(g, s) {
     const seen = g.__pl || (g.__pl = {k: 0, s: 0});
     seen.k++; seen.s += s || 0;
     g.querySelectorAll('.pl-tag').forEach((t) => t.remove());
@@ -183,7 +192,7 @@ const player = (() => {
       const e = k && svgEl(s.map, '[data-key="e:' + k + '"]');
       if (e) e.classList.add('pl-went');
       g.classList.add('pl-seen');
-      tag(g, s.n, s.s);
+      tag(g, s.s);
       done(s);
     }
     drawMetrics();
@@ -201,7 +210,7 @@ const player = (() => {
     document.body.classList.add('playing');
     bar.hidden = false;
     showTab('history');
-    list(steps, label);
+    list(steps, label, map);
     mark(steps, start);
     let prev = start ? steps[start - 1] : null;
     for (let i = start; i < steps.length; i++) {
@@ -244,7 +253,7 @@ const player = (() => {
       if (!await sleep(ms, mine)) return;
       c.remove();
       g.classList.remove('pl-now'); g.classList.add('pl-seen');
-      tag(g, s.n, s.s);
+      tag(g, s.s);
       done(s); current = null;
       drawMetrics();
       prev = s;
@@ -274,20 +283,13 @@ const player = (() => {
     box.querySelector('.pl-off-what').textContent = s.off.charAt(0).toUpperCase() + s.off.slice(1) + '.';
     box.querySelector('.pl-off-when').textContent = s.from ? when(s.from) : '';
     box.hidden = false;
-    paused = true;
-    bar.querySelector('.pl-pause').textContent = '▶';
-    document.body.classList.add('pl-paused');
+    setPaused(true);
   }
-  document.querySelector('#pl-off .pl-off-go').addEventListener('click', () => {
-    document.getElementById('pl-off').hidden = true;
-    paused = false;
-    bar.querySelector('.pl-pause').textContent = '⏸';
-    document.body.classList.remove('pl-paused');
-  });
+  document.querySelector('#pl-off .pl-off-go').addEventListener('click', () => setPaused(false));
   document.querySelector('#pl-off .pl-off-stop').addEventListener('click', () => stop());
   // The history beside the map: every place with when, how long and the
   // arrow it came by; the one playing is lit and kept in view.
-  function list(steps, label) {
+  function list(steps, label, map) {
     const ul = document.getElementById('hist');
     ul.textContent = '';
     document.getElementById('hist-what').textContent = label;
@@ -345,10 +347,11 @@ const player = (() => {
         m.textContent = bits.join(' · ');
         li.append(m);
       } else li.classList.add('h-pass');
+      // The map the list was built from: a list left on screen by ■ is
+      // still that play's, and the whole process's before any (update).
       li.addEventListener('click', () => {
-        const b = document.querySelector('.play.on');
-        run(steps, label, i, playing && playing.map);
-        if (b) { b.textContent = '■'; b.classList.add('on'); }
+        run(steps, label, i, map);
+        lit(document.querySelector('.play[data-play="' + map + '"]'));
       });
       ul.append(li);
     });
@@ -364,15 +367,15 @@ const player = (() => {
   function expand(map) {
     const h = data || {visits: [], passes: {}};
     if (PASSES.includes(map)) {
-      const sel = document.querySelector('select.pass[data-pass="' + map + '"]');
+      const sel = passSel(map);
       const p = (h.passes[map] || [])[+(sel && sel.value)];
       return p ? p.steps.map((s) => Object.assign({map: map}, s)) : [];
     }
     const out = [];
-    const stay = stayHere();
-    (map === 'detail' ? h.visits : onMap(h.visits, map)).forEach((s) => {
+    const only = stay.checked;
+    (map === 'detail' ? h.visits : onMap(h.visits)).forEach((s) => {
       if (!s.pass) { out.push(Object.assign({map: map}, s)); return; }
-      if (stay) return;
+      if (only) return;
       const p = (h.passes[s.pass[0]] || [])[s.pass[1]];
       if (p) p.steps.forEach((x, j) => out.push(Object.assign({map: s.pass[0], pass: p.label},
         x, j || !s.off ? {} : {off: s.off})));
@@ -382,26 +385,22 @@ const player = (() => {
   document.querySelectorAll('.play').forEach((b) => b.addEventListener('click', () => {
     if (b.classList.contains('on')) { stop(); return; }
     run(expand(b.dataset.play), b.dataset.label, 0, b.dataset.play);
-    b.textContent = '■'; b.classList.add('on');
+    lit(b);
   }));
-  bar.querySelector('.pl-pause').addEventListener('click', (ev) => {
-    paused = !paused; ev.target.textContent = paused ? '▶' : '⏸';
-    document.body.classList.toggle('pl-paused', paused);
-  });
+  bar.querySelector('.pl-pause').addEventListener('click', () => setPaused(!paused));
   bar.querySelector('.pl-speed').addEventListener('change', (ev) => { speed = +ev.target.value; });
   // "This map only": the play stays on the map it was started from, the
   // passes it went through left out rather than opened on their own maps
   // (a steady view to watch, or to record). Kept for the next visit; a
   // change while a play runs starts that play again with it.
   const stay = bar.querySelector('.pl-stay input');
-  function stayHere() { return stay.checked; }
   try { stay.checked = localStorage.getItem('process-stay') === '1'; } catch (e) {}
   stay.addEventListener('change', () => {
     try { localStorage.setItem('process-stay', stay.checked ? '1' : '0'); } catch (e) {}
     const b = document.querySelector('.play.on');
     if (!b || PASSES.includes(b.dataset.play)) return;
     run(expand(b.dataset.play), b.dataset.label, 0, b.dataset.play);
-    b.textContent = '■'; b.classList.add('on');
+    lit(b);
   });
   bar.querySelector('.pl-stop').addEventListener('click', stop);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !bar.hidden) stop(); });
@@ -409,7 +408,7 @@ const player = (() => {
     if (!h) return;
     data = h;
     PASSES.forEach((map) => {
-      const sel = document.querySelector('select.pass[data-pass="' + map + '"]');
+      const sel = passSel(map);
       if (!sel) return;
       const list = h.passes[map] || [], was = sel.value;
       const sig = JSON.stringify(list.map((p) => p.label));
@@ -426,7 +425,7 @@ const player = (() => {
     document.querySelectorAll('.play').forEach((b) => {
       if (!PASSES.includes(b.dataset.play)) b.disabled = false;
     });
-    if (bar.hidden && !wanted) list(expand('detail'), 'The whole process');
+    if (bar.hidden && !wanted) list(expand('detail'), 'The whole process', 'detail');
     if (wanted) { const w = wanted; wanted = null; resume(w); }
   }
   // The panel's two faces: what can be done now, and how it went.
@@ -628,8 +627,11 @@ const player = (() => {
   // A play as the address keeps it (process_url.js): which map, which pass,
   // where it is, how fast, on this map only, paused.
   function state() {
+    // One the address asked for and the history has not come for yet stays
+    // in the address meanwhile.
+    if (wanted) return wanted;
     if (bar.hidden || !playing || !playing.map) return null;
-    const sel = document.querySelector('select.pass[data-pass="' + playing.map + '"]');
+    const sel = passSel(playing.map);
     return {map: playing.map, pass: PASSES.includes(playing.map) && sel ? sel.value : null, at: at,
             speed: speed, only: stay.checked, paused: paused};
   }
@@ -637,22 +639,20 @@ const player = (() => {
   function resume(w) {
     const b = document.querySelector('.play[data-play="' + w.map + '"]');
     if (!b) return;
-    const sel = document.querySelector('select.pass[data-pass="' + w.map + '"]');
+    const sel = passSel(w.map);
     if (sel && w.pass != null && sel.querySelector('option[value="' + w.pass + '"]')) sel.value = w.pass;
     stay.checked = !!w.only;
     speed = w.speed || 1;
     bar.querySelector('.pl-speed').value = String(speed);
     const steps = expand(w.map);
     run(steps, b.dataset.label, Math.min(w.at || 0, Math.max(0, steps.length - 1)), w.map);
-    b.textContent = '■'; b.classList.add('on');
+    lit(b);
     if (w.paused) {
       say(b.dataset.label + ' · paused at ' + (at + 1) + '/' + steps.length);
-      paused = true;
-      bar.querySelector('.pl-pause').textContent = '▶';
-      document.body.classList.add('pl-paused');
+      setPaused(true);
     }
   }
-  return {update: (h) => { update(h); if (h) drawMetrics(); }, stop: stop, state: state,
+  return {update: (h) => { update(h); if (h) drawMetrics(); }, state: state,
           want: (w) => { if (data) resume(w); else wanted = w; }};
 })();
 window.player = player;

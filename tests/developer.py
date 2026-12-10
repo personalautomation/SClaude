@@ -29,17 +29,8 @@ import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(repo, *args):
@@ -144,7 +135,4 @@ with tempfile.TemporaryDirectory() as tmp:
     git(repo, "config", "--unset", "user.email")
     check("empty-email-with-file-is-not", run(yes, repo), "no")
 
-if failures:
-    print("\n%d failed: %s" % (len(failures), ", ".join(failures)))
-    sys.exit(1)
-print("\nall passed")
+finish()

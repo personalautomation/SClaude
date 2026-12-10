@@ -63,23 +63,10 @@ issue_sync() {
   # it has no range and `git log` has nothing to say about it — and that is the
   # ordinary outcome of a review, not a rare one.
   local fixes="" fkey franges range
-  for fkey in $(python3 - "$state" <<'PY' 2>/dev/null
-import json, sys
-try:
-    with open(sys.argv[1]) as fh:
-        reviews = json.load(fh).get("friction") or {}
-except (OSError, ValueError):
-    reviews = {}
-for key, node in reviews.items():
-    if not isinstance(node, dict):
-        continue
-    if node.get("ranges") or node.get("verdict"):
-        print(key)
-PY
-  ); do
+  while IFS=$'\t' read -r fkey franges; do
+    [[ -n "$fkey" ]] || continue
     # A review commits into the product, on the feature's branch: its ranges
     # are read in the worktree.
-    franges="$(state_get "$state" "friction.$fkey.ranges" || true)"
     if [[ -n "$franges" ]]; then
       for range in $franges; do
         while IFS= read -r line; do
@@ -94,7 +81,20 @@ PY
       # subject. The renderer fills the Change cell from the verdict's note.
       fixes+="$fkey"$'\t'$'\t'$'\n'
     fi
-  done
+  done < <(python3 - "$state" <<'PY' 2>/dev/null
+import json, sys
+try:
+    with open(sys.argv[1]) as fh:
+        reviews = json.load(fh).get("friction") or {}
+except (OSError, ValueError):
+    reviews = {}
+for key, node in reviews.items():
+    if not isinstance(node, dict):
+        continue
+    if node.get("ranges") or node.get("verdict"):
+        print("%s\t%s" % (key, node.get("ranges") or ""))
+PY
+  )
 
   body="$(SCLAUDE_STEPS="$spec" SCLAUDE_FIXES="$fixes" SCLAUDE_TOTAL="$(cycle_total)" \
     PYTHONPATH="${STATE_CORE:-${LIB:-}/core}" python3 - "$state" <<'PY' 2>/dev/null
@@ -450,10 +450,10 @@ review_pass_rows()
 # fields existed fall back to the friction review's times, which is all they
 # recorded; a row with neither carries dashes and still earns its place — it
 # says the session happened.
-STAGE_ORDER = ("local", "preview", "prod")
-for stage in STAGE_ORDER:
-    ids = ((s.get("regression") or {}).get(stage) or {}).get("fixes") or ""
+STAGES = ("local", "preview", "prod")
+for stage in STAGES:
     stage_node = (s.get("regression") or {}).get(stage) or {}
+    ids = stage_node.get("fixes") or ""
     starts = (stage_node.get("fix_started") or "").split()
     ends = (stage_node.get("fix_finished") or "").split()
     for number, short in enumerate(ids.split(), start=1):
@@ -660,7 +660,6 @@ out.append("Worktree `%s`%s" % (
 #
 # Absent entirely when nothing has run: a feature that never reached a
 # regression should not carry a line saying so.
-STAGES = ("local", "preview", "prod")
 regression = s.get("regression") or {}
 verdicts = []
 for stage in STAGES:
@@ -716,19 +715,6 @@ if preview_url:
 # The subjects come from `git log` in sclaude's checkout, gathered by issue_sync —
 # see the comment there. Conventional Commits already name the kind of change,
 # so the subject is printed as it stands rather than parsed into a verdict.
-def fix_label(key):
-    """The step or fixing session a review belonged to, as a reader knows it."""
-    if key.startswith("fix-"):
-        rest = key[4:]
-        stage, _, number = rest.rpartition("-")
-        return "%s (%s)" % (fix_name(stage), number) if stage else rest
-    # A step session's review, `review-3`: named as its row in the first table.
-    step, _, number = key.rpartition("-")
-    if step in TITLES and number.isdigit():
-        return "%s (%s)" % (TITLES[step], number)
-    return TITLES.get(key, key)
-
-
 fix_rows = []
 for line in os.environ.get("SCLAUDE_FIXES", "").splitlines():
     key, tab, rest = line.partition("\t")
@@ -789,7 +775,7 @@ if fix_rows:
         else:
             change = (node.get("verdict_note") or "").replace("|", "\\|")
         out.append("| %s | %s | %s | %s |" % (
-            fix_label(key),
+            friction_subject(key),
             " ".join("`%s`" % k for k in kinds) or "—",
             "`%s`" % sha if sha else "—",
             change,
@@ -811,7 +797,7 @@ PY
   # leaves the summary to the next sync rather than posting a second.
   local found
   if ! found="$(gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate \
-        --jq ".[] | select((.body // \"\") | startswith(\"<!-- sclaude:$(state_get "$state" feature) -->\")) | .id" \
+        --jq ".[] | select((.body // \"\") | startswith(\"${body%%$'\n'*}\")) | .id" \
         2>/dev/null)" && [[ -z "$found" ]]; then
     warn "  could not read the comments of issue #$issue — the summary waits"
     return 0

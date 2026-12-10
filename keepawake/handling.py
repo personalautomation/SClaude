@@ -59,10 +59,12 @@ COMMANDS = collections.OrderedDict([
     ("awake",    ("cmd_awake",    "cmd.awake")),
     ("extend",   ("cmd_extend",   "cmd.extend")),
     ("sleep",    ("cmd_sleep",    "cmd.sleep")),
-    ("chrome",   ("cmd_chrome",   "cmd.chrome")),
-    ("code",     ("cmd_code",     "cmd.code")),
-    ("sclaude",  ("cmd_sclaude",  "cmd.sclaude")),
-    ("settings", ("cmd_settings", "cmd.settings")),
+    # The sections live in the Mini App; their commands lead there, as /menu
+    # does, and without phone access to what the chat keeps.
+    ("chrome",   ("cmd_menu",     "cmd.chrome")),
+    ("code",     ("cmd_menu",     "cmd.code")),
+    ("sclaude",  ("cmd_menu",     "cmd.sclaude")),
+    ("settings", ("cmd_menu",     "cmd.settings")),
 ])
 COMMANDS["start"] = COMMANDS["menu"]
 # The commands listed while phone access is off. The rest still answer when
@@ -124,137 +126,24 @@ class Handler(object):
             # The question becomes its answer, and the typed time goes with the
             # input box, as an answer to sclaude's question does.
             said = holding.settle_awaiting(self.bot, t("extended.plain", at=status_report.local_for_lang(until)))
-            sleep_warning.said_sleep(self.bot, said, read().get("until_ts") or 0)
+            self.said_until(said)
             self.bot.delete(msg.get("message_id") or 0)
             return
 
         # An answer to an orchestrator's question that expects text rather than
-        # a button: a feature's name, a branch's name, an option's number from a
-        # long list.
-        #
-        # We do not set up a separate wait here: the open question is the wait,
-        # it lies as a file in the channel. That also removes the perennial
-        # problem of such modes — the question may have closed in the terminal
-        # while the person was typing, and answer_ask will then honestly say
-        # there is nothing left to answer.
-        #
-        # Commands and the "Menu" button do not get in here: one must be able
-        # to leave a conversation begun by mistake without answering the
-        # question.
-        if text and not text.startswith("/") and not menus.is_menu_button(text):
-            # Typed in a feature's topic, the text answers that feature's
-            # question; typed in the main chat, it answers when one question in
-            # all is open — with two, there is no telling which was meant.
-            # In the main chat, only the questions shown in it: a feature's
-            # question in its topic is not what text typed here answers.
-            opened = topics.open_channels()
-            if thread:
-                # The feature's own, or a question shown in this topic: the
-                # repository's new-feature topic has no feature key, and its
-                # "Feature name:" is answered there.
-                waiting = [(k, d) for k, d in opened if (fkey and k == fkey)
-                           or (asks.get_shown(k) or {}).get("thread") == thread]
-            else:
-                # The repository's own questions, and a feature's only once
-                # shown here (no topic to be had): one not shown yet is on its
-                # way to its topic.
-                waiting = []
-                for k, d in opened:
-                    entry_k = asks.get_shown(k)
-                    # Shown in a topic — the repository's own too, in its
-                    # new-feature topic — it is answered there.
-                    if entry_k and entry_k.get("thread"):
-                        continue
-                    if not asks.split_key(k)[1] or entry_k:
-                        waiting.append((k, d))
-            # The question the text replies to, if it replies to one of them;
-            # otherwise, with several, the one on screen here — a question not
-            # shown yet, or answered by a button, is not one the person sees.
-            to = (msg.get("reply_to_message") or {}).get("message_id") or 0
-            replied = [(k, d) for k, d in waiting
-                       if to and (asks.get_shown(k) or {}).get("msg") == to]
-            if replied:
-                waiting = replied
-            elif len(waiting) > 1:
-                on_screen = [(k, d) for k, d in waiting if (asks.get_shown(k) or {}).get("msg")]
-                # A reply to some other message names none of them: which?
-                if len(on_screen) != 1 or to:
-                    # None on screen: closed by a button, unless one is still
-                    # on its way.
-                    coming = any(not asks.get_shown(k) for k, _ in waiting)
-                    self.bot.send(t("ask.which" if on_screen
-                                    else "ask.notyet" if coming else "ask.gone"))
-                    return
-                waiting = on_screen
-            if not thread and not waiting and opened:
-                # Pointed to a topic only when a question is shown in one: one
-                # not shown yet may still come here, if no topic is to be had.
-                intopic = any((asks.get_shown(k) or {}).get("thread") for k, _ in opened)
-                self.bot.send(t("ask.intopic" if intopic else "ask.notyet"))
-                return
-            if len(waiting) == 1:
-                key, channel = waiting[0]
-                name = asks.split_key(key)[0]
-                question = asks.pending_ask(channel)
-                # As with a press: the text answers the question the chat
-                # shows, not one laid out since that the bot has not shown yet.
-                # And only a shown one: before the bot's turn shows a question,
-                # nobody has seen it to answer it.
-                entry = asks.get_shown(key) or {}
-                mark = (question.get("id") or question.get("asked") or 0) if question else None
-                if question and (not entry or (not entry.get("legacy")
-                                                and entry.get("id") != mark)):
-                    # Open, but not on screen yet: the bot shows it on its turn.
-                    self.bot.send(t("ask.notyet"))
-                    return
-                if entry.get("answered"):
-                    # Answered by a button a moment ago: the orchestrator is
-                    # taking that answer, and this text must not replace it.
-                    self.bot.send(t("ask.gone"))
-                    return
-                # A number the list does not have: the orchestrator would
-                # refuse it in the terminal, out of sight, and the question
-                # would go. It stays here, and the person picks again. A word
-                # goes on: a list may take one ("Enter to leave it out" is
-                # anything but a number, and Telegram sends no empty text).
-                if ((question or {}).get("form") or "").startswith("pick:") \
-                        and text.strip().isdigit() and not asks.option_in_range(question, text):
-                    self.bot.delete(msg.get("message_id") or 0)
-                    self.bot.send(t("ask.nooption"))
-                    return
-                if not asks.answer_ask(channel, text, (question or {}).get("id")):
-                    self.bot.send(t("ask.gone"))
-                    return
-                # The answer takes the question's place, as a press does, and
-                # the typed message goes: otherwise the chat holds the question
-                # with its buttons, the reply below it and a confirmation below
-                # that. A bot may delete incoming messages in a private chat.
-                # A reply that is not one of the question's answers — neither
-                # yes nor no, a word for a list — is the orchestrator's to
-                # judge: it asks again, takes the word ("Enter to leave it
-                # out"), or refuses. The loop settles the message by its
-                # record then (settle_ask); the typed reply goes now. Shown as
-                # answered at once, a refused one would keep "✅ maybe".
-                form = ((question or {}).get("form") or "")
-                if (form.startswith("yn") and text.strip().lower() not in asks.YES_WORDS + asks.NO_WORDS) \
-                        or (form.startswith("pick:") and not asks.option_in_range(question, text)):
-                    self.bot.delete(msg.get("message_id") or 0)
-                    return
-                entry = asks.forget_ask(key, (asks.get_shown(key) or {}).get("msg"))
-                if entry:
-                    asks.show_answered(self.bot, name, dict(question or {}, **entry), text)
-                    self.bot.delete(msg.get("message_id") or 0)
-                else:
-                    self.bot.send(asks.answered_text(name, question, text))
-                return
+        # a button. Commands and the "Menu" button do not get in here: one must
+        # be able to leave a conversation begun by mistake without answering
+        # the question.
+        if text and not text.startswith("/") and not menus.is_menu_button(text) \
+                and self.answer_text(msg, text, thread, fkey):
+            return
 
         # Any command clears an open question about the time: the person has
         # gone elsewhere, and there is no longer anything to expect a "23:30"
         # from them for. The "Menu" button ranks with the commands here — it is
         # the declared way to cancel.
-        if (text.startswith("/") or menus.is_menu_button(text)) and read().get("awaiting"):
-            with locked() as st:
-                st["awaiting"] = ""
+        if text.startswith("/") or menus.is_menu_button(text):
+            holding.stop_awaiting()
 
         # We cut off both the arguments and the @bot_name: Telegram appends it
         # itself when a command is chosen from the suggestions in a group.
@@ -287,6 +176,115 @@ class Handler(object):
             self.screen(t("cmd.unknown"), menus.chat_menu(self.bot.thread)[1])
             return
         getattr(self, found[0])(now)
+
+    def answer_text(self, msg, text, thread, fkey):
+        """Text typed as the answer to an orchestrator's question: a
+        feature's name, a branch's name, an option's number from a long list.
+        True when the text was taken — answered, or the person told why
+        not; False when no question here waits for it.
+
+        No separate wait is set up: the open question is the wait, a file in
+        the channel. That also removes the perennial problem of such modes —
+        the question may have closed in the terminal while the person was
+        typing, and answer_ask will then honestly say there is nothing left
+        to answer."""
+        # Typed in a feature's topic, the text answers that feature's
+        # question; typed in the main chat, it answers when one question in
+        # all is open — with two, there is no telling which was meant.
+        # In the main chat, only the questions shown in it: a feature's
+        # question in its topic is not what text typed here answers.
+        opened = topics.open_channels()
+        # Each a read of a record: once per question.
+        shown = {k: asks.get_shown(k) or {} for k, _ in opened}
+        if thread:
+            # The feature's own, or a question shown in this topic: the
+            # repository's new-feature topic has no feature key, and its
+            # "Feature name:" is answered there.
+            waiting = [(k, d) for k, d in opened
+                       if (fkey and k == fkey) or shown[k].get("thread") == thread]
+        else:
+            # The repository's own questions, and a feature's only once
+            # shown here (no topic to be had): one not shown yet is on its
+            # way to its topic. Shown in a topic — the repository's own too,
+            # in its new-feature topic — it is answered there.
+            waiting = [(k, d) for k, d in opened if not shown[k].get("thread")
+                       and (not asks.split_key(k)[1] or shown[k])]
+        # The question the text replies to, if it replies to one of them;
+        # otherwise, with several, the one on screen here — a question not
+        # shown yet, or answered by a button, is not one the person sees.
+        to = (msg.get("reply_to_message") or {}).get("message_id") or 0
+        replied = [(k, d) for k, d in waiting if to and shown[k].get("msg") == to]
+        if replied:
+            waiting = replied
+        elif len(waiting) > 1:
+            on_screen = [(k, d) for k, d in waiting if shown[k].get("msg")]
+            # A reply to some other message names none of them: which?
+            if len(on_screen) != 1 or to:
+                # None on screen: closed by a button, unless one is still
+                # on its way.
+                coming = any(not shown[k] for k, _ in waiting)
+                self.bot.send(t("ask.which" if on_screen
+                                else "ask.notyet" if coming else "ask.gone"))
+                return True
+            waiting = on_screen
+        if not thread and not waiting and opened:
+            # Pointed to a topic only when a question is shown in one: one
+            # not shown yet may still come here, if no topic is to be had.
+            intopic = any(shown[k].get("thread") for k, _ in opened)
+            self.bot.send(t("ask.intopic" if intopic else "ask.notyet"))
+            return True
+        if len(waiting) != 1:
+            return False
+        key, channel = waiting[0]
+        name = asks.split_key(key)[0]
+        question = asks.pending_ask(channel)
+        # As with a press: the text answers the question the chat shows, not
+        # one laid out since that the bot has not shown yet. And only a shown
+        # one: before the bot's turn shows a question, nobody has seen it to
+        # answer it. Read after the question, so that one shown since counts.
+        entry = asks.get_shown(key) or {}
+        if question and (not entry or asks.moved_on(entry, question)):
+            # Open, but not on screen yet: the bot shows it on its turn.
+            self.bot.send(t("ask.notyet"))
+            return True
+        if entry.get("answered"):
+            # Answered by a button a moment ago: the orchestrator is taking
+            # that answer, and this text must not replace it.
+            self.bot.send(t("ask.gone"))
+            return True
+        form = (question or {}).get("form") or ""
+        # A number the list does not have: the orchestrator would refuse it
+        # in the terminal, out of sight, and the question would go. It stays
+        # here, and the person picks again. A word goes on: a list may take
+        # one ("Enter to leave it out" is anything but a number, and Telegram
+        # sends no empty text).
+        if form.startswith("pick:") and text.isdigit() and not asks.option_in_range(question, text):
+            self.bot.delete(msg.get("message_id") or 0)
+            self.bot.send(t("ask.nooption"))
+            return True
+        if not asks.answer_ask(channel, text, (question or {}).get("id")):
+            self.bot.send(t("ask.gone"))
+            return True
+        # The answer takes the question's place, as a press does, and the
+        # typed message goes: otherwise the chat holds the question with its
+        # buttons, the reply below it and a confirmation below that. A bot
+        # may delete incoming messages in a private chat. A reply that is
+        # not one of the question's answers — neither yes nor no, a word for
+        # a list — is the orchestrator's to judge: it asks again, takes the
+        # word ("Enter to leave it out"), or refuses. The loop settles the
+        # message by its record then (settle_ask); the typed reply goes now.
+        # Shown as answered at once, a refused one would keep "✅ maybe".
+        if (form.startswith("yn") and text.lower() not in asks.YES_WORDS + asks.NO_WORDS) \
+                or (form.startswith("pick:") and not asks.option_in_range(question, text)):
+            self.bot.delete(msg.get("message_id") or 0)
+            return True
+        entry = asks.forget_ask(key, (asks.get_shown(key) or {}).get("msg"))
+        if entry:
+            asks.show_answered(self.bot, name, dict(question or {}, **entry), text)
+            self.bot.delete(msg.get("message_id") or 0)
+        else:
+            self.bot.send(asks.answered_text(name, question, text))
+        return True
 
     # --- commands -----------------------------------------------------------
     #
@@ -335,6 +333,10 @@ class Handler(object):
         self.bot.edit(message_id, text)
         holding.forget_screen(message_id)
 
+    def said_until(self, message_id):
+        # A message saying the laptop is held: it stays while the hold does.
+        sleep_warning.said_sleep(self.bot, message_id, read().get("until_ts") or 0)
+
     def cmd_menu(self, now=0):
         # In the main chat, with widgets on, the whole menu as a widget, which
         # works with phone access off; a topic's menu is its feature's card.
@@ -352,8 +354,7 @@ class Handler(object):
     def cmd_extend(self, now=0):
         until = holding.hold_for(HOLD_SECONDS, now or int(time.time()))
         log.info("the /extend command: deadline until %s", until)
-        sleep_warning.said_sleep(self.bot, self.bot.send(t("extended.plain", at=status_report.local_for_lang(until))),
-                   read().get("until_ts") or 0)
+        self.said_until(self.bot.send(t("extended.plain", at=status_report.local_for_lang(until))))
 
     def cmd_sleep(self, now=0):
         holding.release_hold(now or int(time.time()))
@@ -364,20 +365,6 @@ class Handler(object):
 
     def cmd_awake(self, now=0):
         self.screen(holding.keepawake_text(), holding.awake_keyboard())
-
-    # The sections live in the Mini App; their commands lead there, as /menu
-    # does, and without phone access to what the chat keeps.
-    def cmd_chrome(self, now=0):
-        self.cmd_menu(now)
-
-    def cmd_code(self, now=0):
-        self.cmd_menu(now)
-
-    def cmd_sclaude(self, now=0):
-        self.cmd_menu(now)
-
-    def cmd_settings(self, now=0):
-        self.cmd_menu(now)
 
     def cmd_phone(self, now=0):
         # The way back to the app when phone access is off: typed, as the
@@ -443,12 +430,12 @@ class Handler(object):
             log.info("the extend button for %d min: deadline until %s", seconds // 60, until)
             # The menu has done its job: it becomes the line saying so.
             self.result(message_id, t("extended.plain", at=status_report.local_for_lang(until)))
-            sleep_warning.said_sleep(self.bot, message_id, read().get("until_ts") or 0)
+            self.said_until(message_id)
         elif data_raw == "awake_forever":
             until = holding.hold_for(holding.FOREVER_SECONDS, now)
             log.info("the \"stay awake\" button: indefinite, deadline until %s", until)
             self.result(message_id, t("awake.forever.ok"))
-            sleep_warning.said_sleep(self.bot, message_id, read().get("until_ts") or 0)
+            self.said_until(message_id)
         elif data_raw == "awake_until":
             with locked() as st:
                 st["awaiting"] = "awake_until"
@@ -476,9 +463,7 @@ class Handler(object):
             # We clear an open question about the time: the person has left it
             # for a neighbouring button, and there is nothing left to expect an
             # answer for.
-            if read().get("awaiting"):
-                with locked() as st:
-                    st["awaiting"] = ""
+            holding.stop_awaiting()
             log.info("the \"let it sleep\" button: hold released, refusal for %d min",
                      state.REFUSAL_HOLDS // 60)
             self.result(message_id, t("awake.released"))
@@ -500,9 +485,7 @@ class Handler(object):
             # Returning to the menu also cancels an open question about the
             # time: otherwise the bot would silently swallow the next ordinary
             # message, taking it for an answer.
-            if read().get("awaiting"):
-                with locked() as st:
-                    st["awaiting"] = ""
+            holding.stop_awaiting()
             self.bot.edit(message_id, *menus.chat_menu(self.bot.thread))
         elif data_raw == "noop":
             pass          # a row caption, not a button
@@ -574,7 +557,7 @@ class Handler(object):
             chosen = repos.repo_choice()
             if chosen:
                 name = os.path.basename(chosen)
-                self.bot.edit(message_id, repos.repo_text(name), sessions.features_keyboard(name))
+                self.bot.edit(message_id, *sessions.features_screen(name))
             else:
                 self.bot.edit(message_id, t("repo.pick"), menus.repos_keyboard())
         elif data_raw == "svc_widgets":
@@ -640,7 +623,7 @@ class Handler(object):
             # changed choice.
             if was != path and services.code_running():
                 shell.run(units.command("restart", "code-server.service"))
-            self.bot.edit(message_id, repos.repo_text(name), sessions.features_keyboard(name))
+            self.bot.edit(message_id, *sessions.features_screen(name))
         elif data_raw.startswith("cfgset:"):
             # sclaude, and for review gh on every workflow, take seconds: off
             # the loop, so no other press or question waits on them. The
@@ -666,8 +649,7 @@ class Handler(object):
                 self.result(message_id, t("feat.opened", slug=status_report.escape(slug)))
             elif opened is None:
                 # The network's: the list stays, for a press once it is back.
-                self.bot.edit(message_id, repos.repo_text(name) + t("feat.topiclater"),
-                              sessions.features_keyboard(name))
+                self.bot.edit(message_id, *sessions.features_screen(name, t("feat.topiclater")))
             else:
                 # A card outside a topic: a button whose data could not carry
                 # the feature finds it by this message (card_press).
@@ -803,12 +785,9 @@ class Handler(object):
         question = asks.pending_ask(channel) if channel else None
         chosen = asks.option_label((question or {}).get("options"), reply)
         # The message shows one question; the channel may hold the next one
-        # by now — answered at the laptop, "Delete them?" is followed at once
-        # by "Force-delete it?", and the bot learns of it only on its turn. A
-        # press must not answer a question it was not shown.
+        # by now, and the bot learns of it only on its turn.
         entry = asks.get_shown(key, repo) if key else None
-        mark = (question.get("id") or question.get("asked") or 0) if question else None
-        if not channel or (entry and not entry.get("legacy") and entry.get("id") != mark) \
+        if not channel or asks.moved_on(entry, question) \
                 or not asks.answer_ask(channel, reply, (question or {}).get("id")):
             self.bot.answer(cid, t("ask.gone"))
             # A message the loop knows of is settled by it — into the answer
@@ -823,7 +802,7 @@ class Handler(object):
         # repository's feature list. The other answers replace the question
         # — work follows them, and its output will come in due course.
         if asks.is_back_option(chosen) and not self.bot.thread:
-            self.bot.edit(message_id, repos.repo_text(name), sessions.features_keyboard(name))
+            self.bot.edit(message_id, *sessions.features_screen(name))
             # A menu now, and the main chat keeps one.
             self.adopt(message_id)
         else:
@@ -894,7 +873,7 @@ class Handler(object):
             elif data_raw.startswith("ask:"):
                 answer, after = asks.widget_press(
                     self.bot, data_raw, message_id,
-                    back=lambda name: self.screen(repos.repo_text(name), sessions.features_keyboard(name)))
+                    back=lambda name: self.screen(*sessions.features_screen(name)))
             else:
                 answer = widgets.state(widgets.STALE)
         finally:

@@ -480,7 +480,7 @@ preview_ship() {
   url_file="$wt/.sclaude/local/feature/preview.url"
   rm -f "$url_file" "$log"
   ask_feed say "$(phase_line started deploy preview)"
-  history_add "$wt/.sclaude/local/feature/state.json" deploy.preview start
+  history_add "$state" deploy.preview start
   for ((try = 1; try <= PREVIEW_TRIES; try++)); do
     local deploy_rc=0
     SCLAUDE_BLOCK_AT="$at" SCLAUDE_VERCEL_URL_FILE="$url_file" SCLAUDE_DEPLOY_LOG="$log" \
@@ -497,9 +497,9 @@ preview_ship() {
       deploy_remember "$wt" preview
       state_set "$state" regression.preview.deploy_log null 2>/dev/null || true
       if [[ -s "$url_file" ]]; then
-        state_set "$wt/.sclaude/local/feature/state.json" regression.preview.url "$(< "$url_file")"
+        state_set "$state" regression.preview.url "$(< "$url_file")"
       fi
-      history_add "$wt/.sclaude/local/feature/state.json" deploy.preview done
+      history_add "$state" deploy.preview done
       ask_feed say "$(phase_line finished deploy preview)$([[ -s "$url_file" ]] && printf ' · %s' "$(< "$url_file")")"
       rm -f "$url_file" "$at"
       return 0
@@ -513,7 +513,7 @@ preview_ship() {
       # The topic's line is the phase's, with a sound; the terminal's names
       # the log right above it.
       alarm_here "  The preview deploy failed $PREVIEW_TRIES times — the log is above."
-      history_add "$wt/.sclaude/local/feature/state.json" deploy.preview failed
+      history_add "$state" deploy.preview failed
       ask_feed alarm "$(phase_line failed deploy preview) · $PREVIEW_TRIES tries, the log is in the terminal"
     fi
   done

@@ -22,15 +22,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAY = os.path.join(ROOT, "skills", "sdemo", "play.mjs")
 sys.path.insert(0, os.path.join(ROOT, "skills", "sdemo"))
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append(name)
-        print("FAIL %s\n  got:  %r\n  want: %r" % (name, got, want))
-    else:
-        print("ok   %s" % name)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def write(path, text):
@@ -62,7 +55,9 @@ def sigs(script):
     vp = src.index("const viewportOf")
     zone = src.index("const zoneOf")
     hand = src.index("function byHandOf(s)")
+    look = src.index("const lookOf")
     body = (src[vp:src.index(";\n", vp) + 2] + src[zone:src.index(";\n", zone) + 2]
+            + src[look:src.index(";\n", look) + 2]
             + src[hand:src.index("\n}\n", hand) + 3] + body)
     done = subprocess.run(["node", "--input-type=module", "-e", SIG % body, script],
                           capture_output=True, text=True)
@@ -175,4 +170,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-sys.exit(1 if failures else 0)
+finish()

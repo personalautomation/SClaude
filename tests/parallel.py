@@ -35,6 +35,7 @@ import tempfile
 import time
 import uuid
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 import benchlib  # noqa: E402 — shell functions found by name
 
 
@@ -46,12 +47,6 @@ def _cfg(path):
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def load(name):
@@ -795,9 +790,4 @@ check("friction-may-defer", "<deferred>" in body, True)
 check("steps-told-the-deferred-path", "<deferred>" in friction_note, True)
 check("verdict-knows-deferred", '"deferred"' in open(os.path.join(LIB, "core", "state.sh")).read(), True)
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s: want %r, got %r" % (name, want, got))
-    print("\n%d failed" % len(failures))
-    sys.exit(1)
-print("all passed")
+finish()

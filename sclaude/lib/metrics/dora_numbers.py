@@ -124,23 +124,29 @@ def window_metrics(deploys, shipped, failed, start, end):
     }
 
 
+local_midnight = metrics_extra.local_midnight
+
+
 def week_start(at):
     local = at.astimezone()
-    day = local.replace(hour=0, minute=0, second=0, microsecond=0)
-    return day - timedelta(days=day.weekday())
+    return local_midnight(local.date() - timedelta(days=local.weekday()))
 
 
 def weekly(deploys, shipped, now):
     """[(monday, deploys, median lead seconds or None)] for the last WEEKS,
     or from the first deploy's week when the history is shorter: weeks
     before anything was ever deployed are not weeks with no deploys."""
-    first = week_start(now) - timedelta(weeks=WEEKS - 1)
+    last = week_start(now).date()
+    first = last - timedelta(weeks=WEEKS - 1)
     if deploys and deploy_time(deploys[0]):
-        first = max(first, week_start(deploy_time(deploys[0])))
+        first = max(first, week_start(deploy_time(deploys[0])).date())
     out = []
-    for i in range((week_start(now) - first).days // 7 + 1):
-        a = first + timedelta(weeks=i)
-        b = a + timedelta(weeks=1)
+    # Counted in dates: two Mondays either side of a change of summer time
+    # are a whole number of weeks less an hour apart, and the current week
+    # fell off the charts.
+    for i in range((last - first).days // 7 + 1):
+        a = local_midnight(first + timedelta(weeks=i))
+        b = metrics_extra.week_end(a)
         n = sum(1 for d in deploys if deploy_time(d) and a <= deploy_time(d) < b)
         leads = [c["seconds"] for c in shipped if a <= c["shipped"] < b]
         out.append((a, n, median(leads) if leads else None))
@@ -150,8 +156,6 @@ def weekly(deploys, shipped, now):
 # Where a feature's time went, in the cycle's own terms: the four steps, then
 # the regression's three stages taken together.
 PARTS = STEPS + ("regression",)
-PART_NAMES = {"plan": "Plan", "code": "Code", "pr": "Pull request",
-              "review": "Review", "regression": "Regression"}
 
 
 def cycle_parts(rec):
@@ -277,8 +281,7 @@ def compute(repo, data, now=None):
 # what it cost. Each figure is over the same 30 days as DORA's unless it says
 # "all time"; the hero strip counts everything ever recorded.
 
-def ratio(part, whole):
-    return part / whole if whole else None
+ratio = metrics_extra.ratio
 
 
 def feature_of_branch(branch):
@@ -350,10 +353,14 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
     window_cost = cost(recent)
     changed = ((hist or {}).get("added", 0) + (hist or {}).get("removed", 0))
 
+    # The weeks the charts show, and each finished feature's size.
+    mondays = [w for w, _, _ in weekly(deploys, [], now)]
+    feature_sizes = metrics_extra.complexity(done, data.get("criteria") or {}, pulls)
     shipped_weeks = []
-    for monday, _, _ in weekly(deploys, [], now):
+    for monday in mondays:
+        end = metrics_extra.week_end(monday)
         n = sum(1 for r in done if "prod" in (r.get("deployed") or [])
-                and dora_sources.when(r.get("ended")) and monday <= dora_sources.when(r["ended"]) < monday + timedelta(weeks=1))
+                and dora_sources.when(r.get("ended")) and monday <= dora_sources.when(r["ended"]) < end)
         shipped_weeks.append((monday, n, None))
 
     ai_figures = metrics_extra.ai(sessions, records, data.get("issues") or {}, hist, dora_sources.when, since, now)
@@ -425,13 +432,9 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
         "criteria_issues": sum(1 for _, t in criteria.values() if t),
         "history": hist, "history_all": hist_all,
         "review_door": reviews.get("door"), "review_end_pct": reviews.get("end_pct"),
-        "norm": normalised(done, data.get("criteria") or {}, pulls, sessions, by_feature, reviewed,
-                           weekly(deploys, [], now), since, ai_figures),
-        "requirements": requirement_figures(done, data.get("requirements") or {}, sessions,
-                                            metrics_extra.complexity(done, data.get("criteria") or {}, pulls)),
-        "human": metrics_extra.human_ai(sessions, records,
-                                        metrics_extra.complexity(done, data.get("criteria") or {}, pulls),
-                                        [w for w, _, _ in weekly(deploys, [], now)], dora_sources.when),
+        "norm": normalised(done, feature_sizes, sessions, by_feature, reviewed, mondays, since, ai_figures),
+        "requirements": requirement_figures(done, data.get("requirements") or {}, sessions, feature_sizes),
+        "human": metrics_extra.human_ai(sessions, records, feature_sizes, mondays, dora_sources.when),
         "rounds_per_feature": metrics_extra.med([v["rounds"] for _, v in reviewed]),
         "threads_per_feature": metrics_extra.med([v["threads"] for _, v in reviewed]),
         "declined_share": ratio(sum(v["declined"] for _, v in reviewed), all_threads),
@@ -447,7 +450,7 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
         "code": metrics_extra.code_health(repo),
         "hygiene": metrics_extra.hygiene(data.get("issues") or {}, pulls),
         "ai": ai_figures,
-        "weekly": metrics_extra.weekly(sessions, [w for w, _, _ in weekly(deploys, [], now)], dora_sources.when),
+        "weekly": metrics_extra.weekly(sessions, mondays, dora_sources.when),
         "deferred_age": metrics_extra.deferred_age(dev_quality.deferred_files(repo), now),
     }
 
@@ -482,12 +485,12 @@ def requirement_figures(done, moves, sessions, sizes):
     return {
         "rows": rows[-10:],
         "covered": len(moved),
-        "significant": metrics_extra.ratio(sum(1 for m in moved if m["significant"]), len(moved)),
+        "significant": ratio(sum(1 for m in moved if m["significant"]), len(moved)),
         "significant_n": sum(1 for m in moved if m["significant"]),
-        "changed": metrics_extra.ratio(sum(1 for m in moved if m["changed"]), len(moved)),
+        "changed": ratio(sum(1 for m in moved if m["changed"]), len(moved)),
         "added": sum(m["added"] for m in moved),
         "added_median": metrics_extra.med([m["added"] for m in moved]),
-        "unclear": metrics_extra.ratio(len(unclear), len(measured)),
+        "unclear": ratio(len(unclear), len(measured)),
         "unclear_n": len(unclear), "planned": len(measured),
         "per_criterion": metrics_extra.med([rate for _, rate in measured]),
         "questions": metrics_extra.med([q for _, q in planned]),
@@ -497,12 +500,11 @@ def requirement_figures(done, moves, sessions, sizes):
     }
 
 
-def normalised(done, criteria, pulls, sessions, by_feature, reviewed, weeks, since, ai):
+def normalised(done, sizes, sessions, by_feature, reviewed, mondays, since, ai):
     """The figures that scale with a feature's size, divided by it
     (metrics_extra.complexity): per standard feature rather than per feature,
     and the weekly slices weighted by the size of what each week delivered or
     had in work. Features that cannot be sized are left out, and counted."""
-    sizes = metrics_extra.complexity(done, criteria, pulls)
 
     def unit(feature):
         return (sizes.get(feature) or {}).get("unit")
@@ -511,13 +513,13 @@ def normalised(done, criteria, pulls, sessions, by_feature, reviewed, weeks, sin
         return dora_sources.when(r.get("ended"))
     shipped = [r for r in done if "prod" in (r.get("deployed") or []) and ended(r)]
     weekly_shipped, weekly_work, weekly_spend = [], [], []
-    for monday, _, _ in weeks:
-        end = monday + timedelta(weeks=1)
+    for monday in mondays:
+        end = metrics_extra.week_end(monday)
         units = sum(unit(r["feature"]) or 0 for r in shipped if monday <= ended(r) < end)
-        active = {s.get("feature") for s in sessions
-                  if dora_sources.when(s.get("start")) and monday <= dora_sources.when(s["start"]) < end}
-        spend = sum(s.get("cost") or 0 for s in sessions
-                    if dora_sources.when(s.get("start")) and monday <= dora_sources.when(s["start"]) < end)
+        mine = [s for s in sessions
+                if dora_sources.when(s.get("start")) and monday <= dora_sources.when(s["start"]) < end]
+        active = {s.get("feature") for s in mine}
+        spend = sum(s.get("cost") or 0 for s in mine)
         weekly_shipped.append((monday, units or None, None))
         weekly_work.append((monday, sum(unit(f) or 0 for f in active) or None, None))
         weekly_spend.append((monday, spend / units if units else None, None))

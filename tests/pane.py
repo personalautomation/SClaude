@@ -37,12 +37,8 @@ import time
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIB = os.path.join(ROOT, "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 tmp = tempfile.mkdtemp()
@@ -607,8 +603,4 @@ got = subprocess.run(["bash", "-c", 'source "%s/core/pane.sh"; claude() { echo "
                      capture_output=True, text=True).stdout.split()
 check("phone-flag-not-in-the-session", got, ["[]", "[1]"])
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

@@ -38,7 +38,12 @@ import glob
 import json
 import os
 import re
+import sys
 from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
+import dora_store  # noqa: E402
 
 ROOT = os.path.expanduser("~/.claude/projects")
 
@@ -283,11 +288,7 @@ def sessions(repo, cache_path, root=None):
     of the product, each read again only when it changed since the cache."""
     root = root or ROOT
     base = project_name(os.path.realpath(repo))
-    try:
-        with open(cache_path, encoding="utf-8") as fh:
-            cache = json.load(fh)
-    except (OSError, ValueError):
-        cache = {}
+    cache = dora_store.load(cache_path, {})
     out, fresh = [], {}
     dirs = [d for d in glob.glob(os.path.join(glob.escape(root), glob.escape(base) + "*"))
             if os.path.isdir(d)]
@@ -343,10 +344,7 @@ def sessions(repo, cache_path, root=None):
                 item["session"] = became[item["session"]]
             out.append(item)
     try:
-        tmp = cache_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(fresh, fh)
-        os.replace(tmp, cache_path)
+        dora_store.save(cache_path, fresh)
     except OSError:
         pass
     return out

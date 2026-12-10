@@ -70,11 +70,11 @@ def tile(label, value, sub, lvl, delta, raw=None, mode="", scales=False):
 
 def delta_text(cur, prev, fmt):
     if cur is None or prev is None:
-        return "no earlier 30 days to compare" if prev is None else ""
+        return "no earlier %d days to compare" % dora_numbers.WINDOW if prev is None else ""
     if abs(cur - prev) < 1e-9:
-        return "same as the 30 days before"
+        return "same as the %d days before" % dora_numbers.WINDOW
     word = "down" if cur < prev else "up"
-    return "%s from %s the 30 days before" % (word, fmt(prev))
+    return "%s from %s the %d days before" % (word, fmt(prev), dora_numbers.WINDOW)
 
 
 def short_span(seconds):
@@ -162,7 +162,7 @@ def stacked(features):
     if not features:
         return "<p class=empty>No finished feature of this product in sclaude's records yet.</p>"
     return stacked_rows([(name, part) for name, part, _ in reversed(features)],
-                        dora_numbers.PARTS, dora_numbers.PART_NAMES, span, "Cycle time by step")
+                        dora_numbers.PARTS, STEP_NAMES, span, "Cycle time by step")
 
 
 def stacked_rows(rows, keys, names, fmt, label):

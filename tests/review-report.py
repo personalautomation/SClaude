@@ -23,14 +23,8 @@ sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import review_report  # noqa: E402
 
-failed = 0
-
-
-def check(name, got, want):
-    global failed
-    if got != want:
-        failed += 1
-        print("FAIL %s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 BASE = 4264149000
@@ -590,6 +584,9 @@ check("night-minor-declined", fate((NIGHT_MINOR + " style only.", "User")), "no 
 import pr_context  # noqa: E402
 check("night-minor-decision", pr_context.decline_of(
     [{"body": NIGHT_MINOR + " style only.", "author": {"__typename": "User"}}]), "style only.")
+# A decline with nothing after its colon is still a decline.
+check("bare-decline-decides", pr_context.decline_of(
+    [{"body": "Left as it is:", "author": {"__typename": "User"}}]), "left as it is")
 
 # The night check reads the thread fresh and takes it only when its one comment
 # is a bot's or ends with the local review's signature: the prompt spells it.
@@ -632,6 +629,4 @@ check("command", 'review-report) shift; cmd_review_report "$(slugify "${1:-}")" 
 with open(os.path.join(ROOT, "statusline.py")) as fh:
     check("statusline-leaves-the-cost", '"cost_usd": cost' in fh.read(), True)
 
-if failed:
-    sys.exit(1)
-print("All checks passed.")
+finish()

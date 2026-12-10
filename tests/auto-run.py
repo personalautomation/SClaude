@@ -47,12 +47,8 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import auto_queue  # noqa: E402
 import session_end  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def issue(number, title="t", blockers=(), children=0, parent=None, mine=False, state="OPEN"):
@@ -564,8 +560,4 @@ auto_candidates "$PWD/c2" fresh && python3 -c 'import json,sys; print(len(json.l
 check("auto_candidates: the record's assignees later in a run, none on a fresh start",
       out.splitlines()[-2:], ["1", "5"])
 
-if failures:
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    sys.exit(1)
-print("ok: auto mode")
+finish()

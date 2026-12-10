@@ -17,12 +17,8 @@ ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 LIB = os.path.join(ROOT, "sclaude", "lib")
 PY = os.path.join(LIB, "improve", "workshop.py")
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def git(where, *args, check_=True):
@@ -670,7 +666,4 @@ export SCLAUDE_SESSION=%(session)s
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-for name, got, want in failures:
-    print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-print("ok" if not failures else "%d failed" % len(failures))
-sys.exit(1 if failures else 0)
+finish()

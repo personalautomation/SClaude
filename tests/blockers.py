@@ -33,12 +33,8 @@ sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from blockers import open_blockers  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def blocked_by(*pairs):
@@ -339,8 +335,4 @@ check("gate is silent with nothing open", out.strip(), "START")
 out, _ = run(["bash", "-c", GATE.replace("NUMBER", "61")], broken, "")
 check("gate is silent when gh fails", out.strip(), "START")
 
-for name, want, got in failures:
-    print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-if failures:
-    sys.exit(1)
-print("ok")
+finish()

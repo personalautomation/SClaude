@@ -25,14 +25,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from keepawake import units  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    print(("PASS  " if got == want else "FAIL  ") + name)
-    if got != want:
-        failures.append(name)
-        print("  want: %r\n  got:  %r" % (want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def read(*path):
@@ -118,7 +112,4 @@ sockets = re.search(r"<key>Sockets</key>\s*<dict>\s*<key>([^<]+)</key>",
 check("the gate takes the socket sclaude.gate.plist declares",
       bool(found and sockets) and found.group(1) == sockets.group(1), True)
 
-if failures:
-    print("\n%d failed" % len(failures))
-    sys.exit(1)
-print("\nall passed")
+finish()

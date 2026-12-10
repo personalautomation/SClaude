@@ -13,11 +13,11 @@
 #
 # A module of its own, as notices.py, which is handed it (check's keys): the
 # bot's file is long.
-import json
 import os
 import re
 
 from keepawake.i18n import t
+from keepawake import notices
 from keepawake.notices import OWN_ICON
 
 # Named on sclaude's side too: REVIEW_SAID_FILE in sclaude/lib/review/local_review.sh.
@@ -69,27 +69,16 @@ def keyboard(kind, said="", confirm=False):
 
 
 def _path(channel):
-    return os.path.join(channel, "notes", BUTTONS_FILE)
+    return os.path.join(channel, notices.NOTES_DIR, BUTTONS_FILE)
 
 
 def load(channel):
-    try:
-        with open(_path(channel), encoding="utf-8") as fh:
-            rec = json.load(fh)
-        return rec if isinstance(rec, dict) and rec.get("message_id") else {}
-    except (OSError, ValueError):
-        return {}
+    rec = notices.read_json(_path(channel))
+    return rec if rec.get("message_id") else {}
 
 
 def save(channel, rec):
-    path = _path(channel)
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + ".new", "w", encoding="utf-8") as fh:
-            json.dump(rec, fh)
-        os.replace(path + ".new", path)
-    except OSError:
-        pass
+    notices.write_json(_path(channel), rec)
 
 
 def drop(bot, channel):
@@ -117,16 +106,6 @@ def buttons_for(lines):
     return keyboard(kind) if kind else None
 
 
-def alive(pid):
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except (ValueError, TypeError, ProcessLookupError):
-        return False
-    except PermissionError:
-        return True
-
-
 def say(channel, word):
     """The word for sclaude, whole or not at all."""
     path = os.path.join(channel, SAID_FILE)
@@ -139,7 +118,7 @@ def say(channel, word):
         return False
 
 
-def press(bot, channels, message_id, data, is_alive=alive):
+def press(bot, channels, message_id, data, is_alive=notices.pid_exists):
     """A press on a review button: the toast to answer it with. channels:
     the features' channel directories."""
     channel = next((ch for ch in channels if load(ch).get("message_id") == message_id), "")

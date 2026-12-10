@@ -42,13 +42,9 @@ import _path  # noqa: E402,F401
 import review_blocks  # noqa: E402
 import local_review  # noqa: E402
 
-failures = []
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main"]
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
 
 
 def git(cwd, *args):
@@ -610,9 +606,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-for name, want, got in failures:
-    print("FAIL %s: want %r, got %r" % (name, want, got))
-if failures:
-    print("%d failed" % len(failures))
-    sys.exit(1)
-print("review-blocks: ok")
+finish()

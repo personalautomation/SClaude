@@ -334,15 +334,18 @@ regression_gate() {
     # Unknown counts as moved (deploy_unchanged is false on no record), and a
     # redeploy that fails is the stage's red below: a run against the old
     # address answers a question nobody asked.
+    #
+    # A deploy that fails is the stage's red, fixed the way a red run is:
+    # its session told which command failed (preview_ship records it), the
+    # attempts counted, the deploy tried again on the fix.
+    local deploy_failed=""
     if [[ "$stage" == "preview" ]] && ! deploy_unchanged "$wt" preview; then
       echo ""
       info "  The branch moved since its preview was deployed — deploying it again."
       preview_apply_migrations "$wt" || true
+      preview_ship "$wt" || deploy_failed=1
     fi
-    # A deploy that fails is the stage's red, fixed the way a red run is:
-    # its session told which command failed (preview_ship records it), the
-    # attempts counted, the deploy tried again on the fix.
-    if [[ "$stage" == "preview" ]] && ! deploy_unchanged "$wt" preview && ! preview_ship "$wt"; then
+    if [[ -n "$deploy_failed" ]]; then
       rc=1
       only=""
       state_set "$state" "regression.$stage.failed_at" "the deploy"
@@ -450,8 +453,7 @@ regression_gate() {
       info "  A test that does not come right in two goes usually means the wrong"
       info "  thing is being fixed — which is why the limit stops here rather than"
       info "  spending a third session on the same guess."
-      local failed_part
-      failed_part="$(state_get "$state" "regression.$stage.failed_at" 2>/dev/null || true)"
+      local failed_part="$red_at"
       [[ -n "$failed_part" && "$failed_part" != "null" ]] || failed_part="a part"
       if [[ "$failed_part" == "the deploy" ]]; then
         info "  Failed on: the deploy. Its output was in the terminal above."
@@ -530,11 +532,9 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
     if [[ "$frc" -eq 4 ]]; then
       fixed_here=1
       fix_status_set "$state" "$stage" orchestrator-fixed
-      local ofix
-      ofix="$(state_get "$state" "regression.$stage.orchestrator_fixes" 2>/dev/null || echo 0)"
-      [[ "$ofix" =~ ^[0-9]+$ ]] || ofix=0
-      state_set "$state" "regression.$stage.orchestrator_fixes" "$((ofix + 1))"
-      if [[ "$ofix" -lt "$REGRESSION_MAX_ATTEMPTS" ]]; then
+      # ofixes, read above this round: the fixing session does not write it.
+      state_set "$state" "regression.$stage.orchestrator_fixes" "$((ofixes + 1))"
+      if [[ "$ofixes" -lt "$REGRESSION_MAX_ATTEMPTS" ]]; then
         state_set "$state" "regression.$stage.attempts" "$attempts"
       fi
       echo ""

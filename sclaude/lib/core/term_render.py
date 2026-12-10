@@ -36,6 +36,7 @@
 # usage error.
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -56,6 +57,8 @@ def cut_sessions(body):
         return (b"\x1b[0m\r\n[a Claude session ran here, in this window: %s; "
                 b"what it showed is in its transcript]\r\n" % session.encode())
     return SKIP.sub(stand_in, body)
+
+
 # Deep enough for a day of a session; tmux keeps it in memory only while the
 # render runs.
 HISTORY = 5000000
@@ -99,7 +102,7 @@ def play(body, cols, rows):
         # stty raw: the pane's own line discipline must not turn the
         # recording's \r\n into anything else.
         inner = "stty raw -echo; cat %s; tmux -L %s wait-for -S played; sleep 600" % (
-            shlex_quote(feed), socket)
+            shlex.quote(feed), socket)
         subprocess.run(tmux + ["new-session", "-d", "-x", str(cols), "-y", str(rows),
                                "-s", "r", inner],
                        check=True, capture_output=True, timeout=30)
@@ -111,10 +114,6 @@ def play(body, cols, rows):
     finally:
         subprocess.run(["tmux", "-L", socket, "kill-server"], capture_output=True)
         shutil.rmtree(work, ignore_errors=True)
-
-
-def shlex_quote(text):
-    return "'" + text.replace("'", "'\\''") + "'"
 
 
 def tidy(text):

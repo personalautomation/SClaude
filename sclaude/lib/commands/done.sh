@@ -31,24 +31,25 @@ cmd_done() {
   unset SCLAUDE_DONE_RETRO_RAN
   [[ -n "$slug" ]] || die "name the feature: $SELF done <name>"
   wt="$(feature_worktree "$slug")" || die "no such feature: $slug"
-  branch="$(state_get "$wt/.sclaude/local/feature/state.json" branch)" || die "the state carries no branch"
+  local state="$wt/.sclaude/local/feature/state.json"
+  branch="$(state_get "$state" branch)" || die "the state carries no branch"
   # The retrospective and the clean-up come after any ship: a ship question
   # a pass cut off left marked is not pending any more (position).
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.shipping null 2>/dev/null || true
+  state_set "$state" prod_pass.shipping null 2>/dev/null || true
   # Nor is an epilogue a cut-off pass was on its way into (position).
-  state_set "$wt/.sclaude/local/feature/state.json" prod_pass.epilogue null 2>/dev/null || true
+  state_set "$state" prod_pass.epilogue null 2>/dev/null || true
 
   IFS=$'\t' read -r merged pr < <(gh pr view "$branch" --repo "$(git -C "$REPO" remote get-url origin)" \
     --json state,number --jq '[.state, .number] | @tsv' 2>/dev/null) || true
-  local no_change; no_change="$(state_get "$wt/.sclaude/local/feature/state.json" no_change 2>/dev/null || true)"
+  local no_change; no_change="$(state_get "$state" no_change 2>/dev/null || true)"
   # A feature built in parts (parts.sh): its parts' branches go with it,
   # read now — the state goes with the tree.
   local part_branches=""
-  declare -F parts_branches >/dev/null && part_branches="$(parts_branches "$wt/.sclaude/local/feature/state.json")"
+  declare -F parts_branches >/dev/null && part_branches="$(parts_branches "$state")"
   # The tip the branch was moved off onto main after the merge: the parts are
   # under it, no longer under the branch (branches_parts_delete).
-  local aligned_off; aligned_off="$(state_get "$wt/.sclaude/local/feature/state.json" aligned_off 2>/dev/null || true)"
-  local issue; issue="$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null || true)"
+  local aligned_off; aligned_off="$(state_get "$state" aligned_off 2>/dev/null || true)"
+  local issue; issue="$(state_get "$state" issue 2>/dev/null || true)"
   [[ "$no_change" == "true" || "$merged" == "MERGED" ]] \
     || die "the PR for $branch is not merged (state: ${merged:-not found}). Cleaning up comes after the merge."
 
@@ -98,7 +99,7 @@ cmd_done() {
   # Said to a fresh run below, which then does not ask about it again: only a
   # retrospective that ran to its end, here or in the run before.
   local retro_flag=""
-  if [[ -n "$retro_ran_here" ]] || retro_ran "$wt/.sclaude/local/feature/state.json"; then
+  if [[ -n "$retro_ran_here" ]] || retro_ran "$state"; then
     retro_flag=retro
   fi
 
@@ -125,7 +126,7 @@ cmd_done() {
   # change has given it a change: the feature goes to its pull-request step,
   # the way a merged one goes back there (retro_reopen).
   # Only for its commits: uncommitted work is no_change_settle's to refuse.
-  local state="$wt/.sclaude/local/feature/state.json" retro_to
+  local retro_to
   retro_to="$(state_get "$state" retro.project_to 2>/dev/null || true)"
   if [[ "$no_change" == "true" && -n "$retro_to" && "$retro_to" != "null" ]] \
      && [[ -z "$(worktree_dirt "$wt")" ]] && ! no_change_feature "$wt" >/dev/null; then
@@ -246,7 +247,7 @@ cmd_done() {
   # We append the summary before the clean-up: state.json lives inside the
   # worktree and will disappear with it, and there will be nothing left to
   # assemble it from.
-  state_set "$wt/.sclaude/local/feature/state.json" cleaned true
+  state_set "$state" cleaned true
   issue_sync "$wt"
 
   # And the cycle's own record, for the same reason and in the same window.

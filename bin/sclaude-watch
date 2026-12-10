@@ -57,8 +57,7 @@ norm() {
 notify() {
   [[ -z "${SCLAUDE_WATCH_QUIET:-}" ]] || return 0
   [[ -x "$NOTIFY" ]] || return 0
-  local wt; wt="$(field "${WATCH_FILE:-}" worktree || true)"
-  "$NOTIFY" ${wt:+--in "$wt"} --as "$(field "${WATCH_FILE:-}" feature || true)" "$@" 2>/dev/null || true
+  "$NOTIFY" ${WATCH_IN:+--in "$WATCH_IN"} --as "$WATCH_AS" "$@" 2>/dev/null || true
 }
 
 # Whether the run a watch names (watch_run_mark) still goes: its pid alive and
@@ -70,30 +69,39 @@ run_alive() {
   proc_cmdline "$1" | grep -Eq '(^|[/ ])sclaude( |$)'
 }
 
-# One value out of a watch file. Silent and empty on anything unexpected: a
-# half-written file must not take the whole sweep down with it.
-field() {
-  python3 - "$1" "$2" <<'PY' 2>/dev/null
+# Values out of a watch file, one python for them all: each on a line of its
+# own, in the order asked, empty where the key is missing or null. Silent on
+# anything unexpected: a half-written file reads as empty, and must not take
+# the whole sweep down with it.
+#
+#   fields <file> <key>...    (a key may be dotted: columns.back)
+fields() {
+  python3 - "$@" <<'PY' 2>/dev/null
 import json, sys
 try:
     with open(sys.argv[1]) as fh:
-        value = json.load(fh)
-    for key in sys.argv[2].split("."):
-        value = value[key]
+        data = json.load(fh)
 except Exception:
-    sys.exit(1)
-if value is None:
-    sys.exit(1)
-print(value)
+    data = {}
+for path in sys.argv[2:]:
+    value = data
+    try:
+        for key in path.split("."):
+            value = value[key]
+    except Exception:
+        value = None
+    print("" if value is None else str(value).replace("\n", " "))
 PY
 }
 
-# Writes one value back. The same shape as state_set in sclaude/lib/core/state.sh,
-# and deliberately so — these are the same files, read by the same code.
+
+# Writes values back, in one write: `set_field <file> <key> <value>...`. The
+# same shape as state_set in sclaude/lib/core/state.sh, and deliberately so —
+# these are the same files, read by the same code.
 set_field() {
-  PYTHONPATH="$CORE" python3 - "$1" "$2" "$3" <<'PY' 2>/dev/null
+  PYTHONPATH="$CORE" python3 - "$@" <<'PY' 2>/dev/null
 import json, sys
-path, key, raw = sys.argv[1], sys.argv[2], sys.argv[3]
+path, pairs = sys.argv[1], sys.argv[2:]
 import state_file
 state_file.lock(path)
 try:
@@ -101,19 +109,16 @@ try:
         data = json.load(fh)
 except Exception:
     data = {}
-if raw.isdigit():
-    value = int(raw)
-elif raw in ("true", "false"):
-    value = raw == "true"
-elif raw == "null":
-    value = None
-else:
-    value = raw
-node = data
-parts = key.split(".")
-for part in parts[:-1]:
-    node = node.setdefault(part, {})
-node[parts[-1]] = value
+for key, raw in zip(pairs[::2], pairs[1::2]):
+    if raw.isdigit():
+        value = int(raw)
+    else:
+        value = {"true": True, "false": False, "null": None}.get(raw, raw)
+    node = data
+    parts = key.split(".")
+    for part in parts[:-1]:
+        node = node.setdefault(part, {})
+    node[parts[-1]] = value
 state_file.write(path, data)
 PY
 }
@@ -229,7 +234,7 @@ notes_since() {
 
 # Hands the feature's pull request over, through sclaude in the project.
 #
-#   handoff <watch file> <slug>
+#   handoff <watch file> <slug> <root> <handoff recorded>
 #
 # Prints what to tell, as a word on the first line and sclaude's own words
 # after it — `handed`, `partial` or `waiting` — or nothing when there is
@@ -245,9 +250,8 @@ notes_since() {
 # armed before the project root was recorded have no `root`, and are left to
 # sclaude as before.
 handoff() {
-  local file="$1" slug="$2" root out rc=0
-  root="$(field "$file" root)" || return 0
-  [[ -d "$root" && -x "$SCLAUDE" ]] || return 0
+  local file="$1" slug="$2" root="$3" recorded="$4" out rc=0
+  [[ -n "$root" && -d "$root" && -x "$SCLAUDE" ]] || return 0
   out="$(cd "$root" && "$SCLAUDE" _handoff "$slug" 2>&1)" || rc=$?
   # sclaude's words without colour codes and blank lines, for the message.
   out="$(sed -e 's/\x1b\[[0-9;]*m//g' -e 's/^ *//' -e '/^$/d' <<< "$out" | head -n 8)"
@@ -256,7 +260,7 @@ handoff() {
     # Done before — by sclaude in a terminal, which told the person there.
     3) set_field "$file" handoff done ;;
     2) set_field "$file" handoff gone ;;
-    4) [[ "$(field "$file" handoff || true)" == partial ]] && return 0
+    4) [[ "$recorded" == partial ]] && return 0
        set_field "$file" handoff partial
        printf 'partial\n%s\n' "$out" ;;
     *) printf 'waiting\n%s\n' "$out" ;;
@@ -266,28 +270,29 @@ handoff() {
 # One feature. Looks, compares with what was recorded, and tells if it changed.
 look() {
   local file="$1" slug issue repo pr was now notes qa_file
+  # Everything this look reads before the hand-off, in one read. `merge` is
+  # the one value read later: the hand-off itself writes it (cmd_handoff).
+  #
+  # The columns are empty where the project declares no such column: then no
+  # move is a pass or a return, and every one is reported as a plain move
+  # below. Backlog is a hand-back as much as In progress is; absent on watches
+  # armed before it was recorded, and on boards that name no backlog column.
+  local QA_BACK QA_BACKLOG QA_DONE QA_IN columns wt run root recorded since
+  { read -r slug; read -r issue; read -r repo; read -r was; read -r pr
+    read -r QA_BACK; read -r QA_BACKLOG; read -r QA_DONE; read -r QA_IN
+    read -r columns; read -r wt; read -r run; read -r root; read -r recorded
+    read -r since
+  } < <(fields "$file" feature issue repo status pr \
+          columns.back columns.backlog columns.done columns.qa \
+          columns worktree run root handoff since)
+  [[ -n "$slug" && -n "$issue" && -n "$repo" ]] || return 0
   # The watch being looked at, for notify.
-  WATCH_FILE="$file"
-
-  slug="$(field "$file" feature)" || return 0
-  issue="$(field "$file" issue)" || return 0
-  repo="$(field "$file" repo)" || return 0
-  was="$(field "$file" status || true)"
-  pr="$(field "$file" pr || true)"
-  # Empty when the project declares no such column: then no move is a pass or
-  # a return, and every one is reported as a plain move below.
-  local QA_BACK QA_BACKLOG QA_DONE QA_IN
-  QA_BACK="$(field "$file" columns.back || true)"
-  # Backlog is a hand-back as much as In progress is. Absent on watches armed
-  # before it was recorded, and on boards that name no backlog column.
-  QA_BACKLOG="$(field "$file" columns.backlog || true)"
-  QA_DONE="$(field "$file" columns.done || true)"
-  QA_IN="$(field "$file" columns.qa || true)"
+  WATCH_AS="$slug" WATCH_IN="$wt"
   # A watch armed before the names moved into .sclaude/config.json has no `columns`
   # at all. Those were the names every board was assumed to have then, and
   # the watch was armed against them; without this, a pass or a return on an
   # old watch would be reported as a plain move and its comments not kept.
-  if ! field "$file" columns >/dev/null; then
+  if [[ -z "$columns" ]]; then
     QA_BACK="In progress"
     QA_DONE="Done"
   fi
@@ -303,25 +308,26 @@ look() {
   # is the run still going, where one lives (watch_run_mark) — not promised to
   # merge: it may be held or stop — else the next run; and nobody is asked to
   # start a sclaude that is running (an empty `carry_on`). Asked in Done alone,
-  # the one place these words are read.
+  # after a hand-off, the one place these words are read.
   local handed="" said="" ready
   local next_run="sclaude merges it on its next run — sclaude $slug"
   local carry_on=$'\nContinue with: sclaude '"$slug"
   if [[ -n "$QA_DONE" && "$(norm "$now")" == "$(norm "$QA_DONE")" ]]; then
-    if run_alive "$(field "$file" run || true)"; then
+    if run_alive "$run"; then
       next_run="the sclaude running for it takes it from here — sclaude $slug" carry_on=""
     fi
-    case "$(field "$file" handoff || true)" in
+    case "$recorded" in
       done|gone) ;;
-      *) said="$(handoff "$file" "$slug")"
+      *) said="$(handoff "$file" "$slug" "$root" "$recorded")"
          handed="${said%%$'\n'*}"
          [[ "$said" == *$'\n'* ]] && said="${said#*$'\n'}" || said="" ;;
     esac
-  fi
-  if [[ "$(field "$file" merge || true)" == auto ]]; then
-    ready="PR #$pr is out of draft and stays with its author, and its conversation has the summary for the merge. \`merge\` is auto: $next_run"
-  else
-    ready="PR #$pr is out of draft, in ${QA_BACKLOG:-the backlog}, unassigned, and its conversation has the summary for the merge."
+    if [[ "$handed" != handed ]]; then :
+    elif [[ "$(fields "$file" merge)" == auto ]]; then
+      ready="PR #$pr is out of draft and stays with its author, and its conversation has the summary for the merge. \`merge\` is auto: $next_run"
+    else
+      ready="PR #$pr is out of draft, in ${QA_BACKLOG:-the backlog}, unassigned, and its conversation has the summary for the merge."
+    fi
   fi
 
   if [[ "$(norm "$now")" == "$(norm "$was")" ]]; then
@@ -337,17 +343,21 @@ $said" ;;
     return 0
   fi
 
-  set_field "$file" status "$now"
-  # Anywhere but Done, the next acceptance is a new hand-off: the work came
-  # back, and the head QA accepts next is not the one handed over.
-  [[ "$(norm "$now")" == "$(norm "$QA_DONE")" ]] || set_field "$file" handoff null
+  # The move is written with its verdict, below, in one write — for a return
+  # too, after gh's slow read of the notes: a run killed there leaves the old
+  # column, and the next look does the whole return again (a notice twice at
+  # worst; written first, the return would be lost). Decided 2026-12-10. Anywhere but
+  # Done, the next acceptance is a new hand-off: the work came back, and the
+  # head QA accepts next is not the one handed over.
+  local moved=(status "$now")
+  [[ "$(norm "$now")" == "$(norm "$QA_DONE")" ]] || moved+=(handoff null)
 
   # Compared without case or surrounding spaces, as sclaude's column_is does:
   # the names in the watch file come from .sclaude/config.json, typed apart from the
   # board. A name that is empty stays empty, and so never matches.
   case "$(norm "$now")" in
     "$(norm "$QA_DONE")")
-      set_field "$file" verdict done
+      set_field "$file" "${moved[@]}" verdict done
       # Moved by a run that is still going (an empty `carry_on`): it says so
       # where it runs and takes it on itself — told here only when this
       # timer's hand-off came back half done, which the run does not ask about
@@ -364,14 +374,14 @@ $said}$carry_on"
     "$(norm "${QA_IN:-$QA_DONE}")")
       # Back into QA after a detour: the wait simply goes on. Nothing to tell,
       # and the verdict of the detour means nothing any more.
-      set_field "$file" verdict null
+      set_field "$file" "${moved[@]}" verdict null
       ;;
     "$(norm "$QA_BACK")"|"$(norm "${QA_BACKLOG:-$QA_BACK}")")
       # Back into progress means QA found something, and what they found is in
       # the comments — on the issue, and on the pull request. We save them beside the watch file so the review step can
       # be handed them verbatim rather than a summary of them.
       qa_file="${file%.json}.qa.md"
-      notes="$(notes_since "$repo" "$issue" "$pr" "$(field "$file" since || echo '1970-01-01T00:00:00+00:00')")"
+      notes="$(notes_since "$repo" "$issue" "$pr" "${since:-1970-01-01T00:00:00+00:00}")"
       # The file is replaced on every return, empty notes included. Writing it
       # only when there is something to write left the previous round's
       # complaints in place — and this round's verdict beside them, so the next
@@ -382,19 +392,19 @@ $said}$carry_on"
       if [[ -n "$notes" ]]; then
         printf '%s\n' "$notes" > "$qa_file"
       fi
-      set_field "$file" verdict returned
+      set_field "$file" "${moved[@]}" verdict returned
       notify "Issue #$issue went back to $now — returned to development.
 What was said since${pr:+ (issue and PR #$pr)} is kept for the review step.
 Pick it up with: sclaude $slug${notes:+
 
-$(head -c 600 <<< "$notes")}"
+$(head -c 600 <<< "$notes" | iconv -c -f UTF-8 -t UTF-8)}"
       ;;
     *)
       # Some other column. Nobody's verdict lives there while QA has the
       # feature, so it is called what it is — unexpected — and the person is
       # asked to set the status properly. We keep watching: the next move is
       # what counts, and it is their board to fix.
-      set_field "$file" verdict other
+      set_field "$file" "${moved[@]}" verdict other
       notify "Issue #$issue moved to '$now' — unexpected while waiting for QA.
 Please set the ticket status: ${QA_DONE:-Done} if it is accepted, ${QA_BACK:-In progress}${QA_BACKLOG:+ or $QA_BACKLOG} if it needs work."
       ;;

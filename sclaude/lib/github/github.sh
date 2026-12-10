@@ -43,13 +43,13 @@ pr_milestone() {
   repo="$(gh_repo)" || return 0
   [[ -n "$repo" ]] || return 0
 
+  candidates="$(python3 "$LIB/github/pr_handoff.py" milestones "$wt" "$number" "$issue" 2>/dev/null)" || candidates=""
+  [[ -n "$candidates" ]] || return 0
   # A PR is an issue too, and its milestone is in the same field, so we read it
   # with the same request as an issue's. We still write through `gh pr edit`: it
   # looks a milestone up by name, whereas a PATCH on issues accepts only its
   # number, which we do not have.
   current="$(gh api "repos/$repo/issues/$number" --jq '.milestone.title // ""' 2>/dev/null)" || current=""
-  candidates="$(python3 "$LIB/github/pr_handoff.py" milestones "$wt" "$number" "$issue" 2>/dev/null)" || candidates=""
-  [[ -n "$candidates" ]] || return 0
 
   if [[ -n "$current" ]]; then
     grep -qxF "$current" < <(cut -f1 <<<"$candidates") \
@@ -367,24 +367,17 @@ open_ = [m for page in pages if isinstance(page, list) for m in page
 open_.sort(key=lambda m: m.get("due_on") or "9999")
 print(open_[0]["title"] if open_ else "")')"
 
-  local -a args=(
-    --repo "$repo"
-    --title "$title"
-    --body-file -
-    --assignee "@me"
-  )
-  # The project's, from `board.issue` in .sclaude/config.json; absent means none.
-  [[ -n "${ISSUE_LABEL:-}" ]] && args+=(--label "$ISSUE_LABEL")
-  [[ -n "${ISSUE_TYPE:-}" ]] && args+=(--type "$ISSUE_TYPE")
+  local -a args=(--repo "$repo" --title "$title" --body-file - --assignee "@me") fields=()
   [[ -n "$milestone" ]] && args+=(--milestone "$milestone")
+  # The project's, from `board.issue` in .sclaude/config.json; absent means none.
+  [[ -n "${ISSUE_LABEL:-}" ]] && fields+=(--label "$ISSUE_LABEL")
+  [[ -n "${ISSUE_TYPE:-}" ]] && fields+=(--type "$ISSUE_TYPE")
 
-  url="$(gh issue create "${args[@]}" < <(issue_body) 2>/dev/null)" || url=""
+  url="$(gh issue create "${args[@]}" "${fields[@]}" < <(issue_body) 2>/dev/null)" || url=""
 
   # The label or the type may not have been found — gh then refuses entirely. A
   # second attempt without them: the issue matters more than its fields.
-  if [[ -z "$url" ]]; then
-    args=(--repo "$repo" --title "$title" --body-file - --assignee "@me")
-    [[ -n "$milestone" ]] && args+=(--milestone "$milestone")
+  if [[ -z "$url" && ${#fields[@]} -gt 0 ]]; then
     url="$(gh issue create "${args[@]}" < <(issue_body) 2>/dev/null)" || url=""
     [[ -n "$url" ]] && warn "  the issue was created without its label or type"
   fi

@@ -142,8 +142,8 @@ FIELDS = [
     ("qa.sha", (FEATURE,), "the head QA accepted"),
     ("rollback.prod.code", (FEATURE,), "the code rollback's outcome"),
     ("rollback.prod.at", (FEATURE,), "when production was rolled back"),
-    ("rollback.prod.sha", (FEATURE,), "the commit rolled back from"),
-    ("rollback.prod.to_sha", (FEATURE,), "the commit rolled back to"),
+    ("rollback.prod.sha", (FEATURE,), "the commit of the deployment a rollback would go to, recorded before the deploy, paired with rollback.prod.url"),
+    ("rollback.prod.to_sha", (FEATURE,), "the commit a rollback that was done went to, for the incident"),
     ("rollback.prod.url", (FEATURE,), "the deployment rolled back to"),
     ("rollback.prod.log", (FEATURE,), "where the rollback's log was kept"),
     ("rollback.db.status", (FEATURE,), "the database rollback's outcome"),
@@ -249,24 +249,19 @@ def _segment_ok(pattern_part, code_part):
     return pattern_part == code_part
 
 
-def known(path):
-    """Whether a path — concrete, or from the code with <*> for a variable —
-    is one of FIELDS."""
-    parts = _parts(path)
-    for pattern, _, _ in FIELDS:
-        pp = _parts(pattern)
-        if len(pp) == len(parts) and all(_segment_ok(a, b) for a, b in zip(pp, parts)):
-            return True
-    return False
-
-
 def describe(path):
+    """(pattern, records, meaning) of the entry a path — concrete, or from the
+    code with <*> for a variable — is one of; None when it is none."""
     parts = _parts(path)
     for pattern, records, meaning in FIELDS:
         pp = _parts(pattern)
         if len(pp) == len(parts) and all(_segment_ok(a, b) for a, b in zip(pp, parts)):
             return pattern, records, meaning
     return None
+
+
+def known(path):
+    return describe(path) is not None
 
 
 if __name__ == "__main__":

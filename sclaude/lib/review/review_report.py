@@ -980,13 +980,7 @@ def main():
     if shown is not None and os.environ.get(UNLESS_ENV) == shown:
         # Seen already, as it stands: said to the caller as shown, so a
         # table a session's end left owed is paid (REVIEW_REPORT_OWED).
-        path = os.environ.get(OPEN_ENV, "")
-        if path:
-            try:
-                with open(path, "w") as fh:
-                    fh.write(shown)
-            except OSError:
-                pass
+        to_env_file(OPEN_ENV, shown)
         return 0
     # Asked while a fix session works (review_pane_keys): its resolved
     # threads and its commits change the open findings and the head, not
@@ -996,13 +990,8 @@ def main():
     if shown is not None and unless and os.environ.get(ROUNDS_ONLY_ENV) \
             and unless.rpartition(" rounds:")[2] == shown.rpartition(" rounds:")[2]:
         return 0
-    path = os.environ.get(OPEN_ENV, "")
-    if path and shown is not None:
-        try:
-            with open(path, "w") as fh:
-                fh.write(shown)
-        except OSError:
-            pass
+    if shown is not None:
+        to_env_file(OPEN_ENV, shown)
     print("")
     print(rule("Review report · PR #%s%s" % (pr, " · on GitHub, then on this machine" if moved
                                              else " · reviewed on this machine" if local else "")))
@@ -1253,29 +1242,31 @@ def main():
     if said:
         print("")
         print("  " + paint(said, verdict_colour(said) + ";" + BOLD))
-    path = os.environ.get(BRIEF_ENV, "")
     # Zeros from threads nobody could read are not a status to send.
-    if path and not threads_failed:
-        try:
-            with open(path, "w") as fh:
-                fh.write(brief(pr, newest(columns), said, running,
-                                 any(g.get("stopped") for g in groups)))
-        except OSError:
-            pass
-    path = os.environ.get(STUCK_ENV, "")
+    if os.environ.get(BRIEF_ENV) and not threads_failed:
+        to_env_file(BRIEF_ENV, brief(pr, newest(columns), said, running,
+                                     any(g.get("stopped") for g in groups)))
     # Nor when the rounds may be two pull requests': a verdict on them would
     # be said about the new one.
-    if path and not threads_failed and not (since is None and reopened(cwd)):
-        try:
-            with open(path, "w") as fh:
-                # "-" for "not stuck", so that a file left empty — threads
-                # nobody could read, a report that stopped early — tells
-                # sclaude to keep the verdict it had, not to clear it.
-                # Nor with nothing open and no pass running: no round left to stop.
-                fh.write(said if (opened or running) and stuck(len(done), feeding_streak(done)) else "-")
-        except OSError:
-            pass
+    if os.environ.get(STUCK_ENV) and not threads_failed and not (since is None and reopened(cwd)):
+        # "-" for "not stuck", so that a file left empty — threads nobody
+        # could read, a report that stopped early — tells sclaude to keep
+        # the verdict it had, not to clear it. Nor with nothing open and no
+        # pass running: no round left to stop.
+        to_env_file(STUCK_ENV, said if (opened or running) and stuck(len(done), feeding_streak(done)) else "-")
     return 0
+
+
+def to_env_file(env, text):
+    """<text> into the file the environment variable <env> names, if any."""
+    path = os.environ.get(env, "")
+    if not path:
+        return
+    try:
+        with open(path, "w") as fh:
+            fh.write(text)
+    except OSError:
+        pass
 
 
 # Whether the rounds are going on for ever, for sclaude to warn once and name

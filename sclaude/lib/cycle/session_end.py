@@ -445,18 +445,24 @@ def context(path):
     """
     held = start = None
     for entry in entries(path):
-        if entry.get("type") != "assistant" or entry.get("isSidechain"):
-            continue
-        usage = (entry.get("message") or {}).get("usage") or {}
-        try:
-            total = sum(int(usage.get(key) or 0) for key in (
-                "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-        except (TypeError, ValueError):
-            continue
+        total = tokens(entry)
         if total:
             held = total
             start = start or total
     return (held, start) if held else None
+
+
+def tokens(entry):
+    """What an assistant entry sent the model, cached or not; 0 for any other
+    entry and for one whose usage cannot be read."""
+    if entry.get("type") != "assistant":
+        return 0
+    usage = (entry.get("message") or {}).get("usage") or {}
+    try:
+        return sum(int(usage.get(key) or 0) for key in (
+            "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    except (TypeError, ValueError):
+        return 0
 
 
 def requested(path):
@@ -469,15 +475,7 @@ def requested(path):
     """
     moment = None
     for entry in entries(path):
-        if entry.get("type") != "assistant":
-            continue
-        usage = (entry.get("message") or {}).get("usage") or {}
-        try:
-            total = sum(int(usage.get(key) or 0) for key in (
-                "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-        except (TypeError, ValueError):
-            continue
-        if total:
+        if tokens(entry):
             moment = when(entry) or moment
     return moment
 
@@ -612,67 +610,45 @@ def without_exit(text):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
+def seconds(arg):
+    """A time argument in seconds since the epoch; 0 when it is not one."""
+    try:
+        return float(arg)
+    except ValueError:
+        return 0.0
+
+
 def main():
     args = sys.argv[1:]
-    if len(args) == 3 and args[0] == "watch":
-        try:
-            since = float(args[2])
-        except ValueError:
-            since = 0.0
-        sys.stdout.write(watch(args[1], since) + "\n")
-    elif len(args) == 3 and args[0] == "watch-plan":
-        try:
-            after = float(args[2])
-        except ValueError:
-            after = 0.0
-        sys.stdout.write(watch_plan(args[1], after) + "\n")
-    elif len(args) == 4 and args[0] == "watch-said":
-        try:
-            after = float(args[2])
-        except ValueError:
-            after = 0.0
-        sys.stdout.write(watch_said(args[1], after, args[3]) + "\n")
-    elif len(args) == 3 and args[0] == "plan-open":
-        try:
-            after = float(args[2])
-        except ValueError:
-            after = 0.0
-        sys.stdout.write(("yes" if plan_open(args[1], after) else "no") + "\n")
-    elif len(args) == 2 and args[0] == "approved":
-        moment = approved(args[1])
-        if moment is not None:
-            sys.stdout.write("%d\n" % int(moment))
-    elif len(args) == 3 and args[0] == "accepted":
-        try:
-            after = float(args[2])
-        except ValueError:
-            after = 0.0
-        sys.stdout.write(("yes" if accepted(args[1], after) else "no") + "\n")
-    elif len(args) in (2, 3) and args[0] == "limit":
-        try:
-            after = float(args[2]) if len(args) == 3 else 0.0
-        except ValueError:
-            after = 0.0
-        hit = limit(args[1], after)
-        if hit:
-            sys.stdout.write("%s %d %s\n" % hit)
-    elif len(args) == 2 and args[0] == "context":
+    cmd, n = (args[0] if args else ""), len(args)
+    out = None
+    if n == 3 and cmd == "watch":
+        out = watch(args[1], seconds(args[2]))
+    elif n == 3 and cmd == "watch-plan":
+        out = watch_plan(args[1], seconds(args[2]))
+    elif n == 4 and cmd == "watch-said":
+        out = watch_said(args[1], seconds(args[2]), args[3])
+    elif n == 3 and cmd == "plan-open":
+        out = "yes" if plan_open(args[1], seconds(args[2])) else "no"
+    elif n == 3 and cmd == "accepted":
+        out = "yes" if accepted(args[1], seconds(args[2])) else "no"
+    elif n == 2 and cmd in ("approved", "requested"):
+        moment = (approved if cmd == "approved" else requested)(args[1])
+        out = None if moment is None else "%d" % int(moment)
+    elif n in (2, 3) and cmd == "limit":
+        hit = limit(args[1], seconds(args[2]) if n == 3 else 0.0)
+        out = hit and "%s %d %s" % hit
+    elif n == 2 and cmd == "context":
         held = context(args[1])
-        if held:
-            sys.stdout.write("%d %d\n" % held)
-    elif len(args) == 2 and args[0] == "requested":
-        moment = requested(args[1])
-        if moment is not None:
-            sys.stdout.write("%d\n" % int(moment))
-    elif len(args) == 2 and args[0] == "chain":
-        sys.stdout.write("\n".join(chain(args[1])) + "\n")
-    elif len(args) in (2, 3) and args[0] in ("last", "first"):
-        if args[0] == "first":
-            text = first(args[1], int(args[2]) if len(args) == 3 else 0)
-        else:
-            text = last(args[1], float(args[2])) if len(args) == 3 else last(args[1])
-        if text:
-            sys.stdout.write(text + "\n")
+        out = held and "%d %d" % held
+    elif n == 2 and cmd == "chain":
+        out = "\n".join(chain(args[1]))
+    elif n in (2, 3) and cmd == "first":
+        out = first(args[1], int(seconds(args[2])) if n == 3 else 0)
+    elif n in (2, 3) and cmd == "last":
+        out = last(args[1], seconds(args[2])) if n == 3 else last(args[1])
+    if out:
+        sys.stdout.write(out + "\n")
     return 0
 
 

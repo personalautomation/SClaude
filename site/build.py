@@ -262,7 +262,7 @@ def card(slug, meta, prefix):
     prefix = prefix.replace("materials/", "releases/") if meta["group"] == RELEASES else prefix
     return ('<a class="mcard" href="%s%s.html"><small>%s · %s · <time datetime="%s">%s</time></small><h3>%s</h3><p>%s</p></a>'
             % (prefix, slug, html.escape(meta["group"]), html.escape(length(meta)),
-               meta.get("updated", UPDATED), shown_date(meta.get("updated", UPDATED)),
+               updated_of(meta), shown_date(updated_of(meta)),
                html.escape(meta.get("short") or meta["title"]), html.escape(meta["description"])))
 
 
@@ -285,14 +285,25 @@ def sections(body, used=()):
     return body, toc
 
 
+def updated_of(meta):
+    return meta.get("updated", UPDATED)
+
+
 def published_of(meta):
     """A material's first date: what decides whether it is out yet."""
-    return meta.get("published", meta.get("updated", UPDATED))
+    return meta.get("published", updated_of(meta))
 
 
 def in_group(materials, name):
     """The slugs of one group of the hub, in their order."""
     return [s for _, s in sorted((m["order"], s) for s, (m, _) in materials.items() if m["group"] == name)]
+
+
+def faq_ld(pairs):
+    """The FAQPage object of a page's (question, answer) fragments, None for none."""
+    faqs = [{"@type": "Question", "name": text_of(q), "acceptedAnswer": {"@type": "Answer", "text": text_of(a)}}
+            for q, a in pairs]
+    return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqs} if faqs else None
 
 
 def toc_box(toc):
@@ -303,21 +314,19 @@ def article(slug, meta, body, materials, folder="materials"):
     body, toc = sections(body)
     url = f"{BASE}{folder}/{slug}.html"
     alt = ('<link rel="alternate" type="text/markdown" href="%s.md">\n' % slug) if folder == "materials" else ""
-    faqs = [{"@type": "Question", "name": text_of(q),
-             "acceptedAnswer": {"@type": "Answer", "text": text_of(a)}}
-            for q, a in FAQ.findall(body)]
     objects = [{"@context": "https://schema.org", "@type": "TechArticle",
                 "headline": meta["title"], "description": meta["description"],
                 "url": url, "author": AUTHOR, "inLanguage": "en", "image": og_image(url),
-                "dateModified": meta.get("updated", UPDATED),
+                "dateModified": updated_of(meta),
                 "datePublished": published_of(meta),
                 "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": BASE}},
                {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
                    {"@type": "ListItem", "position": 1, "name": "SClaude", "item": BASE},
                    {"@type": "ListItem", "position": 2, "name": "Materials", "item": BASE + "materials.html"},
                    {"@type": "ListItem", "position": 3, "name": meta.get("short") or meta["title"], "item": url}]}]
+    faqs = faq_ld(FAQ.findall(body))
     if faqs:
-        objects.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqs})
+        objects.append(faqs)
     related = [s for s in meta.get("related", []) if s in materials]
     rel = ""
     if related:
@@ -331,7 +340,7 @@ def article(slug, meta, body, materials, folder="materials"):
             + "<h1>%s</h1>\n" % html.escape(meta["title"])
             + '<p class="lede">%s</p>\n' % meta["lede"]
             + '<p class="meta"><span>%s</span><span>%s</span><span>Ilia Poliakov</span></p>\n'
-            % (html.escape(length(meta)), shown_date(meta.get("updated", UPDATED)))
+            % (html.escape(length(meta)), shown_date(updated_of(meta)))
             + "</div></header>\n"
             + '<div class="wrap article%s">\n%s' % ("" if toc else " no-toc", toc_box(toc))
             + '<main class="prose">\n' + body
@@ -349,7 +358,7 @@ def article(slug, meta, body, materials, folder="materials"):
 
 
 def newest(items):
-    return sorted(items, key=lambda s: (items[s][0].get("updated", UPDATED), items[s][0].get("time", ""), s), reverse=True)
+    return sorted(items, key=lambda s: (updated_of(items[s][0]), items[s][0].get("time", ""), s), reverse=True)
 
 
 def latest(materials, releases):
@@ -411,14 +420,12 @@ def hub(materials, releases=None):
 def roadmap():
     meta, body = read_source(os.path.join(SRC, "roadmap.html"))
     url = BASE + "roadmap.html"
-    faqs = [{"@type": "Question", "name": text_of(q),
-             "acceptedAnswer": {"@type": "Answer", "text": text_of(a)}}
-            for q, a in re.findall(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", body, re.S)]
+    faqs = faq_ld(re.findall(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", body, re.S))
     objects = [{"@context": "https://schema.org", "@type": "Service", "name": meta["title"],
                 "description": meta["description"], "url": url, "provider": AUTHOR,
                 "serviceType": "AI software development lifecycle adoption"}]
     if faqs:
-        objects.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqs})
+        objects.append(faqs)
     return (head(meta["title"], meta["description"], url, "", ld_script(*objects), "website", "road")
             + nav("", "road") + dots(body) + "<main>\n" + body + "</main>\n"
             + '<script src="screens.js" defer></script>\n' + FOOT.format(up="", gl=GLOSSARY_VERSION))
@@ -513,9 +520,15 @@ def md_blocks(source):
     return title, lede, "\n".join(out) + "\n", used
 
 
-def help_page():
+@functools.cache
+def help_guide():
+    """md_blocks() of docs/troubleshooting.md: the help page and the agents' index."""
     with open(os.path.join(DOCS, "troubleshooting.md"), encoding="utf-8") as f:
-        title, lede, body, anchors = md_blocks(f.read())
+        return md_blocks(f.read())
+
+
+def help_page():
+    title, lede, body, anchors = help_guide()
     body, toc = sections(body, anchors)
     url = BASE + "help/"
     description = ("What a line sclaude prints means and what to do about it: the machine, updates, the "
@@ -545,7 +558,7 @@ def sitemap(materials, releases=None):
     rows += [(f"releases/{s}.html", None, "0.5") for s in newest(releases)]
     rows += [("glossary.html", "monthly", "0.6")]
     # Google reads only lastmod: a material's date, and the hub's newest.
-    when = {f"materials/{s}.html": materials[s][0].get("updated", UPDATED) for s in materials}
+    when = {f"materials/{s}.html": updated_of(materials[s][0]) for s in materials}
     when.update({f"releases/{s}.html": releases[s][0]["updated"] for s in releases})
     when["materials.html"] = max(when.values())
     rows += [("tools/pilot-baseline.html", "monthly", "0.6"), ("help/", "monthly", "0.5")]
@@ -631,10 +644,9 @@ def agents_index(materials, mds):
             m = materials[s][0]
             items.append({"id": s, "title": m["title"], "description": m["description"], "group": name,
                           "url": f"{BASE}materials/{s}.html", "markdown": f"{BASE}materials/{s}.md",
-                          "published": published_of(m), "updated": m.get("updated", UPDATED),
+                          "published": published_of(m), "updated": updated_of(m),
                           "text": mds[s]})
-    with open(os.path.join(DOCS, "troubleshooting.md"), encoding="utf-8") as f:
-        entries = md_blocks(f.read())[3]
+    entries = help_guide()[3]
     help_items = [{"id": f"help:{code}", "code": code, "title": f"Help: {code}", "url": f"{BASE}help/#{code}",
                    "description": re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"\*\*|`|\*", "", text.replace("\\`", "`")))[:200],
                    "text": text}
@@ -648,7 +660,7 @@ def agents_index(materials, mds):
 
 def feed(materials, releases=None):
     """feed.xml: an Atom feed of the newest materials and releases."""
-    items = [(m.get("updated", UPDATED), f"{BASE}materials/{s}.html", m) for s, (m, _) in materials.items()]
+    items = [(updated_of(m), f"{BASE}materials/{s}.html", m) for s, (m, _) in materials.items()]
     items += [(m["updated"], f"{BASE}releases/{s}.html", m) for s, (m, _) in (releases or {}).items()]
     items.sort(key=lambda i: (i[0], i[1]), reverse=True)
     items = items[:30]

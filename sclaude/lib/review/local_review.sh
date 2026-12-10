@@ -239,9 +239,22 @@ local_review_mark() {
   state_set "$1/.sclaude/local/feature/state.json" review.local.running "$2" 2>/dev/null || true
 }
 
+# A pass's scope over some files alone, which <who> left unopened: what the
+# branch's own commits from <base> to <head> changed in them. Each path quoted
+# for the command the pass is given: a name with a space is one path.
+#
+#   local_review_files_scope <who> <base> <head> <file>...
+local_review_files_scope() {
+  local who="$1" base="$2" head="$3" quoted
+  shift 3
+  quoted="$(printf "'%s' " "${@//\'/\'\\\'\'}")"
+  printf '%s' "only these files, which $who did not open: ${quoted% }. What the branch's own commits in that range changed in them, each commit read whole: \`git log --first-parent --no-merges -p $base..$head -- ${quoted% }\`"
+}
+
 local_review_run() {
-  local wt="$1" pr="$2" head last base scope out count answer repo
+  local wt="$1" pr="$2" head last base scope count answer repo
   local journal; journal="$(review_journal "$wt")"
+  local rlog; rlog="$(local_review_file "$wt" .log)"
   head="$(git -C "$wt" rev-parse HEAD 2>/dev/null)" || return 1
   repo="$(REPO="$wt" gh_repo 2>/dev/null || true)"
   [[ -n "$repo" ]] || { warn "  No GitHub repository for $wt: the local review did not run." >&2; return 1; }
@@ -305,13 +318,13 @@ local_review_run() {
     base="${follow%% *}"
     local -a files=()
     mapfile -t files <<<"${LOCAL_REVIEW_FILES:-}"
-    local quoted; quoted="$(printf "'%s' " "${files[@]//\'/\'\\\'\'}")"
-    scope="only these files, which the automatic review on GitHub over the commits since the last review did not open: ${quoted% }. What the branch's own commits in that range changed in them, each commit read whole: \`git log --first-parent --no-merges -p $base..$head -- ${quoted% }\`"
+    scope="$(local_review_files_scope "the automatic review on GitHub over the commits since the last review" \
+               "$base" "$head" "${files[@]}")"
   elif [[ -n "$first" ]]; then
     # A block's first read: its own files whole, its criteria, its place
     # among the other blocks — or, the last, the seams.
     base="$(blocks_base "$wt")"
-    scope="$(blocks_scope "$wt" "$head" 2>>"$(local_review_file "$wt" .log)")"
+    scope="$(blocks_scope "$wt" "$head" 2>>"$rlog")"
     [[ -n "$base" && -n "$scope" ]] || { warn "  The cut of PR #$pr into blocks could not be read: the local review did not run." >&2; return 1; }
   elif [[ -n "$last" && "$last" != "$head" ]] && git -C "$wt" merge-base --is-ancestor "$last" "$head" 2>/dev/null; then
     base="$last"
@@ -379,7 +392,7 @@ local_review_run() {
   local between='local_review_mark "$wt" null; ask_feed say "$(phase_line ended local-review "${LOCAL_REVIEW_TOLD[@]}") · stopped"; exit 130'
   trap "$between" INT TERM HUP
   while :; do
-    if ! earlier="$(python3 "$LIB/review/local_review.py" prompt "$wt" "$pr" "$repo" "$journal" 2>>"$(local_review_file "$wt" .log)")"; then
+    if ! earlier="$(python3 "$LIB/review/local_review.py" prompt "$wt" "$pr" "$repo" "$journal" 2>>"$rlog")"; then
       warn "  GitHub did not say which findings are open: the local review did not run pass $pass." >&2
       # The refused pass's second try could not start: it stays refused, the
       # review not done — never "finished" on the earlier passes alone.
@@ -397,7 +410,7 @@ local_review_run() {
     if [[ -n "$verify" && "$earlier" != *"still open"* ]]; then
       printf 'FINDINGS: 0\n' > "$answer"
       read -r count new more < <(python3 "$LIB/review/local_review.py" record "$wt" "$pr" "$repo" "$answer" \
-                                   "$base" "$head" 0 "$journal" 0 verify 2>>"$(local_review_file "$wt" .log)") \
+                                   "$base" "$head" 0 "$journal" 0 verify 2>>"$rlog") \
         || count="$(python3 "$LIB/review/local_review.py" open "$wt" "$pr" "$repo" "$journal" 2>/dev/null)" || return 1
       break
     fi
@@ -415,7 +428,7 @@ local_review_run() {
     # Into a file of its own until it ends: a pass stopped half-way leaves
     # the last whole answer where it was.
     printf '\n--- pass %s · %s · %s..%s · %s\n' "$pass" "$(date -Iseconds)" "${base:0:7}" "${head:0:7}" "$pass_session" \
-      >> "$(local_review_file "$wt" .log)"
+      >> "$rlog"
     # The answer is text, not --json-schema structured output: with a schema
     # the forked code-review skill takes the StructuredOutput tool itself and
     # hands the session back nothing but "Skill execution completed" — the
@@ -431,7 +444,7 @@ local_review_run() {
                "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git blame:*)" \
              --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
                "Bash(git push:*)" "Bash(git commit:*)" \
-             >"$answer.part" 2>>"$(local_review_file "$wt" .log)" <<<"$text" ) &
+             >"$answer.part" 2>>"$rlog" <<<"$text" ) &
     local pid=$!
     # The end told here too, the pass stopped first.
     trap 'kill -TERM "$pid" 2>/dev/null; local_review_mark "$wt" null; stty echo < /dev/tty 2>/dev/null; printf '"'"'\033[?25h'"'"' >&2; ask_feed say "$(phase_line ended local-review "${LOCAL_REVIEW_TOLD[@]}") · stopped"; exit 130' INT TERM HUP
@@ -455,20 +468,19 @@ local_review_run() {
     # The last pass allowed records no "more": the head is done with what it
     # has, rather than read again on every later call.
     cap="$LOCAL_REVIEW_CAP"; [[ "$pass" -ge "$LOCAL_REVIEW_PASSES" || -n "$verify" ]] && cap=0
-    local log; log="$(local_review_file "$wt" .log)"
     # On a line of its own, after whatever claude left unended.
-    printf '\n' >> "$log"
-    local lines_before; lines_before="$(wc -l < "$log" 2>/dev/null || echo 0)"
+    printf '\n' >> "$rlog"
+    local lines_before; lines_before="$(wc -l < "$rlog" 2>/dev/null || echo 0)"
     if ! read -r count new more < <(SCLAUDE_REVIEW_SESSION="$pass_session" \
                                     python3 "$LIB/review/local_review.py" record "$wt" "$pr" "$repo" "$answer" \
                                       "$base" "$head" "$((SECONDS - began))" "$journal" "$cap" ${verify:+verify} \
-                                      2>>"$log") || [[ -z "${count:-}" ]]; then
+                                      2>>"$rlog") || [[ -z "${count:-}" ]]; then
       # Claude's usage limit (LIMIT in local_review.py): not a refusal. Run
       # again now it would meet the same limit, so it is not; journaled as a
       # conversation that cost, without a reason the report counts refused;
       # the reset goes to the gate (review_limit_wait) through a file, this
       # running in its subshell.
-      local limit; limit="$(tail -n "+$((lines_before + 1))" "$log" 2>/dev/null | sed -n 's/^limit: //p' | tail -n 1)"
+      local limit; limit="$(tail -n "+$((lines_before + 1))" "$rlog" 2>/dev/null | sed -n 's/^limit: //p' | tail -n 1)"
       if [[ -n "$limit" ]]; then
         python3 "$LIB/review/local_review.py" spent "$journal" "$base" "$head" "$((SECONDS - began))" \
           "$pass_session" "$pr" 2>/dev/null || true
@@ -483,7 +495,7 @@ local_review_run() {
       # Why (REFUSED in local_review.py), from what record just wrote: into
       # the journal, here and the topic. A failure that gave none (a crash)
       # points at the log, which keeps it.
-      local why; why="$(tail -n "+$((lines_before + 1))" "$log" 2>/dev/null | sed -n 's/^refused: //p' | tail -n 1)"
+      local why; why="$(tail -n "+$((lines_before + 1))" "$rlog" 2>/dev/null | sed -n 's/^refused: //p' | tail -n 1)"
       [[ -n "$why" ]] || why="no reason given (see local-review.log)"
       python3 "$LIB/review/local_review.py" spent "$journal" "$base" "$head" "$((SECONDS - began))" \
         "$pass_session" "$pr" "$why" 2>/dev/null || true
@@ -524,15 +536,13 @@ local_review_run() {
       local -a unread=()
       if [[ -n "$since_last" && -z "$verify" && -z "$caught_up" && "$pass" -lt "$LOCAL_REVIEW_PASSES" ]]; then
         mapfile -t unread < <(python3 "$LIB/review/local_review.py" unread "$wt" "$base" "$head" "$read_by" \
-                                2>>"$(local_review_file "$wt" .log)")
+                                2>>"$rlog")
       fi
       if (( ${#unread[@]} )) && python3 "$LIB/review/local_review.py" owed "$journal" 2>/dev/null; then
         caught_up=1
         pass=$((pass + 1))
-        # Each path quoted for the command the pass is given: a name with a
-        # space is one path.
-        local quoted; quoted="$(printf "'%s' " "${unread[@]//\'/\'\\\'\'}")"
-        scope="only these files, which the pass before this one over the same commits did not open: ${quoted% }. What the branch's own commits in that range changed in them, each commit read whole: \`git log --first-parent --no-merges -p $base..$head -- ${quoted% }\`"
+        scope="$(local_review_files_scope "the pass before this one over the same commits" \
+                   "$base" "$head" "${unread[@]}")"
         info "  That pass did not open ${#unread[@]} file(s) the commits changed: reading their changes alone, pass $pass." >&2
         continue
       fi

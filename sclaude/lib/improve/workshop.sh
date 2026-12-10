@@ -92,8 +92,7 @@ workshop_make() {
   mkdir -p "$(dirname "$ws")"
   git -C "$INSTRUMENTS" worktree add -q -b "$branch" "$ws" "$base" >/dev/null 2>&1 || return 1
   workshop_whole "$ws"
-  workshop_py put "$rec" start "\"$base\""
-  workshop_py put "$rec" branch "\"$branch\""
+  workshop_py put "$rec" start "\"$base\"" branch "\"$branch\""
 }
 
 # A copy installed by sclaude.dev/install leaves the site out (the
@@ -317,9 +316,7 @@ workshop_drop() {
   "${G[@]}" update-ref "$ref" HEAD
   "${G[@]}" reset -q --hard "$start"
   "${G[@]}" clean -qfd
-  workshop_py put "$rec" ready null
-  workshop_py put "$rec" reopen null
-  workshop_py put "$rec" asked null
+  workshop_py put "$rec" ready null reopen null asked null
   workshop_edge "$tree" w_decide w_drop person "$2" note="$ref"
   workshop_history "$tree" dropped
   info "  Dropped. It is kept as $ref: git -C $INSTRUMENTS log $ref"
@@ -962,10 +959,7 @@ workshop_publish() {
     esac
   done
   local -a G=(env -u GIT_CONFIG_COUNT git -C "$ws")
-  workshop_py put "$rec" start "\"$("${G[@]}" rev-parse HEAD)\""
-  workshop_py put "$rec" ready null
-  workshop_py put "$rec" reopen null
-  workshop_py put "$rec" asked null
+  workshop_py put "$rec" start "\"$("${G[@]}" rev-parse HEAD)\"" ready null reopen null asked null
   if developer_is_maintainer; then
     workshop_edge "$tree" w_who w_main sclaude "MAINTAINERS" note="$("${G[@]}" log -1 --format='%h')"
     workshop_edge "$tree" w_main w_done sclaude ""
@@ -1067,14 +1061,7 @@ workshop_live_update() {
 }
 
 # Whether the tree's workshop holds work not yet published.
-workshop_unpublished() {
-  local ws rec
-  ws="$(workshop_dir "$1")"
-  rec="$(workshop_record "$1")"
-  [[ -d "$ws" ]] || return 1
-  [[ -n "$(git -C "$ws" status --porcelain 2>/dev/null)" \
-     || "$(git -C "$ws" rev-parse HEAD 2>/dev/null)" != "$(workshop_py get "$rec" start 2>/dev/null)" ]]
-}
+workshop_unpublished() { [[ "$(workshop_state "$1")" != none ]]; }
 
 # Takes the tree's workshop away with the tree. Work never published is kept
 # on its branch in sclaude's checkout, committed as it was left, and said.

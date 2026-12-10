@@ -23,7 +23,6 @@ state (a state file or named globals), each with a bench.
 | 345 | 53% | `after_step` | `cycle/run.sh` |
 | 336 | 4% | `run_status` | `github/outcome.sh` |
 | 328 | 0% | `regression_run_body` | `ship/regression.sh` |
-| 261 | 71% | `review_close_gate` | `review/review_gate.sh` |
 | 257 | 44% | `cmd_done` | `commands/done.sh` |
 | 240 | 0% | `cmd_abandon` | `commands/abandon.sh` |
 | 229 | 0% | `feature_action_items` | `commands/actions.sh` |

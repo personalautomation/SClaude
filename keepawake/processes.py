@@ -16,7 +16,6 @@
 #
 # A module of its own, handed to notices.check (procs), as review_keys is.
 
-import json
 import os
 import time
 
@@ -47,12 +46,7 @@ def _path(channel):
 def load(channel):
     """The channel's record: {"open": the running process, "gone": widgets
     not taken away yet}."""
-    try:
-        with open(_path(channel), encoding="utf-8") as fh:
-            data = json.load(fh)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return notices.read_json(_path(channel))
 
 
 def save(channel, data):
@@ -63,13 +57,7 @@ def save(channel, data):
         except OSError:
             pass
         return
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + ".new", "w", encoding="utf-8") as fh:
-            json.dump(data, fh, ensure_ascii=False)
-        os.replace(path + ".new", path)
-    except OSError:
-        pass
+    notices.write_json(path, data)
 
 
 def phase(line):
@@ -288,6 +276,9 @@ def take(bot, channel, group, thread, loud, keyboard, keys=None, context=""):
 
 
 def alive(pid):
+    """Whether a pid of the record lives as one of this user's processes:
+    sclaude runs as the person, so a pid that came round to another user's
+    process (EPERM) has ended, unlike notices.pid_exists."""
     try:
         os.kill(int(pid), 0)
         return True

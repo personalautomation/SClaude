@@ -30,8 +30,6 @@ import sys
 import threading
 import time
 import urllib.error
-import urllib.parse
-import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -170,6 +168,36 @@ def main():
     except Exception as exc:
         log.warning("the restart report: %s", exc)
 
+    def notes():
+        # Where a feature's review stands, after each round: to its topic.
+        notices.check(bot, [(os.path.basename(repo), slug, channel)
+                            for repo in repos.known_repos()
+                            for slug, channel in asks.ask_channels(repo) if slug],
+                      lambda name, slug: card_view.note_topic(bot, name, slug), log,
+                      at_terminal=lambda pid: asks.at_terminal({"pid": pid}),
+                      shown=asks.channel_context,
+                      lost=lambda name, slug: topics.topic_lost(bot)
+                      and topics.feature_topic(bot, name, slug, renew=True),
+                      keys=review_keys, procs=processes, acts=activities)
+
+    def feature_topics():
+        topics.check_topics(bot)
+        topics.check_new_topics(bot)
+
+    # What the loop does after each poll, each on its own: one failing does
+    # not hold up the rest. An orchestrator's question waits for the person,
+    # not the other way round: a turn here is the same 25 seconds of
+    # long-polling as everything else, an order of magnitude faster than
+    # walking to the laptop.
+    turns = (("checking the warning", lambda: sleep_warning.check_warning(bot)),
+             ("checking forgotten holders", lambda: sleep_warning.check_idle_hold(bot)),
+             ("checking sclaude's questions", lambda: asks.check_asks(bot)),
+             ("sending sclaude's notes", notes),
+             ("sweeping the time question", lambda: holding.check_awaiting(bot)),
+             ("checking phone access", lambda: sleep_warning.check_phone(bot)),
+             ("checking the feature topics", feature_topics),
+             ("checking the cards' sessions", lambda: card_view.check_card_states(bot)))
+
     backoff = 1
     started = code_stamp()
 
@@ -261,59 +289,11 @@ def main():
             finally:
                 bot.thread = 0
 
-        try:
-            sleep_warning.check_warning(bot)
-        except Exception as exc:
-            log.exception("checking the warning: %s", exc)
-
-        try:
-            sleep_warning.check_idle_hold(bot)
-        except Exception as exc:
-            log.exception("checking forgotten holders: %s", exc)
-
-        # An orchestrator's question waits for the person, not the other way
-        # round: the later it reaches the chat, the longer the step stands. A
-        # turn here is the same 25 seconds of long-polling as everything else,
-        # and that is an order of magnitude faster than walking to the laptop.
-        try:
-            asks.check_asks(bot)
-        except Exception as exc:
-            log.exception("checking sclaude's questions: %s", exc)
-
-        # Where a feature's review stands, after each round: to its topic.
-        try:
-            notices.check(bot, [(os.path.basename(repo), slug, channel)
-                                for repo in repos.known_repos()
-                                for slug, channel in asks.ask_channels(repo) if slug],
-                          lambda name, slug: card_view.note_topic(bot, name, slug), log,
-                          at_terminal=lambda pid: asks.at_terminal({"pid": pid}),
-                          shown=asks.channel_context,
-                          lost=lambda name, slug: topics.topic_lost(bot)
-                          and topics.feature_topic(bot, name, slug, renew=True),
-                          keys=review_keys, procs=processes, acts=activities)
-        except Exception as exc:
-            log.exception("sending sclaude's notes: %s", exc)
-
-        try:
-            holding.check_awaiting(bot)
-        except Exception as exc:
-            log.exception("sweeping the time question: %s", exc)
-
-        try:
-            sleep_warning.check_phone(bot)
-        except Exception as exc:
-            log.exception("checking phone access: %s", exc)
-
-        try:
-            topics.check_topics(bot)
-            topics.check_new_topics(bot)
-        except Exception as exc:
-            log.exception("checking the feature topics: %s", exc)
-
-        try:
-            card_view.check_card_states(bot)
-        except Exception as exc:
-            log.exception("checking the cards' sessions: %s", exc)
+        for what, check in turns:
+            try:
+                check()
+            except Exception as exc:
+                log.exception("%s: %s", what, exc)
 
     log.info("the daemon has stopped")
 

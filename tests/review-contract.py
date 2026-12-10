@@ -24,12 +24,8 @@ TEMPLATE = os.path.join(ROOT, "sclaude", "templates", "claude-code-review.yml")
 SETUP = os.path.join(ROOT, "docs", "setup.md")
 HEADING = "## What sclaude reads from your review workflow"
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, failures, finish  # noqa: E402
 
 
 spec = importlib.util.spec_from_file_location("pr_context",
@@ -132,10 +128,4 @@ if yaml is not None:
 # A product reads the template from the doc's link.
 check("doc-names-template", "sclaude/templates/claude-code-review.yml" in section, True)
 
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.stderr.write("\n%d failure(s)\n" % len(failures))
-    sys.exit(1)
-
-print("ok")
+finish()

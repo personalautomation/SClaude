@@ -33,17 +33,8 @@ import tempfile
 
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sclaude", "lib")
 
-failures = []
-
-
-def check(name, got, want):
-    if got == want:
-        print("  PASS  %s" % name)
-    else:
-        failures.append(name)
-        print("  FAIL  %s" % name)
-        print("        want: %r" % (want,))
-        print("        got:  %r" % (got,))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 ENV = {k: v for k, v in os.environ.items()
@@ -193,7 +184,4 @@ with tempfile.TemporaryDirectory() as tmp:
     check("no-manual-list-builds-the-local-one", w.run(stub), ["rc=0"])
     check("no-manual-list-leaves-the-browser-out", w.ran(), ["lint", "unit"])
 
-if failures:
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("\nall passed")
+finish()

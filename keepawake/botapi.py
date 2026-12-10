@@ -44,6 +44,25 @@ EDIT_TRUST = 600
 SAID_WINDOW = 120
 
 
+def reason(exc):
+    """What Telegram said to a refused call, lowercased (Bot.call keeps it on
+    the error), or the error's own words."""
+    return getattr(exc, "telegram", "") or str(exc).lower()
+
+
+def inline(keyboard):
+    """An inline keyboard's reply_markup; None, which is not sent, for none."""
+    return {"inline_keyboard": keyboard} if keyboard else None
+
+
+def said_by(exc):
+    """The body of an HTTP error, lowercased: what Telegram said."""
+    try:
+        return exc.read().decode("utf-8", "replace").lower()
+    except Exception:
+        return ""
+
+
 def same_text(text):
     """text as Bot.send compares it with the last message sent to a topic."""
     return DURATION.sub("⌚", text or "")
@@ -117,25 +136,18 @@ class Bot(object):
             # is a 400 as well, and taking it for this one stripped the colour
             # off a card that had simply not changed.
             styled = json.dumps(params.get("reply_markup") or {})
-            try:
-                reason = exc.read().decode("utf-8", "replace").lower()
-            except Exception:
-                reason = ""
             # Kept on the error: the caller may need to know what exactly was
             # refused — "message thread not found" is not a network failure.
-            exc.telegram = reason
+            exc.telegram = said_by(exc)
             if exc.code != 400 or '"style"' not in styled \
-                    or not any(w in reason for w in ("style", "button")):
+                    or not any(w in exc.telegram for w in ("style", "button")):
                 raise
             log.warning("%s refused a styled keyboard; sending it plain", method)
             params["reply_markup"] = menus.unstyled(params["reply_markup"])
             try:
                 return self._post(method, http_timeout, params)
             except urllib.error.HTTPError as again:
-                try:
-                    again.telegram = again.read().decode("utf-8", "replace").lower()
-                except Exception:
-                    again.telegram = ""
+                again.telegram = said_by(again)
                 raise
 
     def _post(self, method, http_timeout, params):
@@ -190,7 +202,7 @@ class Bot(object):
                             message_thread_id=(self.thread if thread is None
                                                else thread) or None,
                             disable_notification="true" if quiet else None,
-                            reply_markup={"inline_keyboard": keyboard} if keyboard else None)
+                            reply_markup=inline(keyboard))
             self.last_error = ""
             msg = (out.get("result") or {}).get("message_id", 0)
             target = self.thread if thread is None else thread
@@ -201,7 +213,7 @@ class Bot(object):
                 self.said.pop(target, None)
             return msg
         except Exception as exc:
-            self.last_error = getattr(exc, "telegram", "") or str(exc).lower()
+            self.last_error = reason(exc)
             log.warning("did not send: %s %s", exc, getattr(exc, "telegram", ""))
             return 0
 
@@ -223,12 +235,12 @@ class Bot(object):
                             message_thread_id=(self.thread if thread is None
                                                else thread) or None,
                             disable_notification="true" if quiet else None,
-                            reply_markup={"inline_keyboard": keyboard} if keyboard else None)
+                            reply_markup=inline(keyboard))
             self.last_error = ""
             self.said.pop(self.thread if thread is None else thread, None)
             return (out.get("result") or {}).get("message_id", 0)
         except Exception as exc:
-            self.last_error = getattr(exc, "telegram", "") or str(exc).lower()
+            self.last_error = reason(exc)
             log.warning("the widget did not send: %s %s", exc, getattr(exc, "telegram", ""))
             if widgets.REFUSED in self.last_error:
                 # Telegram does not take widgets from bots now: the switch
@@ -255,7 +267,7 @@ class Bot(object):
         except Exception as exc:
             # Kept: "message to edit not found" says the widget is gone, which
             # a timeout does not (processes.py).
-            self.last_error = getattr(exc, "telegram", "") or str(exc).lower()
+            self.last_error = reason(exc)
             if "not modified" in self.last_error:
                 return True
             log.warning("the widget's state did not change: %s %s", exc,
@@ -269,11 +281,11 @@ class Bot(object):
         try:
             self.call("editMessageCaption", chat_id=self.chat_id,
                       message_id=message_id, caption=text, parse_mode="HTML",
-                      reply_markup={"inline_keyboard": keyboard} if keyboard else None)
+                      reply_markup=inline(keyboard))
             self.edited(message_id, "caption", text, keyboard)
             return True
         except Exception as exc:
-            if "not modified" in (getattr(exc, "telegram", "") or str(exc)).lower():
+            if "not modified" in reason(exc):
                 return True
             log.warning("the caption did not change: %s", exc)
             return False
@@ -386,7 +398,7 @@ class Bot(object):
             with locked() as st:
                 st["described"] = texts
 
-    def menu_button(self):
+    def menu_button(self, online=None):
         # Create commands and Telegram puts a blue button with their list on
         # the left of the input box by itself. The chat then had two entrances
         # to one menu: that button and the big one below the box. We give the
@@ -404,7 +416,8 @@ class Bot(object):
         # the list of commands, said outright: "default" means "no value of
         # its own", and a chat or a bot with none kept showing the app that
         # could no longer open.
-        origin = phone_access.gate_origin()
+        # online=False: phone access is going, whatever tailscale says yet.
+        origin = phone_access.gate_origin() if online is not False else ""
         button = ({"type": "web_app", "text": t("menu.button"),
                    "web_app": {"url": origin + "/__sclaude/menu"}}
                   if origin else MENU_COMMANDS)
@@ -440,12 +453,12 @@ class Bot(object):
         try:
             self.call("editMessageText", chat_id=self.chat_id,
                       message_id=message_id, text=text, parse_mode="HTML",
-                      reply_markup={"inline_keyboard": keyboard} if keyboard else None)
+                      reply_markup=inline(keyboard))
             self.edited(message_id, "text", text, keyboard)
         except Exception as exc:
             # The message already shows that text: it is as asked. Telegram's
             # own words are on the error (call), not in its str().
-            if "not modified" not in (getattr(exc, "telegram", "") or str(exc)).lower():
+            if "not modified" not in reason(exc):
                 log.warning("did not edit: %s", exc)
                 return False
         self.unsaid(message_id)
@@ -470,7 +483,7 @@ class Bot(object):
             self.last_error = ""
             return (out.get("result") or {}).get("message_thread_id", 0)
         except Exception as exc:
-            self.last_error = getattr(exc, "telegram", "") or str(exc).lower()
+            self.last_error = reason(exc)
             # Telegram's own words, not only the status: a 400 alone does not
             # say whether the topic stayed unmade.
             log.warning("no topic was made: %s %s", exc, self.last_error)
@@ -501,8 +514,7 @@ class Bot(object):
             # Gone already, by hand, or topics are off: nothing left to
             # delete. Any other failure is tried again on the next turn; the
             # orchestrator clears a mark left a week (io.sh).
-            reason = getattr(exc, "telegram", "")
-            return any(w in reason for w in topics.TOPIC_GONE)
+            return any(w in getattr(exc, "telegram", "") for w in topics.TOPIC_GONE)
 
     def unbutton(self, message_id, keyboard=None):
         # The message's text stays, its buttons go — or become keyboard.
@@ -510,7 +522,7 @@ class Bot(object):
         try:
             self.call("editMessageReplyMarkup", chat_id=self.chat_id,
                       message_id=message_id,
-                      reply_markup={"inline_keyboard": keyboard} if keyboard else None)
+                      reply_markup=inline(keyboard))
         except Exception as exc:
             log.warning("the buttons stayed: %s", exc)
 
@@ -528,7 +540,7 @@ class Bot(object):
             return bool(out.get("result"))
         except Exception as exc:
             # Already gone — deleted by hand, or with its topic — is gone.
-            if "not found" in (getattr(exc, "telegram", "") or str(exc).lower()):
+            if "not found" in reason(exc):
                 return True
             log.warning("did not delete: %s", exc)
             return False

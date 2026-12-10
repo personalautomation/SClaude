@@ -67,19 +67,27 @@ PREFIX = "<!-- sclaude:"
 URL_ID = re.compile(r"#issuecomment-(\d+)$")
 
 
-def fetch(number, cwd=None):
-    """The issue's body and comments as {"body", "comments"}, or None."""
+def view(number, fields, cwd=None):
+    """`gh issue view <number> --json <fields>`, parsed; None when gh gave
+    nothing to read."""
     try:
         done = subprocess.run(
-            ["gh", "issue", "view", str(number), "--json", "body,comments"],
+            ["gh", "issue", "view", str(number), "--json", fields],
             cwd=cwd, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
     if done.returncode != 0:
         return None
     try:
-        issue = json.loads(done.stdout)
+        return json.loads(done.stdout)
     except ValueError:
+        return None
+
+
+def fetch(number, cwd=None):
+    """The issue's body and comments as {"body", "comments"}, or None."""
+    issue = view(number, "body,comments", cwd)
+    if not isinstance(issue, dict):
         return None
     return {"body": issue.get("body") or "",
             "comments": issue.get("comments") or []}

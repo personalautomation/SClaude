@@ -22,13 +22,8 @@ import _path  # noqa: E402,F401
 import key_broker  # noqa: E402
 import product_secrets  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append(name)
-        print("FAIL %s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def key(name, rights, broker=True, service="vercel"):
@@ -181,6 +176,12 @@ try:
     rows = [json.loads(line) for line in open(os.path.join(feature, "history.jsonl"))]
     check("refusal-in-history", [(r["what"], r["op"], r["step"]) for r in rows],
           [("key.vercel", "refused", "plan")])
+    # In a feature built in parts the row names its part, as history_add's do.
+    with open(os.path.join(feature, "state.json"), "w") as fh:
+        json.dump({"parts": {"total": 2, "current": 2, "2": {"branch": "f-2"}}}, fh)
+    session("plan", "vercel", "--prod")
+    last = json.loads(open(os.path.join(feature, "history.jsonl")).readlines()[-1])
+    check("history-row-part", (last.get("part"), last.get("part_branch")), ("2", "f-2"))
 
     # --- the step's hook notes a call past the broker, and lets it run --------
     subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
@@ -210,7 +211,4 @@ try:
 finally:
     shutil.rmtree(work, ignore_errors=True)
 
-if failures:
-    print("%d check(s) failed" % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

@@ -118,13 +118,13 @@ parts_committed() {
 #   parts_capture <wt>
 parts_capture() {
   local wt="$1" state="$1/.sclaude/local/feature/state.json" plan="$1/.sclaude/local/feature/plan.md"
-  local listed total n title pr
+  local listed total n title pr branch
   [[ -f "$plan" && -f "$state" ]] || return 0
   listed="$(python3 "$LIB/cycle/plan_parts.py" list "$plan" 2>/dev/null || true)"
+  total="$(printf '%s\n' "$listed" | grep -c .)"
   if parts_split "$state"; then
     # Under way: a part built or past it holds the lines where
     # they are, and a replan's new count is the person's to bring here.
-    n=1
     parts_building "$state" && [[ "$(parts_now "$state")" == 1 ]] || return 0
     if [[ -z "$listed" ]]; then
       parts_uncapture "$wt"
@@ -138,13 +138,13 @@ parts_capture() {
         && warn "  The plan splits the feature, but its pull request #$pr is open already: it stays one pull request."
       return 0
     fi
-    state_set "$state" parts.umbrella "$(state_get "$state" branch)"
+    branch="$(state_get "$state" branch)"
+    state_set "$state" parts.umbrella "$branch"
     state_set "$state" parts.current 1
     state_set "$state" parts.done false
-    info "  The plan splits the feature into $(printf '%s\n' "$listed" | grep -c .) parts, built one after another; once you"
-    info "  accept the whole, they become one branch, $(state_get "$state" branch), and one pull request."
+    info "  The plan splits the feature into $total parts, built one after another; once you"
+    info "  accept the whole, they become one branch, $branch, and one pull request."
   fi
-  total="$(printf '%s\n' "$listed" | grep -c .)"
   state_set "$state" parts.total "$total"
   while IFS=$'\t' read -r n title; do
     [[ -n "$n" ]] && state_set "$state" "parts.$n.title" "${title:-part $n}"

@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -23,13 +24,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import dora  # noqa: E402
 import dora_charts, dora_numbers, dora_page, dora_sources, dora_store, dora_team  # noqa: E402
+import metrics_extra  # noqa: E402
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 NOW = datetime(2026, 10, 27, 12, 0, tzinfo=timezone.utc)
@@ -67,10 +65,7 @@ def main():
         run_checks(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)
-    for name, want, got in failures:
-        print("FAIL %s\n  want: %r\n  got:  %r" % (name, want, got))
-    print("%d failures" % len(failures) if failures else "ok")
-    return 1 if failures else 0
+    finish()
 
 
 def run_checks(root):
@@ -159,6 +154,23 @@ def run_checks(root):
     check("every deploy lands in a week", sum(w[1] for w in weeks), 5)
     old = [deploy("x", a, NOW - timedelta(days=200))]
     check("a long history is cut to the last weeks", len(dora_numbers.weekly(old, [], NOW)), dora_numbers.WEEKS)
+    # A week across a change of summer time ends at the next Monday's local
+    # midnight, not a fixed 168 hours on: every chart cuts it there.
+    tz = os.environ.get("TZ")
+    os.environ["TZ"] = "Europe/Lisbon"
+    time.tzset()
+    try:
+        monday = dora_numbers.local_midnight(datetime(2026, 10, 19).date())
+        end = metrics_extra.week_end(monday)
+        check("a week across summer time ends at local midnight",
+              (end.date().isoformat(), end.hour, (end - monday).total_seconds() / 3600),
+              ("2026-10-26", 0, 169.0))
+    finally:
+        if tz is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = tz
+        time.tzset()
 
     # --- cycle records ----------------------------------------------------------
     log = os.path.join(root, "cycles.jsonl")
@@ -183,6 +195,17 @@ def run_checks(root):
                               "regression": {"local": {"seconds": 5}, "prod": {"seconds": 7}}})
     check("a cycle is cut by step, the regression's stages together",
           parts, {"plan": 60, "code": 0, "pr": 0, "review": 0, "regression": 12})
+
+    # Pull request size is the median of the merged pulls' lines, beside the
+    # features' sizes (an even count of them once turned it into a TypeError).
+    merged_at = (NOW - timedelta(days=1)).isoformat()
+    two = {"records": [{"feature": "a", "outcome": "done", "issue": 1},
+                       {"feature": "b", "outcome": "done", "issue": 2}],
+           "pulls": {"1": {"branch": "feat/a", "additions": 10, "deletions": 0, "merged": merged_at},
+                     "2": {"branch": "feat/b", "additions": 20, "deletions": 0, "merged": merged_at}},
+           "criteria": {"1": [0, 2], "2": [0, 3]}}
+    check("pr size: the median of merged pulls, with features sized",
+          dora_numbers.more(repo, two, [], NOW)["pr_size"], 15)
 
     # --- the page ---------------------------------------------------------------
     data = {"deploys": deploys, "pulls": pulls, "incidents": gh_found,

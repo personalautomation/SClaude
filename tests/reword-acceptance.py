@@ -16,12 +16,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "..", "sclaude", "lib")
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, failures, finish  # noqa: E402
 
 
 def function(source, name):
@@ -35,7 +31,7 @@ def function(source, name):
 with open(os.path.join(LIB, "cycle", "acceptance.sh")) as fh:
     SOURCE = fh.read()
 BODY = function(SOURCE, "reword_shared") + function(SOURCE, "reword_here") + function(SOURCE, "reword_acceptance")
-EXTEND = function(SOURCE, "extend_acceptance")
+EXTEND = function(SOURCE, "acceptance_differs") + function(SOURCE, "extend_acceptance")
 with open(os.path.join(LIB, "core", "ui.sh")) as fh:
     UI = fh.read()
 IS_YES = function(UI, "is_yes") + function(UI, "is_no")
@@ -171,8 +167,4 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-if failures:
-    for name, want, got in failures:
-        sys.stderr.write("FAIL %s\n  want: %r\n  got:  %r\n" % (name, want, got))
-    sys.exit(1)
-print("ok")
+finish()

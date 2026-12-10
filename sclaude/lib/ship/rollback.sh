@@ -110,15 +110,21 @@ vercel_prod_current() {
 # reported as broken because a note could not be filed. The cost of the note
 # being missing is that the rollback refuses rather than guesses.
 rollback_remember_previous() {
-  local wt="$1" line url sha
-  line="$(vercel_prod_current)" || return 0
-  [[ -n "$line" ]] || return 0
-  url="$(printf '%s' "$line" | cut -f1)"
-  sha="$(printf '%s' "$line" | cut -f2)"
+  local line url sha state="$1/.sclaude/local/feature/state.json"
+  # Nothing to read: an earlier ship's record would name a deployment that
+  # is no longer the one displaced, so it goes, and the list is asked later.
+  line="$(vercel_prod_current)" || {
+    state_set "$state" rollback.prod.url null 2>/dev/null || true
+    state_set "$state" rollback.prod.sha null 2>/dev/null || true
+    return 0
+  }
+  # Not `read`: a tab is IFS whitespace, so an empty sha would collapse and
+  # the state column be read as one.
+  url="${line%%$'\t'*}" sha="${line#*$'\t'}" sha="${sha%%$'\t'*}"
   [[ -n "$url" ]] || return 0
-  state_set "$wt/.sclaude/local/feature/state.json" rollback.prod.url "$url" 2>/dev/null || true
-  [[ -n "$sha" ]] && state_set "$wt/.sclaude/local/feature/state.json" rollback.prod.sha "$sha" \
-    2>/dev/null || true
+  state_set "$state" rollback.prod.url "$url" 2>/dev/null || true
+  # The sha with it, empty or not: rollback_target pairs the two.
+  state_set "$state" rollback.prod.sha "$sha" 2>/dev/null || true
 }
 
 # The deployment to roll back to, as "<url>\t<sha>", or nothing.
@@ -273,23 +279,23 @@ rollback_migrations_list() {
     printf '%s\n' $recorded | sort -r
     return 0
   fi
-  # --diff-filter=A: a migration this branch *modified* is not one to reverse,
-  # and the down block of somebody else's migration is not ours to run.
-  local dir; dir="$(project_migrations_dir "$wt" || true)"
+  branch_migrations_added "$wt" | sort -r
+}
+
+# The migration files the branch adds over origin's main, one a line.
+# --diff-filter=A: a migration this branch *modified* is not one to reverse,
+# and the down block of somebody else's migration is not ours to run.
+branch_migrations_added() {
+  local dir; dir="$(project_migrations_dir "$1" || true)"
   [[ -n "$dir" ]] || return 0
-  git -C "$wt" diff --name-only --diff-filter=A origin/main...HEAD \
-    -- "$dir" 2>/dev/null | sort -r
+  git -C "$1" diff --name-only --diff-filter=A origin/main...HEAD -- "$dir" 2>/dev/null
 }
 
 # Records that list, at the one moment it can still be computed. Called from
 # remind_prod's migrations arm, before the promote runs.
 rollback_remember_migrations() {
-  local wt="$1" files dir
-  dir="$(project_migrations_dir "$wt" || true)"
-  [[ -n "$dir" ]] || return 0
-  files="$(git -C "$wt" diff --name-only --diff-filter=A origin/main...HEAD \
-             -- "$dir" 2>/dev/null | tr '\n' ' ')"
-  files="${files% }"
+  local wt="$1" files
+  files="$(branch_migrations_added "$wt" | paste -sd' ')"
   [[ -n "$files" ]] || return 0
   state_set "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations "$files" 2>/dev/null || true
 }
@@ -646,8 +652,7 @@ rollback_prod() {
   rollback_keep_log "$wt" prod
 
   line="$(rollback_target "$wt")" || line=""
-  url="$(printf '%s' "$line" | cut -f1)"
-  sha="$(printf '%s' "$line" | cut -f2)"
+  url="${line%%$'\t'*}" sha="${line#*$'\t'}"
 
   if [[ -z "$url" ]]; then
     echo ""
@@ -665,8 +670,8 @@ rollback_prod() {
 
   echo ""
   echo "${BOLD}Rolling production back.${OFF}"
-  info "  to:   $url${sha:+  ($(printf '%s' "$sha" | cut -c1-8))}"
-  [[ -n "$ours" ]] && info "  from: $(printf '%s' "$ours" | cut -c1-8) — this feature"
+  info "  to:   $url${sha:+  (${sha:0:8})}"
+  [[ -n "$ours" ]] && info "  from: ${ours:0:8} — this feature"
 
   # What else leaves production with us. Said before, never discovered after.
   collateral="$(rollback_collateral "$sha" "$ours")"
@@ -711,7 +716,13 @@ rollback_prod() {
   state_set "$state" rollback.prod.code done 2>/dev/null || true
   state_set "$state" rollback.prod.at "$(date -Iseconds)" 2>/dev/null || true
   history_add "$state" rollback.prod done
-  [[ -n "$sha" ]] && state_set "$state" rollback.prod.to_sha "$sha" 2>/dev/null || true
+  # The url too: one taken from the list (no record of the displaced
+  # deployment) is otherwise missing from the incident's "now serving". And
+  # its sha with it, empty or not: rollback_target pairs the two, and a sha
+  # left from an earlier ship would name another deployment's commit.
+  state_set "$state" rollback.prod.url "$url" 2>/dev/null || true
+  state_set "$state" rollback.prod.sha "$sha" 2>/dev/null || true
+  state_set "$state" rollback.prod.to_sha "$sha" 2>/dev/null || true
   echo "${GREEN}✓ Production is back at ${sha:0:8}${sha:+ — }$url${OFF}"
 
   rollback_migrations "$wt" "$slug"
@@ -725,16 +736,7 @@ rollback_prod() {
 # False on everything unknown: no migrations, no classifier, nothing readable.
 # The question is "do we know this is hazardous", and not knowing is not a yes.
 rollback_forward_hazard() {
-  local wt="$1" file
-  local -a paths=()
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
-    paths+=("$wt/$file")
-  done < <(rollback_migrations_list "$wt")
-  [[ "${#paths[@]}" -gt 0 ]] || return 1
-
-  python3 "$LIB/ship/down_blocks.py" --classify "${paths[@]}" 2>/dev/null \
-    | python3 -c '
+  rollback_classified "$1" | python3 -c '
 import json, sys
 for line in sys.stdin:
     line = line.strip()
@@ -748,6 +750,18 @@ for line in sys.stdin:
         sys.exit(0)
 sys.exit(1)
 '
+}
+
+# down_blocks.py's verdict on each migration this branch added, one JSON
+# line each; nothing when it added none or the classifier fails.
+rollback_classified() {
+  local wt="$1" file
+  local -a paths=()
+  while IFS= read -r file; do
+    [[ -n "$file" ]] && paths+=("$wt/$file")
+  done < <(rollback_migrations_list "$wt")
+  [[ "${#paths[@]}" -gt 0 ]] || return 0
+  python3 "$LIB/ship/down_blocks.py" --classify "${paths[@]}" 2>/dev/null || true
 }
 
 # --- after the rollback ------------------------------------------------------
@@ -930,16 +944,8 @@ rollback_incident() {
 
 # The migrations table for the incident comment, or nothing.
 rollback_incident_migrations() {
-  local wt="$1" file
-  local -a paths=()
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
-    paths+=("$wt/$file")
-  done < <(rollback_migrations_list "$wt")
-  [[ "${#paths[@]}" -gt 0 ]] || return 0
-
-  local classified
-  classified="$(python3 "$LIB/ship/down_blocks.py" --classify "${paths[@]}" 2>/dev/null)" || return 0
+  local wt="$1" classified
+  classified="$(rollback_classified "$wt")"
   [[ -n "$classified" ]] || return 0
 
   printf '| migration | down block | what happened |\n|---|---|---|\n'

@@ -86,7 +86,7 @@ def client_model():
         alias.setdefault(big, []).append(small)
     cmds = [{"c": cmd, "v": verb, "w": when, "x": what, "to": process_config.places(target),
              "at": WHEN.get(when, [])} for cmd, verb, when, what, target in process_config.COMMANDS]
-    detail = process_diagram.Diagram(*process_config.node_sets()[0])
+    detail = process_diagram.diagram("detail")
     sheets = {"w": detail.width, "h": detail.height,
               "cuts": sorted(set([detail.lane_x[lane] for lane, _ in detail.lanes] + [detail.width]))}
     return {"nodes": nodes, "edges": edges, "cmds": cmds, "sheets": sheets, "alias": alias,
@@ -175,9 +175,9 @@ def commands_dock():
 
 def commands_table():
     rows = []
+    # A place this project's map does not draw is left out.
+    shown = process_config.all_nodes()
     for i, (cmd, _verb, when, what, target) in enumerate(process_config.COMMANDS):
-        # A place this project's map does not draw is left out.
-        shown = process_config.all_nodes()
         lead = ", ".join("where the feature stands" if t == "@here" else process_diagram.esc(shown[t][3])
                          for t in process_config.places(target) if t == "@here" or t in shown)
         rows.append('<tr data-key="c:%d"><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></tr>'
@@ -254,8 +254,9 @@ def doc(cfg=None):
 
 
 def _doc():
-    detail = process_diagram.Diagram(*process_config.node_sets()[0])
-    overview = process_diagram.Diagram(*process_config.node_sets()[1])
+    detail = process_diagram.diagram("detail")
+    svg = {name: process_diagram.diagram(name).svg()
+           for name in ("workshop", "friction", "regression", "sync", "parts", "auto")}
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -323,11 +324,10 @@ leads to; a block lights the commands open there.</p>
 <button id="clear" class="screen-only" type="button" hidden>Clear the selection</button>
 %s
 </main><script>%s%s%s%s</script></body></html>
-""" % (process_diagram.STYLE, running_heads(), process_diagram.LEGEND, process_diagram.esc(SECTIONS[0]), overview.svg(),
+""" % (process_diagram.STYLE, running_heads(), process_diagram.LEGEND, process_diagram.esc(SECTIONS[0]), process_diagram.diagram("overview").svg(),
        process_diagram.esc(SECTIONS[1]), PRINT_BAR, detail.svg(), detail.svg(symbol=True), tiles(detail),
-       process_diagram.esc(SECTIONS[2]), process_diagram.Diagram(*process_config.node_sets()[2]).svg(), process_diagram.esc(SECTIONS[3]), process_diagram.Diagram(*process_config.node_sets()[3]).svg(),
-       process_diagram.esc(SECTIONS[4]), process_diagram.Diagram(*process_config.node_sets()[4]).svg(), process_diagram.esc(SECTIONS[5]), process_diagram.Diagram(*process_config.node_sets()[5]).svg(),
-       process_diagram.esc(SECTIONS[6]), process_diagram.Diagram(*process_config.node_sets()[6]).svg(),
-       process_diagram.esc(SECTIONS[7]), process_diagram.Diagram(*process_config.node_sets()[7]).svg(),
+       process_diagram.esc(SECTIONS[2]), svg["workshop"], process_diagram.esc(SECTIONS[3]), svg["friction"],
+       process_diagram.esc(SECTIONS[4]), svg["regression"], process_diagram.esc(SECTIONS[5]), svg["sync"],
+       process_diagram.esc(SECTIONS[6]), svg["parts"], process_diagram.esc(SECTIONS[7]), svg["auto"],
        process_diagram.esc(SECTIONS[8]), commands_table(),
        commands_dock(), INTERACT_SCRIPT.replace("/*MODEL*/", json.dumps(client_model())), PRINT_SCRIPT, DOCK_SCRIPT, URL_SCRIPT)

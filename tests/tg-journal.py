@@ -24,14 +24,8 @@ os.environ["KEEPAWAKE_TOPICS"] = os.path.join(_TMP, "topics")
 
 from keepawake import botapi, tg_journal, topics  # noqa: E402
 
-failed = 0
-
-
-def check(name, got, want):
-    global failed
-    if got != want:
-        failed += 1
-        print("FAIL %s: got %r, want %r" % (name, got, want))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 FEATURE = os.path.join(_TMP, "wt", ".sclaude", "local", "feature")
@@ -217,7 +211,4 @@ check("the poll itself is about no topic", tg_journal.call_feature("getUpdates",
 tg_journal.note(os.path.join(_TMP, "gone"), {"dir": "out"})
 check("no feature directory, no file and no error", os.path.exists(os.path.join(_TMP, "gone")), False)
 
-if failed:
-    print("%d check(s) failed" % failed)
-    sys.exit(1)
-print("All checks passed.")
+finish()

@@ -294,7 +294,7 @@ def main(argv):
             return 1
         return 0 if argv[2] in names else 1
     if len(argv) < 3 or argv[0] not in ("json", "flags"):
-        sys.stderr.write(__doc__ or "")
+        sys.stderr.write("usage: see the header of policy.py\n")
         return 2
     root, person = argv[1], argv[2]
     step = argv[3] if len(argv) > 3 else ""

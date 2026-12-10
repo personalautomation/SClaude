@@ -10,7 +10,7 @@ import time
 
 from keepawake import state
 from keepawake.i18n import t
-from keepawake.state import local_label, locked, read, touch
+from keepawake.state import locked, read
 from keepawake import menus, status_report
 
 
@@ -65,38 +65,28 @@ def keepawake_text():
 
 
 def hold_for(seconds, now):
-    # The shared tail of every extension: move the deadline, lift the previous
-    # refusal and mark the heartbeat. We lift the refusal because the person has
-    # just changed their mind — otherwise the detector would see "they asked for
-    # sleep" a minute later and would not extend any further.
+    # Every extension from the bot (state.hold, which `keepawake extend`
+    # runs too), ending a wait for a typed time.
     with locked() as st:
-        state.extend(st, now, seconds, manual=True)
-        state.touch(st, now)
-        st["decision"] = ""
-        st["decision_ts"] = 0
+        state.hold(st, now, seconds)
         st["awaiting"] = ""
         return st["until_local"]
 
 
 def release_hold(now):
-    # A mirror of hold_for: that one moves the deadline forward, this one drops
-    # the hold entirely — both the deadline and the hard one — and sets the
-    # refusal. The refusal is essential: without it the detector would see a
-    # live SSH session a minute later and extend back what the person has just
-    # dropped. Windows counts the idling itself from then on.
-    #
-    # One place for all three entrances — the button in the sleep submenu, "let
-    # it sleep" in the question about forgotten holders, and the /sleep command
-    # — because the order of the fields here is not obvious, and copies that
-    # diverged would give a hold released by halves.
+    # The button in the sleep submenu, "let it sleep" in the question about
+    # forgotten holders, and the /sleep command: state.release, which
+    # `keepawake release` runs too, so no copy of its fields drifts.
     with locked() as st:
-        st["until_ts"] = now
-        st["until_local"] = local_label(now)
-        st["hard_hold"] = False
-        st["decision"] = "sleep"
-        st["decision_ts"] = now
-        state.drop_manual(st)
-        touch(st, now)
+        state.release(st, now)
+
+
+def stop_awaiting():
+    # The person has gone elsewhere: there is nothing left to expect a typed
+    # time for.
+    if read().get("awaiting"):
+        with locked() as st:
+            st["awaiting"] = ""
 
 
 # --- the bot's own questions ---------------------------------------------------

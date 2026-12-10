@@ -201,14 +201,10 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     }
     button.textContent = ok ? "✓ copied" : "✗ not copied";
     setTimeout(() => { button.textContent = "🔗 " + clock(video.currentTime); }, 1200);
-    const toast = button.closest(".vw").querySelector(".toast");
-    toast.textContent = ok
+    say(button.closest(".vw"), ok
       ? "✓ Link copied: " + clock(video.currentTime) + (video.point ? ", with the point" : "") +
         " — paste it to Claude with your remark"
-      : "✗ Not copied — the link is in the address bar";
-    toast.classList.add("on");
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => toast.classList.remove("on"), 2200);
+      : "✗ Not copied — the link is in the address bar", 2200);
   }
 
   // Full screen goes to one stage for the page, with the video's wrapper
@@ -244,12 +240,12 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     held.style.height = wrap.offsetHeight + "px";
     wrap.replaceWith(held);
     stage.appendChild(wrap);
-    for (const f of syncs) f();
+    resync();
   }
   function offStage() {
     const wrap = stage.firstElementChild;
     if (wrap && held.parentNode) held.replaceWith(wrap);
-    for (const f of syncs) f();
+    resync();
   }
   // Whether the whole screen was asked for from the window: leaving it goes
   // back there, as W from the whole screen does.
@@ -277,8 +273,9 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
       if (wasWin) { winMark(true); resync(); } else offStage();
     });
   }
+  const exitScreen = () => (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   function toggle(wrap) {
-    if (screenEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (screenEl()) return exitScreen();
     enter(wrap);
   }
   // W, ▣: in the window, or back to the page; from the whole screen, down
@@ -295,16 +292,17 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     // browser put there alone (its own button) comes onto the stage first,
     // or the window would be an empty black stage.
     if (f === stage) {
-      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      exitScreen();
       return;
     }
-    if (f) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (f) exitScreen();
     if (stage.firstElementChild === wrap) resync();
     else onStage(wrap);
   }
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"])
     document.addEventListener(ev, () => {
-      if (screenEl() === stage) return;
+      // On the stage: the wrappers' buttons and by-hand panels follow.
+      if (screenEl() === stage) return resync();
       // Back from the whole screen to the window it was asked for from.
       if (fromWin) { fromWin = false; winMark(true); }
       // Down to the window (winToggle, or the line above): the wrapper stays.
@@ -312,7 +310,7 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
       else offStage();
     });
   // A version unfolded or folded changes which videos are next door (⏮ ⏭).
-  document.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS") for (const f of syncs) f(); }, true);
+  document.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS") resync(); }, true);
 
   // Play in a row: once a video ends the next one on the page starts, in
   // full screen as out of it. The next is the next in the page that has a
@@ -680,6 +678,14 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     e.stopPropagation();
   });
 
+  function button(cls, text, title) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.title = title;
+    return b;
+  }
   for (const video of document.querySelectorAll("video[data-v]")) {
     const wrap = document.createElement("div");
     wrap.className = "vw" + (video.classList.contains("phone") ? " phone" : "");
@@ -689,27 +695,11 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     video.setAttribute("controlsList", "nofullscreen");
     const bar = document.createElement("div");
     bar.className = "vb";
-    const link = document.createElement("button");
-    link.type = "button";
-    link.title = "Copy a link to this moment of the video";
-    link.textContent = "🔗 0:00";
-    const big = document.createElement("button");
-    big.type = "button";
-    big.title = "Full screen, with the copy button";
-    big.textContent = "⛶";
-    const win = document.createElement("button");
-    win.type = "button";
-    win.className = "win";
-    win.textContent = "▣";
-    const pin = document.createElement("button");
-    pin.type = "button";
-    pin.className = "pin";
-    pin.title = "Point at a place in the frame: it goes into the link";
-    pin.textContent = "📍";
-    const nx = document.createElement("button");
-    nx.type = "button";
-    nx.className = "nx";
-    nx.textContent = "🔁";
+    const link = button("", "🔗 0:00", "Copy a link to this moment of the video");
+    const big = button("", "⛶", "");
+    const win = button("win", "▣", "");
+    const pin = button("pin", "📍", "Point at a place in the frame: it goes into the link");
+    const nx = button("nx", "🔁", "");
     const nxView = () => {
       nx.classList.toggle("on", inRow);
       nx.title = "Play in a row: " + (inRow ? "on — the next video starts when this one ends" : "off");
@@ -717,16 +707,8 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     nxView();
     rowViews.push(nxView);
     nx.addEventListener("click", () => setRow(!inRow));
-    const prev = document.createElement("button");
-    prev.type = "button";
-    prev.className = "pv";
-    prev.textContent = "⏮";
-    prev.title = "The video before (Shift+P)";
-    const next = document.createElement("button");
-    next.type = "button";
-    next.className = "nv";
-    next.textContent = "⏭";
-    next.title = "The next video (Shift+N)";
+    const prev = button("pv", "⏮", "The video before (Shift+P)");
+    const next = button("nv", "⏭", "The next video (Shift+N)");
     prev.addEventListener("click", () => goVideo(wrap, -1));
     next.addEventListener("click", () => goVideo(wrap, 1));
     // Greyed where there is none: looked again whenever the bar may be seen,
@@ -835,14 +817,13 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     // Shown again with the browser's own controls, which a move brings back.
     wrap.addEventListener("pointermove", () => { if (full() === wrap) showStep(video, cap, 2500); });
     try { const r = +localStorage.getItem(RATE_KEY); if (RATES.includes(r)) video.defaultPlaybackRate = video.playbackRate = r; } catch {}
-    document.addEventListener("fullscreenchange", sync);
-    document.addEventListener("webkitfullscreenchange", sync);
     video.addEventListener("timeupdate", () => {
       if (!link.textContent.startsWith("🔗")) return;
       link.textContent = "🔗 " + clock(video.currentTime);
       if (!video.paused) mark(video);
     });
     video.addEventListener("play", () => {
+      video.sought = false;
       if (toast.textContent === PRESS_PLAY) toast.classList.remove("on");
       wrap.classList.remove("picking");
       video.pending = null;
@@ -853,6 +834,10 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     // any other seek's end drops it.
     video.addEventListener("seeking", () => {
       if (video.point) { video.point = null; place(video); }
+      // Only a video played to its end goes on (ended, below): one moved to
+      // its end on pause (a link to its last frame, the keys, the strip)
+      // stays where it was put.
+      if (video.paused) video.sought = true;
     });
     video.addEventListener("seeked", () => {
       const wait = video.pending;
@@ -861,10 +846,6 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
     });
     for (const ev of ["pause", "seeked", "play"]) video.addEventListener(ev, () => mark(video, true));
     video.addEventListener("loadedmetadata", () => place(video));
-    // Only a video played to its end goes on: one moved to its end on pause
-    // (a link to its last frame, the keys, the strip) stays where it was put.
-    video.addEventListener("seeking", () => { if (video.paused) video.sought = true; });
-    video.addEventListener("play", () => { video.sought = false; });
     // The by-hand case beside the picture (see the top).
     let hand = null;
     try { hand = video.dataset.hand ? JSON.parse(video.dataset.hand) : null; } catch {}
@@ -917,8 +898,6 @@ background:#111827;color:#f9fafb;font:15px/1.5 system-ui,sans-serif;border-left:
       };
       for (const ev of ["timeupdate", "seeked"]) video.addEventListener(ev, handView);
       syncs.push(handView);
-      document.addEventListener("fullscreenchange", handView);
-      document.addEventListener("webkitfullscreenchange", handView);
     }
     video.addEventListener("ended", () => { if (inRow && !video.sought) playNext(video); });
     new ResizeObserver(() => place(video)).observe(video);

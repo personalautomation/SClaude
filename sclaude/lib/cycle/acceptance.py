@@ -402,6 +402,25 @@ NOTE = ("\n<sub>Agreed while planning and approved with the plan. QA ticks the "
         "left as its author wrote it.</sub>\n")
 
 
+def save(own, text, lines, cwd=None):
+    """Our comment `own` (whose text is `text`) with its section holding
+    `lines`: None once written, or the word for why not — "torn" for a pair
+    broken by a hand edit, "refused" when gh would not take the edit."""
+    new = merge_section(text, lines)
+    if new is None:
+        return "torn"
+    cid = issue_comments.comment_id(own)
+    if cid is None or not issue_comments.edit(cid, new, cwd):
+        return "refused"
+    return None
+
+
+def empty(inner):
+    """Whether a section's text holds nothing written: blank, or the old
+    template's placeholder."""
+    return not inner.strip() or inner.strip() == PLACEHOLDER
+
+
 def gap(text):
     """What to add after `text` so that a new block starts after a blank line."""
     if not text.strip() or text.endswith("\n\n"):
@@ -511,8 +530,7 @@ def sync(number, plan_text, cwd=None):
     # by merge_section below, which refuses to write into it; in a body it is
     # nothing we would write into anyway.
     inner = section(text)
-    written = inner.strip() and inner.strip() != PLACEHOLDER
-    if written:
+    if not empty(inner):
         planned = plan_criteria(plan_section(plan_text) or "")
         if planned:
             found = differences(parse(text), planned)
@@ -522,14 +540,10 @@ def sync(number, plan_text, cwd=None):
             "differs", ["the plan declares no observable change"])
 
     if own is None:
-        done = issue_comments.post(number, merge_section("", lines), cwd)
+        failed = None if issue_comments.post(number, merge_section("", lines), cwd) else "refused"
     else:
-        new = merge_section(text, lines)
-        if new is None:
-            return "torn", []
-        cid = issue_comments.comment_id(own)
-        done = cid is not None and issue_comments.edit(cid, new, cwd)
-    return ("written", []) if done else ("refused", [])
+        failed = save(own, text, lines, cwd)
+    return (failed or "written"), []
 
 
 def extend(number, plan_text, cwd=None):
@@ -557,7 +571,7 @@ def extend(number, plan_text, cwd=None):
         return "unreadable", []
     own, text = source(issue)
     inner = section(text)
-    if not inner.strip() or inner.strip() == PLACEHOLDER:
+    if empty(inner):
         return sync(number, plan_text, cwd)
 
     planned = plan_criteria(plan_section(plan_text) or "")
@@ -575,14 +589,10 @@ def extend(number, plan_text, cwd=None):
     if own is None:
         return "differs", ["%s is only in the plan" % cid for cid, _ in added] + differ
 
-    new_lines = inner.rstrip("\n").splitlines() + \
-        [criterion_line(cid, body) for cid, body in added]
-    new = merge_section(text, new_lines)
-    if new is None:
-        return "torn", []
-    cid = issue_comments.comment_id(own)
-    if cid is None or not issue_comments.edit(cid, new, cwd):
-        return "refused", []
+    failed = save(own, text, inner.rstrip("\n").splitlines()
+                  + [criterion_line(cid, body) for cid, body in added], cwd)
+    if failed:
+        return failed, []
     return "extended", ["%s added" % id_list([c for c, _ in added])] + differ
 
 
@@ -660,13 +670,7 @@ def reword(number, plan_text, cwd=None, write=False):
                 if index in at or not lines[index].strip():
                     del lines[index]
             lines[at[0]] = criterion_line(cid, new_text[cid])
-    new = merge_section(text, lines)
-    if new is None:
-        return "torn", details
-    cid = issue_comments.comment_id(own)
-    if cid is None or not issue_comments.edit(cid, new, cwd):
-        return "refused", details
-    return "reworded", details
+    return save(own, text, lines, cwd) or "reworded", details
 
 
 def status(number, cwd=None):
@@ -696,10 +700,7 @@ def tick_all(number, cwd=None):
     own, text = source(issue)
     # A pair broken by a hand edit reads as no criteria at all; said apart
     # here, so an acceptance does not go through quietly with none ticked.
-    start = text.find(AC_OPEN) if own is not None else -1
-    if own is not None and (
-            (start >= 0 and text.find(AC_CLOSE, start + len(AC_OPEN)) < 0)
-            or (start < 0 and AC_CLOSE in text)):
+    if own is not None and merge_section(text, []) is None:
         return "torn"
     found = parse(text)
     if not found:
@@ -710,13 +711,7 @@ def tick_all(number, cwd=None):
         return "body"
     lines = [BOX.sub(r"\1x]", line, count=1) if CRITERION.match(line) else line
              for line in section(text).split("\n")]
-    new = merge_section(text, lines)
-    if new is None:
-        return "torn"
-    cid = issue_comments.comment_id(own)
-    if cid is None or not issue_comments.edit(cid, new, cwd):
-        return "refused"
-    return "ticked"
+    return save(own, text, lines, cwd) or "ticked"
 
 
 # The empty box of a criterion line, for tick_all.

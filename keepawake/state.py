@@ -25,9 +25,7 @@
 #   python3 -m keepawake.state get <field>...  fields, one per line
 #   python3 -m keepawake.state const <name>... thresholds, one per line
 #   python3 -m keepawake.state extend <sec>    extend (max with the current)
-#   python3 -m keepawake.state touch           heartbeat without extending
 #   python3 -m keepawake.state holders k=1 s=2 record the holders
-#   python3 -m keepawake.state decide sleep    the human's decision
 import datetime
 import fcntl
 import json
@@ -223,8 +221,7 @@ def lock_path():
     # /mnt/c: locks on 9p/DrvFs are unreliable, and it is only needed between two
     # processes inside WSL. Windows does not take part in this race — it is a
     # reader only.
-    base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
-    return os.path.join(base, "keepawake", ".lock")
+    return os.path.join(linux_state_dir(), ".lock")
 
 
 def blank():
@@ -464,6 +461,33 @@ def extend(data, now, seconds=HOLD_SECONDS, manual=False):
     return data
 
 
+def hold(data, now, seconds):
+    # A manual extension: the deadline moved, the heartbeat marked and the
+    # previous refusal lifted — the human has changed their mind, and the
+    # detector must not read "they asked for sleep" a minute later.
+    extend(data, now, seconds, manual=True)
+    touch(data, now)
+    data["decision"] = ""
+    data["decision_ts"] = 0
+    return data
+
+
+def release(data, now):
+    # The hold dropped entirely — the deadline and the hard one — and the
+    # refusal set: without it the detector would see a live SSH session a
+    # minute later and extend back what the human has just dropped. The
+    # manual mark goes too, or status would go on talking about an extension
+    # just taken away. Windows counts the idling itself from then on.
+    data["until_ts"] = now
+    data["until_local"] = local_label(now)
+    data["hard_hold"] = False
+    data["decision"] = "sleep"
+    data["decision_ts"] = now
+    drop_manual(data)
+    touch(data, now)
+    return data
+
+
 def drop_manual(data):
     # Forget the manual extension. Called by everyone who lowers until_ts to
     # "sleep now": the mark must not outlive lights-out.
@@ -534,10 +558,7 @@ def needs_warning(data, now):
 
 def _cli(argv):
     now = int(time.time())
-    if not argv:
-        print(json.dumps(read(), ensure_ascii=False, indent=2))
-        return 0
-    cmd = argv[0]
+    cmd = argv[0] if argv else "show"
     if cmd == "show":
         print(json.dumps(read(), ensure_ascii=False, indent=2))
         return 0
@@ -567,31 +588,14 @@ def _cli(argv):
     if cmd == "holdlog":
         print(hold_log_path())
         return 0
-    if cmd == "touch":
-        with locked() as data:
-            touch(data, now)
-        return 0
     if cmd == "extend":
         seconds = int(argv[1]) if len(argv) > 1 else HOLD_SECONDS
         with locked() as data:
-            extend(data, now, seconds, manual=True)
-            touch(data, now)
-            # A manual extension lifts the previous refusal: the human has
-            # changed their mind.
-            data["decision"] = ""
-            data["decision_ts"] = 0
+            hold(data, now, seconds)
         return 0
     if cmd == "release":
         with locked() as data:
-            data["until_ts"] = now
-            data["until_local"] = local_label(now)
-            data["decision"] = "sleep"
-            data["decision_ts"] = now
-            # We drop the manual mark too: otherwise status would go on
-            # talking about an extension the human has just taken away from
-            # themselves.
-            drop_manual(data)
-            touch(data, now)
+            release(data, now)
         return 0
     if cmd == "set":
         # Write a single top-level field. Needed by the detector: it counts
@@ -603,12 +607,6 @@ def _cli(argv):
             value = raw
         with locked() as data:
             data[key] = value
-        return 0
-    if cmd == "decide":
-        with locked() as data:
-            data["decision"] = argv[1]
-            data["decision_ts"] = now
-            touch(data, now)
         return 0
     if cmd == "holders":
         # holders claude=1 ssh=2 code=0 — records the counters and extends if

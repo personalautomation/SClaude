@@ -8,7 +8,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
-import process_position
+import process_config, process_position
 
 
 # --- drawing -----------------------------------------------------------------
@@ -38,6 +38,11 @@ def wrap(text, width):
 
 def esc(text):
     return html.escape(text, quote=True)
+
+
+def diagram(name):
+    """The drawing of one map, by its name in process_config.node_sets."""
+    return Diagram(*next(s for s in process_config.node_sets() if s[0] == name))
 
 
 class Diagram:

@@ -13,13 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "sclaude", "lib", "core"))
 import feature_files  # noqa: E402
 
-failures = []
-
-
-def check(name, ok):
-    print(("ok   " if ok else "FAIL ") + name)
-    if not ok:
-        failures.append(name)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check_true, finish  # noqa: E402
 
 
 SKIP_DIRS = {".git", "__pycache__", "node_modules"}
@@ -63,9 +58,9 @@ for path in code:
             continue
         named.setdefault(name, os.path.relpath(path, ROOT))
 
-check("the code names many files there (the scan works)", len(named) > 30)
+check_true("the code names many files there (the scan works)", len(named) > 30)
 unknown = sorted("%s (%s)" % (n, w) for n, w in named.items() if not feature_files.describe(n))
-check("every file named there is in feature_files.py: %s" % unknown, not unknown)
+check_true("every file named there is in feature_files.py: %s" % unknown, not unknown)
 
 # Every entry is named somewhere — in full, or by its own name where a module
 # builds the path from a directory it holds (state_file's lock, the local
@@ -76,13 +71,10 @@ for pattern, _ in feature_files.FILES:
     literal = pattern.split("<", 1)[0]
     if literal not in everything:
         stale.append(pattern)
-check("every entry of feature_files.py is named somewhere: %s" % stale, not stale)
+check_true("every entry of feature_files.py is named somewhere: %s" % stale, not stale)
 patterns = [p for p, _ in feature_files.FILES]
-check("feature_files.py lists each name once", len(patterns) == len(set(patterns)))
-check("a name in a listed directory is that directory's", feature_files.describe("logs/local-1.log") is not None)
-check("a misspelt name is not taken for a listed one", feature_files.describe("sesion-done") is None)
+check_true("feature_files.py lists each name once", len(patterns) == len(set(patterns)))
+check_true("a name in a listed directory is that directory's", feature_files.describe("logs/local-1.log") is not None)
+check_true("a misspelt name is not taken for a listed one", feature_files.describe("sesion-done") is None)
 
-if failures:
-    print("%d failed" % len(failures))
-    sys.exit(1)
-print("feature-files: ok")
+finish()

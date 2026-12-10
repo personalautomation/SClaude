@@ -25,12 +25,8 @@ LIB = os.path.join(ROOT, "sclaude", "lib")
 os.environ["PYTHONPATH"] = os.path.join(LIB, "core")
 github = "".join(open(os.path.join(LIB, _m), encoding="utf-8").read() for _m in ("github/github.sh", "github/issue_sync.sh", "github/board.sh", "github/outcome.sh"))
 
-failures = []
-
-
-def check(name, got, want):
-    if got != want:
-        failures.append((name, want, got))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+from tally import check, finish  # noqa: E402
 
 
 def shell(wt, script):
@@ -332,9 +328,4 @@ with tempfile.TemporaryDirectory() as wt:
     check("pass-in-local-time", [c.strip() for c in first.split("|")[4:6]],
           ["2026-10-01 12:00", "2026-10-01 12:02"])
 
-for name, want, got in failures:
-    print("FAIL %s\n  expected: %r\n  got:      %r" % (name, want, got))
-if failures:
-    print("\n%d check(s) failed." % len(failures))
-    sys.exit(1)
-print("All checks passed.")
+finish()

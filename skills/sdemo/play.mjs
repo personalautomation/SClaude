@@ -93,15 +93,10 @@ if (!scriptPath || !OUT || !BASE) {
 // Playwright from the global install: the one whose browsers are in
 // ~/.cache/ms-playwright, which chrome-debug runs too.
 function playwright() {
-  const roots = [];
   try {
-    roots.push(execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim());
+    const root = execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim();
+    return createRequire(path.join(root, "noop.js"))("playwright");
   } catch {}
-  for (const root of roots) {
-    try {
-      return createRequire(path.join(root, "noop.js"))("playwright");
-    } catch {}
-  }
   console.error("error: no playwright — npm install -g playwright && playwright install chromium");
   process.exit(1);
 }
@@ -122,6 +117,8 @@ const fileName = (name) => {
   const dot = safe.lastIndexOf("."), ext = dot > 0 && safe.length - dot <= 10 ? safe.slice(dot) : "";
   return safe.slice(0, safe.length - ext.length).slice(0, 80 - ext.length) + ext;
 };
+// A scenario's `look`, a line or a list, as a list.
+const lookOf = (s) => (Array.isArray(s.look) ? s.look : s.look ? [s.look] : []);
 // The scenario's byHand, in one shape: steps as {do, expect}, links as
 // {label, path, as}. Nothing to try gives null.
 function byHandOf(s) {
@@ -159,7 +156,7 @@ const OVERLAY = String.raw`(() => {
       ':host{all:initial}' +
       '*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}' +
       '.cap{position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:min(720px,92vw);' +
-      'background:rgba(17,24,39,.92);color:#f9fafb;padding:10px 16px;border-radius:12px;font-size:16px;' +
+      'background:rgba(17,24,39,.92);color:#f9fafb;padding:10px 16px;border-radius:12px;' +
       'line-height:1.4;font-size:17px;box-shadow:0 8px 30px rgba(0,0,0,.3);transition:opacity .2s}' +
       '.cap:empty{opacity:0}.cap .sm{font-size:14px;color:#d1d5db;margin-top:3px}.cap b{color:#93c5fd;font-weight:600}.cap .ok{color:#4ade80}.cap .bad{color:#f87171}' +
       '.ring{position:fixed;border:3px solid #f59e0b;border-radius:8px;box-shadow:0 0 0 4000px rgba(0,0,0,.18);' +
@@ -355,7 +352,6 @@ function talker(started, n) {
     },
   };
 }
-const length = (w) => w.say.length + w.look.length + w.why.length;
 
 // Where the recording stands, one line on stdout for demo.py play to read
 // (`progress: {json}`): which scenario of how many, which step. demo.py keeps
@@ -399,11 +395,15 @@ function helpers(page, record, started, talk, n) {
     progress({ step: record.steps.length });
     return step;
   };
-  // A step whose tab the person closed under it did not happen: it leaves
-  // the record, and the scenario is their skip.
-  const closed = (step) => {
-    record.steps.splice(record.steps.indexOf(step), 1);
-    return new Skip();
+  // A stop, a skip or a closed tab ends the scenario rather than the step;
+  // a step whose tab the person closed under it leaves the record.
+  const ends = (err, step) => {
+    if (err instanceof Stop) throw err;
+    if (LIVE && page.isClosed()) {
+      record.steps.splice(record.steps.indexOf(step), 1);
+      throw new Skip();
+    }
+    if (err instanceof Skip) throw err;
   };
   const ov = (fn, arg) => page.evaluate(fn, arg).catch(() => {});
   const caption = (w, mark = "", cls = "") =>
@@ -430,7 +430,7 @@ function helpers(page, record, started, talk, n) {
     await caption(w);
     try {
       const p = target ? await point(target) : {};
-      await sleep(readFor(" ".repeat(length(w))) * (kind === "say" || kind === "hand" ? 1 : 0.6));
+      await sleep(readFor(w.say + w.look + w.why) * (kind === "say" || kind === "hand" ? 1 : 0.6));
       await gate(page);
       if (fn) {
         if (p.box && kind !== "hover") await ov((b) => window.__sdemo?.cursor(b.x + b.width / 2, b.y + b.height / 2, true), p.box);
@@ -444,9 +444,7 @@ function helpers(page, record, started, talk, n) {
       await clear();
       done();
     } catch (err) {
-      if (err instanceof Stop) throw err;
-      if (LIVE && page.isClosed()) throw closed(step);
-      if (err instanceof Skip) throw err;
+      ends(err, step);
       step.error = String(err.message || err).split("\n")[0];
       from = now();
       await caption({ say: (w.say ? w.say + " — " : "") + "did not work: " + step.error, look: "", why: "" },
@@ -520,14 +518,12 @@ function helpers(page, record, started, talk, n) {
         step.ok = true;
         await caption(w, "✓ ", "ok");
       } catch (err) {
-        if (err instanceof Stop) throw err;
-        if (LIVE && page.isClosed()) throw closed(step);
-        if (err instanceof Skip) throw err;
+        ends(err, step);
         step.ok = false;
         step.error = `not seen within ${TIMEOUT / 1000} s`;
         await caption({ ...w, say: w.say + " — not seen" }, "✗ ", "bad");
       }
-      await sleep(readFor(" ".repeat(length(w))) * 0.7);
+      await sleep(readFor(w.say + w.look + w.why) * 0.7);
       await clear();
       done();
     },
@@ -535,7 +531,7 @@ function helpers(page, record, started, talk, n) {
 }
 
 function cardHtml(s) {
-  const look = Array.isArray(s.look) ? s.look : s.look ? [s.look] : [];
+  const look = lookOf(s);
   return `<h2>${esc(s.title)}</h2><div class=who>as ${esc(s.as)}</div>` +
     (s.shows ? `<h3>What this shows</h3><div>${esc(s.shows)}</div>` : "") +
     (look.length ? `<h3>Look at</h3><ul>${look.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "") +
@@ -613,7 +609,7 @@ async function scenario(browser, demo, s, i, contexts) {
   // on a phone is two scenarios, one of each.
   const viewport = viewportOf(s, demo);
   const record = { title: s.title, as: s.as, path: s.path || "/", shows: s.shows || "", why: s.why || "",
-    look: Array.isArray(s.look) ? s.look : s.look ? [s.look] : [], steps: [], viewport };
+    look: lookOf(s), steps: [], viewport };
   const hand = byHandOf(s);
   if (hand) record.byHand = hand;
   const size = VIEWPORTS[viewport];
@@ -736,9 +732,8 @@ function localTime() {
 // compares too.) A helper of the script's
 // own outside the scenario is not in it — change one, and play all again.
 function sig(s, demo) {
-  const look = Array.isArray(s.look) ? s.look : s.look ? [s.look] : [];
   return createHash("sha1").update(JSON.stringify([s.title, s.as, s.path || "/", viewportOf(s, demo),
-    s.shows || "", look, s.why || "", String(s.steps), s.voice ?? null, byHandOf(s),
+    s.shows || "", lookOf(s), s.why || "", String(s.steps), s.voice ?? null, byHandOf(s),
     // The browser's zone, only when one is set: a recording made without
     // it keeps the signature it had.
     ...(zoneOf(s, demo) ? [zoneOf(s, demo)] : [])])).digest("hex").slice(0, 16);

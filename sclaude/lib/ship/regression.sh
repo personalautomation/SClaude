@@ -101,7 +101,7 @@ regression_command() {
   # `smoke` is the product's own few vital paths of the same suite
   # (project_stage_regression): it looks at the same host the same way.
   local browser=""
-  [[ "$part" == "e2e" || "$part" == "smoke" ]] && browser=1
+  regression_has_browser "$part" && browser=1
   # The gate's rerun of a red suite asks only the specs that failed
   # (REGRESSION_TESTS, one path:line a line, as regression_failed_specs
   # `all` printed them): the rest went green a minute ago on the same tree.
@@ -409,8 +409,9 @@ PY
 regression_remember() {
   local wt="$1" stage="$2" part="$3" seconds="$4" file
   file="$(regression_timings_file "$wt")" || return 0
-  python3 - "$file" "$stage" "$part" "$seconds" "$REGRESSION_TIMINGS_KEPT" <<'PY' 2>/dev/null || true
-import json, os, sys
+  PYTHONPATH="${STATE_CORE:-${LIB:-}/core}" python3 - "$file" "$stage" "$part" "$seconds" "$REGRESSION_TIMINGS_KEPT" <<'PY' 2>/dev/null || true
+import json, sys
+import state_file
 path, stage, part, seconds, kept = sys.argv[1:6]
 try:
     with open(path) as fh:
@@ -423,19 +424,8 @@ runs = data.setdefault(stage, {}).get(part)
 runs = runs if isinstance(runs, list) else ([runs] if isinstance(runs, int) else [])
 runs.append(int(seconds))
 data[stage][part] = runs[-int(kept):]
-tmp = path + ".tmp"
-with open(tmp, "w") as fh:
-    json.dump(data, fh, indent=2, sort_keys=True)
-    fh.write("\n")
-os.replace(tmp, path)
+state_file.write(path, data, sort_keys=True)
 PY
-}
-
-# The one-minute load average, or nothing where it cannot be read.
-regression_load() {
-  local one _
-  one="$(load_one)" || return 0
-  printf '%s' "$one"
 }
 
 # The whole stage's expected seconds, summed from its parts. Empty when no part
@@ -978,11 +968,9 @@ regression_run_body() {
       warn "    regression_command; the run stops rather than reporting green"
       warn "    on a check it never made."
       info "    what to do: https://sclaude.dev/help/#no-part-command" >&2
-      state_set "$state" "regression.$stage.status" failed
-      state_set "$state" "regression.$stage.failed_at" "$part"
-      state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"
-      history_add "$state" "regression.$stage" failed
-      log_end "$wt" regression.log failed "$stage: $parts"
+      regression_end "$wt" "$stage" "$parts" failed "$part"
+      regression_notify_done "$slug" "$stage" "$part" "$passed" "$(wc -w <<< "$parts")" \
+        $(( $(date +%s) - started )) "no command for this part"
       return 1
     fi
     part_started="$(date +%s)"
@@ -1102,7 +1090,7 @@ regression_run_body() {
     done
     [[ -n "$served" ]] && regression_serve_dev "$wt"
     part_total=$(( $(date +%s) - part_started ))
-    local load_after; load_after="$(regression_load)"
+    local load_after; load_after="$(load_one || true)"
     echo "--- $part: $(regression_duration "$part_total"), load ${load_after:-?} on $(nproc 2>/dev/null || echo ?) CPUs" >> "$log"
 
     if [[ "$rc" -eq 0 ]]; then
@@ -1158,14 +1146,9 @@ regression_run_body() {
   # knows not to spend a fixing session on it.
   if [[ -n "$failed" && "$stage" != "local" && -n "$base" ]] \
      && regression_environment_broken "$log" "$base"; then
-    state_set "$state" "regression.$stage.status" failed
     # Told apart from a red by prod_red_hold, which then asks for the run
     # again rather than for a rollback.
-    state_set "$state" "regression.$stage.unrunnable" true
-    state_set "$state" "regression.$stage.failed_at" "$failed"
-    log_end "$wt" regression.log unrunnable "$stage: $parts"
-    state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"
-    history_add "$state" "regression.$stage" unrunnable
+    regression_end "$wt" "$stage" "$parts" unrunnable "$failed"
     echo ""
     # Said to the phone by regression_notify_done, in a line of its own.
     warn_here "  Every spec failed and $base is not serving."
@@ -1177,12 +1160,7 @@ regression_run_body() {
 
   echo ""
   if [[ -n "$failed" ]]; then
-    state_set "$state" "regression.$stage.status" failed
-    state_set "$state" "regression.$stage.unrunnable" null
-    state_set "$state" "regression.$stage.failed_at" "$failed"
-    log_end "$wt" regression.log failed "$stage: $parts"
-    state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"
-    history_add "$state" "regression.$stage" failed
+    regression_end "$wt" "$stage" "$parts" failed "$failed"
     # The terminal's line; the topic hears it from regression_notify_done,
     # once, with a sound — through the feed too it came twice.
     warn_here "  ── $passed/$count, $(regression_duration "$elapsed") · failed on $failed${failed_specs:+: $failed_specs}"
@@ -1191,13 +1169,8 @@ regression_run_body() {
     return 1
   fi
 
-  state_set "$state" "regression.$stage.status" passed
-  state_set "$state" "regression.$stage.unrunnable" null
-  state_set "$state" "regression.$stage.failed_at" null
-  log_end "$wt" regression.log passed "$stage: $parts"
   state_set "$state" "regression.$stage.tree" "${tree:-null}"
-  state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"
-  history_add "$state" "regression.$stage" passed
+  regression_end "$wt" "$stage" "$parts" passed
   case "$stage" in
     local)   history_edge "$state" reg_local r_on sclaude "the suite" stage=local note="$passed/$count green" ;;
     preview) history_edge "$state" preview_ok r_on sclaude "the suite" stage=preview note="$passed/$count green" ;;
@@ -1206,6 +1179,21 @@ regression_run_body() {
   echo "  ${GREEN}── $passed/$count, $(regression_duration "$elapsed") — green.${OFF}"
   regression_notify_done "$slug" "$stage" "" "$passed" "$count" "$elapsed"
   return 0
+}
+
+# How a run ended, in the state, its log's runs.tsv and the history:
+#   regression_end <wt> <stage> <parts> passed|failed|unrunnable [<failed part>]
+# Each way out sets every field, so a mark an earlier run left (unrunnable
+# stays through a run started from its hold) never outlives the next end.
+regression_end() {
+  local wt="$1" stage="$2" parts="$3" outcome="$4" failed_at="${5:-}"
+  local state="$wt/.sclaude/local/feature/state.json"
+  state_set "$state" "regression.$stage.status" "$([[ "$outcome" == passed ]] && echo passed || echo failed)"
+  state_set "$state" "regression.$stage.unrunnable" "$([[ "$outcome" == unrunnable ]] && echo true || echo null)"
+  state_set "$state" "regression.$stage.failed_at" "${failed_at:-null}"
+  log_end "$wt" regression.log "$outcome" "$stage: $parts"
+  state_set "$state" "regression.$stage.finished" "$(date -Iseconds)"
+  history_add "$state" "regression.$stage" "$outcome"
 }
 
 # The two messages a run sends, one line each in the shape every session's

@@ -40,7 +40,7 @@ function render(v) {
         setTip(b, b.dataset.why + '\n' + notes.S);
       }));
   });
-  (v.busy ? syncAt : []).forEach((id) => (POS[id] || []).forEach((at) =>
+  syncAt.forEach((id) => (POS[id] || []).forEach((at) =>
     document.querySelectorAll('svg.map [data-node="' + at + '"] .b-S').forEach((b) => {
       if (!b.classList.contains('stalled')) b.classList.add('busy');
     })));

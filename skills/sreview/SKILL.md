@@ -16,8 +16,10 @@ the user in the language they write in.
 
 ## 0. Before the first iteration
 
-1. **Branch.** If HEAD is the default branch (`main`, `master`), stop and ask:
-   review fixes are never committed to it.
+1. **Branch.** If HEAD is the default branch (`main`, `master`), read the
+   stances first (step 3's `policies.md`, `## Stances`): one that sends review
+   fixes straight to the default branch settles it — say so in a line and go
+   on. Without one, stop and ask: review fixes are not committed to it unasked.
 2. **Uncommitted work.** If the tree is dirty, ask whether to commit it first,
    stash it, or stop — never fold someone's unfinished work into a review commit.
 3. **State directory**, shared by every worktree of the repository and outside
@@ -307,7 +309,10 @@ commit, policies added.
   review`). `code-review` looks for bugs and leaves cleaning to `/simplify`.
   When it changed anything, one more fresh review iteration reads that commit
   alone, and the run stops after it by the same rule, without a second
-  simplify. The mark of a finished run then names the head after it.
+  simplify. The mark of a finished run then names the head after it. A run
+  whose work holds no code to simplify — only dependency versions, data or
+  prose — skips it: say "nothing to simplify" in the branch log and the
+  report, and stop.
 - **Ask** every N iterations: "N iterations done: <found / fixed / declined per
   iteration>. Go on for N more?" — options: go on, stop. A round that keeps
   finding the same class (third time) is said in that question, with what was

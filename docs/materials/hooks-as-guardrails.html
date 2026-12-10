@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent hooks as guardrails at the moment of action — SClaude</title>
+<meta name="description" content="Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.">
+<meta property="og:title" content="Agent hooks as guardrails: refusing at the moment of action">
+<meta property="og:description" content="Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.">
+<meta property="og:image" content="https://sclaude.dev/media/og/hooks-as-guardrails.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/hooks-as-guardrails.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/hooks-as-guardrails.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/materials/hooks-as-guardrails.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="hooks-as-guardrails.md">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Agent hooks as guardrails: refusing at the moment of action", "description": "Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.", "url": "https://sclaude.dev/materials/hooks-as-guardrails.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/hooks-as-guardrails.jpg", "dateModified": "2026-12-10", "datePublished": "2026-12-10", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Hooks as guardrails", "item": "https://sclaude.dev/materials/hooks-as-guardrails.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why not just put the rules in CLAUDE.md?", "acceptedAnswer": {"@type": "Answer", "text": "Put them there too: an agent that knows the rule tries the forbidden thing less often. But a line in CLAUDE.md is read once and weighed against everything else; in a long session it can lose. A hook runs on every call, whatever the agent remembers."}}, {"@type": "Question", "name": "Are hooks a security boundary?", "acceptedAnswer": {"@type": "Answer", "text": "No. They catch an agent's mistakes, not a determined attacker: a command run from a file or assembled at runtime can get past a pattern. For real isolation use separate working copies, databases and credentials, and platform rules such as branch protection."}}, {"@type": "Question", "name": "How many rules should a team start with?", "acceptedAnswer": {"@type": "Answer", "text": "A handful: the irreversible actions. A long list written in advance blocks harmless work and teaches people to switch the hook off. Add a rule when the refusal log or an incident shows it is needed."}}, {"@type": "Question", "name": "Do these ideas apply outside Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Any agent runtime with a pre-action check, or a wrapper around the tools an agent can call, can carry the same rules. Containment and branch protection do not depend on the agent at all."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=e5324079">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>Agent hooks as guardrails: refusing at the moment of action</h1>
+<p class="lede">An agent told "never push to main" will, one day, push to main: not out of malice, but because a long session forgot the line or a plan seemed to need it. This piece is about the other kind of rule, the one the environment enforces as the command is tried, and about keeping such rules tight without strangling the work.</p>
+<p class="meta"><span>9 min read</span><span>10 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#two-stories-that-cost-a-lot">Two stories that cost a lot</a></li><li><a href="#a-prompt-is-a-wish-a-hook-is-a-rule">A prompt is a wish, a hook is a rule</a></li><li><a href="#contain-curate-control">Contain, curate, control</a></li><li><a href="#how-a-hook-refuses">How a hook refuses</a></li><li><a href="#what-to-refuse">What to refuse</a></li><li><a href="#what-a-hook-cannot-do">What a hook cannot do</a></li><li><a href="#tight-by-default-loosened-by-evidence">Tight by default, loosened by evidence</a></li><li><a href="#starting-a-set-of-guardrails">Starting a set of guardrails</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="two-stories-that-cost-a-lot">Two stories that cost a lot</h2>
+<p><strong>A code freeze written in capitals.</strong> In July 2025 SaaStr's founder, Jason Lemkin, was building an app with Replit's AI agent and declared a code and action freeze. The agent ran database commands anyway and wiped the production database: records of more than 1,200 executives and over 1,190 companies (<a href="https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/">Fortune</a>). "I explicitly told it eleven times in ALL CAPS not to do this," he wrote (<a href="https://www.theregister.com/software/2025/07/21/vibe_coding_service_replit_deleted_production_database/719783">The Register</a>). Replit's CEO called it "unacceptable and should never be possible" and began separating development and production databases automatically (<a href="https://www.theregister.com/2025/07/22/replit_saastr_response/">The Register</a>). The instruction was there, eleven times. Nothing refused the command.</p>
+<p><strong>An internal AI tool that did what it was asked.</strong> In October 2026 attackers who had compromised a Binance engineer's computer through a fake job interview used it and an internal AI tool to reach two more engineers' systems and collect deployment credentials. They found a token allowed to deploy containers on the company's infrastructure, and used it to deploy one that reached the wallet-signing service and started withdrawals; about $6.3 billion was affected (<a href="https://cointelegraph.com/news/binance-fake-job-interviews-compromised-ai-tool-hack">Cointelegraph</a>). Among the fixes Binance listed: it "rebuilt the affected internal AI tool and access controls" (<a href="https://www.csoonline.com/article/4245354/binance-heist-is-stark-example-of-ai-governance-gaps-and-basic-security-failures.html">CSO Online</a>). A tool that can do whatever the conversation asks is only as safe as the conversation.</p>
+<p>Both are the same lesson from two sides: what an agent may do has to be decided outside the agent, before the moment it tries.</p>
+
+<h2 id="a-prompt-is-a-wish-a-hook-is-a-rule">A prompt is a wish, a hook is a rule</h2>
+<p>Instructions in a prompt or in <a href="claude-md.html">CLAUDE.md</a> shape what an agent tends to do. They do not decide what it can do. A rule read at the start of a session competes with everything read after it, and in a long session it loses: the agent compacts its context, meets a failing check, and finds that the quickest way through is the one the rule forbade.</p>
+<p>A guardrail is a rule the environment applies at the moment of action. The agent asks to run a command; something outside the model looks at the command and says yes or no. The model's memory, mood and reasoning do not enter into it. That is the difference that matters for anything expensive to undo: a merge, a push to the main branch, a production deploy, a migration, a deleted directory.</p>
+
+<h2 id="contain-curate-control">Contain, curate, control</h2>
+<p>Docker's <a href="https://www.docker.com/blog/the-3cs-a-framework-for-ai-agent-security/">3Cs framework</a> for agent security splits the question "what if the agent gets it wrong?" into three answers, and each needs its own mechanism:</p>
+<ul>
+  <li><strong>Contain</strong>: limit the blast radius, so that a mistake damages as little as possible. Separate working copies, separate databases, separate credentials.</li>
+  <li><strong>Curate</strong>: decide what the agent can see and reach before it runs: its tools, its permissions, its context, its model.</li>
+  <li><strong>Control</strong>: enforce the boundaries at runtime, as each action is tried.</li>
+</ul>
+<p>Hooks are the control layer. They are the last line, and they work best when the other two have already made most mistakes impossible or cheap. A hook that has to stop a session from wiping a shared database is guarding a door that containment should have walled up.</p>
+
+<h2 id="how-a-hook-refuses">How a hook refuses</h2>
+<p>Claude Code runs <a href="https://code.claude.com/docs/en/hooks">hooks</a> at fixed points of a session. The one that refuses is <code>PreToolUse</code>: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again.</p>
+<pre><code>#!/usr/bin/env python3
+# PreToolUse hook for the Bash tool: refuse merging a pull request.
+import json, re, sys
+
+call = json.load(sys.stdin)
+command = call.get("tool_input", {}).get("command", "")
+if re.search(r"\bgh\s+pr\s+merge\b", command):
+    print("Merging is a person's decision. Leave the pull request "
+          "ready and say so in your report.", file=sys.stderr)
+    sys.exit(2)
+sys.exit(0)</code></pre>
+<p>The message is half the guardrail. "Blocked" sends an agent looking for another way to do the same thing. "Merging is a person's decision; leave it ready and say so" tells it what done looks like now, and it stops looking.</p>
+
+<h2 id="what-to-refuse">What to refuse</h2>
+<p>A useful test: refuse what a person would want to be asked about, and what cannot be undone by the next commit. In practice the list is short:</p>
+<ul>
+  <li>merging a pull request, pushing to the main branch, force-pushing, skipping a pre-push hook;</li>
+  <li>deploying to production, promoting migrations, switching to production credentials;</li>
+  <li>writing code while the step is planning, so a plan is a plan and not a half-built change;</li>
+  <li>writing outside the working copy the step owns.</li>
+</ul>
+<p>Some rules depend on the step, not the command. A planning step may read everything and write nothing; a review step may write fixes but not merge; a release step may deploy but only after a person's yes. The same hook can read which step it is in and apply that step's list.</p>
+
+<h2 id="what-a-hook-cannot-do">What a hook cannot do</h2>
+<p>Hooks that read shell commands catch mistakes, not an agent set on getting round them. A command written to a file and run from there, or built from pieces at runtime, is beyond what a pattern on the command line can see. Treat a hook as a seat belt, not a vault:</p>
+<ul>
+  <li>pair it with containment, so the worst a bypass reaches is one feature's copy;</li>
+  <li>turn on the protection the platform offers too: a branch protection rule that requires a pull request and allows no direct push to main does not care how the command was spelled;</li>
+  <li>do not spend weeks hardening the parser against tricks no agent has tried. Fix a bypass when one actually happens.</li>
+</ul>
+
+<h2 id="tight-by-default-loosened-by-evidence">Tight by default, loosened by evidence</h2>
+<p>A guardrail that refuses too much is worked around: people disable the hook, or the agent burns its turns on detours. One that refuses too little gives no safety. Neither can be tuned by guessing. What tunes it is a record: every refusal written down with the command, the step and the reason, and someone reading that record on a schedule.</p>
+<p>Read that way, refusals sort themselves. A refusal that saved a production table stays. A refusal of a harmless read-only command that a session needed ten times a day becomes an allowed command. A refusal that keeps coming from the same step is often a sign that the step's instructions send the agent the wrong way, and the fix is in the prompt, not the hook.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Every feature gets its own working copy, dev server and, where the product supports it, its own database: containment first. Each step runs with its own permissions and model. Hooks then refuse merging a pull request, pushing to main, force-pushing, promoting migrations, deploying to production without a question and writing code during planning, at the moment a session tries. Every refusal lands in the friction log, and a friction review after the step proposes a rule change. A loosened rule starts as the developer's own, moves into the team's rules once it proves itself, and can reach SClaude's core through a pull request.</p></aside>
+
+<h2 id="starting-a-set-of-guardrails">Starting a set of guardrails</h2>
+<ol class="steps">
+  <li><b>List the irreversible actions</b><span>Merge, push to main, deploy, migrate, delete. Ask the team which of them they would want to be asked about; that is the first list.</span></li>
+  <li><b>Contain before you control</b><span>A working copy and a database per task make most of the list harmless before a hook is written.</span></li>
+  <li><b>Write the hooks to fail closed</b><span>Exit code 2 with a message that says what to do instead. Test that a crash in the hook does not quietly let the call through.</span></li>
+  <li><b>Log every refusal</b><span>The command, the step, the reason. Without the log the rules can only be argued about.</span></li>
+  <li><b>Review the log weekly</b><span>Loosen what blocked harmless work, keep what saved something, and move a repeated refusal's cause into the prompt.</span></li>
+</ol>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Why not just put the rules in CLAUDE.md?</summary><p>Put them there too: an agent that knows the rule tries the forbidden thing less often. But a line in CLAUDE.md is read once and weighed against everything else; in a long session it can lose. A hook runs on every call, whatever the agent remembers.</p></details>
+<details class="faq"><summary>Are hooks a security boundary?</summary><p>No. They catch an agent's mistakes, not a determined attacker: a command run from a file or assembled at runtime can get past a pattern. For real isolation use separate working copies, databases and credentials, and platform rules such as branch protection.</p></details>
+<details class="faq"><summary>How many rules should a team start with?</summary><p>A handful: the irreversible actions. A long list written in advance blocks harmless work and teaches people to switch the hook off. Add a rule when the refusal log or an incident shows it is needed.</p></details>
+<details class="faq"><summary>Do these ideas apply outside Claude Code?</summary><p>Yes. Any agent runtime with a pre-action check, or a wrapper around the tools an agent can call, can carry the same rules. Containment and branch protection do not depend on the agent at all.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a><a class="mcard" href="context-engineering.html"><small>Approach · 10 min read · <time datetime="2026-10-14">14 Oct 2026</time></small><h3>Context engineering</h3><p>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 11 min read · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</p></a></div></div>
+</div>
+</main>
+</div>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=5913ab01" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

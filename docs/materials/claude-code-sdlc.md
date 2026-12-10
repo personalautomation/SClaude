@@ -26,7 +26,7 @@ Claude Code already has a part for almost every step of the cycle. Most teams us
 | Plan | Plan mode | Claude reads the code and writes the plan without changing a file; a person approves it before the build. [Spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) turns the plan into criteria the next steps are checked against. |
 | Code | Subagents, skills, git worktrees | Focused agents for parts of the job, repeatable procedures as skills, and a separate working tree per feature, so parallel work does not collide. [When a chain of agents pays off](https://sclaude.dev/materials/multi-agent-development.html), and when it does not. |
 | Test | The agent runs the suite | Tests written with the code, run before the step may end. [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) covers what to ask for and what to distrust. |
-| Guardrails | Hooks, permissions in `settings.json` | A hook runs before an action and can refuse it; permissions allow and deny tools and commands. A rule in a hook holds where a rule in a prompt is only advice. |
+| Guardrails | [Hooks](https://sclaude.dev/materials/hooks-as-guardrails.html), permissions in `settings.json` | A hook runs before an action and can refuse it; permissions allow and deny tools and commands. A rule in a hook holds where a rule in a prompt is only advice. |
 | Review | A review skill, the GitHub Action | A fresh session reads the change and posts findings, on the developer's machine or on every pull request in CI. [AI code review](https://sclaude.dev/materials/ai-code-review.html) explains the setup. |
 | Automation | Headless mode (`claude -p`) | Claude Code run from a script or a pipeline, with no one at the keyboard — also at night, on a backlog. |
 | Models and cost | Model choice, an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) | Which model does which step, and where the traffic goes. Six habits that cut token costs add up over a cycle. |
@@ -51,7 +51,7 @@ Claude Code is the engine. A cycle is the road: the order of the steps, the gate
 
 1. **Conventions**A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.
 2. **Homemade scripts**Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.
-3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. The approaches compared sets it next to agent swarms and a single agent.
+3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) sets it next to agent swarms and a single agent.
 
 ## A real feature through the cycle
 

@@ -55,7 +55,7 @@ Project instructions ([AGENTS.md](https://sclaude.dev/materials/agents-md.html),
 
 ### Specialized steps
 
-Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and comparing AI SDLC approaches weighs a scripted path against a swarm of agents.
+Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and [comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) weighs a scripted path against a swarm of agents.
 
 ### Quality gates
 
@@ -63,7 +63,7 @@ A step closes on evidence, never on an agent saying "done": tests green, a pull 
 
 ### Boundaries and enforcement
 
-What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: hooks as guardrails shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
+What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: [hooks as guardrails](https://sclaude.dev/materials/hooks-as-guardrails.html) shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
 
 ### A feedback loop
 

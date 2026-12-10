@@ -26,6 +26,7 @@
 - [Agentic development: how a team works with AI agents](https://sclaude.dev/materials/agentic-development.html): What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.
 - [Context engineering: giving an agent the context it needs](https://sclaude.dev/materials/context-engineering.html): Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.
 - [Multi-agent development: when a chain of agents pays off](https://sclaude.dev/materials/multi-agent-development.html): Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.
+- [Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html): Four ways to run coding agents across the development cycle, judged as a CTO would: by Anthropic's agent checklist, sign-off, control and cost.
 
 ## Practices
 
@@ -35,6 +36,7 @@
 - [AI code review: agents reviewing code inside the team's process](https://sclaude.dev/materials/ai-code-review.html): Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.
 - [Generating tests with AI: tests that catch bugs](https://sclaude.dev/materials/ai-test-generation.html): How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.
 - [LLM gateway and on-premise models: a closed circuit for AI agents](https://sclaude.dev/materials/llm-gateway.html): What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.
+- [Agent hooks as guardrails: refusing at the moment of action](https://sclaude.dev/materials/hooks-as-guardrails.html): Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.
 
 ## Metrics
 

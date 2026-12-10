@@ -4,8 +4,24 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-10T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches</title>
+    <link href="https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html"/>
+    <id>https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary>Four ways to run coding agents across the development cycle, judged as a CTO would: by Anthropic's agent checklist, sign-off, control and cost.</summary>
+    <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>Agent hooks as guardrails: refusing at the moment of action</title>
+    <link href="https://sclaude.dev/materials/hooks-as-guardrails.html"/>
+    <id>https://sclaude.dev/materials/hooks-as-guardrails.html</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary>Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.</summary>
+    <category term="Practices"/>
+  </entry>
   <entry>
     <title>DORA metrics: measuring delivery speed and stability</title>
     <link href="https://sclaude.dev/materials/dora-metrics.html"/>
@@ -228,14 +244,6 @@
     <id>https://sclaude.dev/materials/review-bottleneck.html</id>
     <updated>2026-09-03T00:00:00Z</updated>
     <summary>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</summary>
-    <category term="Notes"/>
-  </entry>
-  <entry>
-    <title>A transformation without a transformation program</title>
-    <link href="https://sclaude.dev/materials/transformation-without-a-program.html"/>
-    <id>https://sclaude.dev/materials/transformation-without-a-program.html</id>
-    <updated>2026-05-19T00:00:00Z</updated>
-    <summary>An AI transformation in a real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy, and what it took.</summary>
     <category term="Notes"/>
   </entry>
 </feed>

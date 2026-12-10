@@ -2,17 +2,17 @@
   "title": "Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches",
   "short": "Comparing AI SDLC approaches",
   "tab": "Orchestrator, swarm or one agent: AI SDLC compared",
-  "description": "Four ways to run coding agents across the development cycle, judged as a CTO would: by Anthropic's agent checklist, sign-off, control and cost.",
+  "description": "Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.",
   "published": "2026-12-10",
   "group": "Approach",
   "order": 8,
   "updated": "2026-12-10",
   "minutes": 12,
-  "lede": "Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. This comparison is written for the person who has to choose for the whole team, a CTO or a head of engineering, and it judges the four by the questions Anthropic's own engineers ask before they build an agent.",
+  "lede": "Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. Each solves a different problem. This comparison says what each one gives, what it costs, and which team it fits, and reads them against the checklist Anthropic's own engineers use to decide what becomes an agent.",
   "related": ["ai-sdlc", "claude-code-sdlc", "multi-agent-development", "spec-driven-development"]
 }-->
 <h2>Four shapes</h2>
-<p>Names change monthly; the shapes do not. Most setups teams describe are one of these four, or a mix.</p>
+<p>Whether you are a CTO, the owner of the company or the person responsible for the product, the choice is the same: how your team's development is built around AI, its architecture and its process. Names change monthly; the shapes do not. Most setups teams describe are one of these four, or a mix.</p>
 <h3>One agent per developer</h3>
 <p>Each developer runs a capable coding agent in their terminal or editor, with project instructions and their own habits. The agent writes, tests and often reviews; the process around it is the team's existing one. It is the fastest start and the most common level today.</p>
 <h3>A spec toolkit around the agent</h3>
@@ -64,8 +64,8 @@
 </table>
 <p>Read this way, the first three shapes hand the model exactly the part the checklist gives to code: the path, the gates and the report of done. A swarm goes furthest, since even the order of work is a conversation between agents. A scripted orchestrator is the split the checklist arrives at: a program for the rules, an agent for the judgment, a person for the risk.</p>
 
-<h2>Choosing as a CTO</h2>
-<p>Whoever signs off on an approach for the whole team asks different questions from a developer trying a tool. Developers ask how fast the agent writes code. A director asks what the article asks of any agent before go-live: who owns it, what bar it must meet, what happens when it is wrong, and whether the investment carries over to the next team. Anthropic's answer to where projects lose time is blunt: "the build itself is rarely the long pole". Environment setup, system access, scope definition and sign-off are. A development cycle is no different: the code is written in minutes, and the feature waits for review, testing and release.</p>
+<h2>The questions before go-live</h2>
+<p>How fast an agent writes code is the question a tool trial answers. The article asks others of any agent before go-live: who owns it, what bar it must meet, what happens when it is wrong, and whether the investment carries over to the next team. Anthropic's answer to where projects lose time is blunt: "the build itself is rarely the long pole". Environment setup, system access, scope definition and sign-off are. A development cycle is no different: the code is written in minutes, and the feature waits for review, testing and release.</p>
 <p>Here are the article's questions, put to the four shapes:</p>
 <table>
   <thead><tr><th>The question</th><th>One agent</th><th>Spec toolkit</th><th>Agent swarm</th><th>Scripted orchestrator</th></tr></thead>
@@ -79,7 +79,7 @@
     <tr><td><b>Durability.</b> Still worth having in a year, as models improve?</td><td>Yes: the agent gets better</td><td>Partly: stronger models need fewer documents</td><td>Doubtful: much of the coordination is compensating for today's models</td><td>Yes: a stronger model makes every step better, and the gates still decide whether a step happened</td></tr>
   </tbody>
 </table>
-<p>Two more lines from the article belong on a director's desk. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in <a href="a-zoo-of-homemade-tools.html">a zoo of homemade tools</a>.</p>
+<p>Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in <a href="a-zoo-of-homemade-tools.html">a zoo of homemade tools</a>.</p>
 
 <h2>Prompts are not guarantees</h2>
 <p>The deepest difference is not speed but where the rules live. In the first three shapes, the path and its limits are written in prompts: the agent is asked to plan before coding, asked not to merge, asked to run the tests. In a long session, asked is not enough; an instruction read at the start competes with everything after it. Two failures follow, and both have names: <strong>prompt-only governance</strong>, a limit that exists only as an instruction, and <strong>trusting the agent's report</strong>, a step that counts as done because the agent said so. A scripted path makes the order and the gates facts of the environment: a <strong>deterministic path with probabilistic execution</strong>, where the program decides what happens next and the model decides how. That is why the comparison's "what closes a step" row matters more than the cost row: a step closed on an agent's word is the step that, sooner or later, did not happen.</p>
@@ -92,21 +92,21 @@
 </ol>
 
 <h2>Mixing the shapes</h2>
-<p>The shapes combine. A scripted orchestrator can use a spec phase as its first step, and run a small group of agents inside one step where the work splits, a review with several readers for instance. What it keeps for itself is the path and the gates. That is the article's own conclusion, a process judged step by step, applied to software delivery.</p>
+<p>The shapes combine. A scripted orchestrator can use a spec phase as its first step, and run a small group of agents inside one step where the work splits, a review with several readers for instance. What it keeps for itself is the path and the gates. That is the article's own conclusion, a process judged step by step, applied to software delivery. A team rarely needs to choose once and for all; it needs to know which of these problems it is solving now.</p>
 
 <h2>A decision in four lines</h2>
 <ul>
   <li><strong>One developer, or a team still learning what agents can do:</strong> one agent, with good project instructions. Measure nothing yet; learn.</li>
   <li><strong>Rework comes from vague requirements:</strong> add a spec phase. It is cheap and every later shape keeps it.</li>
   <li><strong>Work that splits into truly independent pieces, or research:</strong> a swarm, inside a budget.</li>
-  <li><strong>Several people and features in parallel, a release you sign off on, numbers your board asks for:</strong> a scripted orchestrator. The checklist gives the path to code; so should you.</li>
+  <li><strong>Several people and features in parallel, a release you sign off on, numbers you are asked for:</strong> a scripted orchestrator. The checklist gives the path to code.</li>
 </ul>
 <aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a scripted orchestrator built on Claude Code. Every feature takes one fixed path, from plan to production and a retrospective; each step runs in a fresh session with its own model and permissions, closes on evidence, and is guarded by hooks that refuse the merge, the push to main and code during planning. The plan step is spec-driven, with acceptance criteria that QA ticks, and the review runs several readers inside its step. Merge and deploy wait for a person's yes, production tests that fail roll production back, and the metrics come from the record of every step. Rules change by evidence: a developer's rule, then the team's, then the core's.</p></aside>
 
 <h2>Questions</h2>
 <details class="faq"><summary>Which approach is fastest?</summary><p>For one developer on one task, a single agent. For a team's delivery, measured from issue to production, the approach that removes the waits in review, testing and release, which usually means one that changes those steps rather than only the coding.</p></details>
 <details class="faq"><summary>What does Anthropic recommend: an agent or a script?</summary><p>Both, step by step. Its engineers' guide to building agents rules out simpler solutions first, plain code among them for deterministic work, and recommends code wherever deterministic rules are enough. In a development cycle the order of steps, the gates and the permissions are such rules; the planning, the coding and the review need an agent's judgment. <a href="#anthropic-s-agent-checklist-applied-to-the-cycle">The checklist, applied to the cycle</a> goes through it.</p></details>
-<details class="faq"><summary>What should a CTO ask before choosing?</summary><p>The questions of a go-live sign-off: what outcome is measured and against which baseline, what bar a change must meet and who agreed it, which controls catch an agent's error before production, who says go and how a release is rolled back, whether the setup is one platform for the whole team, and whether it survives the next model. <a href="#choosing-as-a-cto">Choosing as a CTO</a> puts them to the four shapes.</p></details>
+<details class="faq"><summary>What should be asked before choosing an approach?</summary><p>The questions of a go-live sign-off: what outcome is measured and against which baseline, what bar a change must meet and who agreed it, which controls catch an agent's error before production, who says go and how a release is rolled back, whether the setup is one platform for the whole team, and whether it survives the next model. <a href="#the-questions-before-go-live">The questions before go-live</a> puts them to the four shapes.</p></details>
 <details class="faq"><summary>Are agent swarms the future of development?</summary><p>They are useful where work splits into independent pieces. For most features the pieces depend on each other, and coordination by conversation costs tokens and loses coherence. A fixed path with parallel work inside some steps tends to hold up better.</p></details>
 <details class="faq"><summary>Can a team start with one agent and move on later?</summary><p>Yes, and most should. Shared agent instructions and specs with testable criteria, the work of the first two shapes, are what a scripted process needs anyway.</p></details>
 <details class="faq"><summary>How does SClaude compare with Claude Code, Spec Kit, BMAD, OpenHands or Cursor?</summary><p>They solve different parts of the problem. Claude Code, Cursor and OpenHands are agents: they write the code, and the process around them is still the team's. Spec Kit and BMAD structure the work before the code, through documents and prompts. SClaude runs the whole path around Claude Code, from the issue to production and a retrospective: its plan step is spec-driven, each step closes on evidence rather than on the agent's word, hooks enforce the rules as each action is tried, and the review, QA, deploy and rollback are steps of the same path.</p></details>

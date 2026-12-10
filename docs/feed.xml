@@ -11,7 +11,7 @@
     <link href="https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html"/>
     <id>https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary>Four ways to run coding agents across the development cycle, judged as a CTO would: by Anthropic's agent checklist, sign-off, control and cost.</summary>
+    <summary>Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.</summary>
     <category term="Approach"/>
   </entry>
   <entry>

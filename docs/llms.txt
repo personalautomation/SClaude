@@ -26,7 +26,7 @@
 - [Agentic development: how a team works with AI agents](https://sclaude.dev/materials/agentic-development.html): What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.
 - [Context engineering: giving an agent the context it needs](https://sclaude.dev/materials/context-engineering.html): Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.
 - [Multi-agent development: when a chain of agents pays off](https://sclaude.dev/materials/multi-agent-development.html): Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.
-- [Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html): Four ways to run coding agents across the development cycle, judged as a CTO would: by Anthropic's agent checklist, sign-off, control and cost.
+- [Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html): Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.
 
 ## Practices
 

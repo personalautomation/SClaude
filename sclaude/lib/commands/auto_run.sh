@@ -15,8 +15,10 @@
 # still reaches the person, on the phone too, and waits for them.
 #
 # The trees are not removed as each feature ends: the features finished wait
-# in the record, and the clean-up — their retrospectives and the removal, each
-# asked as `sclaude done` asks — runs once, when auto mode ends.
+# in the record, and the clean-up — each one's retrospective, then its
+# removal, asked as `sclaude done` asks — runs once, on the run's real end:
+# the queue done, or the run ended (`sclaude auto end`). A stop with the
+# queue not done leaves them for that end.
 #
 # How it ends, at the person's word (`sclaude auto stop`, [a] in sclaude's
 # tab, the keys of the pause between two features):
@@ -142,8 +144,8 @@ cmd_auto() {
 # `sclaude auto end`, and the menu's `end auto mode`: a stopped run brought
 # to an end. A feature it left at work goes on to its end first, under the
 # run's gates, and the run then ends (auto_end, read from the record's
-# `ending`, which a reload of sclaude keeps): the clean-up of every feature
-# it finished, then the record goes. With none at work, at once. One that
+# `ending`, which a reload of sclaude keeps): each finished feature's
+# retrospective, then its removal asked, then the record goes. With none at work, at once. One that
 # does not reach its end keeps the record, and says `sclaude auto end`
 # brings it back to this end; the menu puts no cursor on carrying it on.
 auto_forget() {
@@ -276,29 +278,33 @@ auto_busy_issues() {
 }
 
 # The candidates into <file>; 1 when gh could not say.
+#
+#   auto_candidates <file> [fresh]
 auto_candidates() {
-  local file="$1" take
+  local file="$1" take=""
   # shellcheck disable=SC2046
   aq candidates "$(gh_repo)" $(auto_busy_issues) > "$file" 2>/dev/null || return 1
   # The assignees the run takes (auto_assignees): asked at its start, kept
-  # in the record for every later read of the list.
-  take="${AUTO_TAKE:-$(aq rec "$(auto_record)" get assignees 2>/dev/null \
-    | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin) or []))' 2>/dev/null || true)}"
+  # in the record for every later read of the list. A fresh start reads
+  # none: a record there is the run before, whose choice is not this one's.
+  [[ "${2:-}" == fresh ]] || take="$(aq rec "$(auto_record)" get assignees 2>/dev/null \
+    | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin) or []))' 2>/dev/null || true)"
   [[ -n "$take" ]] || return 0
   # shellcheck disable=SC2086
   aq take "$file" $take > "$file.take" && mv "$file.take" "$file"
 }
 
-# Whose issues the run takes, asked when the candidates are not all of one
-# group (groups in auto_queue.py): mine, nobody's, then each other assignee,
-# several at once. Sets AUTO_TAKE to the keys chosen; 1 when nobody answered.
+# Whose issues the run takes, asked when the candidates are not all mine or
+# all nobody's (groups in auto_queue.py): mine, nobody's, then each other
+# assignee, several at once. Sets AUTO_TAKE to the keys chosen; 1 when
+# nobody answered.
 #
 #   auto_assignees <candidates file>
 auto_assignees() {
   local cands="$1" reply n i key label count
   local -a lines=() keys=() labels=()
   mapfile -t lines < <(aq groups "$cands")
-  (( ${#lines[@]} > 1 )) || return 0
+  (( ${#lines[@]} > 1 )) || [[ "${lines[0]:-}" == @* ]] || return 0
   echo ""
   say "${BOLD}Whose issues does auto mode take?${OFF}"
   for i in "${!lines[@]}"; do
@@ -422,7 +428,7 @@ auto_start() {
   queue="$(mktemp "${TMPDIR:-/tmp}/sclaude-auto-queue.XXXXXX")"
   info "Auto mode: reading the open issues…"
   local AUTO_TAKE=""
-  if ! auto_candidates "$cands"; then
+  if ! auto_candidates "$cands" fresh; then
     rm -f "$cands" "$queue"
     die "could not fetch the issue list (gh auth status)"
   fi
@@ -564,7 +570,9 @@ auto_loop() {
          && auto_waiting "$cands"; then
         auto_end "stopped: what is left of the queue waits on its blockers" blocked
       else
-        auto_end "the queue is done"
+        # What is left is no longer to be taken (closed, or taken up
+        # elsewhere): the queue is through, though the record still lists it.
+        auto_end "the queue is done" done
       fi
       break
     fi
@@ -654,11 +662,15 @@ auto_rebuild() {
   rm -f "$cands" "$queue"
 }
 
-# Auto mode ends: why, the features it finished, and their clean-up, which
-# runs now on the person's word — the retrospective and the removal of each,
-# as `sclaude done` runs them.
+# Auto mode ends: why, and the features it finished. On its real end — the
+# run ended (`ending`), or nothing left in the record: no feature at work and
+# nothing pending in the queue, whatever the stop that got there — their
+# clean-up (auto_cleanup): each one's retrospective, then its removal, asked.
+# A queue that waits on its blockers is still pending, and carried on later.
+# Otherwise they stay in the record for that end, or for `sclaude done
+# <name>`, and it says so.
 #
-#   auto_end <why> [asked|blocked|other]
+#   auto_end <why> [asked|blocked|other|done]   (done: the queue is through)
 auto_end() {
   local why="$1" rec
   rec="$(auto_record)"
@@ -673,17 +685,32 @@ auto_end() {
   # which is gone once it ends, so the next `sclaude auto` asks to carry on.
   # A run being ended with no feature left at work (auto_forget): the
   # record goes after this clean-up, so no later run offers it again.
-  local ending=""
-  auto_ending && [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]] && ending=1
-  auto_cleanup "$rec"
+  local ending="" real=""
+  if [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]]; then
+    if auto_ending; then
+      ending=1 real=1
+    elif [[ "${2:-}" == done || -z "$(aq pending "$rec" 2>/dev/null)" ]]; then
+      real=1
+    fi
+  fi
+  if [[ -n "$real" ]]; then
+    auto_cleanup "$rec"
+  else
+    # The ones removed by hand meanwhile (`sclaude done`) are not named; the
+    # record keeps them, and the clean-up at the end passes them over.
+    local slug finished=""
+    for slug in $(aq rec "$rec" get finished 2>/dev/null | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)))' 2>/dev/null || true); do
+      feature_worktree "$slug" quiet >/dev/null && finished+=" $slug"
+    done
+    [[ -n "$finished" ]] && info "  Finished, waiting for their clean-up at the run's end (or $SELF done <name>):$finished"
+  fi
   # Nothing left — the queue done, no feature at work, none waiting for its
   # clean-up — or the run ended: the record goes, and the next `sclaude auto`
   # makes the queue afresh. Otherwise it offers to carry on with it.
   if [[ -n "$ending" ]]; then
     rm -f "$rec" "$rec.lock"
     info "Auto mode ended: its queue is forgotten, and $SELF auto makes a new one."
-  elif [[ "$why" == "the queue is done" ]] \
-     && [[ -z "$(aq rec "$rec" get current 2>/dev/null || true)" ]] \
+  elif [[ -n "$real" ]] \
      && [[ "$(aq rec "$rec" get finished 2>/dev/null || echo '[]')" == "[]" ]]; then
     rm -f "$rec" "$rec.lock"
   fi

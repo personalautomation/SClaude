@@ -31,6 +31,9 @@
 #   auto_queue.py next <record> <candidates.json>
 #       the first issue of the record's queue that may start now:
 #       "<number>\t<title>"; nothing when none may
+#   auto_queue.py pending <record>
+#       the queue's issues the run has neither finished nor given up on,
+#       one number a line
 #   auto_queue.py left <record>
 #       what a stopped run left, for the menu: "<ended>\t<line>\t<slug>";
 #       empty when nothing
@@ -170,10 +173,11 @@ def take(cands, keys):
         if keys_of(c) & keys:
             out.append(c)
         else:
+            whose = keys_of(c)
             left.append({"number": c["number"],
                          "why": "%s, not among the assignees taken" % (
-                             "assigned to nobody" if not keys_of(c) - {"none"}
-                             else "assigned to " + ", ".join("@" + a for a in c["assignees"]))})
+                             "assigned to nobody" if whose == {"none"}
+                             else "assigned to " + ", ".join(sorted("you" if k == "me" else k for k in whose)))})
     return {"issues": blocked_out(out, left), "left_out": left}
 
 
@@ -403,6 +407,10 @@ def main(argv):
             except OSError:
                 text = None
         print(json.dumps(order(load(argv[1]), text), ensure_ascii=False))
+        return 0
+    if len(argv) == 2 and argv[0] == "pending":
+        for q in pending(load(argv[1])):
+            print(q.get("number"))
         return 0
     if len(argv) == 2 and argv[0] == "left":
         print(left(load(argv[1])))

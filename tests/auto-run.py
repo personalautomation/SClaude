@@ -28,8 +28,9 @@
 #     meaning — the cursor on it unless the person stopped the run or it
 #     waits on blockers (its callers tell auto_end which); `end auto mode`
 #     and `sclaude auto end` take a stopped run's feature at work to its end,
-#     then offer the clean-up and forget the run, refused a live one, which
-#     the menu offers a stop row for instead.
+#     then each finished one's retrospective and its removal, asked, and
+#     forget the run, refused a live one, which the menu offers a stop row
+#     for instead; a stop leaves the finished ones for that end.
 #
 # Run it with: python3 tests/auto-run.py
 import json
@@ -380,6 +381,41 @@ auto_end "stopped: 'five' (#5) did not reach its end" >/dev/null
 aq rec "$(auto_record)" get ended
 ''')
 check("auto_end: how it ended", out.splitlines(), ["blocked", "other"])
+out, err, _ = run_bash(stopped + r'''
+aq rec "$(auto_record)" push finished six
+cmd_done() { echo "DONE $1"; }
+feature_worktree() { echo w; }
+auto_end "stopped as you asked" asked
+''')
+check("auto_end: a stop leaves the finished ones for the run's end",
+      ("DONE six" in out, "waiting for their clean-up at the run's end (or sclaude done <name>): six" in out),
+      (False, True))
+out, err, _ = run_bash(stopped + r'''
+aq rec "$(auto_record)" set current null
+aq rec "$(auto_record)" push finished six
+aq rec "$(auto_record)" push finished seven
+feature_worktree() { [[ "$1" == six ]] && echo w; }
+auto_end "stopped as you asked" asked
+aq rec "$(auto_record)" get finished
+''')
+check("auto_end: a stop with issues queued names only the trees still there; the record keeps both",
+      ("clean-up at the run's end (or sclaude done <name>): six\n" in out, out.splitlines()[-1]),
+      (True, '["six", "seven"]'))
+# A stop asked during the last queued feature: the queue is through, so this
+# is the run's real end, whatever the words of why it stopped.
+out, err, _ = run_bash(stopped + r'''
+for n in 6 1 2; do aq rec "$(auto_record)" push finished_issues "$n"; done
+aq rec "$(auto_record)" set current null
+aq rec "$(auto_record)" push finished six
+aq rec "$(auto_record)" set stop feature
+feature_worktree() { [[ ! -e "done-$1" ]] && echo w; }
+cmd_done() { echo "DONE $1"; touch "done-$1"; }
+auto_loop
+[[ -e "$(auto_record)" ]] && echo KEPT || echo GONE
+''')
+check("auto_end: a stop on the last queued feature leads to the clean-up, then the record goes",
+      ("Auto mode stopped as you asked." in out, "DONE six" in out, out.splitlines()[-1]),
+      (True, True, "GONE"))
 with open(os.path.join(LIB, "commands", "auto_run.sh")) as fh:
     auto_sh = fh.read()
 # Each call by its whole line: a message may quote inside a $( ).
@@ -505,6 +541,28 @@ check("auto_assignees: numbered groups, asked again until every number is one, s
        err.count("Numbers from 1 to 4.")),
       (["1. assigned to me — 1 issue(s)", "2. assigned to nobody — 2 issue(s)",
         "3. assigned to @bob — 2 issue(s)", "4. assigned to @ann — 1 issue(s)", "rc=0 take=me none"], 2))
+
+bobs = auto_queue.candidates([dict(issue(40, "bob's"), assignees=[{"login": "bob"}])], busy=[], me="me")
+with open(os.path.join(tmp, "bobs.json"), "w") as fh:
+    json.dump(bobs, fh)
+out, err, _ = run_bash(r'''
+ask() { printf -v "$2" 1; }
+auto_assignees "BOBS"; echo "take=$AUTO_TAKE"
+'''.replace("BOBS", os.path.join(tmp, "bobs.json")))
+check("auto_assignees: one other assignee alone is asked too", out.splitlines()[-1:], ["take=@bob"])
+check("take: the person named as you beside the others",
+      auto_queue.take(mixed, ["@ann"])["left_out"][0]["why"],
+      "assigned to @bob, you, not among the assignees taken")
+out, err, _ = run_bash(r'''
+gh_repo() { :; }; auto_busy_issues() { :; }
+aq() { if [[ $1 == candidates ]]; then cat "MIXED"; else python3 "$LIB/github/auto_queue.py" "$@"; fi; }
+aq rec "$(auto_record)" new 1 1 "QUEUE"
+aq rec "$(auto_record)" set assignees '["@ann"]'
+auto_candidates "$PWD/c1" && python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["issues"]))' "$PWD/c1"
+auto_candidates "$PWD/c2" fresh && python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["issues"]))' "$PWD/c2"
+'''.replace("MIXED", os.path.join(tmp, "mixed.json")).replace("QUEUE", qfile))
+check("auto_candidates: the record's assignees later in a run, none on a fresh start",
+      out.splitlines()[-2:], ["1", "5"])
 
 if failures:
     for name, want, got in failures:

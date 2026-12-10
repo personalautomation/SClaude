@@ -291,10 +291,10 @@ auto_rows() {
   if [[ -n "$auto_left" ]]; then
     auto_keys=(carry end)
     auto_items=("auto mode"$'\t'"carry on where it stopped: $auto_left"
-                "end auto mode"$'\t'"finish its feature at work, offer the clean-up of every finished one, forget the run")
+                "end auto mode"$'\t'"finish its feature at work, then each finished one's retrospective, its removal asked; forget the run")
   elif auto_elsewhere; then
     auto_keys=(stop)
-    auto_items=("stop auto mode"$'\t'"it finishes the feature at work, then stops and offers the clean-up")
+    auto_items=("stop auto mode"$'\t'"it finishes the feature at work, then stops; the finished ones wait for its end")
   fi
 }
 

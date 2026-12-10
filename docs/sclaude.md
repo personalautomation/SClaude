@@ -902,7 +902,12 @@ mode") and `after_step` goes on to the regression.
 
 **The end of a cycle** goes through `cycle_end_done`: `cmd_done` outside auto
 mode, and inside it `auto_finished` — the feature into the record, its server
-and database stopped, the tree kept. `auto_end` offers their clean-up once.
+and database stopped, the tree kept. On the run's real end — the queue done,
+or the run ended (`ending`) — `auto_end` takes them through `auto_cleanup`
+once: each one's retrospective, then its removal, asked. It reads that end
+from the record — no feature at work, nothing `pending` in the queue — not
+from the words of why it stopped. A stop with the queue not done leaves them
+in the record for that end, and says so.
 
 **The stops**: `feature` and `rebuild` are read by the loop between features;
 `step` by `stop_asked`, the same place [N] stops, which marks it `stepped` so
@@ -920,7 +925,8 @@ records how a run ended (`ended`: `asked`, `blocked`, `other`, told by its
 callers), and the cursor goes to carrying on only for `other`. `auto_forget`
 sets the record's `ending` and carries the run on: the loop stops after the
 feature at work (`auto_ending`), and `auto_end`, with no feature left at work,
-offers the clean-up and removes the record. Being in the record, the end
+runs each finished feature's retrospective, asks its removal, and removes the
+record. Being in the record, the end
 survives a code reload; a plain carry-on takes it back.
 
 ## Acceptance criteria

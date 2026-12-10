@@ -576,7 +576,7 @@ AUTO_NODES = {
     "a_start": ("person", 0, "start", "Auto mode",
                 "the picker's second row, or sclaude auto", ""),
     "a_read": ("sclaude", 1, "task", "Open issues read",
-               "whose: asked when several assignees; blocked by: after the blocker; epics left out", ""),
+               "whose: asked unless all yours, or all nobody's; blocked by: after the blocker; epics left out", ""),
     "a_order": ("session", 2, "session", "Queue ordered",
                 "reads the issues, orders what the links leave free, says why", ""),
     "a_confirm": ("person", 3, "gate", "Take the queue?",
@@ -601,23 +601,24 @@ AUTO_EDGES = [
     ("a_confirm", "a_pause", "Enter, or your order", ""),
     ("a_pause", "a_cycle", "an issue free to start", ""),
     ("a_pause", "a_read", "[r], or a stop asking for it", "back"),
-    ("a_pause", "a_cleanup", "queue done, or [s]", ""),
+    ("a_pause", "a_cleanup", "queue done, or sclaude auto end", ""),
+    ("a_pause", "a_end", "[s]: the finished ones wait", ""),
     ("a_cycle", "a_through", "", ""),
     ("a_through", "a_pause", "yes", "back"),
     ("a_through", "a_held", "no, or a stop after a step", ""),
     ("a_cleanup", "a_end", "", ""),
 ]
 DETAILS.update({
-    "a_start": "Chosen in the start picker (its second row, offered when there are open issues) or with sclaude auto. One auto mode at a time in a repository; started again after a stop, it offers to carry on with the queue and the feature it left; so does the main menu, whose auto mode row is there while a stopped run has something left, the cursor on it unless you stopped the run or it waits on blockers, and an end auto mode row (sclaude auto end) that takes its feature at work to its end, then offers the clean-up of the features it finished and forgets the run. While a run lives in another sclaude, the menu's stop auto mode row finishes the feature at work and stops.",
-    "a_read": "The repository's open issues, from GitHub. The formal links are law: an issue blocked by another comes after it; an issue with open sub-issues is an epic, whose children are the work; an issue a feature in progress works on is left to it, and so is one blocked by an issue auto mode does not take. When the issues have more than one assignee, you are asked first whose the run takes — assigned to you, to nobody, then each other assignee, several at once; the answer holds for every later read of the list in this run.",
+    "a_start": "Chosen in the start picker (its second row, offered when there are open issues) or with sclaude auto. One auto mode at a time in a repository; started again after a stop, it offers to carry on with the queue and the feature it left; so does the main menu, whose auto mode row is there while a stopped run has something left, the cursor on it unless you stopped the run or it waits on blockers, and an end auto mode row (sclaude auto end) that takes its feature at work to its end, then runs the retrospective of each feature it finished, asks its removal, and forgets the run; a stop with issues still queued leaves the finished ones for that end; the queue done is that end too. While a run lives in another sclaude, the menu's stop auto mode row finishes the feature at work and stops.",
+    "a_read": "The repository's open issues, from GitHub. The formal links are law: an issue blocked by another comes after it; an issue with open sub-issues is an epic, whose children are the work; an issue a feature in progress works on is left to it, and so is one blocked by an issue auto mode does not take. Unless the issues are all yours or all nobody's, you are asked first whose the run takes — assigned to you, to nobody, then each other assignee, several at once; the answer holds for every later read of the list in this run.",
     "a_order": "A short headless session reads the issues — their text, what names or builds on what — and orders what the links leave free: what unblocks most first, then yours, then the older. It may leave out an issue that is not work to build (a question, a duplicate), saying why. Its order is checked against the links and mended; with no answer the order is yours first, then the oldest.",
     "a_confirm": "The queue, with the reason for each place and what was left out. Enter takes it; issue numbers typed in an order of yours take those alone, in that order; n cancels. Asked on the phone too.",
     "a_pause": "Before each issue a pause of 30 seconds says which one is next: Enter starts it now, s stops auto mode, r makes the queue again and shows it. An issue still blocked is passed for now. sclaude auto stop, from any terminal, asks the same at any time: finish the feature at work and stop, stop before its next session, or show the queue again after it; [a] in sclaude's tab is the first.",
     "a_cycle": "The feature starts from the issue under its suggested branch name and runs the whole process, but nobody is asked at its gates: the plan put up is taken as approved, step 2 ends on its marker without the Accept question (the regression still decides), the review goes on as under [g], QA, the merge and the ship go on as with qa, merge and ship set to auto (a project that never ships still does not), and the friction reviews are held for the clean-up. The sessions decide the questions they would ask and list those decisions in the plan and the report. Whatever else asks still waits for you, on the phone too.",
     "a_through": "Through means production is settled and the epilogue written: the tree is not removed, its server and database are put to sleep, and the feature waits for the clean-up at the end. An issue with nothing to build is answered in a comment and ends without a change, closed like any other. A question still waiting holds the run until it is answered; a red regression past its fixes or a stop after a step you asked for ends auto mode with where the feature stands.",
     "a_held": "The feature stays where it stopped. Carry it on with sclaude <feature>; sclaude auto then offers to carry on with the queue, or sclaude auto end ends the run after it — the way back for a run that was being ended, which a plain carry-on takes on whole again.",
-    "a_cleanup": "When auto mode ends, each feature it finished gets what sclaude done gives it, without a question first: the friction held for it, its retrospective, then the removal, asked as always. One whose removal is declined, or whose retrospective did not end, waits for sclaude done <feature>.",
-    "a_end": "The record of the run goes once the queue is done, with no feature at work and none waiting for its clean-up; a run that stopped earlier is offered to carry on at the next start.",
+    "a_cleanup": "On auto mode's real end — the queue done, or sclaude auto end — each feature it finished gets what sclaude done gives it, without a question first: the friction held for it, its retrospective, then the removal, asked as always. One whose removal is declined, or whose retrospective did not end, waits for sclaude done <feature>. A stop with the queue not done ends without it: the finished ones wait in the record for that end, or for sclaude done <feature>.",
+    "a_end": "The record of the run goes on its real end — nothing at work and nothing left in the queue, however it stopped, or sclaude auto end — once no finished feature waits for its removal; a run that stopped with issues still queued is offered to carry on at the next start.",
 })
 
 # Where a feature can stand (what `position` answers): the detailed node, and

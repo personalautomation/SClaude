@@ -169,20 +169,22 @@ merge_conflicts_at() {
 }
 
 # Whether what a merge would put on main builds: the pull request's tip
-# merged with origin/main, checked with the project's `regression.manual`
-# parts in a throwaway worktree.
+# merged with origin/main, checked in a throwaway worktree with the merged
+# tree's `regression.manual` parts — absent, its `local` list without the
+# browser's (`e2e`, `smoke`).
 #
 # GitHub calls a pull request clean when its merge has no textual conflict,
 # and nothing else looks: under `review: local` no Actions run, and the
 # branch's own regression ran before main moved. A rename on main that the
 # branch still calls passes all of that and leaves main unbuildable. Asked
 # only when main has commits the tip lacks — otherwise the tip is what merges,
-# and its own regression read it. A verdict is kept per tip and main, so the
+# and its own regression read it — and that touch more than `.sclaude/`
+# (`.sclaude/config.json` counts as more). A verdict is kept per tip and main, so the
 # merge wait's polls do not build the same pair again.
 #
 #   merge_build_check <wt>   → 0 builds, or nothing to check; 1 red, the
 #                              failing part on stdout; 2 cannot tell (no
-#                              network, no parts declared, the merge or the
+#                              network, no part to run, the merge or the
 #                              worktree would not go)
 # The verdict per pair, in the feature's folder. Named anew when what the
 # check reads changed (the merged tree's config, not the main checkout's): a

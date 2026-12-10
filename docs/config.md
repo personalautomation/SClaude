@@ -284,7 +284,9 @@ Which parts each stage runs, in order:
 - `manual` is what the end of the review runs instead of `local` when nothing
   but the manuals changed since the last green local run — checks that read the
   code, without the dev server and the database. Absent or empty, the full
-  `local` list runs.
+  `local` list runs. The check that main still builds with a pull request
+  merged into it runs `manual` too — absent, the `local` list without `e2e`
+  and `smoke`.
 - `preview` runs against the preview deployment before QA, `prod` against
   production after the ship; they usually hold only what a browser can see.
 - `smoke` is what a deployed stage runs instead of its own list where

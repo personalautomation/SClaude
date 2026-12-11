@@ -335,12 +335,19 @@ def article(slug, meta, body, materials, folder="materials"):
     return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), alt=alt,
                  tab=meta.get("tab", ""))
             + nav("../", "mat")
-            + '<header class="phero mat"><div class="wrap">\n'
+            # A material may name a picture for its header ("art": a path
+            # under docs/, with "artAlt" and "artSize": [width, height]);
+            # it stands beside the title, and under it on a narrow screen.
+            + '<header class="phero mat%s"><div class="wrap">\n' % (" has-art" if meta.get("art") else "")
+            + ('<div class="phero-text">\n' if meta.get("art") else "")
             + '<p class="crumbs"><a href="../materials.html">Materials</a> / %s</p>\n' % html.escape(meta["group"])
             + "<h1>%s</h1>\n" % html.escape(meta["title"])
             + '<p class="lede">%s</p>\n' % meta["lede"]
             + '<p class="meta"><span>%s</span><span>%s</span><span>Ilia Poliakov</span></p>\n'
             % (html.escape(length(meta)), shown_date(updated_of(meta)))
+            + ('</div>\n<img class="phero-art" src="../%s" alt="%s" width="%d" height="%d">\n'
+               % (html.escape(meta["art"]), html.escape(meta.get("artAlt", "")), *meta["artSize"])
+               if meta.get("art") else "")
             + "</div></header>\n"
             + '<div class="wrap article%s">\n%s' % ("" if toc else " no-toc", toc_box(toc))
             + '<main class="prose">\n' + body
@@ -354,6 +361,8 @@ def article(slug, meta, body, materials, folder="materials"):
             + '<a class="btn btn-ghost" href="../contact.html">Talk it through</a></div>'
             + '<p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>\n'
             + rel + "\n</div>\n</main>\n</div>\n"
+            # The address follows the section in view (docs/sections.js).
+            + '<script src="../sections.js" defer></script>\n'
             + FOOT.format(up="../", gl=GLOSSARY_VERSION))
 
 

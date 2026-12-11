@@ -37,6 +37,7 @@
 - [Generating tests with AI: tests that catch bugs](https://sclaude.dev/materials/ai-test-generation.html): How to get tests from an agent that check requirements rather than lock in bugs: tests from the spec, a filter, mutation testing and guards against weakening.
 - [LLM gateway and on-premise models: a closed circuit for AI agents](https://sclaude.dev/materials/llm-gateway.html): What an LLM gateway does for a team of agents, how to connect Claude Code to one, and when an on-premise model is worth running.
 - [Agent hooks as guardrails: refusing at the moment of action](https://sclaude.dev/materials/hooks-as-guardrails.html): Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.
+- [How to protect secrets from AI coding agents: five maturity levels](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html): Is AI coding safe for your company? Where an AI agent finds your tokens, why the usual advice is not enough, and five levels of keeping keys away from it.
 
 ## Metrics
 

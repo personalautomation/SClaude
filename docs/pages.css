@@ -431,3 +431,10 @@ body.road .phero .phero-row .lede{grid-column:1;grid-row:1;margin-bottom:0}
 .article.no-toc{grid-template-columns:minmax(0,1fr)}
 .go-box .go-more{margin:18px 0 0;font-size:15px}
 .go-box .go-more a{color:var(--hero-ink);text-decoration:underline;text-underline-offset:2px}
+/* A material's header with a picture beside the title: the two fit one screen. */
+.phero.has-art .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,3vw,44px);align-items:center}
+.phero.has-art{padding-top:clamp(28px,5vh,64px);padding-bottom:clamp(24px,4.5vh,56px)}
+.phero.has-art h1{font-size:clamp(32px,min(4.3vw,7.2vh),58px);max-width:none;margin:clamp(8px,1.6vh,18px) 0 clamp(10px,1.8vh,18px)}
+.phero.has-art .lede{font-size:clamp(15px,min(1.35vw,2.3vh),18px);margin-bottom:clamp(12px,2.2vh,24px)}
+.phero-art{display:block;width:100%;max-width:500px;max-height:52vh;height:auto;object-fit:contain;justify-self:end}
+@media (max-width:900px){.phero.has-art .wrap{grid-template-columns:minmax(0,1fr)}.phero-art{justify-self:start;max-width:min(100%,380px);max-height:none;margin-top:6px}}

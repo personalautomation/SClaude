@@ -40,6 +40,13 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   title), the lede, the table of contents (from every `<h2>`, each given an id
   from its text), the "your roadmap" call to action, the related materials and
   the footer. A fragment carries none of these.
+- As the reader scrolls, the address takes the id of the section in view
+  (`docs/sections.js`, written by hand and loaded by every article), so a
+  copied link opens where they were.
+- A material may put a picture in its header, beside the title: `"art"` (a
+  path under `docs/`), `"artAlt"` and `"artSize": [width, height]` in the
+  fragment's header. The header then keeps to one screen, and the picture
+  goes under the text on a narrow one (`.phero.has-art` in `pages.css`).
 - `<h2>` opens a section, `<h3>` a sub-section. Plain `p`, `ul`, `ol`,
   `table` (with `thead`), `pre><code`, `code`, `strong`, `em`, `a`.
 - `<aside class="in-sclaude"><h4>In SClaude</h4><p>…</p></aside>` — how

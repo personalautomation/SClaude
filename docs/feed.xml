@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-10T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>How to protect secrets from AI coding agents: five maturity levels</title>
+    <link href="https://sclaude.dev/materials/protect-secrets-from-ai-agents.html"/>
+    <id>https://sclaude.dev/materials/protect-secrets-from-ai-agents.html</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary>Is AI coding safe for your company? Where an AI agent finds your tokens, why the usual advice is not enough, and five levels of keeping keys away from it.</summary>
+    <category term="Practices"/>
+  </entry>
   <entry>
     <title>Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches</title>
     <link href="https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html"/>
@@ -237,13 +245,5 @@
     <updated>2026-09-11T00:00:00Z</updated>
     <summary>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</summary>
     <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>When code got cheap, review became the bottleneck</title>
-    <link href="https://sclaude.dev/materials/review-bottleneck.html"/>
-    <id>https://sclaude.dev/materials/review-bottleneck.html</id>
-    <updated>2026-09-03T00:00:00Z</updated>
-    <summary>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</summary>
-    <category term="Notes"/>
   </entry>
 </feed>

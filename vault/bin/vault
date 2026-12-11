@@ -1,0 +1,22 @@
+#!/usr/bin/python3 -I
+# The vault's entry point, as sudo and the ssh forced command run it. -I keeps
+# the caller's PYTHONPATH, user site and working directory out; the vault's
+# own directory is the one put on the path.
+import sys
+
+# No bytecode written beside the code: the TPM seal measures this tree, and
+# root's own runs would change it.
+sys.dont_write_bytecode = True
+import os  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+import vault  # noqa: E402
+
+# --actions is the workflow's (python3 vault.py --actions on a runner), never
+# this entry point's: run by the vault's user through sudo, it would append
+# its result line to any file the caller named.
+if sys.argv[1:2] == ["--actions"]:
+    vault.result(sys.stdout.buffer, "?", vault.UNKNOWN, refused="--actions is the ship workflow's, not the "
+                 "installed vault's")
+    sys.exit(vault.UNKNOWN)
+sys.exit(vault.main(sys.argv[1:], root="/"))

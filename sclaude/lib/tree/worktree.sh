@@ -1236,9 +1236,10 @@ stop_dev() {
 # (ask_feature_end in io.sh). The bot's record of the topic lives in the
 # worktree, so it is read before the worktree goes.
 remove_worktree() {
-  local wt="$1" record="" label
+  local wt="$1" record="" label branch
   declare -F ask_record >/dev/null && record="$(ask_record "$wt")"
   label="$(state_get "$wt/.sclaude/local/feature/state.json" dev.label 2>/dev/null)"
+  branch="$(git -C "$wt" symbolic-ref --short -q HEAD 2>/dev/null)"
   remove_worktree_tree "$wt" || return 1
   # The ref that keeps the tree the feature's last demo played
   # (skills/sdemo/demo.py, DEMO_REF) goes with the tree, once it is gone,
@@ -1246,6 +1247,9 @@ remove_worktree() {
   # those files from gc. A removal git refused leaves the tree, its work and
   # its demo standing.
   [[ -n "$label" ]] && git -C "$REPO" update-ref -d "refs/sclaude/demo/$label" >/dev/null 2>&1
+  # So does the hidden ref its commit went up to for the product's workflow
+  # (secret_op_tree, under secrets.via through Actions).
+  declare -F preview_ref_drop >/dev/null && preview_ref_drop "$branch"
   declare -F ask_feature_end >/dev/null && ask_feature_end "$record"
   return 0
 }

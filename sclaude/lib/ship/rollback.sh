@@ -51,8 +51,18 @@ vercel_prod_deployments() {
   product_uses vercel || return 0
   # Bounded: the menu asks this before the picker, and with no internet the
   # CLI retries for minutes before it gives up.
+  if secrets_via; then
+    # Through the product's vault or workflow (secrets.via), its result line
+    # taken off; a workflow run waits up to three minutes to start
+    # (FIND_WAIT in ship_actions.py), then installs the CLI and reads.
+    local cap=150
+    [[ "$(python3 "$LIB/core/secret_ops.py" --way "$REPO" vercel-read 2>/dev/null)" == actions ]] && cap=600
+    json="$(timeout "$cap" python3 "$LIB/core/secret_ops.py" "$REPO" vercel-read -- \
+              ls --json --environment production --limit 20 2>/dev/null | grep -v '^sclaude-result: ')" || return 0
+  else
   json="$(cd "$REPO" && secrets_export 2>/dev/null && timeout 30 vercel ls --json --environment production --limit 20 \
             2>/dev/null)" || return 0
+  fi
   [[ -n "$json" ]] || return 0
 
   # vercel prints a progress line before the JSON ("Retrieving project…"), so
@@ -65,7 +75,8 @@ start = raw.find("{")
 if start < 0:
     sys.exit(0)
 try:
-    data = json.loads(raw[start:])
+    # A workflow's step log may carry a CLI notice after the document.
+    data = json.JSONDecoder().raw_decode(raw[start:])[0]
 except ValueError:
     sys.exit(0)
 
@@ -91,12 +102,65 @@ for item in data.get("deployments") or []:
 PY
 }
 
-# The deployment currently serving production — the first READY one.
+# The deployment production serves, as its row of vercel_prod_deployments;
+# nothing, and non-zero, when that cannot be told.
 #
-# READY rather than merely the first: a deployment that errored or is still
-# building is on the list and is not what anybody is looking at.
+# Not the newest READY one: after a rollback, or a promote of an older
+# deployment, production serves another, and the newest is then the very one
+# rolled back from. The listing carries no mark of the live one (the CLI's
+# `ls --json` writes id, url, name, state, target, createdAt, ready, creator
+# and meta per deployment, in 68.9.0), so the production address is asked:
+# `vercel inspect <host>` names the deployment the domain points at, on a
+# line "    url\t\thttps://<deployment>" (the same CLI's inspect, and a live
+# run through the workflow), and the listing's row of that url is the
+# answer. The host is production's siteUrl (project_prod_url). No siteUrl,
+# an inspect that failed, or a live deployment outside the listing: nothing,
+# which every caller takes as "cannot tell" and acts on by not acting.
 vercel_prod_current() {
-  vercel_prod_deployments | awk -F'\t' '$3 == "READY" { print; exit }'
+  local host out live
+  product_uses vercel || return 1
+  host="$(project_prod_url "$REPO" 2>/dev/null)"
+  host="${host#*://}" host="${host%%/*}"
+  [[ -n "$host" ]] || return 1
+  if secrets_via; then
+    local cap=150
+    [[ "$(python3 "$LIB/core/secret_ops.py" --way "$REPO" vercel-read 2>/dev/null)" == actions ]] && cap=600
+    out="$(timeout "$cap" python3 "$LIB/core/secret_ops.py" "$REPO" vercel-read -- inspect "$host" 2>&1)" || return 1
+  else
+    out="$(cd "$REPO" && secrets_export 2>/dev/null && timeout 30 vercel inspect "$host" 2>&1)" || return 1
+  fi
+  live="$(sed -nE 's/\x1b\[[0-9;]*m//g; s#^[[:space:]]+url[[:space:]]+(https://[^[:space:]]+).*#\1#p' <<< "$out" | head -1)"
+  [[ -n "$live" ]] || return 1
+  vercel_prod_deployments | awk -F'\t' -v live="$live" '
+    $1 == live && $3 == "READY" { print; found = 1; exit }
+    END { exit !found }'
+}
+
+# After a production deploy that worked: when production still serves another
+# deployment than the one just made, prints "<serving url>\t<new url>" and
+# succeeds; otherwise fails, silently. After a rollback the hosting stops
+# moving the production domain to new production deployments until one is
+# promoted, and the production regression would then test the old release.
+#
+# The deploy's own output says it first: the CLI prints "Aliased" once the
+# domain is on the new deployment (it waits for that before it returns), so
+# with that line in the log nothing is asked. Without it, production's host
+# is asked (vercel_prod_current) and its commit compared with the main
+# tree's HEAD, which the deploy uploaded — a CLI deploy from a GitHub
+# checkout carries it as githubCommitSha; the new deployment is the newest
+# listed row of that commit. Anything that cannot be told goes on as before.
+#
+#   prod_not_live <the ship's log>
+prod_not_live() {
+  local line live sha head new
+  grep -q '\bAliased\b' "$1" 2>/dev/null && return 1
+  line="$(vercel_prod_current)" || return 1
+  live="${line%%$'\t'*}" sha="${line#*$'\t'}" sha="${sha%%$'\t'*}"
+  head="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" || return 1
+  [[ -n "$sha" && -n "$head" && "$sha" != "$head" ]] || return 1
+  new="$(vercel_prod_deployments | awk -F'\t' -v h="$head" '$2 == h && $3 == "READY" { print $1; exit }')"
+  [[ -n "$new" ]] || return 1
+  printf '%s\t%s\n' "$live" "$new"
 }
 
 # Records, before a prod deploy, the deployment that is about to be displaced.
@@ -112,7 +176,7 @@ vercel_prod_current() {
 rollback_remember_previous() {
   local line url sha state="$1/.sclaude/local/feature/state.json"
   # Nothing to read: an earlier ship's record would name a deployment that
-  # is no longer the one displaced, so it goes, and the list is asked later.
+  # is no longer the one displaced, so it goes, and the rollback refuses.
   line="$(vercel_prod_current)" || {
     state_set "$state" rollback.prod.url null 2>/dev/null || true
     state_set "$state" rollback.prod.sha null 2>/dev/null || true
@@ -122,6 +186,21 @@ rollback_remember_previous() {
   # the state column be read as one.
   url="${line%%$'\t'*}" sha="${line#*$'\t'}" sha="${sha%%$'\t'*}"
   [[ -n "$url" ]] || return 0
+  # Production already serves what this pass ships — the main tree's HEAD with
+  # nothing left to pull, as after a deployment promoted by hand (a stop of
+  # prod_not_live) or another feature's ship of the same main: nothing is
+  # displaced, so there is no release to go back to and the rollback refuses.
+  # An earlier record is not kept for it: it may name a release from before
+  # somebody else's ship. On an ordinary ship the main tree is behind origin
+  # here, and what production serves is the release to record. Origin is asked
+  # with ls-remote, as deploy_unchanged asks it: the merge about to ship was
+  # made on GitHub and is not fetched yet, and a fetch here would empty the
+  # range rollback_remember_migrations reads. No answer: recorded, as before.
+  local head; head="$(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+  if [[ -n "$sha" && "$sha" == "$head" ]] &&
+     [[ "$head" == "$(GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$REPO" ls-remote origin refs/heads/main 2>/dev/null | cut -f1)" ]]; then
+    url="null" sha="null"
+  fi
   state_set "$state" rollback.prod.url "$url" 2>/dev/null || true
   # The sha with it, empty or not: rollback_target pairs the two.
   state_set "$state" rollback.prod.sha "$sha" 2>/dev/null || true
@@ -129,34 +208,23 @@ rollback_remember_previous() {
 
 # The deployment to roll back to, as "<url>\t<sha>", or nothing.
 #
-# The record comes first: it was taken at the one moment the answer was certain.
-# Falling back to the list is for a rollback of a deploy that predates this
-# bookkeeping — then the newest READY production deployment whose commit is not
-# the one we shipped is the best available answer, and it is still an answer
-# about a commit rather than about a row's position.
+# The record alone, taken at the one moment the answer was certain. No guess
+# from the list when it is missing: the newest READY deployment that is not
+# ours is, after an earlier rollback or a promote of an older one, the very
+# release production was moved away from — so the rollback refuses instead.
 rollback_target() {
   # `state` on a line of its own: bash assigns a `local` list left to right and
   # does not see a name from the same command, so `local wt="$1"
   # state="$wt/..."` yields `/.sclaude/local/feature/state.json` — a path that reads as
   # nothing there rather than as an error.
-  local wt="$1" url sha ours
+  local wt="$1" url sha
   local state="$wt/.sclaude/local/feature/state.json"
 
   url="$(state_get "$state" rollback.prod.url 2>/dev/null || true)"
-  if [[ -n "$url" && "$url" != "null" ]]; then
-    sha="$(state_get "$state" rollback.prod.sha 2>/dev/null || true)"
-    [[ "$sha" == "null" ]] && sha=""
-    printf '%s\t%s\n' "$url" "$sha"
-    return 0
-  fi
-
-  ours="$(state_get "$state" deploy.prod.sha 2>/dev/null || true)"
-  [[ "$ours" == "null" ]] && ours=""
-  vercel_prod_deployments | awk -F'\t' -v ours="$ours" '
-    $3 != "READY" { next }
-    ours != "" && $2 == ours { next }
-    { print $1 "\t" $2; exit }
-  '
+  [[ -n "$url" && "$url" != "null" ]] || return 0
+  sha="$(state_get "$state" rollback.prod.sha 2>/dev/null || true)"
+  [[ "$sha" == "null" ]] && sha=""
+  printf '%s\t%s\n' "$url" "$sha"
 }
 
 # The commits that leave production along with this feature's, as subjects.
@@ -194,68 +262,67 @@ rollback_collateral() {
 # that is about to succeed — so the answer comes from `rollback status`, which
 # is the same question asked of the world rather than of a process.
 rollback_vercel() {
-  local wt="$1" url="$2" rc waited=0
+  local wt="$1" url="$2" rc
   if ! product_uses vercel; then
     warn "  Production is not on Vercel, and sclaude knows no other way to roll it back: roll it back by hand."
     return 1
   fi
 
   echo ""
+  # Keys in a vault or the product's workflow (secrets.via): the rollback is
+  # its typed operation, and the status a listed read.
+  local via=0
+  secrets_via && via=1
+  if [[ "$via" -eq 1 ]]; then
+    echo "${BLUE}\$ secret_op rollback $url${OFF}"
+    secret_op rollback "$url" 2>&1 | sed 's/^/  /'
+    rc="${PIPESTATUS[0]}"
+  else
   echo "${BLUE}\$ vercel rollback $url --yes --timeout 3m${OFF}"
   ( cd "$REPO" && secrets_export && vercel rollback "$url" --yes --timeout 3m 2>&1 ) | sed 's/^/  /'
   rc="${PIPESTATUS[0]}"
-
-  # Whatever the code said, ask hosting. A rollback still in progress is not a
-  # failure, and one reported as done is worth confirming before the next step
-  # runs a suite against it.
-  #
-  # And the poll's answer is what decides, which is what the paragraph above
-  # always claimed and the code did not do: the loop ran, observed the rollback
-  # land, and then threw the observation away so that `$rc` alone spoke. The
-  # case that made it wrong is the one `--timeout` exists for — the rollback
-  # still landing when the three minutes are up, vercel exiting non-zero, and
-  # production restored while the cycle was told it was not. Everything
-  # downstream followed: no confirmation run, no incident on the issue, no
-  # rewind to the review step, and `deploy_unchanged` left without the mark
-  # that stops it skipping the fix.
-  local settled=0
-  while [[ "$waited" -lt 120 ]]; do
-    local status status_rc
-    status="$(cd "$REPO" && secrets_export 2>/dev/null && vercel rollback status 2>&1)"; status_rc=$?
-    if printf '%s' "$status" | grep -qi 'in progress\|pending'; then
-      # Only where somebody is watching: under a pipe or a redirect to a log —
-      # which is how this runs from the bot path — a rewriting line leaves raw
-      # escape codes in the file and nothing ever clears them. The same guard
-      # regression_run's spinner uses.
-      [[ -t 1 ]] && printf '\r\033[2K\033[?7l  waiting for the rollback to finish (%ss)…\033[?7h' "$waited"
-      sleep 5
-      waited=$((waited + 5))
-      continue
-    fi
-    [[ "$waited" -gt 0 && -t 1 ]] && printf '\r\033[2K'
-    # "No deployment rollback in progress" with a zero exit means nothing is in
-    # flight — either it landed or it never started, and the two are told apart
-    # by whether `vercel rollback` itself succeeded. A non-zero exit here is the
-    # status command failing, which says nothing either way.
-    [[ "$status_rc" -eq 0 ]] && settled=1
-    break
-  done
+  fi
 
   if [[ "$rc" -eq 0 ]]; then
     return 0
   fi
-  # A non-zero rollback with hosting reporting nothing in flight *and* a poll
-  # that took time is the timeout case: the command gave up, the rollback
-  # finished. Trusting it needs both halves — a rollback that never started
-  # also leaves nothing in flight, and it is told apart by having taken no time
-  # at all.
-  if [[ "$settled" -eq 1 && "$waited" -gt 0 ]]; then
-    warn "  vercel rollback timed out, but hosting reports it finished."
-    info "  Treating production as rolled back; the confirmation run checks it."
-    return 0
+  # A non-zero exit is not trusted on its own (above): the rollback may have
+  # landed while the command gave up. `vercel rollback status` waits by itself
+  # while one is pending or in progress, so it is asked once, and only its
+  # success sentence counts. What it prints, from the CLI sclaude pins
+  # (68.9.0, vault/tools/vercel/package.json; rollbackStatus in its bundle)
+  # and, for the first, a live rollback's log:
+  #   "Success! <project> was rolled back to <url> (<dpl_id>) [2s]"  landed
+  #   "No deployment rollback in progress"  none requested in the last three
+  #       minutes, which after a --timeout of 3m is so whatever happened
+  #   "Rollback was skipped", "Failed to remap all aliases…", "Unknown
+  #       rollback status…", "The rollback exceeded its deadline…"
+  # The match on "in progress" this replaces took the second sentence for a
+  # rollback still going. Anything but the first leaves it to what production
+  # serves (vercel_prod_current); when that cannot be told either, it is said.
+  local status live=""
+  if [[ "$via" -eq 1 ]]; then
+    status="$(secret_op vercel-read -- rollback status 2>&1)"
+  else
+    status="$(cd "$REPO" && secrets_export 2>/dev/null && vercel rollback status 2>&1)"
   fi
-  warn "  vercel rollback failed — production is unchanged."
-  return 1
+  local how; how="$([[ "$via" -eq 1 ]] && echo "the rollback" || echo "vercel rollback")"
+  # The sentence has to name this target: for three minutes the status keeps
+  # saying an earlier rollback's success, which is not this one's.
+  if ! grep -qF "was rolled back to ${url#https://}" <<< "$status"; then
+    live="$(vercel_prod_current | cut -f1)" || live=""
+    if [[ -z "$live" ]]; then
+      warn "  $how failed, and sclaude cannot tell what production serves now: check it by hand."
+      return 1
+    fi
+    if [[ "$live" != "$url" ]]; then
+      warn "  $how failed — production is unchanged."
+      return 1
+    fi
+  fi
+  warn "  $how timed out, but hosting reports it finished."
+  info "  Treating production as rolled back; the confirmation run checks it."
+  return 0
 }
 
 # --- the database half -------------------------------------------------------
@@ -597,7 +664,13 @@ rollback_apply_sql() {
       # reason that has nothing to do with the branch. Left uncommitted, as
       # a promote leaves it: naming what was reverted is a sentence for a human
       # to write.
-      if [[ -n "$schema_dump" ]]; then
+      if [[ -n "$schema_dump" ]] && secrets_via; then
+        # The product's own command, which runs with keys: a product whose
+        # keys are in a vault (secrets.via) has none to give it yet
+        # (vault/PLAN.md, phase 3). Said, not run without them.
+        warn "  the schema snapshot was not regenerated: database.schemaDump runs with the product's keys,"
+        warn "  which are in its vault (secrets.via) — run it by hand where the keys are."
+      elif [[ -n "$schema_dump" ]]; then
         ( cd "$REPO" && secrets_export && eval "$schema_dump" ) >/dev/null 2>&1 \
           && info "  the schema snapshot was regenerated — it is uncommitted." \
           || warn "  could not regenerate the schema snapshot."
@@ -657,10 +730,14 @@ rollback_prod() {
   if [[ -z "$url" ]]; then
     echo ""
     warn "Cannot tell which deployment to roll back to."
-    info "  Nothing was recorded for this feature, and the production list"
-    info "  named nothing usable. Rolling back by hand:"
-    info "    vercel ls --environment production"
-    info "    vercel rollback <url>"
+    info "  What production served before this feature shipped could not be"
+    info "  told, so nothing was recorded. Rolling back by hand:"
+    if secrets_via; then
+      info "    $(hosting_by_hand rollback)"
+    else
+      info "    vercel ls --environment production"
+      info "    vercel rollback <url>"
+    fi
     state_set "$state" rollback.prod.code refused 2>/dev/null || true
     return 1
   fi
@@ -716,10 +793,8 @@ rollback_prod() {
   state_set "$state" rollback.prod.code done 2>/dev/null || true
   state_set "$state" rollback.prod.at "$(date -Iseconds)" 2>/dev/null || true
   history_add "$state" rollback.prod done
-  # The url too: one taken from the list (no record of the displaced
-  # deployment) is otherwise missing from the incident's "now serving". And
-  # its sha with it, empty or not: rollback_target pairs the two, and a sha
-  # left from an earlier ship would name another deployment's commit.
+  # The url and its sha written again as the pair rolled back to, which
+  # rollback_target reads together.
   state_set "$state" rollback.prod.url "$url" 2>/dev/null || true
   state_set "$state" rollback.prod.sha "$sha" 2>/dev/null || true
   state_set "$state" rollback.prod.to_sha "$sha" 2>/dev/null || true

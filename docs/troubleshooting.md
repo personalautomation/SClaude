@@ -174,7 +174,62 @@ Once it is a passing failure instead, `sclaude <feature>` asks again.
 and it was not rolled back. `sclaude regression <name> prod` runs them again
 (green lifts the hold), `sclaude rollback <name>` puts production back, and
 `sclaude return <name>` sends the feature back to step 4 ([Production
-rollback](cycle.md#production-rollback-that-refuses-to-trample-somebody-else)).
+rollback](cycle.md#production-rollback-that-refuses-to-trample-somebody-else)). On
+Vercel's free plan a rollback reaches only the previous production
+deployment: one further back is refused with a 402, and the rollback fails.
+
+**`Production still serves <address> (as after a rollback), not the deployment
+just made.`** — after a rollback Vercel moves the production domain to no new
+deployment until one is promoted. The ship went up but is not live, so its
+production tests were not run and nothing counts it as shipped. Run the
+`vercel promote <deployment>` line sclaude prints, then `sclaude <name>`
+again; from then on Vercel moves the domain by itself. That second pass
+ships what production already serves, so it has no release to roll back to:
+if its production tests then fail, sclaude says how to roll back by hand. A
+product whose keys are in a vault has the deployment promoted there and
+never sees this.
+
+## Keys in a vault (`secrets.via`, a preview)
+
+<a id="vault-config"></a>**`<operation>: refused — secrets.via is …`**, **`secrets.vault names no product
+id`** or **`… the product's origin is not a GitHub repository`** — the
+product's `secrets` names its keys' place in a way sclaude does not read.
+`via` is `sudo`, `ssh <user@host>` or `actions` (or an object of `default`
+and `protected`), and `vault` the product's id in the vault, in lower case
+([secrets](config.md#secrets)). sclaude never falls back to a file of keys.
+
+<a id="vault-missing"></a>**`no vault is installed here`**, **`sudo would not run the vault without a
+password`** or **`the vault on this machine does not answer`** — `via: sudo`
+and no vault, or no sudoers rule for it. Install it with the lines `sclaude
+vault init` prints, at a terminal; or point `via` at a vault host or at
+`actions`.
+
+<a id="vault-unreachable"></a>**`the vault at <host> did not answer (ssh exited 255)`** — the host is down,
+unreachable, or does not take this machine's key. Check `ssh <user@host>`
+by hand; the vault host's admin adds the key with `vault-admin add-caller`.
+
+<a id="vault-sealed"></a>**`the vault … refuses the product: the store is sealed to this machine and
+did not open at boot`** — the vault's keys are sealed to its machine's TPM
+and to the vault's installed files, and at this boot they were not the ones
+sealed: a vault file changed without `vault-admin install`, or Secure Boot's
+state changed. On the vault's machine, `journalctl -u sclaude-vault-unseal`
+says what the boot saw. If the vault's files changed, install the same
+signed release again and reboot. If the machine's Secure Boot state changed
+(a firmware or boot-loader update, Secure Boot switched on or off), put that
+state back and reboot — reinstalling cannot help there. Until then `set-key`, `add` and
+`import` refuse: sealing over a store that did not open would drop every key
+in it. Starting over is the other way, and it discards every key: `sudo
+vault-admin seal --discard` (it asks you to type that you mean it), then
+each key again with `sudo vault-admin set-key <id> <key>`.
+
+<a id="vault-old"></a>**`… speaks an older protocol than this sclaude`** — sclaude was updated and
+the vault was not. Update the vault: `sclaude vault update` prints the root
+command. The operation is refused until then.
+
+<a id="vault-unsafe"></a>**`the local vault protects nothing here: …`** in `sclaude doctor` — this
+user can become root without asking (passwordless sudo, the `docker` group,
+WSL), so a vault on this machine keeps nothing from it. Close what it names,
+or use `ssh` to a vault host or `actions`.
 
 ## Databases and Docker
 

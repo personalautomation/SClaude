@@ -140,6 +140,199 @@ workflow's JSON schema names them; where its delta began, from the
 `base_sha` of the `.claude-review/open-findings.json` it hands the review
 (the journal's previous head when there is none).
 
+## Keeping a product's keys outside your user (a preview)
+
+Out of the box a product's hosting and database keys sit in a file on your
+machine ([secrets](config.md#secrets)). sclaude's broker keeps them away from
+a session's commands, but anything that runs as you — a package's install
+script, a changed copy of sclaude — can still read that file. Moving the keys
+out of your user closes that: they then live where your user is not root,
+and the code that uses them is code your user cannot change. sclaude asks for
+an operation by name (deploy a preview, deploy production, promote, roll
+back, push the migrations, a listed read) and gets back the output, with every
+key masked.
+
+It is a preview, off until a product turns it on: a product whose config does
+not name `secrets.via` runs exactly as before, and nothing asks for a vault, a
+workflow or a password.
+
+**Choose where the keys go.**
+
+| | A vault on this machine | A vault host | GitHub Actions |
+|---|---|---|---|
+| `via` | `sudo` | `ssh <user@host>` | `actions` |
+| Where the keys live | under a user of their own on this machine | under that user on another machine | in the repository's environment secrets |
+| Fits | Linux or macOS of your own, where your user cannot become root unasked | a team, or any machine where the first column is refused | production, with nothing to install or patch |
+| A call takes | well under a second | a network round trip | half a minute to start, and Actions minutes |
+
+The vault on this machine is refused where your user can become root without
+asking, because there it would protect nothing: passwordless `sudo`, the
+`docker` group (root-equivalent, Docker Desktop's WSL integration included),
+and WSL at all (`wsl.exe -u root` and the Windows drives reach past it). On
+WSL use a vault host or GitHub Actions. Where you use `sudo`, prefer a
+touch (a security key through `pam_u2f`) to a typed password: a password
+typed on a compromised account can be captured.
+
+One product can split: `"via": {"default": "ssh sclaude-vault@vault.example",
+"protected": "actions"}` sends production's operations to GitHub Actions and
+the rest to a vault host ([secrets](config.md#secrets)).
+
+### A vault, on this machine or a host
+
+Everything below runs at a terminal on the vault's machine, as a person:
+root's commands ask the password (or the touch) every time, and sclaude only
+prints them.
+
+1. **Install it.** `sclaude vault init` prints the lines for the newest
+   release that carries the vault: download its archive, signature and
+   signing key with `gh release download`, then compare the archive's sha256
+   and the key's fingerprint with the ones under "Checks" on that release's
+   page at [sclaude.dev](https://sclaude.dev/releases/), in a browser. Go on
+   only if both match: nothing installed yet can check the first install for
+   you. Then `init` (with `--sudo <you>` for a vault on this machine) and
+   `install`, as printed. `init` shows the pinned key's fingerprint once more.
+   `install` then fetches the Supabase and Vercel command-line tools the
+   release pins, each checked against its pinned hash (the Vercel one needs
+   Node.js 20 or newer installed system-wide, not through nvm); when one could
+   not be fetched, `sclaude vault status` says so, and `sudo vault-admin
+   tools` fetches it again.
+2. **Register the product.** `sclaude vault add` writes a starting policy
+   into your own config folder and prints the path. Fill in its targets (the
+   Vercel project — one for preview and production alike, since a rollback
+   lists and follows production through the target reads go to; `add` says
+   so when they differ — each environment's Supabase project) and its keys, each
+   with its service, rights and scope, then run the printed `sudo vault-admin
+   add <policy>`. It shows the policy it is about to install and asks you to
+   type a confirmation, then each key's value at the terminal — never on the
+   command line.
+3. **A private repository**: `sudo vault-admin deploy-key <id>` prints a
+   public key. Add it to the repository's deploy keys, read-only: the vault
+   fetches production's tree itself, from the protected branch.
+4. **A vault host**: on the host, `sudo vault-admin add-caller <name>
+   <public key file> --products <id>` lets that key ask for operations and
+   nothing else — no shell, no forwarding. Use a key of its own for it on
+   your machine, not your admin login to the host. `add-caller` shows what it
+   installs and asks for the same typed confirmation. sclaude calls plain
+   `ssh`, which never asks anything on its behalf, so name that key for the
+   host in your `~/.ssh/config` (`Host <host>`, `User sclaude-vault`,
+   `IdentityFile <the key>`, `IdentitiesOnly yes`), then connect once by hand,
+   `ssh <host> '<id> status'`, to compare and accept the host's key.
+5. **Keys you already have**: `sudo vault-admin import <id> <secrets file>`
+   takes the file in and removes it. Then rotate every key that was in it at
+   its provider and enter the new value with `sudo vault-admin set-key <id>
+   <key>`: the old ones were readable until now.
+6. **Name it in the product's config**: `"secrets": {"vault": "<id>", "via":
+   "sudo"}`, or `"via": "ssh sclaude-vault@<host>"`. `sclaude vault status`
+   then asks the vault, and `sclaude doctor` checks it, the machine's own
+   `vercel` and `supabase` logins that go past it (with the logout), and
+   whether this machine may hold a vault at all.
+
+`sclaude vault audit` lists who asked for what. To update the vault,
+`sclaude vault update` prints the download and the `install` line; the
+install checks the signature against the key pinned at the first install and
+refuses an older version. sclaude says when an operation needs a newer vault,
+and refuses it until then — it never falls back to a file of keys.
+
+**Sealed to the machine (Linux with a TPM 2.0).** `vault-admin init --seal`,
+or `vault-admin seal` later, keeps the vault's keys sealed to this machine's
+TPM and to the vault's own installed code: a copied disk or a backup does not
+open, and neither does a vault whose files changed without `vault-admin
+install` — checked at each boot, before the keys open. When the keys do not
+open after such a change, put back the vault they were sealed with (the
+same signed release, installed again) and reboot; `vault-admin seal
+--discard` starts over instead, without the keys. It guards the keys at rest, and
+the vault's own files against a change made while the machine is off; it is
+not a lock against root on the vault's machine, nor against someone who can
+rewrite the rest of its disk too. WSL has no TPM, and the option is not offered there.
+
+### GitHub Actions
+
+1. Copy `sclaude/templates/sclaude-ship.yml` to the product as
+   `.github/workflows/sclaude-ship.yml`.
+2. Set its `SCLAUDE_REF` to the commit of the sclaude release you took it
+   from: each release names it under "Checks" on its page, as
+   `SCLAUDE_REF for a product's sclaude-ship.yml: <sha>`. Only a full commit
+   sha is accepted; a branch or a tag is refused before any key is used. To
+   take a newer sclaude, change it through a pull request like any code.
+3. In the repository's Settings → Environments, create `preview` and
+   `production`. On each, "Deployment branches and tags" → "Selected
+   branches", with only the default branch: the keys then go only to the
+   workflow as it is on that branch, reviewed and merged.
+4. On each, the secrets `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` and
+   `SUPABASE_DB_PASSWORD`, and the variables `VERCEL_ORG_ID`,
+   `VERCEL_PROJECT_ID` and `SUPABASE_PROJECT_REF` — the ones the product uses.
+   The targets come from here, never from a file in the product's tree.
+   Give each environment a database project of its own: with one behind
+   both, a branch's migration pushed for a preview is already in
+   production's database, and the next production push stops on a
+   migration the default branch does not have. The hosting project, on the
+   other hand, is one: the same `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` on
+   both. A rollback lists production's deployments and follows the rollback
+   through `preview`, since a read on `production` would wait for its
+   reviewer at every look; with two projects it would read the wrong one.
+   `sclaude doctor` says so when the two differ.
+5. Optionally, on `production`, "Required reviewers": every production
+   operation then waits for a person's yes in GitHub's app, and sclaude says
+   so with the run's link.
+6. Merge the workflow into the default branch and set `"secrets": {"via":
+   "actions"}` in the product's config. With the hosting's link in the
+   environments rather than in the tree (no `.vercel` folder, no
+   `vercel.json`), name what the product uses in `.sclaude/team/policy.json`,
+   `"integrations": ["vercel", "supabase"]` (the ones it uses), and commit it:
+   without it sclaude does not see Vercel and offers no preview, production
+   or rollback. `sclaude doctor` says so.
+7. On your machine, give `gh` a token that cannot administer the repository:
+   a fine-grained token with Actions, Contents and Pull requests, without
+   Administration and Environments. A token that can administer it can lift
+   the branch rule of step 3. `sclaude doctor` checks the token, the two
+   environments' branch rules and their secrets.
+
+Production then deploys only the default branch's head, the one sclaude
+expects; a branch that moved since is refused, not shipped. When GitHub is
+down there is no rollback from your machine on `actions`: use the hosting's
+dashboard.
+
+### Turning it off, and what it does not cover
+
+Turning it off is moving the keys back, by you: put them in the product's
+secrets file again and remove `via`. A config key alone cannot switch it off
+for keys that are in a vault or an environment, and that is the point: the
+config is a file a session can edit.
+
+Not covered: what the product's own running code needs on your machine (its
+dev `.env.local` — keep those keys worthless, a local database per feature);
+a value a provider prints back that was never a key; and anyone who is root
+where the keys are. Which step may read and which may ship is still enforced
+by sclaude's broker, on your user: that guards against mistakes, not against
+code that runs as you.
+
+## What sclaude reads from your ship workflow
+
+With `"via": "actions"` sclaude dispatches the product's ship workflow and
+reads its result by fixed names. Start from
+`sclaude/templates/sclaude-ship.yml`, which marks each of them **Coupled**;
+whatever else you change, keep these:
+
+- **The file** is `.github/workflows/sclaude-ship.yml`, run by
+  `workflow_dispatch` from the default branch.
+- **The inputs** `operation`, `sha`, `argument` (a JSON array of strings) and
+  `request` (a one-off word). Check the tree out by `sha`: a feature's commit
+  may be on no branch yet, so sclaude pushes it first to the hidden ref
+  `refs/sclaude/preview/<branch>` of the repository — no workflow runs on it,
+  and it is deleted when the feature's tree is removed.
+- **The run's name**, `run-name: sclaude <operation> <request>`: sclaude
+  finds its own run by it.
+- **The environments** `preview` and `production`, with the secrets
+  `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and the
+  variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`.
+- **The step** named `Run the operation`, whose log sclaude prints.
+- **The artifact** `sclaude-result`, whose last line is the result:
+  `sclaude-result: {"protocol": 1, "operation": …, "ok": …, "exit": …}`, with
+  `url` where a deployment was made or named and `refused` (a sentence) where
+  the workflow would not run it. Exit 0 is done, 3 refused, 4 an operation
+  the workflow does not know.
+- **`SCLAUDE_REF`**, a full commit sha of a sclaude release.
+
 ## Installation
 
 ```bash

@@ -1,0 +1,9 @@
+{
+  "name": "sclaude-vercel-cli",
+  "private": true,
+  "description": "The Vercel CLI sclaude's ship workflow installs with npm ci --ignore-scripts from this directory's lockfile.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "vercel": "68.9.0"
+  }
+}

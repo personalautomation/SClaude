@@ -617,9 +617,9 @@ check_true("confirmation-does-not-write-prod-status",
 check_true("confirmation-writes-no-prod-verdict-anywhere",
            re.search(r'state_set[^\n]*"regression\.prod\.', rollback_sh) is None)
 
-# A rollback whose target came from the hosting list records its url and its
-# sha together: a sha left from an earlier ship, paired with that url by the
-# next rollback_target, would name another deployment's commit.
+# No record of the displaced deployment: the rollback refuses rather than take
+# the list's newest READY deployment that is not ours, which after an earlier
+# rollback is the release production was moved away from.
 def rollback_from_list():
     with tempfile.TemporaryDirectory() as wt:
         os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
@@ -637,13 +637,161 @@ rollback_collateral() { :; }
 rollback_forward_hazard() { return 1; }
 rollback_migrations() { :; }
 rollback_keep_log() { :; }
-rollback_prod "$wt" demo --auto >/dev/null 2>&1 && echo DONE
+rollback_prod "$wt" demo --auto >/dev/null 2>&1 && echo DONE || echo REFUSED
 printf 'TARGET %%s\n' "$(rollback_target "$wt")"
+printf 'CODE %%s\n' "$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.code)"
 """ % wt
         return subprocess.run(["bash", "-c", body], capture_output=True,
                               text=True, timeout=60).stdout.split("\n")
-check("rollback-from-list-records-its-sha", rollback_from_list()[:2],
-      ["DONE", "TARGET https://x\txxxx2222"])
+check("rollback-without-record-refuses", rollback_from_list()[:3],
+      ["REFUSED", "TARGET ", "CODE refused"])
+
+
+# What production serves, and a rollback's status, against a fake CLI: the
+# plain `vercel` and, for a product with secrets.via, secret_ops.py. The
+# listing's newest READY deployment is not always the live one (after a
+# rollback it is the one rolled back from); `inspect` on production's host
+# names the live one, in the CLI's own layout.
+LIVE_LISTING = ("https://newest\tnew11111\tREADY\t3\t3\n"
+                "https://older\told22222\tREADY\t2\t2\n"
+                "https://oldest\toldest33\tREADY\t1\t1\n")
+INSPECT = ("Fetching deployment \"prod.example.com\" in demo\n"
+           "  General\n\n    id\t\tdpl_abc\n    name\tdemo\n    target\tproduction\n"
+           "    status\t● Ready\n    url\t\thttps://%s\n    created\tToday\n")
+
+
+def prod_live(script, via=False, inspect="older", status="", site="https://prod.example.com/"):
+    """Runs `script` with rollback.sh sourced, the hosting faked: the listing
+    above, `inspect` answering with deployment `inspect` (nothing: failing),
+    `rollback` failing (the timeout case), `rollback status` printing
+    `status`. A record from an earlier ship is in the state."""
+    with tempfile.TemporaryDirectory() as wt:
+        os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
+        with open(os.path.join(wt, ".sclaude/local/feature/state.json"), "w") as fh:
+            json.dump({"rollback": {"prod": {"url": "https://stale", "sha": "stale999"}}}, fh)
+        with open(os.path.join(wt, "inspect.out"), "w") as fh:
+            fh.write(INSPECT % inspect if inspect else "Error: no deployment\n")
+        with open(os.path.join(wt, "status.out"), "w") as fh:
+            fh.write(status)
+        body = 'set -uo pipefail\nBOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""\n'
+        for name in ("core/io", "core/ui", "core/steps", "core/state", "ship/rollback"):
+            body += 'source "%s/sclaude/lib/%s.sh"\n' % (ROOT, name)
+        body += r"""
+wt="%(wt)s" REPO="%(wt)s" LIB="%(root)s/sclaude/lib"
+product_uses() { [[ "$1" == vercel ]]; }
+project_prod_url() { printf '%%s\n' "%(site)s"; }
+secrets_export() { :; }
+secrets_via() { %(via)s; }
+vercel_prod_deployments() { printf '%(listing)s'; }
+answer() {   # the CLI's answer to its words, by its words
+  case "$*" in
+    "inspect prod.example.com") cat "$wt/inspect.out"; [[ -n "%(inspect)s" ]] ;;
+    "rollback status") cat "$wt/status.out" ;;
+    rollback*) echo "Error: timed out"; return 1 ;;
+    *) echo "unexpected: $*" >&2; return 9 ;;
+  esac
+}
+vercel() { answer "$@"; }
+python3() {
+  if [[ "${1:-}" == *secret_ops.py ]]; then
+    [[ "$2" == --way ]] && { echo vault; return 0; }
+    shift 4; answer "$@"; return
+  fi
+  command python3 "$@"
+}
+secret_op() { [[ "$1" == vercel-read ]] && shift 2; answer "$@"; }
+sleep() { echo "SLEPT"; }
+timeout() { shift; "$@"; }
+warn() { echo "$*"; }
+info() { echo "$*"; }
+%(script)s
+""" % {"wt": wt, "root": ROOT, "site": site, "via": "true" if via else "false",
+       "listing": LIVE_LISTING.replace("\t", r"\t").replace("\n", r"\n"),
+       "inspect": inspect or "", "script": script}
+        r = subprocess.run(["bash", "-c", body], capture_output=True, text=True, timeout=60)
+        return r.stdout + r.stderr
+
+
+REMEMBER = ('rollback_remember_previous "$wt"\n'
+            'printf "REC %s %s\\n" "$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.url)" '
+            '"$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.sha)"\n')
+for via in (False, True):
+    way = "via" if via else "plain"
+    # (a) After a rollback the newest READY deployment is not the live one.
+    out = prod_live('printf "CUR %s\\n" "$(vercel_prod_current)"\n' + REMEMBER, via=via)
+    check_true("prod-current-is-the-live-one-" + way, "CUR https://older\told22222\t" in out)
+    check_true("remembered-the-live-one-" + way, "REC https://older old22222" in out)
+    # (c) The common path: the newest is the live one.
+    out = prod_live(REMEMBER, via=via, inspect="newest")
+    check_true("remembered-the-newest-when-live-" + way, "REC https://newest new11111" in out)
+    # Cannot tell (inspect failed): nothing is current, and the earlier
+    # ship's record goes rather than standing for this one.
+    out = prod_live('vercel_prod_current && echo SAID || echo NONE\n' + REMEMBER, via=via, inspect="")
+    check_true("prod-current-cannot-tell-" + way, "NONE" in out and "SAID" not in out)
+    check_true("cannot-tell-records-nothing-" + way, re.search(r"REC (null|) (null|)\n", out) is not None)
+
+# No siteUrl: nothing to ask, so nothing is current — and nothing is asked.
+out = prod_live('vercel_prod_current && echo SAID || echo NONE\n', site="")
+check_true("prod-current-without-site-url", "NONE" in out and "unexpected" not in out)
+
+# After a production deploy: does production serve the deployment just made
+# (main's head, new11111, the newest row)? The CLI's "Aliased" line says yes
+# without a call; otherwise the live one's commit is compared with the head.
+NOT_LIVE = ('git() { echo new11111; }\nprintf "%s\\n" "${LOG_LINE:-}" > "$wt/ship.log"\n'
+            'prod_not_live "$wt/ship.log" && echo STALE || echo GOES-ON\n')
+out = prod_live(NOT_LIVE, inspect="newest")
+check_true("not-live-serves-the-new-one-goes-on", "GOES-ON" in out and "STALE" not in out)
+out = prod_live(NOT_LIVE, inspect="older")
+check_true("not-live-serves-another-stops", "STALE" in out and "https://older\thttps://newest" in out)
+out = prod_live(NOT_LIVE, inspect="")
+check_true("not-live-cannot-tell-goes-on", "GOES-ON" in out and "STALE" not in out)
+out = prod_live(NOT_LIVE, inspect="older", site="")
+check_true("not-live-no-site-url-goes-on", "GOES-ON" in out and "unexpected" not in out)
+out = prod_live(NOT_LIVE.replace("echo new11111", "echo unlisted9"), inspect="older")
+check_true("not-live-new-one-unknown-goes-on", "GOES-ON" in out)
+# Production already serves what this pass ships — the main tree's HEAD, with
+# nothing to pull: after a promote by hand, or another feature's ship of the
+# same main. Nothing is displaced, and an earlier record may name a release
+# from before somebody else's ship: it goes, and the rollback refuses.
+out = prod_live('git() { echo old22222; }\n' + REMEMBER, inspect="older")
+check_true("already-serving-what-ships-records-nothing", re.search(r"REC (null|) (null|)\n", out) is not None)
+# An ordinary ship: the main tree is behind origin, on the last ship's
+# commit, which production serves — that release is recorded, over an earlier
+# record too (a feature shipped again after a fix).
+BEHIND = 'git() { [[ "$*" == *ls-remote* ]] && echo up333333 || echo old22222; }\n'
+out = prod_live(BEHIND + 'echo "{}" > "$wt/.sclaude/local/feature/state.json"\n' + REMEMBER, inspect="older")
+check_true("first-ship-on-the-main-trees-head-records-it", "REC https://older old22222" in out)
+out = prod_live(BEHIND + REMEMBER, inspect="older")
+check_true("a-later-ship-records-over-the-earlier-record", "REC https://older old22222" in out)
+# The deploy said it was aliased: nothing is asked (inspect would fail here).
+out = prod_live('LOG_LINE="▲ Aliased         https://prod.example.com"\n' + NOT_LIVE, inspect="")
+check_true("not-live-aliased-asks-nothing", "GOES-ON" in out and "unexpected" not in out)
+
+# (b) The status poll: the CLI's sentence for "nothing in flight" holds the
+# words "in progress" and is not a rollback still going; only "Success! … was
+# rolled back to" says it landed. Otherwise what production serves decides.
+NONE_IN_FLIGHT = "Checking rollback status of demo…\nNo deployment rollback in progress\n"
+SUCCESS = ("Checking rollback status of demo…\n"
+           "Success! demo was rolled back to older.vercel.app (dpl_abc) [2s]\n")
+ROLL = 'rollback_vercel "$wt" https://older && echo RC0 || echo RC1\n'
+for via in (False, True):
+    way = "via" if via else "plain"
+    out = prod_live(ROLL, via=via, status=NONE_IN_FLIGHT, inspect="older")
+    check_true("no-rollback-in-progress-not-waited-on-" + way, "SLEPT" not in out and "waiting" not in out)
+    check_true("timed-out-but-production-serves-target-" + way, "RC0" in out and "hosting reports it finished" in out)
+    out = prod_live(ROLL, via=via, status=NONE_IN_FLIGHT, inspect="newest")
+    check_true("timed-out-production-unchanged-" + way, "RC1" in out and "production is unchanged" in out)
+    out = prod_live(ROLL, via=via, status=NONE_IN_FLIGHT, inspect="")
+    check_true("timed-out-cannot-tell-says-so-" + way, "RC1" in out and "cannot tell what production serves" in out)
+    out = prod_live(ROLL, via=via, status=SUCCESS, inspect="")
+    check_true("status-success-is-landed-" + way, "RC0" in out and "hosting reports it finished" in out)
+    # An earlier rollback's success, which the status keeps saying for three
+    # minutes, is not this one's: what production serves decides.
+    out = prod_live(ROLL, via=via, status=SUCCESS.replace("older.", "another."), inspect="newest")
+    check_true("another-rollbacks-success-is-not-this-one-" + way, "RC1" in out and "production is unchanged" in out)
+# The common path: the rollback succeeds, and that is the answer.
+out = prod_live('vercel() { [[ "$1" == rollback && "$2" != status ]] && return 0; answer "$@"; }\n' + ROLL)
+check_true("rollback-succeeded-returns-at-once", "RC0" in out and "timed out" not in out and "unexpected" not in out)
 
 # The three guards that keep a rollback's green from being read as the feature's.
 # None of them needed changing when the stage was added — each already ignores an
@@ -1903,6 +2051,12 @@ check_true("hold-intruded-says-so", "another release on top" in out
 deploy_src = "".join(open(os.path.join(ROOT, "sclaude", "lib", _m), encoding="utf-8").read() for _m in ("ship/deploy.sh", "ship/shipped.sh", "ship/vercel.sh", "ship/qa.sh", "ship/merge.sh", "ship/demo.sh"))
 remind_src = re.search(r"^remind_prod\(\) \{\n.*?^\}\n", deploy_src, re.S | re.M).group(0)
 hold_at = remind_src.find("prod_red_hold \"$wt\" \"$slug\"")
+# What production serves cannot be told, so neither can what rides along:
+# ship: auto asks rather than ship it unseen (prod_riders exits non-zero).
+check_true("riders-unknown-asks",
+           re.search(r'riders="\$\(prod_riders "\$wt" "\$slug"\)" \|\| \{\n(?:.*\n){1,4}?'
+                     r'\s*\[\[ -z "\$prod_ask" \]\] && prod_ask=', remind_src) is not None
+           and 'line="$(vercel_prod_current 2>/dev/null)" || return 1' in deploy_src)
 check_true("hold-before-everything",
            -1 < remind_src.find('merged="$(branch_pr_state "$branch")"') < hold_at
            < remind_src.find("rollback_remember_previous")
@@ -2014,6 +2168,17 @@ check_true("ship-question-says-production-is-red",
                      r'\s*&& [^\n]*rollback\.prod\.code[^\n]*!= "done" \]\]; then\n'
                      r'\s*prod_red="Production.s last regression was red', remind_src) is not None
            and remind_src.count('"$prod_red${prod_note:-') == 1)
+# A deploy production does not serve stops the pass before anything counts it
+# as shipped — the record, the history, the regression — with the promote
+# line; and it is asked only without secrets.via.
+stale = re.search(r'\n  if \[\[ -n "\$prod_stale" \]\]; then\n(.*?)\n  fi\n', remind_src, re.S)
+check_true("not-live-stops-before-the-ship-counts",
+           stale is not None and "vercel promote" in stale.group(1) and "return 0" in stale.group(1)
+           and '[[ "$via" -eq 0 ]] && prod_stale="$(prod_not_live "$ship_log")"' in remind_src
+           and remind_src.find("prod_not_live") < remind_src.find('deploy_remember "$wt" prod')
+           and re.search(r'if \[\[ -z "\$prod_stale" \]\]; then\n\s*prod_done=1', remind_src) is not None
+           and remind_src.find(stale.group(0)) < remind_src.find('regression_run "$wt" "$slug" prod')
+           and "history_add" not in stale.group(1))
 check_true("promote-commits-only-what-is-staged",
            "git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'" in remind_src)
 tried = re.search(r'\n  if \[\[ "\$prod_tried" -eq 1 \]\]; then\n(.*?)\n  fi\n', remind_src, re.S)

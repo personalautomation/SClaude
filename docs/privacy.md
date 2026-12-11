@@ -51,6 +51,16 @@ when the tree is next opened.
   it asks the resolver of the network you are on. So the name reaches
   Tailscale, often Google, and sometimes your local network's resolver.
 
+**A product's keys outside your user** (`secrets.via`, a preview). With it,
+the product's hosting and database keys leave your machine's files: they are
+kept by a vault under a user of its own — on this machine or on a vault host
+you run — or in the product's GitHub environments. sclaude sends that vault
+or workflow the name of an operation, its arguments and, for a preview, the
+feature's tree; it gets back the output with every key masked. The vault keeps
+an audit of who asked for what (never a value) on its own machine. Installing
+and updating a vault downloads its signed archive from this repository's
+releases, when you run the printed lines; nothing is sent back.
+
 **From the site, sclaude.dev.** sclaude itself never calls it. Three things
 there are fetched by you or your tools: the install script, when you install
 with `curl … | bash`; the help page, when you open a `what to do:` link a

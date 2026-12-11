@@ -1,0 +1,260 @@
+# sclaude's ship workflow: hosting and database operations run with keys that
+# never reach your laptop. Copy it to a product as
+# `.github/workflows/sclaude-ship.yml`, merge it into the default branch and
+# set `"secrets": {"via": "actions"}` in the product's `.sclaude/config.json`.
+# sclaude then asks for an operation by name (deploy a preview, deploy
+# production, promote, roll back, push the database's migrations, a listed
+# read), and this workflow runs it with the keys of a GitHub environment.
+#
+# Before you merge it, set `SCLAUDE_REF` below to the commit sha of the
+# sclaude release you took it from (each release prints it); the workflow
+# refuses to run without one.
+#
+# What to set up, once, in the repository's Settings → Environments:
+#
+#   * two environments, `preview` and `production`;
+#   * on each, "Deployment branches and tags" → "Selected branches", with only
+#     the default branch (usually `main`): the keys are then given only to
+#     this file as it is on that branch — reviewed, merged code — and never
+#     to a copy edited on a feature branch;
+#   * on each, the secrets `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN` and
+#     `SUPABASE_DB_PASSWORD` (the ones the product uses), and the variables
+#     `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and `SUPABASE_PROJECT_REF` — the
+#     targets come from here, never from a file in the checked-out tree;
+#   * on `production`, optionally, "Required reviewers": every production
+#     operation then waits for a person's yes in GitHub's app, and sclaude
+#     says so with the run's link.
+#
+# And on your machine: the `gh` token sclaude uses must not be able to
+# administer the repository (a fine-grained token with Actions, Contents and
+# Pull requests, without Administration and Environments). A token that can
+# administer it can lift the branch rule above. `sclaude doctor` checks it.
+#
+# The strings marked **Coupled** are read by sclaude (docs/setup.md, "What
+# sclaude reads from your ship workflow"): reword one and sclaude cannot find
+# the run or read its result.
+#
+# Nothing here installs, builds or runs the product's own code: the product's
+# tree is checked out as data, which the operation uploads or reads.
+name: sclaude ship
+
+on:
+  workflow_dispatch:
+    # **Coupled**: the four inputs sclaude sends.
+    inputs:
+      operation:
+        description: "The operation, by its name in sclaude's table (deploy-preview, deploy-prod, promote, rollback, db-push, vercel-read, supabase-read, version)"
+        required: true
+      sha:
+        description: "The commit the operation is about; for production, the head of the default branch sclaude expects"
+        required: false
+        default: ""
+      argument:
+        description: "The operation's arguments, a JSON array of strings"
+        required: false
+        default: "[]"
+      request:
+        description: "A one-off word sclaude makes to find this run again"
+        required: true
+
+# **Coupled**: sclaude finds its run by this name.
+run-name: sclaude ${{ inputs.operation }} ${{ inputs.request }}
+
+# Nothing by default; each job asks for the least it needs.
+permissions: {}
+
+env:
+  # **Coupled**: the commit of sclaude's public repository whose `vault/` runs
+  # the operation — a full 40-character commit sha, never a branch or a tag,
+  # which can be moved after you read them. Take it from the release you
+  # copied this file from: `release.py publish` prints it with each release,
+  # and the release's page names it. Anything else is refused before a key
+  # is used.
+  SCLAUDE_REF: "put-a-release-commit-sha-here"
+  # The Supabase CLI, pinned so a new release never reaches production
+  # unread. The Vercel CLI is pinned by the lockfile in sclaude's
+  # `vault/tools/vercel/`, at SCLAUDE_REF.
+  SUPABASE_CLI_VERSION: "3.5.0"
+
+jobs:
+  # Picks the environment from the operation (and, for `db-push` and the
+  # reads, from the `--scope` in its arguments). No keys here.
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.route.outputs.scope }}
+    steps:
+      - id: route
+        # The inputs reach the shell only through `env:`: a `${{ }}` inside
+        # `run:` would be pasted into the script, and an input could carry
+        # shell of its own.
+        env:
+          OPERATION: ${{ inputs.operation }}
+          ARGUMENT: ${{ inputs.argument }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, sys
+          op = os.environ["OPERATION"]
+          result = os.path.join(os.environ["RUNNER_TEMP"], "sclaude-result.txt")
+
+          def stop(code, why):
+              line = "sclaude-result: " + json.dumps({"protocol": 1, "operation": op, "ok": False, "exit": code, "refused": why})
+              print(line)
+              open(result, "w").write(line + "\n")
+              sys.exit(code)
+
+          if os.environ["REF"] != "refs/heads/" + os.environ["DEFAULT_BRANCH"]:
+              stop(3, "the workflow was dispatched from %s, not from the default branch" % os.environ["REF"])
+          try:
+              args = json.loads(os.environ["ARGUMENT"] or "[]")
+          except ValueError:
+              args = None
+          if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+              stop(3, "the argument input is not a JSON array of strings")
+          # A scope is named only before a "--": what follows is a tool's own
+          # words, where --scope may mean something else.
+          head = args[:args.index("--")] if "--" in args else args
+          named = head[head.index("--scope") + 1] if "--scope" in head[:-1] else None
+          fixed = {"deploy-preview": "preview", "version": "preview",
+                   "deploy-prod": "production", "promote": "production", "rollback": "production"}
+          if op in fixed:
+              scope = fixed[op]
+          elif op in ("vercel-read", "supabase-read", "db-push"):
+              scope = named or ("preview" if op != "db-push" else None)
+              if scope not in ("preview", "production"):
+                  stop(3, "%s needs --scope preview or --scope production" % op)
+          else:
+              stop(4, "this workflow does not know the operation %r" % op)
+          open(os.environ["GITHUB_OUTPUT"], "a").write("scope=%s\n" % scope)
+          PY
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sclaude-result
+          path: ${{ runner.temp }}/sclaude-result.txt
+
+  # The two jobs below are the same steps; only the environment differs, and
+  # with it the keys and the targets. GitHub gives a job its environment's
+  # secrets only when the run's branch is one the environment allows.
+  preview:
+    needs: route
+    if: needs.route.outputs.scope == 'preview'
+    runs-on: ubuntu-latest
+    # **Coupled**: the environment's name.
+    environment: preview
+    permissions:
+      contents: read
+    # Two previews of the same kind wait for each other; a read waits for
+    # nothing. GitHub keeps one pending run per group: a third replaces the
+    # waiting second, which sclaude then reports as cancelled.
+    concurrency:
+      group: sclaude-ship-preview-${{ (inputs.operation == 'vercel-read' || inputs.operation == 'supabase-read') && github.run_id || inputs.operation }}
+      cancel-in-progress: false
+    steps: &steps
+      - id: check
+        name: Check the request
+        env:
+          OPERATION: ${{ inputs.operation }}
+          SHA: ${{ inputs.sha }}
+          ARGUMENT: ${{ inputs.argument }}
+          SCOPE: ${{ needs.route.outputs.scope }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/sclaude-result.txt"
+          refuse() {
+            python3 -I -c 'import json, sys; print("sclaude-result: " + json.dumps({"protocol": 1, "operation": sys.argv[1], "ok": False, "exit": 3, "refused": sys.argv[2]}))' "$OPERATION" "$1" | tee "$result"
+            exit 3
+          }
+          [[ "$REF" == "refs/heads/$DEFAULT_BRANCH" ]] || refuse "the workflow was dispatched from $REF, not from the default branch"
+          # The code that is about to hold the keys is fetched by this sha
+          # alone: a branch or a tag could point elsewhere tomorrow.
+          [[ "$SCLAUDE_REF" =~ ^[0-9a-f]{40}$ ]] || refuse "SCLAUDE_REF in the workflow is not a full commit sha of a sclaude release ($SCLAUDE_REF)"
+          [[ -z "$SHA" || "$SHA" =~ ^[0-9a-f]{40}$ ]] || refuse "sha is not a full commit id"
+          head="$(gh api "repos/$REPO/commits/$DEFAULT_BRANCH" --jq .sha)"
+          # Production runs only the default branch's head, and only the one
+          # sclaude expects: a branch that moved since is refused, not shipped.
+          if [[ "$SCOPE" == production && -n "$SHA" && "$SHA" != "$head" ]]; then
+            refuse "$SHA is not the head of $DEFAULT_BRANCH ($head)"
+          fi
+          if [[ "$SCOPE" == production && "$OPERATION" == deploy-prod && -z "$SHA" ]]; then
+            refuse "deploy-prod needs the head sclaude expects in sha"
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          # The arguments, one per NUL, for the operation step to read back
+          # as an array: no word of them is ever parsed by a shell.
+          python3 -I -c 'import json, os, sys; sys.stdout.write("".join(a.replace("\0", "") + "\0" for a in json.loads(os.environ["ARGUMENT"] or "[]")))' > "$RUNNER_TEMP/sclaude-arguments"
+      - name: Check out the product as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || steps.check.outputs.head }}
+          path: product
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check out sclaude
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: personalautomation/SClaude
+          ref: ${{ env.SCLAUDE_REF }}
+          path: sclaude
+          sparse-checkout: vault
+          persist-credentials: false
+      # The Vercel CLI exactly as sclaude's lockfile pins it, every package
+      # by its hash, and none of their install scripts run.
+      - name: Install the hosting tools
+        working-directory: sclaude/vault/tools/vercel
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      # **Coupled**: sclaude prints this step's log, found by its name.
+      - name: Run the operation
+        env:
+          OPERATION: ${{ inputs.operation }}
+          SHA: ${{ inputs.sha }}
+          HEAD: ${{ steps.check.outputs.head }}
+          # **Coupled**: the secrets and variables of the environment.
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          mapfile -d '' args < "$RUNNER_TEMP/sclaude-arguments"
+          python3 sclaude/vault/vault.py --actions "$OPERATION" --tree product --sha "$SHA" --protected-head "$HEAD" --result-file "$RUNNER_TEMP/sclaude-result.txt" -- "${args[@]}"
+      - name: Keep the result
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/sclaude-result.txt" ]]; then
+            { echo '```'; tail -n 1 "$RUNNER_TEMP/sclaude-result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # **Coupled**: the artifact sclaude downloads and reads its last line from.
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sclaude-result
+          path: ${{ runner.temp }}/sclaude-result.txt
+          if-no-files-found: ignore
+
+  production:
+    needs: route
+    if: needs.route.outputs.scope == 'production'
+    runs-on: ubuntu-latest
+    # **Coupled**: the environment's name.
+    environment: production
+    permissions:
+      contents: read
+    # Two production operations never overlap; a read waits for nothing.
+    concurrency:
+      group: sclaude-ship-production-${{ (inputs.operation == 'vercel-read' || inputs.operation == 'supabase-read') && github.run_id || 'writes' }}
+      cancel-in-progress: false
+    steps: *steps

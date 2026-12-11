@@ -63,7 +63,9 @@ is actually better at — planning, writing and reviewing code.
 - **Keys by rights, not by trust.** A product's tokens are kept apart from
   the machine's own logins. A session reaches Vercel and Supabase through
   a broker that picks the key its step may use: a step that only reads
-  never gets the key that ships.
+  never gets the key that ships. In preview: the keys can leave your user
+  altogether, kept by a vault or in the product's GitHub Actions, where
+  nothing that runs as you can read them.
 
 ### 2. Scale and repeatability — one core process, with room to bend it
 

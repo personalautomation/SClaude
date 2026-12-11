@@ -152,7 +152,9 @@ Whether the merge goes on to production.
 - `ask` — after the merge sclaude asks "Ship to production?".
 - `auto` — shipped without the question. It is still asked when QA or a check
   was passed over on the way, or when other features' code merged since the
-  last ship would go out with it. A product with no preview has no QA to pass
+  last ship would go out with it — or might: on Vercel, what production serves
+  is asked at production's `siteUrl` (below), and without one, or with no
+  answer, sclaude cannot tell and asks. A product with no preview has no QA to pass
   over: its features ship after the merge unasked.
 - `off` — sclaude never deploys production; the issue closes as merged and
   accepted, and shipping is done by hand.
@@ -410,6 +412,41 @@ Supabase can issue read-only tokens: start from "No access" and switch on what
 is needed, since its "Read-only" preset includes API keys. Vercel cannot: its
 tokens can be limited to a team or a project, never to reading.
 
+#### Keys outside this machine: `via` and `vault` (a preview)
+
+A file on this machine can be read by anything that runs as you. To keep the
+keys away from your user altogether, put them in a vault or in the product's
+GitHub Actions and name where:
+
+```json
+"secrets": { "vault": "<product id>", "via": "ssh sclaude-vault@host" }
+"secrets": { "via": "actions" }
+"secrets": { "vault": "<product id>", "via": { "default": "ssh sclaude-vault@host", "protected": "actions" } }
+```
+
+- `via` is `sudo` (a vault on this machine — Linux or macOS, never WSL),
+  `ssh <user@host>` (a vault on another machine) or `actions` (the product's
+  ship workflow on GitHub). As an object, `protected` names the way for
+  production's operations and `default` the way for the rest.
+- `vault` is the product's id in the vault (`sclaude vault add`); `actions`
+  needs none.
+
+With `via` set, nothing is exported to sclaude's commands: the preview and
+production deploys, a rollback, the deployments listed for it and doctor's
+check ask the vault or the workflow instead, and a session's `sclaude
+vercel|supabase` sends its listed reads there. Anything else is refused and
+logged in the friction log. A session's other commands get a key only where
+the vault hands one over: a key the vault's policy names after the service
+(`supabase`) and marks to be handed over. Migrations go through the vault's
+own `db push` when they are in `supabase/migrations`; a product's own
+`applyPreview`, `promote` and `schemaDump` need keys and are not run, said so
+each time. A product's own `deploy.preview` and `deploy.prod` still run, but
+with no key of the product's, under this machine's own login if it has one —
+said each time; the vault deploys only Vercel's own way, with them unset.
+`sclaude vault status` shows the vault, and `sclaude doctor` checks
+it, the workflow and the logins on this machine that go past them. Without
+`via`, nothing of this applies and nothing changes.
+
 ## Environments: environments, envLink, envKeys, buildCache
 
 ### environments
@@ -435,7 +472,8 @@ Credentials stay in the `.env` files, never in this one.
 - `protected` — real data: no feature is pointed there and no session may
   switch a tree to it. The protected one is production.
 - `siteUrl` — where production answers; the production regression runs
-  against it. Production without one has no production regression, and a
+  against it, and on Vercel sclaude asks the hosting which deployment serves
+  it — the one a rollback goes back to and the one a ship is measured from. Production without one has no production regression, and a
   feature goes on to its end after the ship as with `prodRegression: none`. An environment whose `siteUrl` is not on localhost is never run
   against locally. With several protected entries, the one on `https` is
   production.

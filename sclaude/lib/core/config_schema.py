@@ -32,6 +32,9 @@ EXAMPLE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 
 STR = {"type": "string"}
 STRINGS = {"type": "array", "items": STR}
+# Where a product's keys live (secrets.via; secret_ops.py, parse_way).
+VIA = {"type": "string", "pattern": "^(sudo|actions|ssh [^ -][^ ]*)$",
+       "description": "sudo, ssh <user@host> or actions."}
 
 
 def strict(properties, **extra):
@@ -86,7 +89,15 @@ SHAPES = {
                 "scope": said("The environment it reaches; a protected one, or prod, keeps it from sessions."),
                 "broker": {"type": "boolean", "description": "false: sessions use it as asked, outside the per-step rules."},
             }, required=["service", "var"])},
-        }, required=["file"]),
+            "vault": said("A preview: the product's id in its vault (vault-admin add)."),
+            "via": {"oneOf": [VIA, strict({
+                "default": VIA,
+                "protected": {**VIA, "description": "The way for production's operations."},
+            }, required=["default"])], "description": "A preview: where the keys live — sudo (the vault on this "
+                                                       "machine), ssh <user@host> (a vault host) or actions (the "
+                                                       "product's GitHub Actions); sclaude asks there instead of "
+                                                       "holding them."},
+        }, anyOf=[{"required": ["file"]}, {"required": ["via"]}]),
     ]},
     "manuals": {"type": "array", "items": strict({
         "path": said("The page, relative to the repository's root."),

@@ -1,0 +1,27 @@
+# The tools the vault runs, pinned by hash. A release carries this list and
+# the Vercel CLI's lockfile, never the tools themselves: `vault-admin tools`
+# (run at the end of `install`) fetches each into tools/bin/ of the installed
+# version and checks it here first.
+#
+# One line a tool: its name, its version, a sha256 and where it comes from.
+#
+# supabase-<os>-<arch>: the sha256 of that release archive, as the Supabase
+#   CLI's own checksums.txt of the release publishes it; only the `supabase`
+#   binary in it is unpacked, after the hash matched. **Coupled**: the version
+#   is SUPABASE_CLI_VERSION in sclaude/templates/sclaude-ship.yml
+#   (tests/ship-contract.py).
+# vercel: the sha256 of tools/vercel/package-lock.json, which pins every
+#   package by its integrity hash; root installs it with the system's npm
+#   (`npm ci --ignore-scripts`, node 20 or newer, as the vercel package's
+#   engines say). The CLI runs as the native binary that install puts in
+#   node_modules/@vercel/vc-native-<platform>/ — no node at run time.
+#
+# Lines starting with # are comments. A signed install refuses a PLACEHOLDER
+# here; a development install (`--unsigned`) warns and goes on.
+#
+# name                  version  sha256                                                            source
+supabase-linux-amd64    3.5.0    bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_amd64.tar.gz
+supabase-linux-arm64    3.5.0    d2f9dff3c7f26f90f886df4ea5d9c3db49a9695a4df9a43c3582542c8c5187b8  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_arm64.tar.gz
+supabase-macos-amd64    3.5.0    1239c00fdbaab557e09d439806494c71344e42d0c1cca2664d0e75d9d9a7881b  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_darwin_amd64.tar.gz
+supabase-macos-arm64    3.5.0    cb2a3640d496c20ad376b4a7bae709c228ef22d95bd6860c9c250f0dd35ba282  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_darwin_arm64.tar.gz
+vercel                  68.9.0   79664df6e52bcf6ec85ec2b657c33bc71ae56592831d5119b8359f418041f9ed  tools/vercel/package-lock.json

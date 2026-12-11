@@ -41,6 +41,7 @@ sclaude core-open       # run by a session: open the feature's workshop to chang
 sclaude core-ready      # run by a session: its change there is reviewed; publish it at the end
 sclaude vercel …        # run by a session: Vercel with the product's own key, as its step allows (docs/config.md, secrets)
 sclaude supabase …      # the same for Supabase; --write first for a command that changes something
+sclaude vault status    # a product whose keys are in a vault (secrets.via, a preview); also audit, update, init, add
 ```
 
 The tab sclaude runs in is named for the feature it is on, as its Telegram

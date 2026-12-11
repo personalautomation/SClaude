@@ -1,0 +1,81 @@
+{
+  "README": [
+    "The one table of what the vault and the ship workflow do with a product's keys (vault/PLAN.md, 'The protocol').",
+    "operations: each name the seam sends. scope: 'none' (no key), 'read' (any key of the service, the weakest first),",
+    "'preview' (the target named preview), 'protected' (the policy's protected target), 'argument' (the target --scope names),",
+    "'dev' (a key handed over). args: the argument shape the vault parses. stdin: what arrives on stdin. where: the sides that do it.",
+    "services: per service the variable its CLI reads its key from, whether its tokens can be scoped below a whole project,",
+    "the flags every read may carry, and the reads themselves. A read is its words, how many positional words may follow",
+    "('positional', with 'required' the least), its own flags, and how the vault names the target ('target':",
+    "'none'; 'env', the target's variables in the environment; 'project-ref', --project-ref <ref> appended;",
+    "'linked', the vault's own empty directory linked to the target first, then --linked).",
+    "A flag is true (takes no value), \"value\" (any value not starting with -), or a list of the values it may take.",
+    "Absent on purpose: every flag that picks the account or the target (--token, --scope, --team, --cwd, --project-ref,",
+    "--db-url, --workdir, --profile...), and every debug flag, whose output can carry a request's headers."
+  ],
+  "protocol": 1,
+  "operations": {
+    "version":        {"scope": "none",      "args": "none",       "stdin": "none", "where": ["vault", "actions"]},
+    "vercel-read":    {"scope": "read",      "args": "words",      "stdin": "none", "where": ["vault", "actions"], "service": "vercel"},
+    "supabase-read":  {"scope": "read",      "args": "words",      "stdin": "none", "where": ["vault", "actions"], "service": "supabase"},
+    "deploy-preview": {"scope": "preview",   "args": "sha",        "stdin": "tar",  "where": ["vault", "actions"], "service": "vercel"},
+    "deploy-prod":    {"scope": "protected", "args": "sha",        "stdin": "none", "where": ["vault", "actions"], "service": "vercel"},
+    "promote":        {"scope": "protected", "args": "deployment", "stdin": "none", "where": ["vault", "actions"], "service": "vercel"},
+    "rollback":       {"scope": "protected", "args": "deployment", "stdin": "none", "where": ["vault", "actions"], "service": "vercel"},
+    "db-push":        {"scope": "argument",  "args": "scope-sha",  "stdin": "tar-unless-protected", "where": ["vault", "actions"], "service": "supabase"},
+    "hand-over":      {"scope": "dev",       "args": "key",        "stdin": "none", "where": ["vault"]},
+    "status":         {"scope": "none",      "args": "none",       "stdin": "none", "where": ["vault"]},
+    "audit":          {"scope": "none",      "args": "last",       "stdin": "none", "where": ["vault"]}
+  },
+  "services": {
+    "vercel": {
+      "key_var": "VERCEL_TOKEN",
+      "project_tokens_only": true,
+      "flags": {"--no-color": true},
+      "reads": [
+        {"words": ["env", "ls"], "positional": 2, "target": "env", "flags": {}},
+        {"words": ["inspect"], "positional": 1, "required": 1, "target": "env",
+         "flags": {"--logs": true, "-l": true, "--wait": true, "--timeout": "value"}},
+        {"words": ["ls"], "positional": 1, "target": "env",
+         "flags": {"--meta": "value", "-m": "value", "--environment": ["production", "preview", "development"],
+                   "--status": "value", "--next": "value", "-N": "value", "--prod": true,
+                   "--json": true, "--limit": "value"}},
+        {"words": ["list"], "positional": 1, "target": "env",
+         "flags": {"--meta": "value", "-m": "value", "--environment": ["production", "preview", "development"],
+                   "--status": "value", "--next": "value", "-N": "value", "--prod": true,
+                   "--json": true, "--limit": "value"}},
+        {"words": ["whoami"], "positional": 0, "target": "env", "flags": {}},
+        {"words": ["logs"], "positional": 1, "target": "env",
+         "flags": {"--json": true, "-j": true, "--since": "value", "--until": "value", "--limit": "value",
+                   "-n": "value", "--level": "value", "--environment": ["production", "preview"],
+                   "--query": "value", "--status-code": "value", "--source": "value"}},
+        {"words": ["teams", "ls"], "positional": 0, "target": "env", "flags": {"--next": "value", "-N": "value"}},
+        {"words": ["project", "ls"], "positional": 0, "target": "env", "flags": {"--next": "value", "-N": "value"}},
+        {"words": ["projects", "ls"], "positional": 0, "target": "env", "flags": {"--next": "value", "-N": "value"}},
+        {"words": ["project", "inspect"], "positional": 1, "required": 1, "target": "env", "flags": {}},
+        {"words": ["projects", "inspect"], "positional": 1, "required": 1, "target": "env", "flags": {}},
+        {"words": ["domains", "ls"], "positional": 0, "target": "env",
+         "flags": {"--next": "value", "-N": "value", "--limit": "value"}},
+        {"words": ["certs", "ls"], "positional": 0, "target": "env",
+         "flags": {"--next": "value", "-N": "value", "--limit": "value"}},
+        {"words": ["dns", "ls"], "positional": 1, "target": "env",
+         "flags": {"--next": "value", "-N": "value", "--limit": "value"}},
+        {"words": ["rollback", "status"], "positional": 1, "target": "env", "flags": {"--timeout": "value"}},
+        {"words": ["promote", "status"], "positional": 1, "target": "env", "flags": {"--timeout": "value"}},
+        {"words": ["crons", "ls"], "positional": 0, "target": "env", "flags": {}}
+      ]
+    },
+    "supabase": {
+      "key_var": "SUPABASE_ACCESS_TOKEN",
+      "project_tokens_only": false,
+      "flags": {"--output": ["json", "pretty", "yaml", "toml"], "-o": ["json", "pretty", "yaml", "toml"]},
+      "reads": [
+        {"words": ["projects", "list"], "positional": 0, "target": "none", "flags": {}},
+        {"words": ["branches", "list"], "positional": 0, "target": "project-ref", "flags": {}},
+        {"words": ["functions", "list"], "positional": 0, "target": "project-ref", "flags": {}},
+        {"words": ["migration", "list"], "positional": 0, "target": "linked", "flags": {"--linked": true}},
+        {"words": ["inspect", "db"], "positional": 1, "required": 1, "target": "linked", "flags": {"--linked": true}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+# vault-admin's entry point, run as root through sudo; see vault_admin.py.
+import sys
+
+# No bytecode written beside the code: the TPM seal measures this tree, and
+# root's own runs would change it.
+sys.dont_write_bytecode = True
+import os  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+import vault_admin  # noqa: E402
+
+sys.exit(vault_admin.main(sys.argv[1:], root="/"))

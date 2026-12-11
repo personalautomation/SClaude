@@ -4,8 +4,13 @@
 
     release.py pending   what a release would hold now: the next tag and the
                          subjects since the last tag, or nothing
-    release.py publish   make it: tag origin's main with that version and the
-                         notes, with the maintainer's own `gh`
+    release.py publish [--vault-key <key>]
+                         make it: tag origin's main with that version and the
+                         notes, with the maintainer's own `gh`; the
+                         vault's signed archive goes with it (below)
+    release.py vault-archive [--vault-key <key>] [--out <dir>] [--ref <commit>]
+                         build (and sign, given a key) the vault's archive
+                         without publishing anything: a dry run
     release.py next      the next tag alone, or nothing
     release.py notes     the title, a blank line, then the notes
 
@@ -15,14 +20,58 @@ them makes a minor version (v1.2 after v1.1), anything else a patch (v1.2.1).
 The notes are the commits' messages without their trailers: one commit gives
 its body, several give a section each. The site turns each release into a
 page (`--releases` in site/build.py).
+
+The vault's archive (vault/PLAN.md, "Installing and updating") is what
+`vault-admin install` takes: the files of vault/ at the released commit, at
+the archive's root, without the plan, tests or caches, and under tools/ only
+the inputs tools.lock pins the tools by (the Vercel CLI's package.json and
+lockfile; `vault-admin tools` fetches the tools themselves on the machine);
+sorted, with one fixed time and owner, so the same files give the same
+bytes from one release to the next: an install tells two archives of one
+version apart by their hash, and a person compares it with the page's.
+It is signed with `ssh-keygen -Y sign -n sclaude-vault` by the key named with
+--vault-key or SCLAUDE_VAULT_SIGNING_KEY; ssh-keygen asks the key's
+passphrase at the terminal. Without a key (and its .pub beside it), or when the archive cannot be
+built or signed, `publish` stops before tagging and says what to do:
+every release carries the archive, so that the newest release is always
+the one to install from.
+
+One version, one archive: when vault/ changed since the last tag and
+VERSION in vault/vault.py did not rise past that tag's, `publish` stops
+before tagging and `vault-archive` builds nothing, since `vault-admin
+install` tells two archives apart by their version alone (it refuses an
+older one, and another of the installed version).
+
+Each release also says the commit it tags, which is what a product's
+sclaude-ship.yml takes as SCLAUDE_REF.
 """
 
+import gzip
+import hashlib
+import io
+import os
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 # A push that touches only these paths changes nothing a user of sclaude runs.
 NOT_SCLAUDE = ("docs/", "site/", "wiki/", "tests/", ".github/")
+# **Coupled** with vault/vault_admin.py (`cmd_install`, `NAMESPACE`,
+# `SIGNER`, `VERSION_LINE`, `check_tools`, `TOOL_INPUTS`); tests/release.py
+# installs an archive built here with vault_admin's own code.
+VAULT_DIR = "vault/"
+# Every member's time: not the commit's, or an unchanged vault would give
+# other bytes of the same version at each release.
+VAULT_MTIME = 0
+VAULT_TOOL_INPUTS = ("tools/vercel/package.json", "tools/vercel/package-lock.json")
+VAULT_LEFT_OUT = ("PLAN.md", "tests/")
+VAULT_NAMESPACE = "sclaude-vault"
+VAULT_KEY_ENV = "SCLAUDE_VAULT_SIGNING_KEY"
+VAULT_SIGNER_FILE = "sclaude-vault-signer.pub"
+VAULT_VERSION = re.compile(r'^VERSION = "(\d+\.\d+\.\d+)"$', re.M)
+SHA = re.compile(r"^[0-9a-f]{40}$")
 TAG = re.compile(r"^v(\d+)\.(\d+)(?:\.(\d+))?$")
 SUBJECT = re.compile(r"^(\w+)(?:\([^)]*\))?!?: (.*)$")
 # A trailer's key has a hyphen (Co-Authored-By, Claude-Session, Signed-off-by)
@@ -122,7 +171,144 @@ def cmd_pending():
     return "\n".join([f"{tag} would hold, since {last or 'the start'}:"] + [f"  {s}" for s, _ in found]) + "\n"
 
 
-def cmd_publish():
+def vault_changed(since, ref="HEAD"):
+    """Whether vault/ differs between the last tag and `ref` (always, with no
+    tag yet)."""
+    if not since:
+        return bool(git("ls-tree", "-r", "--name-only", ref, "--", VAULT_DIR))
+    return subprocess.run(["git", "diff", "--quiet", since, ref, "--", VAULT_DIR]).returncode != 0
+
+
+def vault_not_raised(since, ref):
+    """Why no archive may be built at `ref`, or None: vault/ changed since
+    the tag `since` but its VERSION did not rise past that tag's. Every tag
+    counts, whether an archive went with it or not: a version skipped costs
+    nothing, two archives of one version let an install take the older."""
+    old, new = vault_version(since) if since else None, vault_version(ref)
+    if not old or not new or not vault_changed(since, ref):
+        return None
+    if tuple(map(int, new.split("."))) > tuple(map(int, old.split("."))):
+        return None
+    return (f"vault/ changed since {since}, but VERSION in {VAULT_DIR}vault.py is {new}, as it was there ({old}):"
+            " raise it there, commit and push, so that no two signed archives carry one version")
+
+
+def vault_version(ref):
+    try:
+        found = VAULT_VERSION.search(git("show", f"{ref}:{VAULT_DIR}vault.py", strip=False))
+    except subprocess.CalledProcessError:
+        found = None
+    return found.group(1) if found else None
+
+
+def vault_members(ref):
+    """(path in the archive, git mode, blob) of every file the archive holds."""
+    out = []
+    for line in git("ls-tree", "-r", "-z", ref, "--", VAULT_DIR, strip=False).split("\0"):
+        if not line:
+            continue
+        meta, path = line.split("\t", 1)
+        mode, kind, blob = meta.split()
+        rel = path[len(VAULT_DIR):]
+        parts = rel.split("/")
+        if kind != "blob" or rel in VAULT_LEFT_OUT or rel.startswith(VAULT_LEFT_OUT) \
+                or "__pycache__" in parts or rel.endswith(".pyc"):
+            continue
+        if parts[0] == "tools" and rel not in VAULT_TOOL_INPUTS:
+            continue
+        out.append((rel, mode, blob))
+    return sorted(out)
+
+
+def build_vault_archive(ref, out_dir):
+    """(archive path, version) of the vault at `ref`: a gzipped tar, the same
+    bytes for the same files."""
+    version = vault_version(ref)
+    if not version:
+        raise SystemExit(f"release.py: {VAULT_DIR}vault.py at {ref} names no VERSION")
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for rel, mode, blob in vault_members(ref):
+            data = subprocess.run(["git", "cat-file", "blob", blob], capture_output=True, check=True).stdout
+            info = tarfile.TarInfo(rel)
+            info.mtime, info.uid, info.gid, info.uname, info.gname = VAULT_MTIME, 0, 0, "root", "root"
+            if mode == "120000":
+                info.type, info.linkname, info.mode = tarfile.SYMTYPE, data.decode(), 0o777
+                tar.addfile(info)
+                continue
+            info.mode = 0o755 if mode == "100755" else 0o644
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    path = os.path.join(out_dir, f"sclaude-vault-{version}.tar.gz")
+    with open(path, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=0) as gz:
+        gz.write(raw.getvalue())
+    return path, version
+
+
+def sign_vault_archive(path, key):
+    """(signature path, the key's fingerprint), or (None, why) — ssh-keygen
+    asks the passphrase at the terminal itself."""
+    sig = path + ".sig"
+    if os.path.exists(sig):
+        os.remove(sig)
+    try:
+        code = subprocess.run(["ssh-keygen", "-Y", "sign", "-f", key, "-n", VAULT_NAMESPACE, path]).returncode
+    except OSError as e:
+        return None, f"ssh-keygen could not run: {e.strerror}"
+    if code or not os.path.exists(sig):
+        return None, f"ssh-keygen -Y sign failed (exit {code})"
+    fp = subprocess.run(["ssh-keygen", "-lf", key], capture_output=True, text=True)
+    return sig, fp.stdout.strip() or "unknown"
+
+
+def vault_assets(ref, out_dir, key):
+    """The archive and its signature, said line by line; ([], lines) when
+    there is no key, signing failed or the key has no .pub beside it, for
+    the caller to stop on."""
+    archive, version = build_vault_archive(ref, out_dir)
+    digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+    lines = [f"vault {version}: {os.path.basename(archive)}, sha256 {digest}"]
+    if not key:
+        lines.append(f"vault: no signing key (--vault-key or {VAULT_KEY_ENV}), so the archive is not signed")
+        return [], lines, archive
+    sig, said = sign_vault_archive(archive, key)
+    if not sig:
+        lines.append(f"vault: {said}, so the archive is not signed")
+        return [], lines, archive
+    lines.append(f"vault: signed by {said}")
+    # The signer's public key goes beside them for a first install, which
+    # pins it after the person compared its fingerprint with the page's:
+    # without it the release could not be installed from.
+    if not os.path.isfile(key + ".pub"):
+        lines.append(f"vault: no {key}.pub beside the key, which a first install needs")
+        return [], lines, archive
+    pub = os.path.join(out_dir, VAULT_SIGNER_FILE)
+    with open(key + ".pub", "rb") as src, open(pub, "wb") as dst:
+        dst.write(src.read())
+    return [archive, sig, pub], lines, archive
+
+
+def option(argv, name):
+    if name in argv and argv.index(name) + 1 < len(argv):
+        return argv[argv.index(name) + 1]
+    return None
+
+
+def cmd_vault_archive(argv):
+    ref = git("rev-parse", option(argv, "--ref") or "HEAD")
+    why = vault_not_raised(last_tag(), ref)
+    if why:
+        sys.exit(f"release.py vault-archive: {why}")
+    out_dir = option(argv, "--out") or tempfile.mkdtemp(prefix="sclaude-vault-")
+    os.makedirs(out_dir, exist_ok=True)
+    key = option(argv, "--vault-key") or os.environ.get(VAULT_KEY_ENV)
+    files, lines, archive = vault_assets(ref, out_dir, key)
+    for line in lines:
+        print(line)
+    print(f"archive: {archive}" + "".join(f"\n{n}: {f}" for n, f in zip(("signature", "signer"), files[1:])))
+
+
+def cmd_publish(argv=()):
     """Tag main's head as pushed: what is on GitHub is what is released."""
     if subprocess.run(["git", "fetch", "-q", "--tags", "origin", "main"]).returncode:
         sys.exit("release.py publish: could not fetch origin's main and tags (git's words above)")
@@ -132,9 +318,12 @@ def cmd_publish():
     tagged = [t for t in git("tag", "--points-at", head).splitlines() if TAG.match(t)]
     if tagged:
         sys.exit(f"release.py publish: main's head carries the tag {tagged[0]} already")
-    _, tag, found = plan()
+    last, tag, found = plan()
     if not tag:
         sys.exit("release.py publish: nothing of sclaude changed since the last tag")
+    why = vault_not_raised(last, head)
+    if why:
+        sys.exit(f"release.py publish: {why}; nothing was released")
     title, body = notes_of(found)
     # gh picks a repository by its own rules, and a checkout may have more than
     # one GitHub remote: the release goes where the check above looked.
@@ -142,9 +331,29 @@ def cmd_publish():
     m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", url)
     if not m:
         sys.exit("release.py publish: origin is not a GitHub repository")
-    subprocess.run(["gh", "release", "create", tag, "--repo", m.group(1), "--target", head,
-                    "--title", title, "--notes-file", "-"], input=body + "\n", text=True, check=True)
-    print(f"released {tag}: {title}")
+    with tempfile.TemporaryDirectory(prefix="sclaude-release-") as work:
+        said = [f"SCLAUDE_REF for a product's sclaude-ship.yml: {head}"]
+        key = option(list(argv), "--vault-key") or os.environ.get(VAULT_KEY_ENV)
+        try:
+            files, lines, _ = vault_assets(head, work, key)
+        except (SystemExit, OSError, subprocess.CalledProcessError) as e:
+            files, lines = [], [f"vault: the archive could not be built ({e})"]
+        said += lines
+        if not files:
+            print("\n".join(said))
+            sys.exit("release.py publish: every release carries the vault's signed archive, and it cannot go"
+                     " with this one (above); nothing was released — run it again with"
+                     f" --vault-key <key> (or {VAULT_KEY_ENV}), its .pub beside it, typing the key's"
+                     " passphrase when asked")
+        for line in said:
+            print(line)
+        # The page says what a person compares by hand: the commit a product's
+        # workflow pins, and the vault's hash and signer.
+        checks = [said[0]] + [x for x in said if x.startswith("vault ") or "signed by" in x]
+        body += "\n\n## Checks\n\n" + "\n".join(f"- {line}" for line in checks)
+        subprocess.run(["gh", "release", "create", tag, "--repo", m.group(1), "--target", head,
+                        "--title", title, "--notes-file", "-", *files], input=body + "\n", text=True, check=True)
+    print(f"released {tag}: {title}, with the vault's {len(files)} files")
 
 
 def main(argv):
@@ -152,8 +361,10 @@ def main(argv):
         print(plan()[1])
     elif argv == ["pending"]:
         sys.stdout.write(cmd_pending())
-    elif argv == ["publish"]:
-        cmd_publish()
+    elif argv[:1] == ["publish"]:
+        cmd_publish(argv[1:])
+    elif argv[:1] == ["vault-archive"]:
+        cmd_vault_archive(argv[1:])
     elif argv == ["notes"]:
         found = plan()[2]
         if found:

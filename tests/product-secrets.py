@@ -62,6 +62,6 @@ def read(rel):
 VERCEL, ROLLBACK = read("ship/vercel.sh"), read("ship/rollback.sh")
 check("run-block", "    secrets_export\n    for cmd in" in VERCEL, True)
 check("apply-preview", "secrets_export\n       cd \"$wt\" && eval \"$cmd\"" in VERCEL, True)
-check("rollback-sites", ROLLBACK.count("secrets_export"), 4)
+check("rollback-sites", ROLLBACK.count("secrets_export"), 5)
 
 finish()

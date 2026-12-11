@@ -235,7 +235,7 @@ cmd_rollback() {
   [[ -n "$slug" ]] || die "name the feature: $SELF rollback <name>"
   wt="$(feature_worktree "$slug")" || die "no such feature: $slug
   A feature that has been cleaned up keeps no record of what it shipped.
-  By hand: vercel ls --environment production, then vercel rollback <url>"
+  $(hosting_by_hand rollback "By hand: vercel ls --environment production, then vercel rollback <url>")"
 
   # The same gate the action list applies: nothing is offered until the feature
   # has actually reached production. The menu had it and the typed command did
@@ -249,7 +249,7 @@ cmd_rollback() {
     warn "Feature '$slug' has not been shipped to production from here."
     info "  There is nothing to roll back: production is serving whatever it"
     info "  was serving before this feature existed."
-    info "  What is on hosting now: vercel ls --environment production"
+    info "  $(hosting_by_hand list "What is on hosting now: vercel ls --environment production")"
     return 1
   fi
 

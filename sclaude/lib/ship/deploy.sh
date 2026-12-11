@@ -142,7 +142,7 @@ remind_prod() {
   # is over, or the ship is asked about again below.
   state_set "$state" regression.prod.deploy_failed null 2>/dev/null || true
   state_set "$state" regression.prod.after_failure null 2>/dev/null || true
-  local issue preview_done=0 prod_done=0 prod_tried=0 prod_unanswered=0 qa_skipped=0 prod_said="" qa_said="" qa_quiet="" ASK_FEED_QUIET="" QA_FELL_BACK=""
+  local issue preview_done=0 prod_done=0 prod_tried=0 prod_unanswered=0 prod_stale="" qa_skipped=0 prod_said="" qa_said="" qa_quiet="" ASK_FEED_QUIET="" QA_FELL_BACK=""
   # The pull request the phone was just told is ready for the merge, by the
   # preview's one line below: merge_wait's own line would say it again there.
   # Local, so a pass of its own (remind_prod again after a resync) starts clear.
@@ -828,7 +828,13 @@ remind_prod() {
       return 0
     fi
 
-    riders="$(prod_riders "$wt" "$slug")"
+    riders="$(prod_riders "$wt" "$slug")" || {
+      # Nor then what rides along: said, and not shipped past unasked.
+      echo ""
+      warn "What production serves now cannot be told, so neither can what else this ship takes along."
+      info "  sclaude asks the hosting about the production environment's siteUrl (environments in .sclaude/config.json on main)."
+      [[ -z "$prod_ask" ]] && prod_ask="Ship to production? What rides along cannot be told."
+    }
     prod_riders_say "$riders"
     # ship: auto spares the question about this feature alone: what rides
     # along with it is other features' code, which nobody said yes to.
@@ -864,7 +870,7 @@ remind_prod() {
   elif [[ "$ship_mode" == off ]]; then
     echo ""
     info "Production: not deployed — ship is off in the project config ($SELF config)."
-    info "  Ship it by hand when you choose: cd $REPO && git pull --ff-only && $prod_cmd"
+    info "  $(hosting_by_hand ship "Ship it by hand when you choose: cd $REPO && git pull --ff-only && $prod_cmd")"
   else
     # The promote's own commands come from the project: which script applies
     # migrations to production, which paths hold them and the schema snapshot,
@@ -878,7 +884,22 @@ remind_prod() {
     # where a guessed one would run something nobody named.
     local -a prod_cmds=("cd $REPO" "git pull --ff-only --autostash")
     local promote_cmd="" schema_path snapshot="" note="The branch adds no migrations."
-    if [[ -n "$migrations" ]]; then
+    # Keys in a vault or the product's workflow (secrets.via): the typed
+    # db-push applies the migrations of main's head, as data, with the
+    # trusted side's own CLI; a product's own promote is a script that runs
+    # with keys, which the vault does not run yet (vault/PLAN.md, phase 3).
+    local via=0
+    secrets_via && via=1
+    if [[ -n "$migrations" && "$via" -eq 1 ]]; then
+      note="$promote_note"
+      if vault_typed_migrations "$wt"; then
+        prod_cmds+=('secret_op db-push --scope production --sha "$(git rev-parse HEAD)"')
+      else
+        warn "  There are migrations to ship, and this product's keys are in a vault (secrets.via):"
+        info "  its promote command would need them, and the vault applies only the typed"
+        info "  db-push, from $VAULT_MIGRATIONS. They will not be applied by this block."
+      fi
+    elif [[ -n "$migrations" ]]; then
       note="$promote_note"
       promote_cmd="$(project_get database.promote "$wt" || true)"
       schema_path="$(project_get database.schemaFile "$wt" || true)"
@@ -896,7 +917,14 @@ remind_prod() {
         info "  describes it under database.promote."
       fi
     fi
-    prod_cmds+=("$prod_cmd")
+    if [[ "$via" -eq 1 && "$prod_cmd" == "vercel --prod" ]]; then
+      # The trusted side deploys the protected branch's head itself, and
+      # refuses when it is not the commit named here.
+      prod_cmds+=('secret_op deploy-prod --sha "$(git rev-parse HEAD)"')
+    else
+      [[ "$via" -eq 1 ]] && vault_own_command deploy.prod
+      prod_cmds+=("$prod_cmd")
+    fi
     # What production uploads is the main tree, and sclaude keeps its own
     # folder there (scratch.sh).
     write_vercelignore "$REPO"
@@ -912,11 +940,17 @@ remind_prod() {
       "$prod_red${prod_note:-$note}" \
       "$prod_ask" \
       "${prod_cmds[@]}"; then
-      prod_done=1
-      deploy_remember "$wt" prod
-      # The block shows each command short, and the promote's outcome was
-      # among the lines not shown: said after it, on a line of its own.
-      [[ -n "$promote_cmd" ]] && prod_said="$(prod_promote_said)"
+      # Built, but production may still serve another release (after a
+      # rollback): then nothing is recorded as shipped (prod_not_live). Not
+      # under secrets.via: the vault's deploy-prod makes it live itself.
+      [[ "$via" -eq 0 ]] && prod_stale="$(prod_not_live "$ship_log")"
+      if [[ -z "$prod_stale" ]]; then
+        prod_done=1
+        deploy_remember "$wt" prod
+        # The block shows each command short, and the promote's outcome was
+        # among the lines not shown: said after it, on a line of its own.
+        [[ -n "$promote_cmd" ]] && prod_said="$(prod_promote_said)"
+      fi
     else
       ship_rc=$?
       case $ship_rc in 2) prod_tried=1 ;; 3) prod_unanswered=1 ;; esac
@@ -973,13 +1007,32 @@ remind_prod() {
     local failed; failed="$(cat "$wt/.sclaude/local/feature/deploy.at" 2>/dev/null)"
     rm -f "$wt/.sclaude/local/feature/deploy.at"
     local began=""
-    [[ -n "${promote_cmd:-}" && -n "$failed" && "$failed" != "cd $REPO" && "$failed" != git\ pull* ]] && began=1
+    # Under secrets.via the typed db-push is the promote.
+    local typed_push=""
+    [[ "${via:-0}" -eq 1 && " ${prod_cmds[*]:-} " == *"secret_op db-push"* ]] && typed_push=1
+    [[ ( -n "${promote_cmd:-}" || -n "$typed_push" ) && -n "$failed" && "$failed" != "cd $REPO" \
+       && "$failed" != git\ pull* ]] && began=1
     cycle_edge "$wt" prod review sclaude "the ship failed" note="at: ${failed:-?}"
     # The block's whole output, for the session that looks into it.
     state_set "$state" regression.prod.deploy_log \
       "$([[ -s "$ship_log" ]] && echo "$ship_log" || echo null)" 2>/dev/null || true
     ship_failed "$wt" "$slug" "$failed" "$began"
     return $?
+  fi
+
+  # Deployed, and production serves another release: the domain stays where
+  # a rollback put it until a promote. No regression of the old release, no
+  # record of a ship: the next `sclaude <feature>` offers it again, and once
+  # promoted the hosting moves the domain by itself.
+  if [[ -n "$prod_stale" ]]; then
+    echo ""
+    warn "Production still serves ${prod_stale%%$'\t'*} (as after a rollback), not the deployment just made."
+    info "  Make it live: vercel promote ${prod_stale#*$'\t'}"
+    info "  Then run: $SELF $slug"
+    cycle_edge "$wt" prod epilogue sclaude "not live" note="production serves another release"
+    ask_feed alarm "$(phase_line ended deploy production) · production still serves the release before: vercel promote, then $SELF $slug"
+    run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" 0 "$wt"
+    return 0
   fi
 
   # Nobody answered the question (the terminal gone, the phone silent): not

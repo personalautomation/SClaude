@@ -252,7 +252,14 @@ prod_drift_report() {
     fi
   fi
 
-  [[ -d "$REPO/.vercel" ]] || return 0
+  # Under secrets.via the vault or the workflow names the project, so this
+  # report needs no link. The deploys and the rollback still need Vercel
+  # among the product's integrations (product_uses), which doctor_vault says.
+  [[ -d "$REPO/.vercel" ]] || secrets_via || return 0
+  # Through the product's workflow each listing is a run of its own, too
+  # dear for a notice at every start.
+  secrets_via && [[ "$(python3 "$LIB/core/secret_ops.py" --way "$REPO" vercel-read 2>/dev/null)" == actions ]] \
+    && return 0
   main="$(git -C "$REPO" rev-parse --verify --quiet origin/main 2>/dev/null)" || return 0
   line="$(vercel_prod_current 2>/dev/null)" || return 0
   [[ -n "$line" ]] || return 0
@@ -283,12 +290,13 @@ prod_drift_report() {
   migrations_dir="$(project_migrations_dir "$REPO" || true)"
   if [[ -n "$migrations_dir" ]] \
      && [[ -n "$(git -C "$REPO" diff --name-only "$sha" "$main" -- "$migrations_dir" 2>/dev/null)" ]]; then
-    promote="$(project_get database.promote "$REPO" || true)"
+    # Under secrets.via the typed db-push applies them, not the product's promote.
+    secrets_via || promote="$(project_get database.promote "$REPO" || true)"
     warn "  They include migrations${promote:+: $promote comes first}."
   fi
   # The pull first: `vercel --prod` uploads the checkout as it is, and one
   # behind origin's main would ship the old commit and leave this notice up.
-  info "  To ship them: cd $REPO && git pull --ff-only && ${promote:+$promote && }vercel --prod"
+  info "  $(hosting_by_hand ship "To ship them: cd $REPO && git pull --ff-only && ${promote:+$promote && }vercel --prod")"
 }
 
 # Whether the branch holds migrations that main does not: whether a db:promote
@@ -306,15 +314,18 @@ branch_has_migrations() {
 # What a production ship of this feature carries besides it: other features
 # merged since the commit production serves, and commits pushed straight to
 # main — the lines of prod_riders.py, or nothing when nothing rides along or
-# it cannot be told.
+# it cannot be told; non-zero when what production serves cannot be told
+# (vercel_prod_current), which remind_prod does not ship past unasked.
 #
 #   prod_riders <wt> <slug>
 #
 # main is fetched first: the merge that is about to ship happened on GitHub.
 prod_riders() {
   local wt="$1" slug="$2" line sha main dir
-  [[ -d "$REPO/.vercel" ]] || return 0
-  line="$(vercel_prod_current 2>/dev/null)" || return 0
+  [[ -d "$REPO/.vercel" ]] || secrets_via || return 0
+  # Production elsewhere than Vercel: nothing to tell, which is not "cannot tell".
+  product_uses vercel || return 0
+  line="$(vercel_prod_current 2>/dev/null)" || return 1
   sha="$(cut -f2 <<< "$line")"
   [[ -n "$sha" ]] || return 0
   GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$REPO" fetch -q origin main 2>/dev/null || true
@@ -337,7 +348,7 @@ prod_riders_say() {
   local lines="$1" kind a b c d
   [[ -n "$lines" ]] || return 0
   echo ""
-  warn "Production is behind main by more than this feature — \`vercel --prod\` ships these too:"
+  warn "Production is behind main by more than this feature — $(secrets_via && echo "the ship" || echo "\`vercel --prod\`") ships these too:"
   while IFS=$'\t' read -r kind a b c d; do
     if [[ "$kind" == "feature" ]]; then
       info "  $([[ "$b" != "-" ]] && printf '#%s ' "${b//,/, #}")${c##*/} (PR #$a)$([[ "$d" != "-" ]] && printf ' — migrations: %s' "${d//,/, }")"

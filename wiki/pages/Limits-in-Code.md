@@ -61,6 +61,18 @@ that only reads gets a read-only key, or its read run for it. Shipping stays
 the orchestrator's alone. Refusals and the calls that go around the broker
 reach the friction log, where they become rules.
 
+The broker guards against accidents; it runs as you, like everything else on
+your machine. In preview, a product can take its keys out of your user
+altogether: into a vault that runs as a user of its own — on this machine or
+on a vault host — or into its GitHub Actions environments. sclaude then asks
+for an operation by name (deploy a preview, ship production, roll back, push
+the migrations, a listed read) and never holds a key; production ships only
+what the protected branch holds. A changed sclaude, a package's install
+script or a curious session can ask for no more than that table allows, and
+read no key at all. It is off until a product turns it on, and turning it off
+is moving the keys back
+([Setting up](https://github.com/personalautomation/SClaude/blob/main/docs/setup.md#keeping-a-products-keys-outside-your-user-a-preview)).
+
 ### Control — rules apply as the action happens
 
 Refused at the moment a session tries them:

@@ -188,15 +188,57 @@
                   "var"
                 ]
               }
+            },
+            "vault": {
+              "type": "string",
+              "description": "A preview: the product's id in its vault (vault-admin add)."
+            },
+            "via": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(sudo|actions|ssh [^ -][^ ]*)$",
+                  "description": "sudo, ssh <user@host> or actions."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "default": {
+                      "type": "string",
+                      "pattern": "^(sudo|actions|ssh [^ -][^ ]*)$",
+                      "description": "sudo, ssh <user@host> or actions."
+                    },
+                    "protected": {
+                      "type": "string",
+                      "pattern": "^(sudo|actions|ssh [^ -][^ ]*)$",
+                      "description": "The way for production's operations."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "default"
+                  ]
+                }
+              ],
+              "description": "A preview: where the keys live — sudo (the vault on this machine), ssh <user@host> (a vault host) or actions (the product's GitHub Actions); sclaude asks there instead of holding them."
             }
           },
           "additionalProperties": false,
-          "required": [
-            "file"
+          "anyOf": [
+            {
+              "required": [
+                "file"
+              ]
+            },
+            {
+              "required": [
+                "via"
+              ]
+            }
           ]
         }
       ],
-      "description": "a file of the product's own tokens, KEY=value lines, relative to the main checkout (never committed: keep it in .gitignore). Its variables go to the commands sclaude runs on hosting and databases — the deploys, the migrations, a rollback. Sessions are not handed them, though until they run in a sandbox they can read the file. For a machine whose CLIs are logged into another account: VERCEL_TOKEN and SUPABASE_ACCESS_TOKEN there are what the CLIs read first. Absent, the machine's own logins are used. Sessions reach them through `sclaude vercel|supabase`, as their step allows. Several keys of different rights for one service: {\"file\": …, \"keys\": {name: {service, rights, var, as, scope, broker}}} (docs/config.md)."
+      "description": "a file of the product's own tokens, KEY=value lines, relative to the main checkout (never committed: keep it in .gitignore). Its variables go to the commands sclaude runs on hosting and databases — the deploys, the migrations, a rollback. Sessions are not handed them, though until they run in a sandbox they can read the file. For a machine whose CLIs are logged into another account: VERCEL_TOKEN and SUPABASE_ACCESS_TOKEN there are what the CLIs read first. Absent, the machine's own logins are used. Sessions reach them through `sclaude vercel|supabase`, as their step allows. Several keys of different rights for one service: {\"file\": …, \"keys\": {name: {service, rights, var, as, scope, broker}}} (docs/config.md). A preview: {\"vault\": <id>, \"via\": …} keeps the keys off this machine's user — `via` is sudo (a vault on this machine, never WSL), ssh <user@host> (a vault host) or actions (the product's GitHub Actions), or {\"default\": …, \"protected\": …} to send production elsewhere. sclaude then asks there for each deploy, rollback and read; nothing is exported, and without `via` nothing changes."
     },
     "manuals": {
       "type": "array",

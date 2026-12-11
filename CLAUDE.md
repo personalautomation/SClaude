@@ -197,6 +197,74 @@ breaks the other silently — grep before you edit:
 
   <!-- Added by Claude on 2026-12-07 at the user's request, with auto mode. -->
 
+- A product's keys in a vault or its GitHub Actions (`vault/PLAN.md`): the
+  operation names are `operations` in `vault/operations.json`, which
+  `vault/vault.py` runs, `sclaude/templates/sclaude-ship.yml` takes as its
+  `operation` input and `sclaude/lib/core/secret_ops.py` sends (`run`,
+  `way_for` by each one's `scope` and `where`) — the ship code's
+  `secret_op`/`secret_op_tree` lines (`vercel.sh`, `deploy.sh`,
+  `rollback.sh`) and `through_vault` in `key_broker.py` name them too; the
+  result line's prefix `sclaude-result: ` is `RESULT` in `vault.py`,
+  `RESULT_PREFIX` in `secret_ops.py` and `ship_actions.py`, and what
+  `secret_op_block` in `vercel.sh` reads the deployment's `url` from
+  (`--url`); the protocol number is `PROTOCOL` on all three; the vault's path
+  under sudo, `VAULT_BIN` in `secret_ops.py`, is word for word the command
+  `sudoers_text` in `vault/vault_admin.py` writes (sudo matches a rule's
+  command exactly); the workflow's inputs, `run-name` and artifact are
+  `INPUTS`, `RUN_NAME` and `ARTIFACT` in
+  `sclaude/lib/github/ship_actions.py`; and `secrets.via`/`secrets.vault`
+  are spelled in `sclaude/config.example.json`'s README, `SHAPES` in
+  `config_schema.py` (`VIA`), `docs/config.md` and `parse_way`/
+  `product_id` in `secret_ops.py`, whose `has_via` is the one test every
+  change for it sits behind (`secrets_via` in `project.sh` asks it). A key
+  the broker takes through the vault's `hand-over` is named after its
+  service (`through_vault`), as `docs/config.md` says. A tree operation
+  through Actions first pushes the feature's commit to the hidden ref
+  `refs/sclaude/preview/<branch>` (`PREVIEW_REF`, `secret_op_tree` in
+  `project.sh`), which `preview_ref_drop` deletes when `remove_worktree` in
+  `worktree.sh` removes the tree, and which `docs/setup.md`'s contract names;
+  `tests/secret-ops.py` runs the push, a failed one and the drop. The help codes
+  `vault-config`, `vault-missing`, `vault-unreachable`, `vault-old`, `vault-sealed` and
+  `vault-unsafe` are entries of `docs/troubleshooting.md`.
+  `tests/secret-ops.py` runs the seam against a fake sudo, ssh and gh and
+  holds a product without `via` unchanged; `tests/vault.py`,
+  `tests/vault-install.py`, `tests/ship-actions.py` and
+  `tests/ship-contract.py` check the other sides. The workflow's contract is
+  spelled out for products in `docs/setup.md` ("What sclaude reads from your
+  ship workflow"), which `tests/ship-contract.py` reads for every coupled
+  string. A vault release is what `.github/release.py` builds and signs
+  (`vault_assets`: `VAULT_NAMESPACE`, `VAULT_VERSION`, the archive's layout,
+  of `tools/` only `VAULT_TOOL_INPUTS`, the Vercel CLI's `package.json` and
+  lockfile) and what `cmd_install` in `vault/vault_admin.py` verifies and
+  unpacks (`NAMESPACE`, `SIGNER`, `VERSION_LINE`, `NEEDED`, `TOOL_INPUTS`,
+  `check_tools`); `tests/release.py` installs an archive release.py signed
+  with vault_admin's own code. The tools themselves are fetched on the
+  machine by `vault-admin tools` (`install_tools`, into `tools/bin/`, which
+  is `Paths.tools` in `vault.py`, `tool()` and the status's `tool_lines`)
+  against `vault/tools.lock`: its `supabase-<os>-<arch>` lines carry the
+  version `SUPABASE_CLI_VERSION` in `sclaude/templates/sclaude-ship.yml`
+  pins (`tests/ship-contract.py`) and the sha256s of the Supabase CLI's
+  published `checksums.txt`, its `vercel` line the sha256 of
+  `vault/tools/vercel/package-lock.json` and `package.json`'s vercel version
+  (`tests/vault.py`): a lockfile updated without its line refuses every
+  install, and a version bumped in the workflow alone leaves the vault on the
+  old CLI. The asset names
+  (`sclaude-vault-<version>.tar.gz`, `.sig`, `VAULT_SIGNER_FILE`) are the
+  patterns `vault_release_lines` in `sclaude/lib/commands/vault.sh` prints. The
+  commit `release.py publish` prints and writes under "Checks" as
+  `SCLAUDE_REF for a product's sclaude-ship.yml: <sha>` is what the
+  template's `SCLAUDE_REF` takes, and its check step refuses anything but a
+  full sha; the Vercel CLI it installs is the lockfile in
+  `vault/tools/vercel/`, from sclaude's checkout at that sha. The template
+  runs `python3 sclaude/vault/vault.py --actions` on a runner
+  (`GITHUB_ACTIONS`, which `actions_main` asks for), never `vault/bin/vault`,
+  which refuses `--actions`. The way out of a sealed store that did not
+  open, `vault-admin seal --discard`, is named by `load_keys` in `vault.py`,
+  `REOPEN` in `vault_admin.py` and the `vault-sealed` entry;
+  `tests/vault-install.py` runs it.
+
+  <!-- Added by Claude on 2026-12-10 at the user's request, with the vault. -->
+
 - `KeepAwake.ps1` and `keepawake/hold_loop.py` (the holding side of
   `keepawake-linux` and `keepawake-macos`) write hold-log lines that
   `bin/keepawake` greps for (`hold set|hold released|holding`);
@@ -967,9 +1035,11 @@ maintainer's own `gh` (only an admin may create a tag):
 
 - after the push, run `python3 .github/release.py pending`; nothing printed,
   nothing to release;
-- release (`python3 .github/release.py publish`) when it holds a `feat`, or
-  fixes a user would notice; leave a few small fixes for the next push, which
-  takes them in;
+- release (`python3 .github/release.py publish --vault-key <key>`) when it
+  holds a `feat`, or fixes a user would notice; leave a few small fixes for
+  the next push, which takes them in. Every release carries the vault's
+  signed archive, so without the signing key `publish` stops before tagging;
+  the passphrase is the maintainer's to type;
 - say the decision in the report: the version released, or what waits and
   since which tag.
 

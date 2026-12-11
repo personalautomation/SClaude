@@ -45,6 +45,12 @@
 # shell, in the session's directory — Vercel's in the main checkout, where the
 # project's link lives, unless the session's own has one.
 #
+# A product whose keys are in a vault or its GitHub Actions (`secrets.via`,
+# secret_ops.py) has no key here: through_vault sends a listed read through
+# the seam, runs a local Supabase call as it is, and refuses the rest, noted
+# as above, but for a key the vault hands over. The steps' rights stay here,
+# on this side (vault/PLAN.md, G3).
+#
 # Until the session's sandbox keeps the secrets file from it (issue 18, phase
 # 1), none of this stands against a deliberate attempt: the session can read
 # the file. It keeps a misled or careless session from reaching for more
@@ -60,6 +66,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401  every folder of sclaude/lib on the path
 import procinfo  # noqa: E402
 import product_secrets  # noqa: E402
+import secret_ops  # noqa: E402
 import state_file  # noqa: E402
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "hooks")
@@ -113,6 +120,10 @@ VALUED = {
 }
 
 REFUSED = 3
+SHIPS_REFUSAL = ("applying or rewriting migrations, deploying and changing the remote "
+                 "project's settings are the orchestrator's")
+VERCEL_REFUSAL = ("on Vercel a step reads only (ls, inspect, logs, env ls…): deploys and "
+                  "changes to the project are the orchestrator's")
 
 
 def say(text):
@@ -262,11 +273,9 @@ def decide(service, args, write, step, keys):
             and "--linked" not in (a.split("=", 1)[0] for a in args):
         return None, "local", None, None
     if service == "vercel" and not listed:
-        return None, "", ("on Vercel a step reads only (ls, inspect, logs, env ls…): deploys and "
-                          "changes to the project are the orchestrator's"), None
+        return None, "", VERCEL_REFUSAL, None
     if matches(SHIPS.get(service, set()), words):
-        return None, "", ("applying or rewriting migrations, deploying and changing the remote "
-                          "project's settings are the orchestrator's"), None
+        return None, "", SHIPS_REFUSAL, None
     if simple:
         # The product took this account out of the broker's rules: the call
         # runs as asked, with the weakest such key that covers it.
@@ -291,6 +300,69 @@ def decide(service, args, write, step, keys):
     return key, "handed", None, key["name"]
 
 
+def through_vault(repo, service, args, step):
+    """A call for a product whose keys are in a vault or its workflow
+    (`secrets.via`, secret_ops.py): there is no key here to hand a command.
+    A listed read goes through the seam as the table's read (the trusted side
+    picks the target and the key, and checks the flags again); a local
+    Supabase call runs as it is; any other is refused and noted, as today's
+    refusals are — but a command of a step with write rights for which the
+    vault's policy hands a key over (a key named after the service, marked
+    `handover`), which then runs with that key. Shipping stays refused: the
+    orchestrator ships through the seam itself."""
+    words = words_of(service, args)
+    command = " ".join([service] + args)[:300]
+    what = "key.%s" % service
+    rights = "write" if step is None else RIGHTS.get(step, "read")
+    listed = matches(LISTED[service], words)
+    if service == "vercel" and len(words) < 3 \
+            and matches({("project", "inspect"), ("projects", "inspect")}, words):
+        listed = False
+    flag = own_flag(service, args)
+    refusal, env = None, None
+    if flag:
+        refusal = "%s picks the account or the target, which is the vault's to set" % flag
+    elif service == "supabase" and matches(LOCAL_FIRST, words) \
+            and "--linked" not in (a.split("=", 1)[0] for a in args):
+        env = {}
+    elif listed:
+        import subprocess
+        code, found, _ = secret_ops.run(repo, "%s-read" % service, ["--"] + list(args),
+                                        stdin=subprocess.DEVNULL)
+        if code == REFUSED and step is not None:
+            why = "the vault refused it: %s" % (found.get("refused") or "no reason given")
+            history(what, "refused", step=step, command=command, why=why)
+            friction(step, command, why)
+        return code
+    elif service == "vercel":
+        refusal = VERCEL_REFUSAL
+    elif matches(SHIPS.get(service, set()), words):
+        refusal = SHIPS_REFUSAL
+    elif rights != "write":
+        refusal = ("the %s step reads only, and off the vault's list of reads only a key the vault "
+                   "hands over could run this" % step)
+    else:
+        env, why = secret_ops.handed_over(repo, service)
+        if env is None:
+            refusal = "not on the vault's list of reads, and the vault hands no key over for it (%s)" % why
+        elif step is not None:
+            history(what, "handed", step=step, key=service, command=command)
+    if refusal:
+        say("%s: refused — %s." % (service, refusal))
+        if step is not None:
+            history(what, "refused", step=step, command=command, why=refusal)
+            friction(step, command, refusal)
+        return REFUSED
+    full = dict(os.environ)
+    full.pop("SCLAUDE_STEP_KIND", None)
+    full.update(env)
+    try:
+        os.execvpe(service, [service] + list(args), full)
+    except OSError as e:
+        say("%s: could not run it: %s" % (service, e.strerror))
+        return 127
+
+
 def main(argv):
     if not argv or argv[0] not in product_secrets.KEY_VARS:
         sys.exit("usage: key_broker.py vercel|supabase [--write] <args…>")
@@ -299,6 +371,8 @@ def main(argv):
     args = rest[1:] if write else rest
     step = caller()
     repo = os.environ.get("REPO") or "."
+    if secret_ops.has_via(repo):
+        return through_vault(repo, service, args, step)
     try:
         keys = product_secrets.load(repo)[2]
     except product_secrets.Unreadable as e:

@@ -195,7 +195,7 @@ run_block() {
   (
     # We check openability rather than existence: under a pipeline /dev/tty
     # exists but does not open, and a bare exec would print the error itself.
-    if : < /dev/tty 2>/dev/null; then exec < /dev/tty; fi
+    if { : < /dev/tty; } 2>/dev/null; then exec < /dev/tty; fi
     # The product's own tokens, for this block's commands alone.
     secrets_export
     for cmd in "$@"; do
@@ -207,6 +207,9 @@ run_block() {
       [[ -n "${SCLAUDE_BLOCK_AT:-}" ]] && printf '%s\n' "$cmd" > "$SCLAUDE_BLOCK_AT"
       if [[ "$cmd" == vercel\ * ]]; then
         run_vercel "$cmd" || exit 1
+      elif [[ "$cmd" == secret_op* ]]; then
+        # An operation of the product's vault or workflow (secrets.via).
+        secret_op_block "$cmd" || exit 1
       elif [[ -n "${SCLAUDE_VERCEL_URL_FILE:-}" && "$cmd" == "${!#}" ]]; then
         # A product's own deploy, the block's last line: its address is the
         # last URL it prints, kept for the caller as run_vercel keeps
@@ -250,6 +253,25 @@ run_block() {
   echo ""
   echo "${GREEN}✓ $title — done.${OFF}"
   return 0
+}
+
+# One line of a block that asks the product's vault or workflow for an
+# operation (secret_op, secret_op_tree): run as written, its whole output
+# into the deploy log, and the deployment it made — the result line's url —
+# kept for the caller as run_vercel keeps Vercel's.
+#
+#   secret_op_block <command line>
+secret_op_block() {
+  local cmd="$1" seen rc=0 url
+  seen="$(mktemp)"
+  ( set -o pipefail; eval "$cmd" 2>&1 | tee "$seen" ) || rc=$?
+  deploy_log_add "$cmd" "$rc" "$seen"
+  if [[ "$rc" -eq 0 && -n "${SCLAUDE_VERCEL_URL_FILE:-}" ]]; then
+    url="$(python3 "$LIB/core/secret_ops.py" --url < "$seen")"
+    [[ -n "$url" ]] && printf '%s\n' "$url" > "$SCLAUDE_VERCEL_URL_FILE"
+  fi
+  rm -f "$seen"
+  return "$rc"
 }
 
 # The commits main holds in the main tree that origin does not, as
@@ -372,6 +394,10 @@ prod_config_diff() {
 preview_apply_migrations() {
   local wt="$1" cmd
   branch_has_migrations "$wt" || return 0
+  if secrets_via; then
+    preview_vault_migrations "$wt"
+    return
+  fi
   cmd="$(project_get database.applyPreview "$wt" || true)"
   if [[ -z "$cmd" ]]; then
     echo ""
@@ -404,6 +430,39 @@ preview_apply_migrations() {
   return 1
 }
 
+# The branch's migrations onto the preview's database for a product whose
+# keys are in a vault or its workflow (secrets.via): the typed db-push, which
+# applies the migrations as data with the trusted side's own CLI. A product's
+# own applyPreview is a script that runs with keys, which the vault does not
+# run yet (vault/PLAN.md, phase 3): refused in words, never half done.
+preview_vault_migrations() {
+  local wt="$1" dir
+  dir="$(project_migrations_dir "$wt" || true)"
+  echo ""
+  if ! vault_typed_migrations "$wt"; then
+    warn "The branch adds migrations, and this product's keys are in a vault (secrets.via): its applyPreview would need them, and the vault applies only the typed db-push, from $VAULT_MIGRATIONS (database.migrations is ${dir:-not set}). The preview runs without the branch's schema; apply it by hand."
+    return 0
+  fi
+  say_here "${BOLD}Preview database — the branch's migrations, through the product's vault${OFF}"
+  echo "${BLUE}\$ secret_op_tree $(printf '%q' "$wt") db-push --scope preview${OFF}"
+  if secret_op_tree "$wt" db-push --scope preview; then
+    say "${GREEN}✓ Preview database: the branch's migrations applied.${OFF}"
+    return 0
+  fi
+  alarm "  Applying the branch's migrations to the preview database failed."
+  alarm "  The preview is deployed anyway, without the branch's schema — read the output above."
+  return 1
+}
+
+# A product's own deploy command under secrets.via: a script the vault does
+# not run yet (vault/PLAN.md, phase 3), so it runs here with no key of the
+# product's, under whatever login this machine has — said before it runs.
+#
+#   vault_own_command <config key>
+vault_own_command() {
+  warn "  This product's keys are in a vault (secrets.via), and its own $1 runs here without them: it deploys under this machine's own login, if any, past the vault. The vault deploys only Vercel's own way, with $1 unset."
+}
+
 # The preview deploy block, the one both the cycle and `sclaude preview` run.
 # One definition, because the two copies had already drifted apart once. The
 # URL file, when the caller wants the address, is passed the way run_vercel
@@ -414,6 +473,7 @@ preview_apply_migrations() {
 preview_deploy() {
   local wt="$1" cmd
   if cmd="$(project_get deploy.preview "$wt" 2>/dev/null)" && [[ -n "$cmd" ]]; then
+    secrets_via && vault_own_command deploy.preview
     run_block \
       "Preview — see the branch on real hosting" \
       "Its own URL for this build." \
@@ -427,6 +487,16 @@ preview_deploy() {
   if ! product_uses vercel; then
     warn "  No preview deploy: the product names none (deploy.preview in .sclaude/config.json)."
     return 4
+  fi
+  # Keys in a vault or the product's workflow (secrets.via): the feature's
+  # commit goes up through it, the tree as data.
+  if secrets_via; then
+    run_block \
+      "Preview — see the branch on real hosting" \
+      "Its own URL for this build, through the product's vault: the committed tree goes up." \
+      "" \
+      "secret_op_tree $(printf '%q' "$wt") deploy-preview"
+    return
   fi
   write_vercelignore "$wt"
   run_block \

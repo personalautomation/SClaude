@@ -563,20 +563,15 @@ try:
                '"$rc" -eq 2' in confirm_body
                and confirm_body.index('"$rc" -eq 2') < confirm_body.index("notify_feature"))
 
-    # The poll is what decides, as the function's own comment always claimed.
-    # Throwing it away meant a rollback that landed after `--timeout` expired
-    # was reported as a failure — and then nothing downstream ran: no
+    # The status is what decides, as the function's own comment always
+    # claimed. Throwing it away meant a rollback that landed after `--timeout`
+    # expired was reported as a failure — and then nothing downstream ran: no
     # confirmation, no incident, no rewind, and no mark to stop the next pass
-    # skipping the fix.
-    check_true("poll-result-is-kept", "settled=1" in rollback_src)
+    # skipping the fix. Its success sentence, or production serving the
+    # target, says it landed; tests/regression.py plays each answer.
     check_true("poll-result-decides",
-               re.search(r'\$settled" -eq 1 && "\$waited" -gt 0', rollback_src) is not None)
-
-    # And the progress line only where somebody is watching: under a pipe it
-    # would write raw escape codes into a log that nothing ever clears.
-    check_true("rollback-progress-line-guarded",
-               re.search(r'\[\[ -t 1 \]\] && printf .\\r\\033\[2K(?:\\033\[\?7l)?  waiting',
-                         rollback_src) is not None)
+               "was rolled back to ${url#https://}" in rollback_src
+               and '"$live" != "$url"' in rollback_src)
 
     # The typed command gates on having shipped, as the action list does.
     sclaude_src = open(os.path.join(LIB, "commands", "feature_commands.sh"), encoding="utf-8").read()

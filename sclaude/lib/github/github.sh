@@ -244,7 +244,7 @@ issue_close_done() {
       info "Issue #$issue closed — the feature is in production; no production regression is declared here."
     elif [[ "$outcome" == declined ]]; then
       info "Issue #$issue closed — merged and accepted; production was declined."
-      info "  Ship it later from ${REPO:-the repository}: vercel --prod"
+      info "  $(hosting_by_hand ship "Ship it later from ${REPO:-the repository}: vercel --prod")"
     else
       info "Issue #$issue closed — the feature is in production and its regression is green."
     fi

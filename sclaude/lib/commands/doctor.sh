@@ -326,7 +326,11 @@ doctor_project() {
     fi
   done
   doctor_environments "$root"
-  if [[ -n "$(environment_site "$root")" ]] && command -v vercel >/dev/null 2>&1; then
+  if secrets_via "$root"; then
+    # Keys in a vault or the product's workflow: that side is checked, not
+    # this machine's vercel (doctor_vault, vault.sh).
+    doctor_vault "$root"
+  elif [[ -n "$(environment_site "$root")" ]] && command -v vercel >/dev/null 2>&1; then
     # With the product's own key, as its deploys run (secrets_export): 0
     # logged in, 2 the product's key refused, 1 no login at all. A token from
     # the person's own shell is not the product's.

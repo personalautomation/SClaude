@@ -1928,7 +1928,7 @@ check_true("the status is written where the map says",
            and not any(a == "epi_preview" for a, *_ in process.EDGES)
            and "Waiting for the merge of PR" in DEPLOY_FAMILY
            and DEPLOY_FAMILY.count('run_status "$slug"')
-           - DEPLOY_FAMILY.count('STATUS_LABELS_ONLY=1 run_status') == 8
+           - DEPLOY_FAMILY.count('STATUS_LABELS_ONLY=1 run_status') == 9
            and 'status_green_again "$slug"' in DEPLOY_FAMILY)
 status_md = read("sclaude", "prompts", "status.md")
 check_true("the status prompt claims no end of the cycle",

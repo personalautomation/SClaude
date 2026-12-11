@@ -81,6 +81,9 @@
 #   sclaude epilogue [name] append the status to the issue if the epilogue was
 #                           interrupted
 #   sclaude doctor          what this machine has and lacks, and how to fix it
+#   sclaude vault status|audit|update|init|add
+#                           a product whose keys are in a vault (secrets.via):
+#                           its status and audit, the root commands printed
 #
 # All of this is also a list, behind the checkbox in the menu: choosing a feature
 # with the checkbox set gives the human those same actions in one list without
@@ -150,7 +153,7 @@ for _module in core/io core/ui core/procinfo core/launchd core/steps core/state 
                commands/actions commands/doctor improve/deferred core/terminal improve/retro \
                core/scratch cycle/no_change review/local_review review/review_blocks core/config tree/sync \
                improve/workshop improve/workbench commands/start commands/menu commands/step_commands commands/done \
-               commands/feature_commands commands/auto_run; do
+               commands/feature_commands commands/auto_run commands/vault; do
   # shellcheck source=/dev/null
   source "$LIB/$_module.sh" || {
     echo "sclaude: cannot load $LIB/$_module.sh" >&2
@@ -226,6 +229,9 @@ ${BOLD}$SELF${OFF} — an orchestrator for the feature development cycle
   $SELF status          a table of every feature and its step
   $SELF doctor          what this machine has and lacks, with the fix for each gap
   $SELF config          the project's settings, each explained; a choice set here stays on this machine
+  $SELF vault status|audit|update|init|add
+                        a product whose keys are in a vault (secrets.via, a preview): its status
+                        and audit, and the root commands that install, update and fill it
   $SELF dev [name]      start the dev server (no name — for the current directory)
   $SELF dev --stop [name]  stop the dev server of a feature (or of this directory)
   $SELF actions [name]  every action for one feature, in one list
@@ -318,7 +324,7 @@ main() {
     # started it: an update from here would move the checkout under both.
     # update fetches and merges by itself: the start's own sync first would
     # only say what update is about to take.
-    status|ls|dev|news|checks|doctor|update|"config set"|core-open|core-ready|vercel|supabase|_flow|_handoff|-h|--help|help|-*) unset ASK_DIR ;;
+    status|ls|dev|news|checks|doctor|update|"config set"|core-open|core-ready|vercel|supabase|vault|_flow|_handoff|-h|--help|help|-*) unset ASK_DIR ;;
     *)
       # The same line decides what is recorded (terminal.sh): a conversation
       # is worth reading back, a report is not. First, so the record holds
@@ -402,6 +408,9 @@ main() {
     vercel|supabase) _svc="$1"; shift
                    REPO="$(main_repo 2>/dev/null || true)" python3 "$LIB/core/key_broker.py" "$_svc" "$@"
                    exit $? ;;
+    # The product's vault (secrets.via): its status and audit through the
+    # seam, the root commands that install and fill it printed (vault.sh).
+    vault)         shift; cmd_vault "$@" ;;
     review-stats)  cmd_review_stats ;;
     review-report) shift; cmd_review_report "$(slugify "${1:-}")" ;;
     # The verdict is the exit code (see wait_checks): no `|| true` here.

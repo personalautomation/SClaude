@@ -51,7 +51,20 @@ sclaude refuses these commands at the moment a session tries them:
   feature.
 
 These rules catch mistakes, not a session determined to get round them: a
-command written to a file and run from there is beyond what they can see. If
+command written to a file and run from there is beyond what they can see.
+
+**Who ships.** By default sclaude itself runs the deploys, the migrations and
+the rollbacks, with the product's keys from a file on your machine. A product
+that names `secrets.via` (a preview; [setup](setup.md#keeping-a-products-keys-outside-your-user-a-preview))
+moves that out of your user: sclaude asks for the operation by name, and a
+vault — on this machine under a user of its own, or on a vault host — or the
+product's GitHub Actions runs it with keys sclaude never holds. Production then
+ships only the protected branch's head, the one sclaude expects, fetched by
+the vault or checked out by the workflow itself; a rollback takes only an
+earlier production deployment. With GitHub Actions, the `production`
+environment's required reviewers, when you set them, make every production
+operation wait for a person's yes in GitHub's app, which asks the reviewer;
+sclaude says so in its terminal with the run's link. If
 your GitHub plan offers branch protection (free on public repositories, paid on
 private ones), turn it on for `main` as well: require a pull request and allow
 no direct pushes.
@@ -126,6 +139,11 @@ list for production, or no `siteUrl` for production to run them against);
 the review step; `sclaude return <name>` sends the fix forward from the review
 where going back is not possible. The bot's action list offers the production
 tests again too.
+
+After a rollback Vercel stops moving the production domain to new deployments
+until one is promoted. A ship that production does not serve stops before its
+tests, recorded as nothing shipped, and says the `vercel promote` line to run
+before `sclaude <name>` again.
 
 ## The tool repairs itself, and says what a machine lacks
 

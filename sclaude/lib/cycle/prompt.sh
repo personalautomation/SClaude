@@ -63,11 +63,16 @@ render_prompt() {
   declare -F product_uses >/dev/null && product_uses vercel && SCLAUDE_V_VERCEL=1
   # The product's keys, which its sessions reach through the key broker
   # (key_broker.py): said only where it names them.
-  local -x SCLAUDE_V_KEYS="" SCLAUDE_V_SECRETS_FILE=""
+  local -x SCLAUDE_V_KEYS="" SCLAUDE_V_SECRETS_FILE="" SCLAUDE_V_VAULT=""
   if grep -q '"secrets"' "${REPO:-.}/.sclaude/config.json" 2>/dev/null; then
     SCLAUDE_V_KEYS=1
-    SCLAUDE_V_SECRETS_FILE="$(python3 "$LIB/core/product_secrets.py" file "${REPO:-.}" 2>/dev/null)"
-    [[ -n "$SCLAUDE_V_SECRETS_FILE" ]] || SCLAUDE_V_SECRETS_FILE="the file the product names under secrets"
+    # Keys in a vault or the product's workflow (secrets.via): no file.
+    if declare -F secrets_via >/dev/null && secrets_via; then
+      SCLAUDE_V_VAULT=1
+    else
+      SCLAUDE_V_SECRETS_FILE="$(python3 "$LIB/core/product_secrets.py" file "${REPO:-.}" 2>/dev/null)"
+      [[ -n "$SCLAUDE_V_SECRETS_FILE" ]] || SCLAUDE_V_SECRETS_FILE="the file the product names under secrets"
+    fi
   fi
   # The shared environment the feature works against, if it is not the local
   # one — the prompt then says what not to do there.

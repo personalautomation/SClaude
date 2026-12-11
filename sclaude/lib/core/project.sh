@@ -162,6 +162,9 @@ product_uses() {
 secrets_export() {
   local rec err line
   grep -q '"secrets"' "${REPO:-.}/.sclaude/config.json" 2>/dev/null || return 0
+  # Keys outside this machine's user (secrets.via): nothing to export; the
+  # hosting commands go through secret_op instead.
+  secrets_via && return 0
   # The values come through a pipe alone, never a file; what it says goes to
   # a file of its own, and holds no value.
   err="$(mktemp)" || return 0
@@ -180,6 +183,98 @@ secrets_export() {
   done < "$err"
   rm -f "$err"
   return 0
+}
+
+# Whether the product keeps its keys outside this machine's user — a vault
+# or its GitHub Actions (`secrets.via`, secret_ops.py): the one test every
+# path of the seam sits behind. A config that does not even spell "via" is
+# answered without starting python, so a product without it pays nothing.
+#
+#   secrets_via [repo]
+secrets_via() {
+  local repo="${1:-${REPO:-.}}"
+  grep -q '"via"' "$repo/.sclaude/config.json" 2>/dev/null || return 1
+  python3 "$(dirname "${BASH_SOURCE[0]}")/secret_ops.py" --via "$repo"
+}
+
+# A line that tells the person what to do by hand where sclaude would name
+# the hosting's CLI: the line as given, or — for a product whose keys are in
+# a vault or its workflow (secrets.via), where this machine has no key for
+# that CLI — what to do instead.
+#
+#   hosting_by_hand <ship|rollback|list> <the line without secrets.via>
+hosting_by_hand() {
+  if ! secrets_via; then
+    printf '%s\n' "$2"
+    return
+  fi
+  case "$1" in
+    ship) echo "Production takes main with the next feature sclaude ships$([[ "$(project_ship_mode)" == off ]] && echo " once ship is ask or auto ($SELF config)"), or deploy it from the hosting's dashboard: this product's keys are not on this machine (secrets.via)." ;;
+    rollback) echo "Roll back from the hosting's dashboard, among production's deployments: this product's keys are not on this machine (secrets.via)." ;;
+    list) echo "What is on hosting now: production's deployments, on the hosting's dashboard (this product's keys are not on this machine, secrets.via)." ;;
+  esac
+}
+
+# An operation of the vault's table for the product (vault/operations.json),
+# the way its config names: the output passes through, the last line of
+# stdout is the `sclaude-result:` line, the exit is the protocol's (0 done,
+# 3 refused, 4 not known there). A tree, when one is sent, on stdin.
+#
+#   secret_op <operation> [arguments]
+secret_op() {
+  python3 "$(dirname "${BASH_SOURCE[0]}")/secret_ops.py" "${REPO:-.}" "$@"
+}
+
+# An operation on a feature's tree: its commit as --sha, and to a vault the
+# commit's tree as a `git archive` on stdin; the workflow checks the commit
+# out itself, by its sha, so the commit is pushed first to a hidden ref of the
+# product's repository, PREVIEW_REF/<branch> — it runs no workflow and
+# publishes no branch, and preview_ref_drop deletes it with the tree. What is
+# not committed does not go up.
+#
+#   secret_op_tree <tree> <operation> [arguments]
+PREVIEW_REF="refs/sclaude/preview"
+secret_op_tree() {
+  local wt="$1" op="$2" sha way branch out; shift 2
+  sha="$(git -C "$wt" rev-parse HEAD 2>/dev/null)" || { echo "sclaude: $wt has no commit to send" >&2; return 3; }
+  way="$(python3 "$(dirname "${BASH_SOURCE[0]}")/secret_ops.py" --way "${REPO:-.}" "$op" "$@")" || return 3
+  if [[ "$way" == actions ]]; then
+    branch="$(git -C "$wt" symbolic-ref --short -q HEAD)" \
+      || { echo "sclaude: $op: $wt is on no branch, so its commit has no ref to go up to; nothing was dispatched." >&2; return 3; }
+    if ! out="$(GIT_TERMINAL_PROMPT=0 timeout 900 git -C "$wt" push -q --no-verify --force origin \
+                  "$sha:$PREVIEW_REF/$branch" 2>&1)"; then
+      echo "sclaude: $op: the commit ${sha:0:12} could not go up to the product's GitHub ($PREVIEW_REF/$branch), where its workflow checks it out; nothing was dispatched. git said: ${out:-nothing}" >&2
+      echo "  Check that git can push to origin from $wt (its login, the network), then try again." >&2
+      return 3
+    fi
+    secret_op "$op" "$@" --sha "$sha" < /dev/null
+  else
+    git -C "$wt" archive --format=tar "$sha" | secret_op "$op" "$@" --sha "$sha"
+  fi
+}
+
+# The hidden ref secret_op_tree pushed for a branch, deleted from the
+# product's GitHub once the feature's tree is gone (remove_worktree). Only
+# where tree operations go through Actions; a ref that is not there, or a
+# push that fails, is left without a word: it holds no key and runs nothing.
+#
+#   preview_ref_drop <branch>
+preview_ref_drop() {
+  [[ -n "$1" ]] && secrets_via || return 0
+  [[ "$(python3 "$(dirname "${BASH_SOURCE[0]}")/secret_ops.py" --way "${REPO:-.}" deploy-preview 2>/dev/null)" == actions ]] \
+    || return 0
+  GIT_TERMINAL_PROMPT=0 timeout 60 git -C "${REPO:-.}" push -q --no-verify origin --delete "$PREVIEW_REF/$1" >/dev/null 2>&1
+  return 0
+}
+
+# Whether the vault's typed db-push can apply this product's migrations: it
+# runs the Supabase CLI, which reads them from its own fixed folder, so the
+# product's migrations must be there (database.migrations). Not a default for
+# any product — the CLI's place, said back when it is not the product's.
+VAULT_MIGRATIONS="supabase/migrations"
+vault_typed_migrations() {
+  product_uses supabase "${1:-${REPO:-.}}" || return 1
+  [[ "$(project_migrations_dir "${1:-${REPO:-.}}" 2>/dev/null || true)" == "$VAULT_MIGRATIONS" ]]
 }
 
 # True when the project describes something under this key.

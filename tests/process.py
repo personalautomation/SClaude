@@ -9,7 +9,9 @@
 #     nodes of a map stand in one place;
 #   * `position` answers what a feature's state says, and only with places
 #     the page can light;
-#   * docs/presentations/bpmn_diagrams.html is what the model draws now;
+#   * docs/presentations/bpmn_diagrams.html is what the model draws now, and so
+#     is docs/presentations/process_configs.json (docs/presentations/process_configs.py),
+#     which docs/process-emulator.js shows on the site;
 #   * `_flow` is a report (no update, no channel), and the proxy serves the map.
 #
 # Run it with: python3 tests/process.py
@@ -241,12 +243,21 @@ gh = process.for_config(dict(process.example_config(), review="github"), process
 lo = process.for_config(dict(process.example_config(), review="local"), process.NODES, process.EDGES)[0]
 check_true("review github and local draw the same review block",
            gh["review_run"][:5] == lo["review_run"][:5] and gh["review_run"][3] == "Review")
+glances = [process.for_config(dict(process.example_config(), review=r), process.OVERVIEW_NODES, process.OVERVIEW_EDGES)[0]
+           for r in ("github", "github-local", "local")]
+check_true("and the same one on the glance", glances[0]["o_ghreview"][3] == "Review"
+           and all(g["o_ghreview"] == glances[0]["o_ghreview"] for g in glances))
 none = process.for_config(bare, process.NODES, process.EDGES)
 check_true("no regression, no board: no gates for them, the flow carried past",
            not {"reg_local", "preview_ok", "prod_ok", "qa_check"} & set(none[0])
            and ("works", "pr") in {(a, b) for a, b, *_ in none[1]}
            and ("prod", "epilogue") in {(a, b) for a, b, *_ in none[1]})
-check_true("merge auto names who merges", process.for_config(dict(merge="auto"), process.NODES, process.EDGES)[0]["merge"][3]
+check_true("merge auto with no QA to pass it stays the person's question, as merge_offer asks it",
+           process.for_config(dict(merge="auto"), process.NODES, process.EDGES)[0]["merge"][4]
+           == "merge: auto, but no QA passed it — so it is asked")
+_bare = process.for_config(dict(_integrations=[]), process.OVERVIEW_NODES, process.OVERVIEW_EDGES)
+check_true("no preview: no status session beside it", "o_epi_preview" not in _bare[0] and "o_epilogue" in _bare[0])
+check_true("merge auto names who merges", process.for_config(dict(merge="auto", qa="auto"), process.NODES, process.EDGES)[0]["merge"][3]
            == "Merged by sclaude")
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -481,6 +492,22 @@ if benchlib.SITE_HERE:
     from build import published  # noqa: E402 — the site's visit counter, added as it is published
     check_true("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
                committed == published(doc))
+    import process_configs  # noqa: E402 — the maps the site's emulator shows
+    maps = process_configs.text()
+    check_true("process_configs.json is current (python3 docs/presentations/build.py)",
+               read("docs", "presentations", process_configs.NAME) == maps)
+    maps = json.loads(maps)
+    script = read("docs", "process-emulator.js")
+    for key in process_configs.ORDER:
+        offered = re.search(r"\['%s','[^']*',\[(.*?)\]\]" % key, script)
+        check_true("the emulator offers the choices of %s that have maps" % key, offered
+                   and set(re.findall(r"\['([^']+)'", offered.group(1))) == {s[key] for s in process_configs.settings()})
+    with process.configured(process_configs.config(dict(
+            review="github", preview="on", qa="auto", previewTests="on", merge="auto", ship="auto", prodTests="on", auto="on"))):
+        check_true("auto mode asks for neither the plan nor the work on either map",
+                   not {"approve", "works"} & set(process.NODES) and not {"o_approve", "o_works"} & set(process.OVERVIEW_NODES))
+        check_true("and the flow goes past both", {("o_plan", "o_code"), ("o_code", "o_pr")}
+                   <= {(a, b) for a, b, _l, _k in process.OVERVIEW_EDGES})
 check_true("the doc has the detailed map as print sheets", 'id="sheets" class="print-only"' in doc
            and doc.count('class="sheet"') > 1)
 check_true("the doc lets the paper be chosen", 'id="paper"' in doc and "cutSheets" in doc)

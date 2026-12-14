@@ -84,7 +84,10 @@ exit 0
     write(os.path.join(fake, "docker"), "#!/bin/sh\nexit 1\n", 0o755)
     # The PATH holds the fakes and the tools the script needs, linked one by one,
     # so a pnpm or uv installed on this machine stays out of reach.
-    for tool in ("bash", "sh", "git", "python3", "df", "numfmt", "sed", "awk", "grep", "tail", "head",
+    # The free space stays put: the benches beside this one delete their own
+    # files, which read as space a clean-up freed.
+    write(os.path.join(fake, "df"), "#!/bin/sh\necho Avail\necho 50000000000\n", 0o755)
+    for tool in ("bash", "sh", "git", "python3", "numfmt", "sed", "awk", "grep", "tail", "head",
                  "tr", "cut", "wc", "sort", "readlink", "date", "hostname", "mkdir", "tee", "flock",
                  "cat", "ls", "xargs", "rm", "timeout", "dirname", "paste", "env", "du", "find",
                  "apt-get", "mapfile"):

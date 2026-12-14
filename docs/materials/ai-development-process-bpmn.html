@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI SDLC process map: our AI development process in BPMN — SClaude</title>
+<meta name="description" content="The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.">
+<meta property="og:title" content="AI SDLC process map: our AI development process in BPMN">
+<meta property="og:description" content="The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.">
+<meta property="og:image" content="https://sclaude.dev/media/og/ai-development-process-bpmn.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/ai-development-process-bpmn.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/ai-development-process-bpmn.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/materials/ai-development-process-bpmn.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="ai-development-process-bpmn.md">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI SDLC process map: our AI development process in BPMN", "description": "The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.", "url": "https://sclaude.dev/materials/ai-development-process-bpmn.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-development-process-bpmn.jpg", "dateModified": "2026-12-14", "datePublished": "2026-12-14", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "The process, step by step", "item": "https://sclaude.dev/materials/ai-development-process-bpmn.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does an AI software development process look like?", "acceptedAnswer": {"@type": "Answer", "text": "A plan with acceptance criteria, code, a pull request, an AI code review, a preview with tests and QA, a merge, a release and a retrospective. AI agents do the work inside the steps. A person approves the plan, the finished work, the merge and the release. The process map on this page shows all of it, with every way back."}}, {"@type": "Question", "name": "Is this an AI SDLC, an ASDLC or an ADLC?", "acceptedAnswer": {"@type": "Answer", "text": "The names mean almost the same thing: a development life cycle where AI agents take part in every step. AI SDLC is the common one. ASDLC is short for agentic SDLC. ADLC usually means agentic development life cycle, and AWS calls its own method AI-DLC. Teams draw it in different ways. This page shows one working example as a BPMN process map."}}, {"@type": "Question", "name": "Is this process too heavy for a small change?", "acceptedAnswer": {"@type": "Answer", "text": "It gets shorter by itself. A change that touches only documents or CI settings skips the local tests, the preview, QA and production. It goes through the pull request, the review and the merge. A small product change goes the whole way, but each step is short."}}, {"@type": "Question", "name": "How many times does a person have to step in?", "acceptedAnswer": {"@type": "Answer", "text": "At four points by default, plus QA: you approve the plan, accept the work, and say yes to the merge and then to the release. A project can hand some of these to the script. Everything else runs by itself and calls you only when it cannot go on."}}, {"@type": "Question", "name": "Why is a script in charge and not an agent?", "acceptedAnswer": {"@type": "Answer", "text": "The order of the steps and the checks between them follow fixed rules. A script follows fixed rules every time and costs no tokens. A model is better used where judgment is needed: the plan, the code and the review."}}, {"@type": "Question", "name": "Was 12 hours of review worth it?", "acceptedAnswer": {"@type": "Answer", "text": "Most of that time is the night, when one session waited until morning. The review passes themselves took about 36 minutes in total. They led to 42 fixes, 11 of them for important findings. You can stop the rounds earlier with one key if the findings become minor."}}, {"@type": "Question", "name": "Can I use this map for my own project?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. SClaude is open source under the MIT licence. Once it runs in your repository, it draws the map for your settings, and each feature gets its own live copy."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=f6f405b0">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
+<h1>AI SDLC process map: our AI development process in BPMN</h1>
+<p class="lede">An AI agent writes a feature in half an hour. Getting that feature safely to production takes a process. This is the AI development process we arrived at, drawn as a BPMN diagram: what each step does, why we keep it, and how one real feature went through it, with the time, the cost and the tests that failed.</p>
+<p class="meta"><span>12 min read · 3 animations · config emulator</span><span>14 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#the-whole-process-in-half-a-minute">The whole process in half a minute</a></li><li><a href="#how-to-read-the-bpmn-diagram">How to read the BPMN diagram</a></li><li><a href="#try-the-ai-workflow-with-your-settings">Try the AI workflow with your settings</a></li><li><a href="#1-plan-agree-before-the-code-exists">1. Plan: agree before the code exists</a></li><li><a href="#2-code-built-shown-and-accepted">2. Code: built, shown and accepted</a></li><li><a href="#3-and-4-pull-request-and-ai-code-review-until-nothing-is-open">3 and 4. Pull request and AI code review: until nothing is open</a></li><li><a href="#5-sync-the-branch-keeps-up-with-the-team">5. Sync: the branch keeps up with the team</a></li><li><a href="#preview-and-qa-the-step-that-paid-for-itself">Preview and QA: the step that paid for itself</a></li><li><a href="#merge-and-release-human-in-the-loop-a-script-acts">Merge and release: human in the loop, a script acts</a></li><li><a href="#6-and-7-epilogue-and-retrospective-the-process-learns">6 and 7. Epilogue and retrospective: the process learns</a></li><li><a href="#what-else-the-process-can-do">What else the process can do</a></li><li><a href="#what-we-changed-on-the-way">What we changed on the way</a></li><li><a href="#take-it-for-your-team">Take it for your team</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="the-whole-process-in-half-a-minute">The whole process in half a minute</h2>
+<p>A process you can see is a process you can manage. This is our whole AI SDLC on one process map, from the issue to production. Below, a real feature goes through it. It was an app that installs on a phone, works in five languages and opens with no network. It started at 20:25. At 10:05 the next morning it was in production, with its tests green.</p>
+<figure class="map">
+  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/glance.jpg" aria-label="The cycle at a glance with a real feature played over it: plan, code, pull request, review, a preview that fails and goes back to review, then merge, production and the epilogue">
+    <source src="../media/process/glance.mp4" type="video/mp4">
+  </video>
+  <figcaption>SClaude plays this from the feature's own record. The clock shows how long the feature stood on each step, the night included. The dollars are what Claude Code counted for it. Look at the red line: the preview failed, and the feature went back.</figcaption>
+</figure>
+<table>
+  <thead><tr><th>Step</th><th>Time on it</th><th>Cost</th><th>What happened</th></tr></thead>
+  <tbody>
+    <tr><td>Plan</td><td>5 min</td><td>$1.65</td><td>A plan with 21 acceptance criteria</td></tr>
+    <tr><td>Code</td><td>36 min</td><td>$10.05</td><td>Built, tested and accepted</td></tr>
+    <tr><td>Pull request</td><td>2 min</td><td>$0.34</td><td>Opened with the criteria in it</td></tr>
+    <tr><td>Review</td><td>12 h 16 min, with the night</td><td>$35.61</td><td>19 rounds, 46 findings: 42 fixed, 4 declined</td></tr>
+    <tr><td>Preview</td><td>4 min, and 10 min for the fix</td><td>$1.21</td><td>Tests failed, one fix, tests passed</td></tr>
+    <tr><td>Merge</td><td>11 min</td><td>–</td><td>Waited for a person's yes</td></tr>
+    <tr><td>Production</td><td>1 min</td><td>–</td><td>Released, tests passed</td></tr>
+    <tr><td>Epilogue</td><td>1 min</td><td>$0.29</td><td>The result written into the issue</td></tr>
+  </tbody>
+</table>
+<p>The total is $49.15. The code itself took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve.</p>
+<p><a class="btn btn-primary deck-open" href="#try-the-ai-workflow-with-your-settings">Try it with your settings ↓</a> <a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
+
+<h2 id="how-to-read-the-bpmn-diagram">How to read the BPMN diagram</h2>
+<p>You do not need to know BPMN. It is a standard way to draw who does what, and in which order: a flow diagram with a lane for each participant. The lanes here are columns: you, QA, the script (SClaude), a Claude session, GitHub. Work moves down.</p>
+<ul>
+  <li><strong>Purple</strong> is a Claude session. The model works here, and tokens are spent here.</li>
+  <li><strong>Green</strong> is the script. It does the same thing every time and costs no tokens.</li>
+  <li><strong>Red blocks</strong> are people. <strong>Yellow blocks</strong> are checks and choices.</li>
+  <li><strong>Red dashed lines</strong> go back. There are many of them, and they matter most: they say what happens when something goes wrong.</li>
+  <li>The letters are small maps of their own: <strong>S</strong> checks the main branch, <strong>R</strong> runs the tests, <strong>F</strong> reads what got in the session's way, <strong>W</strong> may improve SClaude itself.</li>
+</ul>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/hover.png" alt="The process map with the pointer on the plan step: its arrows are lit, the rest is faded, and a note says which model runs it, what it does and which command leads to it" width="2116" height="1304" loading="lazy"></div>
+  <figcaption>Point at any block and the map explains it: what runs there, on which model, and which commands lead to it.</figcaption>
+</figure>
+<p>The colours show the main idea of the process: AI agents write and review, a script runs the quality gates. <strong>The model does the work that needs judgment. The script owns the path.</strong> We tried it the other way, and a model that runs the process invents new statuses and ignores the options it was given. <a href="orchestrator-vs-agent-swarm.html">The approaches compared</a> tells that story.</p>
+
+<h2 id="try-the-ai-workflow-with-your-settings">Try the AI workflow with your settings</h2>
+<p>Teams work in different ways, so the AI development workflow is not the same for everyone. Choose a case or change any setting, and see what your process would look like. It is the same map SClaude would draw for your project.</p>
+<div class="emu" data-maps="../presentations/process_configs.json"><p>The emulator needs JavaScript. <a href="../presentations/bpmn_diagrams.html">The full map</a> shows the process with every step on.</p></div>
+<script src="../process-emulator.js" defer></script>
+<p>Some things do not change, whatever you choose. The plan comes before the code, and the checks come before the merge. Auto mode removes the questions, not the tests.</p>
+
+<h2 id="1-plan-agree-before-the-code-exists">1. Plan: agree before the code exists</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-plan.png" alt="The start of the map: sclaude new leads to the plan session, the plan goes to a person, corrections go back, an approved plan goes on" width="1478" height="478" loading="lazy"></div>
+  <figcaption>Corrections go back to the plan as many times as you need. Only an approved plan goes on.</figcaption>
+</figure>
+<p><strong>Why it is there.</strong> A wrong idea costs a sentence to fix in a plan and a day to fix in code. An AI agent never says "I did not understand the task". It fills the gaps with guesses and builds them well.</p>
+<p><strong>What happens.</strong> You pick an issue. The script makes a separate copy of the code for this feature, with its own address and, where the project has one, its own database. So several features can run at once and not break each other. Then Claude reads the issue and says what it understood. You correct it, and only then it plans.</p>
+<p>The plan ends with acceptance criteria: a numbered list of things a person can check on the running product without reading code. Every later step uses this list. The code is written to it, the review reads against it, and QA ticks it.</p>
+<p><strong>What closes the step:</strong> a plan you approved. During this step Claude cannot write code. A hook refuses it, however sure the model is.</p>
+
+<h2 id="2-code-built-shown-and-accepted">2. Code: built, shown and accepted</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-code.png" alt="The code step on the map: the session shows its work to a person, a no goes back to the session, a yes goes on" width="1478" height="312" loading="lazy"></div>
+  <figcaption>The person looks at the working feature here, before anything is spent on review.</figcaption>
+</figure>
+<p><strong>Why it is there.</strong> "Done" from a model is a claim, not a result. So the step needs two proofs: the tests pass, and a person accepts what they see.</p>
+<p><strong>What happens.</strong> A fresh session builds the feature from the approved plan. It starts clean, so the discussion from planning does not cost tokens or confuse it. It checks its own work in a real browser. Then it records a demo: a short video for each scenario, with captions. You watch, and you accept or say what is wrong.</p>
+<figure>
+  <img src="../media/notes/demo-point.jpg" alt="A page of a recorded demo: the video of a scenario on a phone with its steps beside it, what to look at and why, and links to take over at any step" width="1146" height="974" loading="lazy">
+  <figcaption>The demo of the feature from the animation, one scenario on a phone. Each step has a link that opens the product at that moment, so you can go on by hand. The product's name is hidden.</figcaption>
+</figure>
+<p><strong>Why the acceptance comes before the review.</strong> We had it the other way for large features. The person saw the result late, made one big remark, and a paid review of the old code went into the bin. Now the person looks first.</p>
+<p><strong>What closes the step:</strong> your yes and green tests. Both, not one of them.</p>
+
+<h2 id="3-and-4-pull-request-and-ai-code-review-until-nothing-is-open">3 and 4. Pull request and AI code review: until nothing is open</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-review.png" alt="The pull request and review steps: the review posts findings, the session pushes fixes, and the loop goes on until nothing is open and the tests are green" width="1572" height="528" loading="lazy"></div>
+  <figcaption>The review and the fixing session are two different sessions. The session that wrote the code never reviews it.</figcaption>
+</figure>
+<p><strong>Why the pull request is a step.</strong> This is the moment to update the manuals and hand the criteria to QA. When nobody owns that work, it is the first thing a team skips. It is simple, so a cheaper model does it: 34 cents here.</p>
+<p><strong>Why the review is a step.</strong> Code is now written faster than people can read it. A review by a separate session finds what the author missed, and it never gets tired.</p>
+<p><strong>What happens.</strong> The review reads the change and posts findings. A session fixes them or explains why not. The review reads the fixes. Round after round, until nothing is left open. The next animation shows the same feature on the full map, with 19 such rounds. You can leave the rounds to go on by themselves and step away.</p>
+<figure class="map">
+  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/whole.jpg" aria-label="The same feature played over the whole process map: the review and the fixing session take turns nineteen times, then the preview fails once, and the feature goes on to the merge and production">
+    <source src="../media/process/whole.mp4" type="video/mp4">
+  </video>
+  <figcaption>The same feature on the whole map. The review rounds are played faster than the rest. Count the visits in the corner of each block: ×19.</figcaption>
+</figure>
+<p><strong>How it knows when to stop.</strong> An AI review can always find one more thing. So each finding is marked: important, minor, or older than this change. In this feature 12 of the 46 were important and 30 were minor. You can end the search with one key, at the computer or on the phone. SClaude draws every review as a map, so you can see when the rounds stop paying. <a href="ai-review-that-knows-when-to-stop.html">AI review that knows when to stop</a> shows how to read it.</p>
+<p><strong>What closes the step:</strong> no open finding, and the tests green again.</p>
+
+<h2 id="5-sync-the-branch-keeps-up-with-the-team">5. Sync: the branch keeps up with the team</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/map-sync.png" alt="The sync map: main is checked before each step; a clean merge goes in without asking, a conflict goes to a session that resolves it" width="1040" height="1002" loading="lazy" style="max-width:520px"></div>
+  <figcaption>The map behind every letter S. Most of the time it takes the left way, and nobody notices it.</figcaption>
+</figure>
+<p><strong>Why it is there.</strong> While your feature is being built, others merge theirs. If you find the conflict on the last day, everything you checked was checked on old code.</p>
+<p><strong>What happens.</strong> Before each step the script merges the latest main branch into the feature. It asks nobody and spends no tokens. Only a real conflict opens a session, on a cheaper model. If the resolved conflict changed the product, the preview, its tests and QA run again, because the code they passed is not the same code any more.</p>
+
+<h2 id="preview-and-qa-the-step-that-paid-for-itself">Preview and QA: the step that paid for itself</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-qa.png" alt="The preview and QA on the map: green tests lead to QA, red tests go back to the review step, QA can accept or send the feature back" width="2064" height="564" loading="lazy"></div>
+  <figcaption>Two checks, and each one can send the feature back.</figcaption>
+</figure>
+<p><strong>Why it is there.</strong> A product that works on the developer's machine can still fail on a server. The feature in the animation is a good example. It had passed 19 rounds of review, and all its local tests were green. Then the script put it on a preview server and ran the tests there. They failed in under a minute.</p>
+<figure class="map">
+  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/red-preview.jpg" aria-label="The regression map played: the preview tests fail, a fixing session works for ten minutes, and step 4 is opened again">
+    <source src="../media/process/red-preview.mp4" type="video/mp4">
+  </video>
+  <figcaption>The map behind the letter R, at that moment. The tests run twice, because a red test is often just an unstable one. Red again, so a session gets the failing log and fixes the cause.</figcaption>
+</figure>
+<p>The bug was real. On the server, every new version of the app had the same version label. A phone that had the app installed would have kept its old offline pages after every release. On the developer's machine the label was always right, so neither the review nor the local tests saw it. The fix took 10 minutes and $1.21. After a release, the same bug would have reached every user who had installed the app. (Two other red tests were false alarms about a toolbar the hosting adds to previews. The session taught the test to skip it.)</p>
+<p><strong>Then a person checks.</strong> QA opens the preview, goes through the criteria and ticks them in the issue. If something is wrong, they write it in their own words and move the issue back. Their words open the review step again. The product in the animation has no QA column, so its map has no QA block: each project's map shows only the steps that project runs.</p>
+<p><strong>What closes the step:</strong> green tests on the preview, and QA's word where there is a QA.</p>
+
+<h2 id="merge-and-release-human-in-the-loop-a-script-acts">Merge and release: human in the loop, a script acts</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-ship.png" alt="The merge and production on the map: production is tested after the release, and red tests send the feature back with the release rolled back" width="2064" height="532" loading="lazy"></div>
+  <figcaption>No Claude session stands on this part of the map. That is on purpose.</figcaption>
+</figure>
+<p><strong>Why it is there.</strong> These are the two actions that are hardest to undo. So a model does neither of them. A person says yes, and the script does the work the same way every time. A hook refuses a merge or a push to main from any Claude session.</p>
+<p><strong>What happens.</strong> You see the criteria, the tests and the findings in one place, and you merge. The question also reaches your phone. After the release the tests run once more, on production. If they fail, the script puts the previous release back first (on Vercel it does this by itself), and only then does anyone start fixing. If somebody else released in the meantime, it does not touch their release. It stops and asks you.</p>
+<p><strong>What you can change.</strong> A project can let the script merge and release without asking. In our example the release was set that way, and the merge waited for a person. The tests run in both cases.</p>
+
+<h2 id="6-and-7-epilogue-and-retrospective-the-process-learns">6 and 7. Epilogue and retrospective: the process learns</h2>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/step-learn.png" alt="The end of the map: the epilogue writes the status into the issues, the retrospective may send a fix back to the pull request step, then the clean-up" width="1572" height="602" loading="lazy"></div>
+  <figcaption>If the retrospective finds missed work, it goes back to step 3 and through the same checks.</figcaption>
+</figure>
+<p><strong>Why the epilogue is there.</strong> The owner asks "is it live?", and nobody should have to look for the answer. A short session writes the result into the issue and into every issue above it. An epic then shows where it stands.</p>
+<p><strong>Why the retrospective is there.</strong> Without it, the team pays for the same mistake in every feature. A session reads the record of the whole run and answers three questions. What was missed? What could you do better? What could the tool do better?</p>
+<p><strong>The smaller loop, after each step.</strong> Strict rules sometimes block honest work. When a hook refuses something, the refusal goes into a log. After the step a short review reads the log. It removes the rule that was in the way, keeps the one that was right, or puts the question off for a month to see if it comes back.</p>
+<figure class="map">
+  <div class="map-box"><a href="../media/process/map-friction.png"><img src="../media/process/map-friction.png" alt="The friction review map: a refusal goes into a log, a review reads it, a person approves its plan, and each entry is lifted, kept, fixed or put off for a month" width="2624" height="2046" loading="lazy"></a></div>
+  <figcaption>The map behind the letter F. Rules start strict and are loosened on evidence, with a person's yes. Click to enlarge.</figcaption>
+</figure>
+
+<h2 id="what-else-the-process-can-do">What else the process can do</h2>
+<h3>Build a big feature in parts</h3>
+<p>A feature of ten thousand lines does not fit into one session. SClaude builds it part by part and shows you each part as soon as it is ready. It is still one plan, one acceptance and one release. <a href="big-features-in-parts.html">Big features in parts</a> tells how we got there on the third try.</p>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/map-parts.png" alt="The map of a feature built in parts: each part is coded and shown, then the whole is checked and accepted, and the parts become one branch" width="1080" height="1626" loading="lazy" style="max-width:560px"></div>
+  <figcaption>Parts are for building and showing. The feature goes to production whole.</figcaption>
+</figure>
+<h3>Work through the backlog without you</h3>
+<p>In auto mode SClaude takes the open issues one after another. It orders them by what depends on what, shows you the queue once, and takes each issue through the same cycle. The tests still decide. What it cannot settle waits for you.</p>
+<h3>Continue from where it stopped</h3>
+<p>A closed laptop, a lost connection or a usage limit does not lose the work. The script keeps each feature's place outside the model's memory. The next command continues the same conversation.</p>
+<h3>Tell you what you can do right now</h3>
+<p>Each feature has its own copy of the map. It shows where the feature stands, what each step cost, and which actions are open at this moment. Nobody has to remember the commands.</p>
+<figure class="map">
+  <div class="map-box"><img src="../media/process/live.png" alt="A feature's own map: time and cost on each step, and a panel with where the feature stands and the actions open now, each with its command" width="1398" height="1158" loading="lazy"></div>
+  <figcaption>The same feature the next day: the time and the cost on each step, and what can be done now. The feature's name is replaced with &lt;name&gt;.</figcaption>
+</figure>
+<h3>Show the numbers</h3>
+<p>The record that plays the animations also feeds the metrics: lead time, failed releases, cost per feature, how often a person had to step in. Nobody fills in a form. <a href="dora-metrics.html">DORA metrics</a> explains which numbers to watch.</p>
+
+<h2 id="what-we-changed-on-the-way">What we changed on the way</h2>
+<p>We did not draw this map first and then build it. Most of the red lines are there because something went wrong once. A few examples:</p>
+<table>
+  <thead><tr><th>What went wrong</th><th>What is on the map now</th></tr></thead>
+  <tbody>
+    <tr><td>A large remark from the person came after the review and made the review useless</td><td>The demo and the acceptance come before the review</td></tr>
+    <tr><td>Each part of a big feature had its own pull request, and fixing the first one made the next ones out of date</td><td>One pull request for the whole feature, read in blocks by behaviour</td></tr>
+    <tr><td>A manual step for after the release was written in a report and forgotten</td><td>The plan has a section for it, and the script reads it out when the release is live</td></tr>
+    <tr><td>A useful rule was lost because only one developer knew it</td><td>The friction review and the retrospective write it into the shared rules</td></tr>
+  </tbody>
+</table>
+<p>The map cannot fall behind the code. It is drawn from a model that our tests compare with the program: a new step or command that is not on the map fails the tests. That is why we can show it to you as it is.</p>
+
+<h2 id="take-it-for-your-team">Take it for your team</h2>
+<p>You can start with the idea alone. Draw your own AI development process with the same three questions for each step. Why is it there? What proves it is done? Where does the work go if it fails? A step with no answer to the first question can go. A step with no answer to the third is where features get stuck.</p>
+<p>Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where, and the map redraws itself for that.</p>
+<p><a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
+<p>The full map has every lane, every way back and every command, and it prints on A4. <a href="process-map.html">The process map page</a> says what is on it. <a href="../roadmap.html">Your roadmap</a> shows how to bring such a process to a team in 13 weeks.</p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>What does an AI software development process look like?</summary><p>A plan with acceptance criteria, code, a pull request, an AI code review, a preview with tests and QA, a merge, a release and a retrospective. AI agents do the work inside the steps. A person approves the plan, the finished work, the merge and the release. The process map on this page shows all of it, with every way back.</p></details>
+<details class="faq"><summary>Is this an AI SDLC, an ASDLC or an ADLC?</summary><p>The names mean almost the same thing: a development life cycle where AI agents take part in every step. <a href="ai-sdlc.html">AI SDLC</a> is the common one. ASDLC is short for agentic SDLC. ADLC usually means agentic development life cycle, and AWS calls its own method AI-DLC. Teams draw it in different ways. This page shows one working example as a BPMN process map.</p></details>
+<details class="faq"><summary>Is this process too heavy for a small change?</summary><p>It gets shorter by itself. A change that touches only documents or CI settings skips the local tests, the preview, QA and production. It goes through the pull request, the review and the merge. A small product change goes the whole way, but each step is short.</p></details>
+<details class="faq"><summary>How many times does a person have to step in?</summary><p>At four points by default, plus QA: you approve the plan, accept the work, and say yes to the merge and then to the release. A project can hand some of these to the script. Everything else runs by itself and calls you only when it cannot go on.</p></details>
+<details class="faq"><summary>Why is a script in charge and not an agent?</summary><p>The order of the steps and the checks between them follow fixed rules. A script follows fixed rules every time and costs no tokens. A model is better used where judgment is needed: the plan, the code and the review.</p></details>
+<details class="faq"><summary>Was 12 hours of review worth it?</summary><p>Most of that time is the night, when one session waited until morning. The review passes themselves took about 36 minutes in total. They led to 42 fixes, 11 of them for important findings. You can stop the rounds earlier with one key if the findings become minor.</p></details>
+<details class="faq"><summary>Can I use this map for my own project?</summary><p>Yes. SClaude is open source under the MIT licence. Once it runs in your repository, it draws the map for your settings, and each feature gets its own live copy.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="process-map.html"><small>Decks · Interactive map · <time datetime="2026-10-26">26 Oct 2026</time></small><h3>The process map</h3><p>SClaude&#x27;s whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.</p></a><a class="mcard" href="claude-code-sdlc.html"><small>Approach · 14 min read · 2 videos, 14 min · <time datetime="2026-12-08">8 Dec 2026</time></small><h3>Claude Code SDLC</h3><p>What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.</p></a><a class="mcard" href="ai-review-that-knows-when-to-stop.html"><small>Notes · 11 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3>AI review that knows when to stop</h3><p>Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.</p></a><a class="mcard" href="orchestrator-vs-agent-swarm.html"><small>Approach · 12 min read · <time datetime="2026-12-10">10 Dec 2026</time></small><h3>Comparing AI SDLC approaches</h3><p>Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.</p></a></div></div>
+</div>
+</main>
+</div>
+<script src="../sections.js" defer></script>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=5913ab01" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

@@ -188,6 +188,14 @@ with tempfile.TemporaryDirectory() as wt:
         SCLAUDE_ABOUT="preview" session_runs "$f" demo open d3333333
         SCLAUDE_ABOUT="preview" session_runs "$f" demo finish d3333333
     ''')
+    # Rows go by the second they began, and a quick machine writes all three
+    # in one: each gets a minute of its own.
+    with open(path) as fh:
+        data = json.load(fh)
+    for minute, run in enumerate(data["demo"]["runs"]):
+        run["started"] = "2027-01-01T10:%02d:00+00:00" % minute
+    with open(path, "w") as fh:
+        json.dump(data, fh)
     demo_rows = [r.split("|")[1].strip() for r in render(path) if "demo" in r.split("|")[1]]
     check("demo rows: a part's demo by its part, a refresh apart, each counted among its own",
           demo_rows, ["part demo · part 1", "part demo · part 2", "demo refresh"])

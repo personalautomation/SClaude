@@ -90,7 +90,7 @@ means exactly what it says.
 | `keepawake/phone_access.py` | the phone's way in: tailscale serve and funnel, the gate |
 | `keepawake/services.py` | Chrome's debugging port, code-server, the features' dev servers |
 | `keepawake/shell.py` | running commands: the PATH a unit lacks, the one wrapper |
-| `keepawake/i18n.py` | the bot's strings in Russian and English |
+| `keepawake/i18n.py` | the bot's strings in each of its languages |
 | `keepawake/docs.py` | the docs the bot prints on a button |
 | `bin/code-server-start` | opens the repository chosen in the bot |
 | `bin/code-server-proxy` | the localhost forward on Linux and WSL, address from code-server's config |

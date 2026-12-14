@@ -47,6 +47,11 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   path under `docs/`), `"artAlt"` and `"artSize": [width, height]` in the
   fragment's header. The header then keeps to one screen, and the picture
   goes under the text on a narrow one (`.phero.has-art` in `pages.css`).
+- `<div class="emu" data-maps="…/presentations/process_configs.json">` with
+  `<script src="../process-emulator.js" defer>` after it — the config emulator:
+  a project's settings, and the process map they draw. The maps are built with
+  the process map, by `docs/presentations/build.py` (`process_configs.py`);
+  the paragraph inside the block is what shows without JavaScript.
 - `<h2>` opens a section, `<h3>` a sub-section. Plain `p`, `ul`, `ol`,
   `table` (with `thead`), `pre><code`, `code`, `strong`, `em`, `a`.
 - `<aside class="in-sclaude"><h4>In SClaude</h4><p>…</p></aside>` — how
@@ -56,6 +61,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   — a picture or a video; SClaude's screens are in `docs/presentations/src/img/`,
   `docs/media/` and `docs/media/notes/`. Nothing in a picture may name a
   product's details (a pull-request number, a file path): cut it out first.
+  Nor may it show Cyrillic or a screen in Russian (CLAUDE.md, "Nothing in
+  Russian where a reader looks"): choose another moment.
 - `<iframe class="deck-frame" src="../presentations/<deck>.html" …>` and
   `<a class="btn btn-primary deck-open" …>` — a deck's page.
 - `<ol class="steps"><li><b>Title</b><span>text</span></li>…</ol>` —

@@ -771,8 +771,8 @@ the chat — in the feature's topic when it is about a feature — and what only
 shows something leaves nothing. sclaude's questions stay in the chat as buttons,
 and an answered one becomes its answer. Without phone access `/menu` in the chat
 keeps what works without it: the hold, and turning access on; the command list
-follows. It answers in Russian to a Russian Telegram client and in English to
-everyone else.
+follows. It answers in the language of your Telegram app where it has that language,
+and in English to everyone else.
 
 **Answering sclaude from the phone.** Every question sclaude asks goes to the
 terminal and to the bot at once, and whichever you answer first counts. Start a

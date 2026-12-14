@@ -15,7 +15,7 @@ import process_model
 # --- the map a project's config draws ---------------------------------------
 #
 # A project's map shows its own cycle, not every one sclaude can run: the
-# review on CI or on this machine, QA on a board or none, a merge by a
+# review or none, QA on a board or none, a merge by a
 # person or by sclaude. The model above holds them all; for_config takes out
 # what a config does not run (NEEDS), carries the flow past a block taken
 # out (PASS), and puts in the words a setting changes (VARIANTS). A block or
@@ -25,6 +25,9 @@ import process_model
 # values), or a list of them of which any will do. An arrow named here is not carried past a block taken out — it
 # is one way of a choice, and the choice drops it.
 NEEDS = {
+    # Auto mode answers the two gates of a feature itself: the plan is taken as
+    # approved, step 2 closes without the Accept question.
+    **{key: ("auto.run", {False}) for key in ("approve", "works", "o_approve", "o_works")},
     # The review, wherever it runs: the same arrows for every setting; with
     # review off it is taken out and the flow carried past it (PASS).
     "review_run": ("review", {"github", "local", "github-local"}),
@@ -49,6 +52,7 @@ NEEDS = {
     ("review_close", "R"): ("regression.local", {True}),
     ("preview", "R"): ("regression.preview", {True}),
     ("prod", "R"): ("regression.prod", {True}),
+    ("o_prod", "o_review"): ("ship", {"ask", "auto"}),
     "reg_local": ("regression.local", {True}),
     "fix_local": ("regression.local", {True}),
     "preview_ok": ("regression.preview", {True}),
@@ -60,7 +64,7 @@ NEEDS = {
     "in_qa": ("board.qa", {True}),
     "qa_check": ("board.done", {True}),
     "qa_verdict": ("board.verdict", {True}),
-    "merge": ("merge", {"both", "auto"}),
+    "merge": ("merge", {"both", "auto", "auto-asked"}),
     "o_ghreview": ("review", {"github", "local", "github-local"}),
     "o_qa": ("board.done", {True}),
     # ship: off never deploys: the yes and what follows it go.
@@ -70,6 +74,7 @@ NEEDS = {
     # and the hand-off go, and the review's close leads to the merge; the
     # ways back to a preview go with it.
     **{key: ("hosting.preview", {True}) for key in (
+        "epi_preview", "o_epi_preview",
         "preview", "handoff", "o_preview", ("qa_verdict", "preview"), ("handoff", "preview"),
         ("merge_wait", "preview"), ("o_qa", "o_preview"), ("o_merge", "o_preview"))},
 }
@@ -77,6 +82,7 @@ NEEDS = {
 # Where the flow goes on when a block is taken out: an arrow into it is
 # carried to this one, and on down the chain while that one is out too.
 PASS = {
+    "approve": "plan_check", "works": "pr", "o_approve": "o_code", "o_works": "o_pr",
     "review_run": "review_close",
     "reg_local": "pr", "preview_ok": "in_qa", "in_qa": "qa_check",
     "qa_check": "qa_verdict", "qa_verdict": "handoff", "prod_ok": "epilogue",
@@ -92,9 +98,12 @@ PASS = {
 VARIANTS = {
     "merge": [("merge", {"auto"}, {
         "lane": "sclaude", "row": 22.5, "title": "Merged by sclaude",
-        "text": "merge: auto — once QA passed and GitHub says the way is clear",
-        "details": "With merge set to auto, sclaude merges the pull request itself once QA passed and GitHub says the way is clear; a red check of the merge with main holds it until the branch or main moves."}),
-              ("merge", {"both"}, {"text": "offered here once QA passed, or merge it on GitHub"})],
+        "text": "merge: auto — once the gates before it passed and GitHub says the way is clear",
+        "details": "With merge set to auto, sclaude merges the pull request itself once the gates before it passed and GitHub says the way is clear; a red check of the merge with main holds it until the branch or main moves."}),
+              ("merge", {"auto-asked"}, {
+        "text": "merge: auto, but no QA passed it — so it is asked",
+        "details": "Merge is set to auto, but nothing says QA passed the feature: there is no Done column on a board, and qa is not auto. So sclaude asks you before it merges, once the gates before it passed and GitHub says the way is clear."}),
+              ("merge", {"both"}, {"text": "offered here once the gates before it passed, or merge it on GitHub"})],
     "handoff": [("merge", {"auto"}, {
         "text": "ready for review, a summary; stays with its author for sclaude to merge",
         "details": "The draft is marked ready and a summary of what the merge rests on is posted: the preview, QA's verdict, the criteria, the review's findings, the checks. With merge set to auto it stays in its column and with its author: sclaude merges it next, and a merge that does not go through is the author's to finish."})],
@@ -102,33 +111,38 @@ VARIANTS = {
         "text": "merge it on GitHub; polled every 30 s, main checked every 2 min"})],
     "qa_check": [("qa", {"auto"}, {
         "lane": "sclaude", "title": "Skip QA?",
-        "text": "qa: auto — moved to Done once the preview regression is green",
-        "details": "With qa set to auto, sclaude moves the issue to Done itself once the preview regression is green; a person can still hand it back from the board."}),
+        "text": "qa: auto — moved to Done once the preview is up and its tests, if any, are green",
+        "details": "With qa set to auto, sclaude moves the issue to Done itself once the preview is up and its tests, if any, are green; a person can still hand it back from the board."}),
                  ("qa", {"both"}, {
         "text": "on the preview, ticking them in the issue — or a key in sclaude's wait"}),
                  ("qa", {"auto-own"}, {
         "text": "the issue's author, on the preview — sclaude, when that is you",
-        "details": "With qa set to auto-own, an issue opened by the GitHub account sclaude runs as — the person working on it — is moved to Done by sclaude once the preview regression is green, as with auto; anybody else's issue waits for its author's check on the board, as with github."})],
+        "details": "With qa set to auto-own, an issue opened by the GitHub account sclaude runs as — the person working on it — is moved to Done by sclaude, as with auto; anybody else's issue waits for its author's check on the board, as with github."})],
     "prepare": [("database.local", {False}, {
         "text": "worktree from origin/main, branch feat/<slug>, its own dev server"})],
     # Keys in a vault or the product's workflow (secrets.via, secret_ops.py):
     # the hosting is asked for typed operations, never run here with a key.
-    "preview": [("secrets.via", {True}, {
+    # A stage with no suite comes first: the words below all speak of one.
+    "preview": [("regression.preview", {False}, {
+        "text": "deployed (three tries); no suite runs against it",
+        "details": "Deploys the feature to a preview (up to three tries), the branch's migrations applied there. No suite runs against it. A deploy that fails three times goes to the fixing session, the command that failed named, and deploys again; after two such sessions it is yours."}),
+                ("secrets.via", {True}, {
         "text": "the committed tree sent up through the vault or workflow, the preview regression run against it",
         "details": "This product's keys are in a vault or its GitHub Actions (secrets.via): the feature's commit goes up through it as data (deploy-preview), up to three tries, and the branch's migrations go onto the preview's database by the typed db-push, applied by the trusted side's own CLI from supabase/migrations; a product's own applyPreview, or migrations kept elsewhere, are not run — said, and the preview runs without the branch's schema. A product's own deploy.preview runs here without the keys, said before it runs. Then the preview regression runs against the deployment. An unchanged tree already green is not deployed again, nor, once merged, one whose preview QA accepted. A deploy that fails three times goes to the fixing session as a red run does — the command that failed named — and deploys again; after two such sessions it is yours."})],
-    "prod": [("secrets.protected", {"actions"}, {
+    "prod": [("regression.prod", {False}, {
+        "text": "the migrations if there are any, then the deploy; no suite runs there",
+        "details": "The branch's migrations go up if it has any, then the deploy. No suite runs against production. A ship that fails reopens step 4 at once, its session told which command failed. As the pass ends, it says what the plan's After the deploy section leaves the person to run by hand, once a feature."}),
+             ("secrets.protected", {"actions"}, {
         "text": "the typed db-push, deploy-prod of main's head in the product's Actions — a reviewer's approval waited for there — then the production regression",
         "details": "This product's production keys are in its GitHub Actions (secrets.via): the branch's migrations go up by the typed db-push and the deploy by deploy-prod, each a run of the product's ship workflow on the protected branch, which deploys that branch's head itself and refuses when it is not the commit sclaude names. Where the production environment asks for a reviewer, the run waits for one: sclaude says so in the terminal with the run's link, GitHub's app asks the reviewer, and sclaude polls the run up to an hour. A product's own promote, or migrations outside supabase/migrations, are not run — said. Then the production regression runs against production. A ship that fails reopens step 4 at once, its session told which command failed. As the pass ends, it says what the plan's After the deploy section leaves the person to run by hand, once a feature."}),
              ("secrets.via", {True}, {
         "text": "the typed db-push, deploy-prod of main's head through the vault, then the production regression",
         "details": "This product's keys are in a vault (secrets.via): the branch's migrations go up by the typed db-push and the deploy by deploy-prod; the vault deploys the protected branch's head from its own clone and refuses when it is not the commit sclaude names. A product's own promote, or migrations outside supabase/migrations, are not run — said; a product's own deploy.prod runs here without the keys, said before it runs. Then the production regression runs against production. A ship that fails reopens step 4 at once, its session told which command failed. As the pass ends, it says what the plan's After the deploy section leaves the person to run by hand, once a feature."}),
              ("database.promote", {False}, {
-        "text": "vercel --prod, then the production regression"})],
+        "text": "the deploy, then the production regression"})],
     "rollback": [("secrets.via", {True}, {
         "text": "the typed rollback through the vault or workflow, the down blocks, a check, the incident on the issue",
         "details": "This product's keys are in a vault or its GitHub Actions (secrets.via): the rollback is the typed rollback operation to the recorded deployment — through Actions a run that may wait for production's reviewer — and its status a listed read, the wait counted by the clock. Then the migrations' down blocks only when every one is runnable, a check that the old release serves, and an incident comment on the issue; the schema snapshot is not regenerated, its command needing the keys."})],
-    "o_ghreview": [("review", {"local"}, {
-        "lane": "sclaude", "title": "Local review", "text": "passes on this machine"})],
     "o_qa": [("qa", {"auto"}, {"lane": "sclaude", "title": "QA: auto", "text": "accepted when the preview is green"}),
              ("qa", {"auto-own"}, {"text": "by the issue's author; by sclaude when that is you"})],
     # The demo for QA is recorded only where a person does QA; with qa: auto
@@ -177,7 +191,7 @@ VARIANTS = {
              ("ship", {"off"}, {
         "title": "Not shipped from here",
         "text": "ship: off — the issue closes as merged and accepted",
-        "details": "With ship set to off, sclaude never deploys production: once the merge is in the issue closes as merged and accepted, and the epilogue and the clean-up follow. Shipping is cd <repo> && git pull --ff-only && vercel --prod, by hand."}),
+        "details": "With ship set to off, sclaude never deploys production: once the merge is in the issue closes as merged and accepted, and the epilogue and the clean-up follow. Shipping is the product's deploy command (vercel --prod on Vercel), run by hand from the repository on an up-to-date main."}),
              ("secrets.via", {True}, {
         "details": "Asked once the merge is in. The deployment production runs now is recorded first, for a rollback. A no closes the issue as declined and goes on to the epilogue; this product's keys are in a vault or its GitHub Actions (secrets.via), so shipping later is the next feature shipped, or the hosting's dashboard, and what the plan's After the deploy section leaves the person is said then and there. No answer at all closes nothing: the feature stays here, and it is asked again at the next sclaude <feature>."})],
     "r_preview": [("previewRegression", {"smoke"}, {
@@ -190,6 +204,7 @@ VARIANTS = {
         "text": "on the way in and after each session: threads, red or running checks",
         "details": 'Step 4 opens on this gate, and every session of it ends on it. On the way in, before any session, it asks more: a person\'s comment anywhere on the pull request is open too, and a pull request it cannot read opens a session; with nothing open and nothing waiting for a session (one interrupted, a review sent back) the step closes with no session at all. Leaving step 4 closes it only when nothing is open — no unresolved thread, no running or red check. A pull request merged or closed meanwhile does not hold it, nor does one GitHub does not answer about (a polish round still owed goes first): the step closes saying which. Nor does a head the review in Actions skipped on purpose (a no-review label you put on, the workflow\'s own not-reviewed, review: off), or one nothing in Actions reviews at all under review: github (no review workflow): the step closes saying it was not reviewed, with no session and no polish round; a skip by the no-review label sclaude put on for a review not GitHub\'s is taken off and not taken as one — under github-local that head is reviewed here, under github step 4 stops until it is. Otherwise sclaude waits and what is open goes back to a session without a question; [s] or ⏭ makes the next session the last for new findings. Nothing left open on a head the review read: one polish round goes to a fresh session before the step closes, /simplify over what changed since step 2\'s own (the whole pull request when that point is not known) — once a feature, with simplify: on, and none when nothing changed since (one declined at [g]\'s ceiling is owed again by a later step 4); read in blocks, at the last one only; none once the search was ended, nor on a head let go unreviewed, nor on a merged or closed pull request; it goes back to a session the way open work does — held the same if you left the last session — and the gate after its session counts it taken, its push reviewed like any. A session you left yourself (/exit, Ctrl-C) with [g] off holds step 4 open until the next sclaude <name>. A session sclaude closed on its done marker — the review is waited for, or run here, only after it — goes back by whose work is open: threads from before it, or a red check, to the same session; only new ones to the same session while its context is under 40% and its last request under 55 minutes old, else to a fresh one. With [g] on the rounds go on even then (30 a step 4, then it asks), a pass that did not complete — it did not run, or its answer was refused — is tried again ten times with growing pauses, and after the search ended the fixes are checked. A night session itself resolves a minor finding the review posted, with no reply under it yet but the review\'s own \"still open\", and replies saying so; the others it leaves for you to confirm: sclaude asks whether to go through them now, and on your yes they go back to a fresh session that asks about each and, on your yes, replies and resolves them; the rest of your threads wait for your hand on GitHub.'})],
     "o_merge": [("merge", {"auto"}, {"lane": "sclaude", "text": "by sclaude: merge auto"}),
+                ("merge", {"auto-asked"}, {"text": "asked: auto, but no QA passed it"}),
                 ("merge", {"github"}, {"text": "yours, on GitHub"})],
 }
 
@@ -203,6 +218,10 @@ def setting(cfg, name):
         return cfg.get("review") if cfg.get("review") in ("local", "off", "github-local") else "github"
     if name in ("qa", "merge"):
         mode = cfg.get(name)
+        # As merge_offer (merge.sh): auto asks where no QA is there to pass it.
+        if (name == "merge" and mode == "auto" and setting(cfg, "hosting.preview") and not setting(cfg, "board.done")
+                and setting(cfg, "qa") not in ("auto", "auto-own") and not setting(cfg, "auto.run")):
+            return "auto-asked"
         words = ("github", "both", "auto", "auto-own") if name == "qa" else ("github", "both", "auto")
         return mode if mode in words else ("both" if name == "merge" else "github")
     if name in ("previewRegression", "prodRegression"):
@@ -235,6 +254,10 @@ def setting(cfg, name):
         return "actions" if isinstance(via, str) and via.split() == ["actions"] else "vault"
     if name == "secrets.shipoff":
         return setting(cfg, "secrets.via") and setting(cfg, "ship") == "off"
+    if name == "auto.run":
+        # No key of a config: how auto mode drives a feature, asked for by the
+        # emulator of the site (docs/presentations/process_configs.py).
+        return bool(cfg.get("_autoRun"))
     if name == "demo":
         return "off" if cfg.get("demo") == "off" else "on"
     if name == "partAccept":

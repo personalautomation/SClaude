@@ -27,6 +27,7 @@ SRC = HERE / "src"
 sys.path.insert(0, str(HERE.parent.parent / "sclaude" / "lib"))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import process  # noqa: E402
+import process_configs  # noqa: E402 — beside this script
 
 # The process map: drawn from the model the code is checked against, so it is
 # rebuilt here rather than edited (tests/process.py fails on a stale copy).
@@ -104,6 +105,8 @@ def main():
     print(args.out / full_story.NAME)
     (args.out / PROCESS).write_text(published(process.doc()))
     print(args.out / PROCESS)
+    (args.out / process_configs.NAME).write_text(process_configs.text())
+    print(args.out / process_configs.NAME)
 
 
 if __name__ == "__main__":

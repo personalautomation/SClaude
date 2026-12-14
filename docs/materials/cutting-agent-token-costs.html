@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutting coding-agent token costs: six habits — SClaude</title>
+<meta name="description" content="Where a coding agent&#x27;s token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.">
+<meta property="og:title" content="Cutting coding-agent token costs: six habits that compound">
+<meta property="og:description" content="Where a coding agent&#x27;s token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.">
+<meta property="og:image" content="https://sclaude.dev/media/og/cutting-agent-token-costs.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/cutting-agent-token-costs.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/cutting-agent-token-costs.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/materials/cutting-agent-token-costs.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="cutting-agent-token-costs.md">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Cutting coding-agent token costs: six habits that compound", "description": "Where a coding agent's token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.", "url": "https://sclaude.dev/materials/cutting-agent-token-costs.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/cutting-agent-token-costs.jpg", "dateModified": "2026-12-14", "datePublished": "2026-12-14", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Cutting token costs", "item": "https://sclaude.dev/materials/cutting-agent-token-costs.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which habit saves the most?", "acceptedAnswer": {"@type": "Answer", "text": "Usually the cache and fresh sessions together: a long history paid for at full price after every break is the largest avoidable cost. Model choice comes next, on teams that run the strongest model for everything."}}, {"@type": "Question", "name": "Doesn't a fresh session lose context the agent needs?", "acceptedAnswer": {"@type": "Answer", "text": "Only what is not written down. A plan, its acceptance criteria and the diff carry what the next step needs; the conversation that produced them mostly does not. If a step keeps needing the old discussion, the handover is missing something."}}, {"@type": "Question", "name": "Is compacting a session a good way to save?", "acceptedAnswer": {"@type": "Answer", "text": "It is better than carrying a huge history, but it is a large request of its own, and it costs the most when the cache has already gone cold. Ending the session and starting the next step with a written handover is cheaper."}}, {"@type": "Question", "name": "Do these habits apply to other coding agents?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every provider charges for the context sent, most offer some form of prompt caching, and fresh sessions, model choice, scripts and lean instructions work the same way with any agent."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=f6f405b0">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>Cutting coding-agent token costs: six habits that compound</h1>
+<p class="lede">A team's agent bill rarely grows because one task is expensive. It grows because the same context is paid for again and again: re-read after a coffee break, dragged through a session that should have ended, handed to a strong model for work a script could do. These six habits cut that repetition, and most of them can be built into the process instead of asked of each developer.</p>
+<p class="meta"><span>10 min read</span><span>14 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#where-the-tokens-go">Where the tokens go</a></li><li><a href="#1-keep-the-cache-warm-or-let-the-session-go">1. Keep the cache warm, or let the session go</a></li><li><a href="#2-a-fresh-session-per-step">2. A fresh session per step</a></li><li><a href="#3-the-right-model-per-step">3. The right model per step</a></li><li><a href="#4-scripts-before-tokens">4. Scripts before tokens</a></li><li><a href="#5-lean-always-on-context">5. Lean always-on context</a></li><li><a href="#6-delegate-the-noisy-parts-carefully">6. Delegate the noisy parts, carefully</a></li><li><a href="#from-habits-to-process">From habits to process</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="where-the-tokens-go">Where the tokens go</h2>
+<p>An agent re-sends its whole conversation on every turn: the instructions, the files it read, the tool output it collected, and everything said since. The new question is a few hundred tokens; the history behind it can be a hundred thousand. So the bill is mostly a function of two things: how long the history is, and how often it is paid for at full price.</p>
+<p>Prompt caching is what keeps the second number down. When the start of a request matches one sent recently, the provider reads it from its cache instead of processing it again. On Anthropic's API a <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">cache read costs a tenth of the normal input price</a>, and less on the newest models; writing the cache costs a quarter more than normal input for a five-minute lifetime, and twice the price for an hour. A session that keeps its cache warm pays for its history once and then cheaply; one that lets it go cold pays in full again.</p>
+
+<h2 id="1-keep-the-cache-warm-or-let-the-session-go">1. Keep the cache warm, or let the session go</h2>
+<p>The cache lives for a fixed time after its last use. Claude Code <a href="https://code.claude.com/docs/en/prompt-caching">asks for an hour</a> for the main conversation on a Claude subscription within its plan's usage, and five minutes with an API key, a cloud provider or once the plan's usage runs out, unless <code>promptCacheTtl</code> is set to <code>1h</code>; subagents and compaction get five minutes. Come back after the cache has expired and the next message re-processes the whole history at full price.</p>
+<p>A warm cache can also be thrown away without a break. <a href="https://code.claude.com/docs/en/prompt-caching">Each model has its own cache</a>, so switching models mid-session makes the next request read the entire history with no cache hits; turning fast mode on or off does the same. Pick the model and effort when the session starts, and change them between sessions, not inside one.</p>
+<p>The habit that follows is about attention, not tools: take on no more parallel work than you can answer within the cache's lifetime. Five agents waiting on you while you are in a meeting are five histories going cold.</p>
+<p>An idle session is not always a free one, either. A scheduled <code>/loop</code>, check-ins on background commands, messages from other sessions, prompt suggestions and idle compaction <a href="https://code.claude.com/docs/en/costs">can all send the context while nobody types</a>. Each is useful where you asked for it; left on in a session you walked away from, it keeps the meter running.</p>
+
+<h2 id="2-a-fresh-session-per-step">2. A fresh session per step</h2>
+<p>Old context is paid for on every turn, including turns where it no longer matters. The plan's long discussion rides along with every line of the code step; the code step's test output rides along with every review fix. Starting a new session for each step costs nothing, while compacting a long one is itself a large request that reads the whole history to summarize it: cheap while the cache is warm, full price once it has gone cold.</p>
+<p>What a fresh session needs is a handover: the approved plan, the criteria, the diff. Written to files the next step reads, it is a few thousand tokens instead of a hundred thousand.</p>
+<p>Inside a step, a dead end is better cut than summarized. <code>/rewind</code> takes the conversation back to an earlier turn, whose prefix is still in the cache, so the next request reads it cheaply; a compaction builds a new prefix that has to be paid for again.</p>
+
+<h2 id="3-the-right-model-per-step">3. The right model per step</h2>
+<p>The strongest model belongs where judgment decides the outcome: planning a change, finding the real cause of a bug, reviewing a design. Summarizing a diff, writing release notes or filling a template does not need it. Running tests, deploying and checking a gate need no model at all.</p>
+<p>The model is half the choice; how hard it thinks is the other half. Thinking tokens are <a href="https://code.claude.com/docs/en/costs">billed as output</a>, which costs five times as much as input, and a hard-thinking request can spend tens of thousands of them. For a routine step a lower setting with <code>/effort</code> does the same work for less. Fast mode goes the other way: it buys speed at <a href="https://platform.claude.com/docs/en/about-claude/pricing">twice the price</a>, so it is for the moment someone is waiting, not a default. And work that can wait an hour, such as a batch of reviews run headless overnight through the API, costs half through the Batch API.</p>
+<p>Choosing per step rather than per person is what makes this stick. A developer picks one model at the start of the day and keeps it; a process can pick for each step every time.</p>
+
+<h2 id="4-scripts-before-tokens">4. Scripts before tokens</h2>
+<p>Whatever is deterministic should run as code: checking out a branch, reading a status, waiting for CI, parsing a test report. Each of those, done by an agent, costs a turn and leaves its output in the history for every turn after.</p>
+<p>The same goes for what the agent reads. A ten-thousand-line test log contains a few failures; a hook or a wrapper can cut it to those before the model sees it. Output that never enters the context is never paid for again. Anthropic's own example of filtering data in code before the model sees it took a task <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">from 150,000 tokens to 2,000</a>: the model read five rows instead of ten thousand.</p>
+<p>Where a wrapper is not there yet, a cap is. Claude Code cuts a shell command's output at 30,000 characters by default (<code>BASH_MAX_OUTPUT_LENGTH</code>); setting it lower for a project whose tools are chatty keeps one runaway log from riding along with every later turn.</p>
+
+<h2 id="5-lean-always-on-context">5. Lean always-on context</h2>
+<p>Everything loaded into every session is paid for in every session. Three common sources of weight:</p>
+<ul>
+  <li><strong>Project instructions.</strong> Claude Code's docs recommend keeping <a href="https://code.claude.com/docs/en/memory">each CLAUDE.md under 200 lines</a>: longer files cost context and are followed worse.</li>
+  <li><strong>Procedures.</strong> A release runbook or a review checklist written as a <a href="https://code.claude.com/docs/en/best-practices">skill</a> costs its name and description in every session, and its full text only when the task calls for it.</li>
+  <li><strong>Tool servers.</strong> Claude Code now <a href="https://code.claude.com/docs/en/costs">defers their tool definitions</a>: only the tools' names and the server's instructions sit in every request until a tool is used. That is much lighter than it was, but not nothing, and a server you never use still costs its share. A command-line tool the agent already knows costs nothing until it is used.</li>
+</ul>
+
+<h2 id="6-delegate-the-noisy-parts-carefully">6. Delegate the noisy parts, carefully</h2>
+<p>A subagent works in its own context and hands back only its conclusion. That keeps long searches, big file reads and verbose test runs out of the main conversation, which then stays short and cheap for the rest of the session.</p>
+<p>Many agents working side by side are another matter. Claude Code's docs put <a href="https://code.claude.com/docs/en/costs">agent teams at about seven times the tokens</a> of a standard session when teammates run in plan mode, because each keeps its own context. Parallel agents are worth it when the work truly splits; as a default they multiply the bill. See <a href="multi-agent-development.html">multi-agent development</a> for when splitting pays.</p>
+
+<h2 id="from-habits-to-process">From habits to process</h2>
+<p>Each habit above can be taught, and each one fades under deadline pressure. The ones that last are those the process does by itself: a new session per step, a model per step, scripts for the gates, logs trimmed before the model reads them. What is left as a personal habit, such as answering within the cache's hour, is short enough to remember.</p>
+<p>Measure the result per finished task, not per developer: the cost of a feature from plan to production, and how it moves as habits become process. A falling cost per task with stable quality is the number that shows the work paid off. <a href="ai-impact-metrics.html">Measuring the effect of AI</a> covers how to take it.</p>
+<p>For a first reference point, Anthropic's docs put the average enterprise cost at <a href="https://code.claude.com/docs/en/costs">around $13 per developer per active day</a>, $150–250 a month, and under $30 a day for 90% of users. On a subscription plan, <code>/usage</code> shows which skills, subagents, plugins and tool servers the usage went to, which is where a heavy always-on file or an unused server shows up first.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Four of the six are built in. Every step of the cycle runs in a fresh session with the model that step needs, and the gates, the deploys and the waits run as scripts with no model at all. A review round stays in the same session only while its context is small enough to be worth keeping. The cost of each step and of the whole feature is recorded as it runs and shown on the metrics page and in the review report, so the bill is read per feature.</p></aside>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Which habit saves the most?</summary><p>Usually the cache and fresh sessions together: a long history paid for at full price after every break is the largest avoidable cost. Model choice comes next, on teams that run the strongest model for everything.</p></details>
+<details class="faq"><summary>Doesn't a fresh session lose context the agent needs?</summary><p>Only what is not written down. A plan, its acceptance criteria and the diff carry what the next step needs; the conversation that produced them mostly does not. If a step keeps needing the old discussion, the handover is missing something.</p></details>
+<details class="faq"><summary>Is compacting a session a good way to save?</summary><p>It is better than carrying a huge history, but it is a large request of its own, and it costs the most when the cache has already gone cold. Ending the session and starting the next step with a written handover is cheaper.</p></details>
+<details class="faq"><summary>Do these habits apply to other coding agents?</summary><p>Yes. Every provider charges for the context sent, most offer some form of prompt caching, and fresh sessions, model choice, scripts and lean instructions work the same way with any agent.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="context-engineering.html"><small>Approach · 10 min read · <time datetime="2026-10-14">14 Oct 2026</time></small><h3>Context engineering</h3><p>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="ai-impact-metrics.html"><small>Metrics · 7 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3>Measuring AI&#x27;s effect</h3><p>Measuring AI&#x27;s effect and ROI in software development: why PR and line counts mislead, DORA, SPACE and DevEx, the AI metrics to add, a pilot measurement.</p></a><a class="mcard" href="harness-engineering.html"><small>Approach · 11 min read · <time datetime="2026-09-18">18 Sep 2026</time></small><h3>Harness engineering</h3><p>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</p></a></div></div>
+</div>
+</main>
+</div>
+<script src="../sections.js" defer></script>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=5913ab01" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The process map: SClaude&#x27;s cycle as BPMN — SClaude</title>
+<title>The SClaude process map: every lane and every command — SClaude</title>
 <meta name="description" content="SClaude&#x27;s whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.">
-<meta property="og:title" content="The process map: SClaude&#x27;s cycle as BPMN">
+<meta property="og:title" content="The SClaude process map: every lane and every command">
 <meta property="og:description" content="SClaude&#x27;s whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.">
 <meta property="og:image" content="https://sclaude.dev/media/og/process-map.jpg">
 <meta property="og:image:width" content="1200">
@@ -20,14 +20,14 @@
 <link rel="alternate" type="text/markdown" href="process-map.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "The process map: SClaude's cycle as BPMN", "description": "SClaude's whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.", "url": "https://sclaude.dev/materials/process-map.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/process-map.jpg", "dateModified": "2026-10-26", "datePublished": "2026-10-26", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "The SClaude process map: every lane and every command", "description": "SClaude's whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.", "url": "https://sclaude.dev/materials/process-map.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/process-map.jpg", "dateModified": "2026-10-26", "datePublished": "2026-10-26", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "The process map", "item": "https://sclaude.dev/materials/process-map.html"}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
 <link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=663826e6">
+<link rel="stylesheet" href="../pages.css?v=f6f405b0">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -51,7 +51,7 @@
 </nav>
 <header class="phero mat"><div class="wrap">
 <p class="crumbs"><a href="../materials.html">Materials</a> / Decks</p>
-<h1>The process map: SClaude&#x27;s cycle as BPMN</h1>
+<h1>The SClaude process map: every lane and every command</h1>
 <p class="lede">The cycle at a glance, then the whole process as BPMN, with every lane and every way back. It is drawn from the same model the tests check against the code, so the map never drifts from what actually runs.</p>
 <p class="meta"><span>Interactive map</span><span>26 Oct 2026</span><span>Ilia Poliakov</span></p>
 </div></header>
@@ -60,6 +60,8 @@
 <main class="prose">
 <iframe class="deck-frame" src="../presentations/bpmn_diagrams.html" title="SClaude's process map" loading="lazy"></iframe>
 <a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the map full screen →</a>
+
+<p>New to it? <a href="ai-development-process-bpmn.html">The AI SDLC process map, step by step</a> explains why each step is there, with a real feature played through it. Its <a href="ai-development-process-bpmn.html#try-the-ai-workflow-with-your-settings">config emulator</a> redraws the map for your settings.</p>
 
 <h2 id="what-is-on-it">What is on it</h2>
 <ul>
@@ -70,10 +72,10 @@
   <li><strong>A real feature played back</strong> over the map, step by step.</li>
 </ul>
 <p>It prints on A4: choose the paper and scale on the page itself, and the large map is cut between lanes into sheets that glue together.</p>
-<p>The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review in CI or on the developer's machine, QA on a board or none, who merges — and nothing it does not.</p>
+<p>The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review or none, QA on a board or none, who merges — and nothing it does not.</p>
 <div class="next">
 <div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-sdlc.html"><small>Approach · 11 min read · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="sclaude-in-depth.html"><small>Decks · 21 slides · <time datetime="2026-10-20">20 Oct 2026</time></small><h3>SClaude in depth</h3><p>A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.</p></a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-development-process-bpmn.html"><small>Approach · 12 min read · 3 animations · config emulator · <time datetime="2026-12-14">14 Dec 2026</time></small><h3>The process, step by step</h3><p>The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 11 min read · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</p></a><a class="mcard" href="multi-agent-development.html"><small>Approach · 8 min read · <time datetime="2026-11-20">20 Nov 2026</time></small><h3>Multi-agent development</h3><p>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</p></a><a class="mcard" href="sclaude-in-depth.html"><small>Decks · 21 slides · <time datetime="2026-10-20">20 Oct 2026</time></small><h3>SClaude in depth</h3><p>A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.</p></a></div></div>
 </div>
 </main>
 </div>

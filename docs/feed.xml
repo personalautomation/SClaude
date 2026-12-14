@@ -4,8 +4,24 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-11T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>Cutting coding-agent token costs: six habits that compound</title>
+    <link href="https://sclaude.dev/materials/cutting-agent-token-costs.html"/>
+    <id>https://sclaude.dev/materials/cutting-agent-token-costs.html</id>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>Where a coding agent's token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.</summary>
+    <category term="Practices"/>
+  </entry>
+  <entry>
+    <title>AI SDLC process map: our AI development process in BPMN</title>
+    <link href="https://sclaude.dev/materials/ai-development-process-bpmn.html"/>
+    <id>https://sclaude.dev/materials/ai-development-process-bpmn.html</id>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <summary>The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.</summary>
+    <category term="Approach"/>
+  </entry>
   <entry>
     <title>How to protect secrets from AI coding agents: five maturity levels</title>
     <link href="https://sclaude.dev/materials/protect-secrets-from-ai-agents.html"/>
@@ -167,7 +183,7 @@
     <category term="Decks"/>
   </entry>
   <entry>
-    <title>The process map: SClaude's cycle as BPMN</title>
+    <title>The SClaude process map: every lane and every command</title>
     <link href="https://sclaude.dev/materials/process-map.html"/>
     <id>https://sclaude.dev/materials/process-map.html</id>
     <updated>2026-10-26T00:00:00Z</updated>
@@ -228,22 +244,6 @@
     <id>https://sclaude.dev/materials/spec-driven-development.html</id>
     <updated>2026-09-25T00:00:00Z</updated>
     <summary>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Harness engineering: building the environment agents write code in</title>
-    <link href="https://sclaude.dev/materials/harness-engineering.html"/>
-    <id>https://sclaude.dev/materials/harness-engineering.html</id>
-    <updated>2026-09-18T00:00:00Z</updated>
-    <summary>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Agentic development: how a team works with AI agents</title>
-    <link href="https://sclaude.dev/materials/agentic-development.html"/>
-    <id>https://sclaude.dev/materials/agentic-development.html</id>
-    <updated>2026-09-11T00:00:00Z</updated>
-    <summary>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</summary>
     <category term="Approach"/>
   </entry>
 </feed>

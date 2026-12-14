@@ -1,10 +1,12 @@
-# The process map: SClaude's cycle as BPMN
+# The SClaude process map: every lane and every command
 
 https://sclaude.dev/materials/process-map.html · updated 2026-10-26
 
 The cycle at a glance, then the whole process as BPMN, with every lane and every way back. It is drawn from the same model the tests check against the code, so the map never drifts from what actually runs.
 
 [Open the map full screen →](https://sclaude.dev/presentations/bpmn_diagrams.html)
+
+New to it? [The AI SDLC process map, step by step](https://sclaude.dev/materials/ai-development-process-bpmn.html) explains why each step is there, with a real feature played through it. Its [config emulator](https://sclaude.dev/materials/ai-development-process-bpmn.html#try-the-ai-workflow-with-your-settings) redraws the map for your settings.
 
 ## What is on it
 
@@ -16,4 +18,4 @@ The cycle at a glance, then the whole process as BPMN, with every lane and every
 
 It prints on A4: choose the paper and scale on the page itself, and the large map is cut between lanes into sheets that glue together.
 
-The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review in CI or on the developer's machine, QA on a board or none, who merges — and nothing it does not.
+The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review or none, QA on a board or none, who merges — and nothing it does not.

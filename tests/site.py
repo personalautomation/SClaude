@@ -73,8 +73,6 @@ for path in built:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     rel = os.path.relpath(path, ROOT)
-    if re.search(r"[\u0400-\u04ff]", text):
-        fail(f"{rel}: Cyrillic text (the site is in English)")
     for href in re.findall(r'href="([^"]+)"', text):
         if re.match(r"^(https?:|mailto:|#$)", href):
             continue
@@ -312,5 +310,21 @@ with open(os.path.join(DOCS, "llms-full.txt"), encoding="utf-8") as f:
     full = f.read()
 if "## Who checks what" not in full or "<p>" in full:
     fail("docs/llms-full.txt: the materials' text is missing, or still HTML")
+
+# Nothing a reader sees is in Russian or speaks of it (CLAUDE.md, "Nothing in
+# Russian where a reader looks"). The pictures are for whoever adds them to read.
+NO_RUSSIAN = re.compile(r"[\u0400-\u04ff]|\bRussian?\b|\bru[-_]RU\b|[\"'/]ru[\"'/]", re.I)
+READ = [os.path.join(ROOT, "README.md")]
+for top in ("docs", "site", os.path.join("wiki", "pages")):
+    for ext in ("html", "md", "txt", "xml", "json", "js", "css", "svg"):
+        READ += glob.glob(os.path.join(ROOT, top, "**", "*." + ext), recursive=True)
+for path in READ:
+    if os.path.relpath(path, ROOT) == os.path.join("site", "README.md"):
+        continue  # it names the rule
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, start=1):
+            found = NO_RUSSIAN.search(line)
+            if found:
+                fail(f"{os.path.relpath(path, ROOT)}:{n}: {found.group(0)!r} where a reader looks (CLAUDE.md)")
 
 finish()

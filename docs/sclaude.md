@@ -454,7 +454,9 @@ the pages); `process.X` reads any of them — hold the lanes, the nodes, the edg
 the node each leads to. From it come the printed map,
 `docs/presentations/bpmn_diagrams.html` (rebuilt by
 `docs/presentations/build.py`), and a feature's own map on the proxy,
-`/__sclaude/flow?f=<label>`; the proxy also serves the printed page itself,
+`/__sclaude/flow?f=<label>`, and the maps of the site's config emulator,
+`docs/presentations/process_configs.json` (built with the printed map by
+`process_configs.py`, one map per choice of settings); the proxy also serves the printed page itself,
 drawn from the model on each request, at `/__sclaude/bpmn` — main's line in
 its list of features. The proxy runs for days while sclaude's update pulls
 new code under it, so it reads the model again whenever one of its files changed
@@ -832,8 +834,8 @@ to it; an arrow's two ends and why it is taken.
 
 **A project's map is the cycle its config runs.** The model holds every way
 sclaude can run a cycle; `for_config` in `process_config.py` draws one config's:
-`NEEDS` names the blocks and arrows a setting decides (the review on CI or on
-this machine, the gates of the regression parts a project has, QA where the
+`NEEDS` names the blocks and arrows a setting decides (the review or none,
+the gates of the regression parts a project has, QA where the
 board has its columns, the merge offer, the preview and production where the
 product has somewhere to deploy them), `PASS` carries an arrow past a block
 taken out, and `VARIANTS` gives the words a setting changes (who merges, who

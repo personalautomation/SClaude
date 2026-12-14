@@ -35,6 +35,28 @@ These are load-bearing. Do not "fix" them.
    `sclaude/lib/core/ui.sh` take only `y`, `yes`, `n`, `no` in any case, and `ask`
    re-asks until it gets one. Do not add Cyrillic or a default back.
 
+### Nothing in Russian where a reader looks
+
+<!-- Added by Claude on 2026-12-14 at the user's request. -->
+
+**Whatever a user or a reader sees on GitHub or on the site has no Cyrillic, no
+mention of Russian, and no `ru` locale or address.** That is the site and its
+materials, the decks, the README, the guides in `docs/`, the wiki, screenshots,
+animations, videos and share cards, alt texts and captions, and what is written
+on GitHub: commit messages, release notes, issues, pull requests.
+
+- An example in another language is needed: take Portuguese, Spanish or German.
+- A screenshot or a frame of a video is looked at in full before it goes in,
+  its language menu and small print too. One that shows Cyrillic, Ukrainian and
+  other languages written in it included, is replaced by another moment, not
+  blurred.
+- The bot's second language is described as "the language of your Telegram app",
+  not by name.
+
+The code behind it is not content: the three exceptions above, the code that
+serves them and their tests stay, and so does this file. `tests/site.py`
+reads the texts (`NO_RUSSIAN`); a picture only a person or a session can read.
+
 ### Strings that are coupled across files
 
 Some text is compared, grepped for or quoted elsewhere. Changing one side alone
@@ -134,6 +156,18 @@ breaks the other silently — grep before you edit:
   page buttons or the glossary's i button (`data-glossary`), which
   `docs/glossary.js` — built from `site/glossary.html` and
   `site/glossary.js` — opens on every page that loads it.
+
+- The site's config emulator, `docs/process-emulator.js`, picks a map from
+  `docs/presentations/process_configs.json` by the settings' values: they are
+  `FIELDS` there and `settings()` in `docs/presentations/process_configs.py`,
+  what one setting forces on another is `held()` and `settings()` too, and a
+  block's note and name are read off the drawing by `data-d`, `data-key`, `.t`
+  and `.shape`. `_autoRun`, which that module sets, is read by `setting` in
+  `process_config.py` (`auto.run`). `tests/process.py` checks the values and
+  that the file is current; a value forced on one side alone leaves the last
+  map under the new settings.
+
+  <!-- Added by Claude on 2026-12-14 in a review of the emulator. -->
 
 - Three addresses on sclaude.dev belong to the tool, and installed copies
   keep printing or naming them, so none moves (`site/README.md`, "What

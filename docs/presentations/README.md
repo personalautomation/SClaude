@@ -34,4 +34,7 @@ print dialog shows no Layout or Paper size; its Scale would only shrink each
 sheet. The same build draws it
 from `sclaude/lib/flow/process.py`, which `tests/process.py` checks against the
 code; a feature's own copy, with where it stands lit, is on the proxy (see
-[bin/sclaude-proxy](../tools.md#binsclaude-proxy)).
+[bin/sclaude-proxy](../tools.md#binsclaude-proxy)). It also draws the map for
+every choice of settings (`process_configs.json`), which the site's
+[config emulator](https://sclaude.dev/materials/ai-development-process-bpmn.html#try-the-ai-workflow-with-your-settings)
+shows.

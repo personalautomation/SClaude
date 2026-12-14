@@ -136,8 +136,9 @@ from pieces. The encoded link answers a crawler with 404, which is why
 `docs/glossary.js` is built from `site/glossary.html` (the "AI SDLC in plain
 words" panel the nav's i button opens, and the terms) and `site/glossary.js` (the code
 around them). The first mention of a term on a page gets a hint with its
-definition; a term's `data-match` is a regular expression matched as a whole
-word, case ignored. Every page loads the script: the built ones through
+definition. On a first visit the panel opens by itself on the main page alone
+(on a phone a note under the nav offers it). A term's `data-match` is a regular
+expression matched as a whole word, case ignored. Every page loads the script: the built ones through
 `FOOT` in `build.py`, `index.html` and `contact.html` by hand (the build stamps the version into their tag).
 
 ## Visits

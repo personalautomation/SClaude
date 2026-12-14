@@ -4,7 +4,8 @@
 
    - the nav's i button (data-glossary) opens "AI SDLC in plain words", a
      panel over the page; #about-ai-sdlc in the address opens it too. On a
-     first visit to the site it opens by itself, once, on a computer;
+     first visit to the main page, and to no other, it opens by itself,
+     once, on a computer;
      closed, it shrinks into the i button, which then pulses, so the reader
      knows where it lives. On a phone or a tablet (a narrow screen, or a
      touch one up to 1100px) it would cover most of the page, which Google ranks down as
@@ -183,7 +184,7 @@
     b.classList.remove('gl-ping'); void b.offsetWidth; b.classList.add('gl-ping');
     setTimeout(function(){ b.classList.remove('gl-ping'); },2700);
   }
-  // On a phone or a tablet, a first visit: a note under the nav offers the
+  // On a phone or a tablet, a first visit to the main page: a note under the nav offers the
   // panel. It is fixed, over the page rather than in it, so the page does
   // not move when it comes or goes; it follows the nav in the document, for
   // the reading and focus order. A tap on it opens the panel (as the i
@@ -233,16 +234,15 @@
   });
   window.addEventListener('hashchange',function(){ if(location.hash===HASH) open(); });
   if(location.hash===HASH) open();
-  else{
-    // A first visit to the site: the panel opens by itself, once (on a
+  else if(location.href.replace(/(index\.html)?([?#].*)?$/,'')===ROOT){
+    // A first visit to the main page: the panel opens by itself, once (on a
     // phone or a tablet a note under the nav offers it instead; see the top of
-    // this file).
+    // this file). On any other page a person came for that page, and the panel
+    // would cover it (the user's decision, 2026-12-14).
     var SEEN='sclaude.glossary.seen', seen=true;
     try{ seen=!!localStorage.getItem(SEEN); }catch(e){}
-    // Not over a form the visitor has already started on, nor over the
-    // place a link opened the page at: a line sclaude printed sends one to an
-    // entry of the help page (#<code>), and the panel would cover it.
-    if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')&&!document.activeElement.matches('input,textarea,select')){
+    // Not over the place a link opened the page at, nor over an open deck.
+    if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')){
       // With nothing to show the note under, the visit does not count.
       if(!window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1100px)').matches) open(null,true); else if(!tip()) return;
       try{ localStorage.setItem(SEEN,'1'); }catch(e){}

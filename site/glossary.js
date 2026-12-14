@@ -250,8 +250,9 @@
   }
 
   // --- the hints ------------------------------------------------------------
-  var SKIP='a,button,h1,h2,h3,h4,code,pre,kbd,label,summary,input,textarea,select,option,svg,script,style,nav,footer,'
-    +'.nav,.dots,.toc,.crumbs,.btn,.kicker,.gl-panel,.gl-card,[data-no-terms],[role=tooltip],.reel-nav,.tabs';
+  // dialog: a hint's card would open behind a modal one.
+  var SKIP='a,button,dialog,h1,h2,h3,h4,code,pre,kbd,label,summary,input,textarea,select,option,svg,script,style,nav,footer,'
+    +'.nav,.dots,.toc,.crumbs,.btn,.kicker,.gl-panel,.gl-card,[role=tooltip],.reel-nav,.tabs';
   function mark(){
     var left=terms.filter(function(t){ return !(t.href&&t.href.replace(/^.*\//,'')===here); });
     if(!left.length)return;

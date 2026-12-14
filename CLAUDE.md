@@ -148,9 +148,9 @@ breaks the other silently — grep before you edit:
 
 - The site's top navigation is written three times: by hand in
   `docs/index.html` and `docs/contact.html`, and as `NAV` in `site/build.py`
-  for the roadmap, the materials hub and every material (built from
-  `site/roadmap.html` and `site/materials/`; edit those, never the built
-  pages; the build stamps the glossary's version into the two hand-written
+  for the roadmap, the materials hub, every material and the team page (built
+  from `site/roadmap.html`, `site/materials/` and `site/team.json` with
+  `site/team_page.py`; edit those, never the built pages; the build stamps the glossary's version into the two hand-written
   pages' `glossary.js?v=` tag, which `--check` then reads as theirs). `tests/site.py` fails on a built page that is stale, on a broken
   link or anchor between them, and on a hand-written nav without the two
   page buttons or the glossary's i button (`data-glossary`), which

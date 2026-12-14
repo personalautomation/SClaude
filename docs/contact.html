@@ -209,7 +209,7 @@ footer a{color:var(--ink-2)}
       <p class="status" id="status" role="status" hidden></p>
       <div class="row">
         <button class="btn btn-primary" type="submit" id="send">Send message</button>
-        <p class="note">Your email is used only to answer you. Or write straight to <!--email_off--><a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a><!--/email_off-->.</p>
+        <p class="note">Your email is used only to answer you. Or write straight to <a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a>.</p>
       </div>
     </form>
   </div>
@@ -230,7 +230,8 @@ footer a{color:var(--ink-2)}
   // Reply-To set to the sender. The key is public by design: it can only
   // send to that one address. botcheck is a honeypot a person never fills.
   var ACCESS_KEY='2dd7912f-34b4-4a2e-895e-24174c4f3adc';
-  var MAIL='<a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a>';
+  // In pieces: Cloudflare hides an address in the page's HTML from harvesters, not one in a script.
+  var ADDR='hello'+'@'+'sclaude.dev', MAIL='<a href="mailto:'+ADDR+'">'+ADDR+'</a>';
   var form=document.getElementById('contact'), send=document.getElementById('send'), status=document.getElementById('status');
   // From the roadmap: contact.html?topic=roadmap ticks the pilot, and
   // &readiness=N-of-M carries the readiness check's score along with the
@@ -276,7 +277,7 @@ footer a{color:var(--ink-2)}
 })();
 </script>
 <script src="about.js" defer></script>
-<script src="glossary.js?v=5913ab01" defer></script>
+<script src="glossary.js?v=c731f99c" defer></script>
 <!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

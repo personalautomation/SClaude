@@ -19,7 +19,7 @@ by an entry's anchor — is built from the guide `docs/troubleshooting.md` (help
 
 The sources are `site/roadmap.html` and `site/materials/<slug>.html`, each an
 HTML comment holding a JSON header followed by the body; site/README.md spells
-the format out. index.html and contact.html are written by hand and carry the
+the format out; `docs/team.html` is built from `site/team.json` (team_page.py). index.html and contact.html are written by hand and carry the
 same navigation; keep NAV in step with theirs. The build only stamps the
 glossary's version into their script tag.
 """
@@ -34,6 +34,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pilot_sheet  # noqa: E402
 import md_out  # noqa: E402
+import team_page  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sclaude", "lib", "core"))
 import config_schema  # noqa: E402
 
@@ -100,7 +101,7 @@ HEAD = """<!doctype html>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{url}">
 <link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="{base}feed.xml">
-{alt}<meta name="theme-color" content="#081321">
+{extra}<meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
 {ld}<link rel="icon" href="{up}media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{up}media/brand/apple-touch-icon.png">
@@ -167,7 +168,8 @@ SUBSCRIBE = """<section class="alt subscribe"><div class="wrap">
 (function(){
   var KEY='2dd7912f-34b4-4a2e-895e-24174c4f3adc', f=document.getElementById('subscribe'),
       b=f.querySelector('button'), st=f.querySelector('.sub-status');
-  var MAIL='<a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a>';
+  // In pieces: Cloudflare hides an address in the page's HTML from harvesters, not one in a script.
+  var ADDR='hello'+'@'+'sclaude.dev', MAIL='<a href="mailto:'+ADDR+'">'+ADDR+'</a>';
   // Every message is a constant written here, so it may carry markup (the mail link).
   function say(t,ok){ st.innerHTML=t; st.className='sub-status '+(ok?'ok':'err'); st.hidden=false; }
   f.addEventListener('submit',function(e){
@@ -220,12 +222,6 @@ def ld_script(*objects):
                    % json.dumps(o, ensure_ascii=False).replace("</", "<\\/") for o in objects)
 
 
-@functools.cache
-def css_version():
-    with open(os.path.join(DOCS, "pages.css"), "rb") as f:
-        return pilot_sheet.short_hash(f.read())
-
-
 def og_image(url):
     """The page's own share card (site/og.mjs draws them), else the site's."""
     slug = url.rsplit("/", 1)[-1].removesuffix(".html")
@@ -234,12 +230,12 @@ def og_image(url):
     return BASE + "media/og.jpg"
 
 
-def head(title, description, url, up, ld="", og_type="article", theme="mat", alt="", tab=""):
+def head(title, description, url, up, ld="", og_type="article", theme="mat", extra="", tab=""):
     if len(description) > 160:  # search results and share cards cut it mid-word
         sys.exit(f"{title}: the description is {len(description)} characters, over 160")
     # the tab's text, shorter than the heading where the heading is long
     return HEAD.format(title=html.escape(title), tab=html.escape(tab or title), description=html.escape(description),
-                       url=url, base=BASE, up=up, ld=ld, alt=alt, og_type=og_type, theme=theme, image=og_image(url), css=css_version())
+                       url=url, base=BASE, up=up, ld=ld, extra=extra, og_type=og_type, theme=theme, image=og_image(url), css=pilot_sheet.version("pages.css"))
 
 
 def nav(up, current=""):
@@ -332,7 +328,7 @@ def article(slug, meta, body, materials, folder="materials"):
     if related:
         rel = ('<div class="related"><h3>Read next</h3><div class="cards">%s</div></div>'
                % "".join(card(s, materials[s][0], "") for s in related))
-    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), alt=alt,
+    return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), extra=alt,
                  tab=meta.get("tab", ""))
             + nav("../", "mat")
             # A material may name a picture for its header ("art": a path
@@ -558,6 +554,22 @@ def help_page():
               'missing a message? <a href="https://github.com/personalautomation/SClaude/issues">Open an issue</a>.</p>\n' % GUIDES
             + "</main>\n</div>\n"
             + FOOT.format(up="../", gl=GLOSSARY_VERSION))
+
+
+def team():
+    """docs/team.html. Only a direct link leads to it, by the user's decision
+    (2026-12-14): no page, sitemap or llms.txt names it, and it is noindex."""
+    data = team_page.load(os.path.join(SRC, "team.json"))
+    url = BASE + "team.html"
+
+    ld = ld_script({"@context": "https://schema.org", "@type": "AboutPage", "name": data["title"], "url": url,
+                    "mainEntity": {"@type": "Organization", "name": "SClaude", "url": BASE, "employee": [
+                        {"@type": "Person", "name": p["name"], "jobTitle": p["role"], "url": p["linkedin"]}
+                        for p in data["people"]]}})
+    return (head(data["title"], data["description"], url, "", ld, "website", "team",
+                 extra='<meta name="robots" content="noindex">\n<link rel="stylesheet" href="team.css?v=%s">\n' % pilot_sheet.version("team.css"))
+            + nav("") + team_page.body(data)
+            + '<script src="team.js?v=%s" defer></script>\n' % pilot_sheet.version("team.js") + FOOT.format(up="", gl=GLOSSARY_VERSION))
 
 
 def sitemap(materials, releases=None):
@@ -832,6 +844,7 @@ def outputs(releases=None, today=None):
         out[os.path.join(DOCS, "releases", f"{s}.html")] = article(s, m, b, materials, "releases")
     out[os.path.join(DOCS, "materials.html")] = hub(materials, releases)
     out[os.path.join(DOCS, "roadmap.html")] = roadmap()
+    out[os.path.join(DOCS, "team.html")] = team()
     out[os.path.join(DOCS, "sitemap.xml")] = sitemap(materials, releases)
     out[os.path.join(DOCS, "llms.txt")] = llms_txt(materials, releases)
     mds = {s: out[os.path.join(DOCS, "materials", f"{s}.md")] for s in materials}

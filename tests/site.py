@@ -2,7 +2,7 @@
 """The site's built pages: current, linked and in step with the landing page.
 
 - docs/roadmap.html, docs/materials.html, docs/materials/*.html,
-  docs/help/index.html and docs/sitemap.xml are what `python3 site/build.py`
+  docs/team.html (named by nothing else the site serves), docs/help/index.html and docs/sitemap.xml are what `python3 site/build.py`
   writes from site/ (the help page from docs/troubleshooting.md);
 - every relative link and anchor in the built pages points at a file (and an
   id) that exists, so a renamed material or section is caught;
@@ -59,7 +59,7 @@ elif datetime.datetime.fromisoformat(expires.replace("Z", "+00:00")) < \
         datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=30):
     fail(f"docs/.well-known/security.txt: expires {expires} — move it a year ahead")
 
-built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "materials.html"),
+built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "team.html"), os.path.join(DOCS, "materials.html"),
          os.path.join(DOCS, "tools", "pilot-baseline.html"), os.path.join(DOCS, "help", "index.html"),
          os.path.join(DOCS, "glossary.html")]
 built += [os.path.join(DOCS, "materials", n) for n in sorted(os.listdir(os.path.join(DOCS, "materials")))
@@ -87,6 +87,17 @@ for path in built:
             fail(f"{rel}: link to {href} — no such file")
         elif anchor and dest in ids and anchor not in ids[dest]:
             fail(f"{rel}: link to {href} — no id {anchor!r} there")
+
+# Only a direct link leads to the team page: nothing else the site serves names it.
+for folder, _, names in os.walk(DOCS):
+    for name in names:
+        path = os.path.join(folder, name)
+        if name.endswith((".html", ".js", ".css", ".json", ".xml", ".txt", ".md")) and path not in (
+                os.path.join(DOCS, "team.html"), os.path.join(DOCS, "team.css"), os.path.join(DOCS, "team.js")):
+            with open(path, encoding="utf-8") as f:
+                if re.search(r"\bteam\.(html|css|js|json)\b", f.read()):
+                    fail(f"{os.path.relpath(path, ROOT)}: names the team page, which only a direct link"
+                         " leads to (site/README.md, \"The team page\")")
 
 for name in sorted(os.listdir(os.path.join(ROOT, "site", "materials"))):
     slug = name[:-5]

@@ -1,0 +1,40 @@
+{
+  "title": "The team behind SClaude",
+  "description": "The people who bring AI agents into your development process: who we are, what we have delivered, our certificates and our outcome-based terms.",
+  "people": [
+    {
+      "slug": "ilia-poliakov",
+      "name": "Ilia Poliakov",
+      "role": "CEO",
+      "line": "Responsible for the Anthropic stack, general management and partnerships.",
+      "email": "Ilia.Poliakov@sclaude.dev",
+      "linkedin": "https://www.linkedin.com/in/poliakovilia/",
+      "theme": "teal",
+      "tagline": "Where delivery management meets <em>technology</em>.",
+      "about": [
+        "Over fifteen years as an IT Project/Program Manager on client and in-house projects and products: helping teams work efficiently, spotting dependencies early, clearing blockers and delivering on time and within budget.",
+        "A bridge between business and engineering teams who owns the outcome and makes sure the goal is reached."
+      ],
+      "stats": [["15+", "years in delivery"], ["50+", "projects"], ["4", "years as PMO Director"]],
+      "chips": ["PMP®", "PME®", "Scrum certified", "Mathematician who codes"],
+      "path": [
+        ["2007 – 2025", "Expert in project delivery and process automation", ""],
+        ["2023 · First AI project", "A client asked for AI", "The brief was an AI-powered, RAG-based chat that answers from the product’s own data. That is how my team and I went deep into AI."],
+        ["2025 · AI lab", "Led the AI transformation", "As the only manager in the company with hands-on AI experience, I ran the AI lab: agentic proofs of concept for incident prioritisation, autoscaling driven by AWS logs, test-impact analysis and process QA, plus Claude Code MVPs that generate code from specifications."],
+        ["2026 · SClaude, AI solutions", "Experience, turned into a method", "Working on both sides, technical and managerial, I created SClaude: where vibe coding meets process and scalability, with guardrails, metrics, feedback loops and best-practice sharing."]
+      ],
+      "certificates": [
+        {"name": "Claude Code in Action", "issuer": "Anthropic", "area": "AI"},
+        {"name": "Claude Code 101", "issuer": "Anthropic", "area": "AI"},
+        {"name": "Claude 101", "issuer": "Anthropic", "area": "AI"},
+        {"name": "Project Management Professional (PMP)®", "issuer": "PMI", "area": "Project management"},
+        {"name": "Project Management Expert (PME)®", "area": "Project management"},
+        {"name": "Scrum Open", "area": "Scrum and product ownership"},
+        {"name": "Product Owner Open", "area": "Scrum and product ownership"},
+        {"name": "Scrum Developer Open", "area": "Scrum and product ownership"}
+      ],
+      "links": [["Download CV (PDF)", "media/cv/Ilia_Poliakov_CV.pdf"]]
+    }
+  ],
+  "implementations": []
+}

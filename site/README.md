@@ -93,6 +93,44 @@ Change a row there and rebuild; `tests/site.py` checks that the script's
 to it needs a rebuild too). The example's invented numbers are `EXAMPLE` in
 `pilot_sheet.py`, and the article's excerpt of them in `pilot-templates.html`.
 
+## The team page
+
+`docs/team.html` is built from `site/team.json` by `site/team_page.py`; its
+look and behaviour are the hand-written `docs/team.css` and `docs/team.js`
+(linked with a hash of their content, so an edit to either needs a rebuild).
+Only a direct link leads to it, by the user's decision (2026-12-14): it carries
+`noindex`, and nothing else the site serves names it or its files — no page,
+script, sitemap or `llms.txt` (`tests/site.py`). So `docs/about.js` does not
+say that the profiles copy its slide's look, and the author's own its text:
+change the two together.
+
+- **A person** in `people`: `slug` (the profile's address, `team.html#<slug>`),
+  `name`, `role`, `line` (one sentence: what they are responsible for),
+  `email` and `linkedin` are needed. `photo` is a square picture, 240×240, under `docs/media/team/`
+  for the card (initials stand in without one), `theme` the person's own colours
+  (`teal`, `amber`, `violet`, `blue`, `rose`). The rest fills the profile a click
+  opens, drawn like the landing page's slide about the author (`docs/about.js`):
+  `tagline` (may hold `<em>`), `about`, `stats`, `chips`, `path`, `links`.
+  The cards open the page, and twelve of them fit its first screen on a laptop
+  and on a phone: keep `line` under about 80 characters.
+- **A certificate**: `name` and `area`, and where known `issuer`, `date`, `url`
+  (where it can be checked). The section counts people: by certificate in the
+  area `AI`, by area in the others. Its folded table names who holds what.
+- **An implementation** in `implementations`: `industry`, `title`, `task`,
+  `built`, `result`, and `url` for a longer story. With none the section says
+  the case studies are being written up.
+- The reasons to choose the team and the outcome-based terms are `WHY` and
+  `STEPS` in `team_page.py`.
+
+## Email addresses
+
+Cloudflare's Email Address Obfuscation is on for the zone: an address in a
+page's HTML goes out encoded, and the visitor's browser puts it back. Every
+address on the site stays under it (the user's decision, 2026-12-14), so no
+`<!--email_off-->` around one, and an address a script writes is put together
+from pieces. The encoded link answers a crawler with 404, which is why
+`robots.txt` closes `/cdn-cgi/`.
+
 ## The glossary
 
 `docs/glossary.js` is built from `site/glossary.html` (the "AI SDLC in plain

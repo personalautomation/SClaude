@@ -18,6 +18,7 @@ compressed so the same rows always give the same bytes (build.py --check
 compares them).
 """
 import csv
+import functools
 import hashlib
 import html
 import importlib.util
@@ -268,8 +269,10 @@ def short_hash(data):
     return hashlib.sha256(data).hexdigest()[:8]
 
 
-def js_version():
-    with open(os.path.join(ROOT, "docs", "tools", "pilot-baseline.js"), "rb") as f:
+@functools.cache
+def version(name):
+    """What ?v= says for a file of docs/."""
+    with open(os.path.join(ROOT, "docs", name), "rb") as f:
         return short_hash(f.read())
 
 
@@ -310,5 +313,5 @@ def page_body():
 </ol>
 </section>
 </main>
-<script src="pilot-baseline.js?v={js_version()}" defer></script>
+<script src="pilot-baseline.js?v={version("tools/pilot-baseline.js")}" defer></script>
 """

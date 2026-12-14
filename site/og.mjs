@@ -68,6 +68,7 @@ for (const name of fs.readdirSync(dir).filter((n) => n.endsWith(".html")).sort()
 }
 jobs.push({ slug: "materials", kicker: "Materials", title: "How teams move to AI agents — written down", foot: "Guides and tools for engineering leaders", tone: "mat" });
 jobs.push({ slug: "pilot-baseline", kicker: "Materials · Tool", title: "The pilot's baseline sheet: before, week 6, final", foot: "In the browser · Excel · CSV", tone: "mat" });
+jobs.push({ slug: "team", kicker: "Our team", title: "The people who bring AI into your process", foot: "Outcome-based terms · certified team", tone: "road" });
 jobs.push({ slug: "roadmap", kicker: "Your AI transformation roadmap", title: "From AI hype to a team that ships with agents", foot: "A 13-week pilot · built around your process", tone: "road" });
 
 fs.mkdirSync(OUT, { recursive: true });

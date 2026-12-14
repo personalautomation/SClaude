@@ -4,6 +4,8 @@ Allow: /
 # its card stays open (the longest matching rule wins).
 Allow: /mcp/server-card
 Disallow: /mcp
+# Where Cloudflare's hidden email addresses link to: a crawler gets 404 there.
+Disallow: /cdn-cgi/
 # The decks' sources, assembled into the decks beside them.
 Disallow: /presentations/src/*.html
 

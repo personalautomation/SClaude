@@ -130,7 +130,8 @@
 (function(){
   var KEY='2dd7912f-34b4-4a2e-895e-24174c4f3adc', f=document.getElementById('subscribe'),
       b=f.querySelector('button'), st=f.querySelector('.sub-status');
-  var MAIL='<a href="mailto:hello@sclaude.dev">hello@sclaude.dev</a>';
+  // In pieces: Cloudflare hides an address in the page's HTML from harvesters, not one in a script.
+  var ADDR='hello'+'@'+'sclaude.dev', MAIL='<a href="mailto:'+ADDR+'">'+ADDR+'</a>';
   // Every message is a constant written here, so it may carry markup (the mail link).
   function say(t,ok){ st.innerHTML=t; st.className='sub-status '+(ok?'ok':'err'); st.hidden=false; }
   f.addEventListener('submit',function(e){
@@ -157,7 +158,7 @@
   </div>
 </footer>
 <script src="about.js" defer></script>
-<script src="glossary.js?v=5913ab01" defer></script>
+<script src="glossary.js?v=c731f99c" defer></script>
 <!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
 </body>
 </html>

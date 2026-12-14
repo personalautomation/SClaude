@@ -1,6 +1,6 @@
 # AI code review that knows when to stop: what broke, and the recipes we kept
 
-https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html · updated 2026-11-25
+https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html · updated 2026-12-14
 
 Writing code with AI is now cheap. Knowing when to stop the AI review is not, and today it is the hardest part of a developer's job. Over two months we rebuilt the review step of SClaude many times; this is what broke, what we do now, and what it gives.
 
@@ -17,6 +17,20 @@ So a developer's job now has three parts:
 3. **Stop the review-and-fix loop when it is enough.**
 
 The first is a natural human job. The second is what a good harness does more of with every feature. The third is the hard one, and this note is about it.
+
+## Agents that reviewed each other
+
+We met the second failure, accepting every suggestion, early. In a large company AI had made code cheap, and review became the bottleneck. People trusted AI output because there was so much of it and it came so fast, and it got harder and harder to read it with care. So we built what AI evangelists show on stage: a chat where agents talk to each other and one reviews another. One vendor's assistant reviewed the code that another vendor's model had written. People stepped in only when the agents disagreed.
+
+What we learned:
+
+1. It works best when the models are really different, so they bring different points of view.
+2. Tokens drop when not every agent gets the full context.
+3. The main drawback: the agents found corner cases that would never reach a user, and fixed them. The code kept growing, and past a certain complexity AI struggles. The token bill went up enormously. We did not roll it out across the company.
+
+Later a startup asked for the same approach. A startup cannot pay for several models, and with one model behind every role, different instructions changed little. It felt like voices inside one head: interesting, and mostly noise.
+
+One idea survived: manage the context and the tokens. So we built a script that runs separate sessions, each with its own context, tools and limits. It is less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.
 
 ## The setup in one paragraph
 

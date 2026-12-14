@@ -54,7 +54,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   a project's settings, and the process map they draw. The maps are built with
   the process map, by `docs/presentations/build.py` (`process_configs.py`);
   the paragraph inside the block is what shows without JavaScript.
-- `<h2>` opens a section, `<h3>` a sub-section. Plain `p`, `ul`, `ol`,
+- `<h2>` opens a section, `<h3>` a sub-section; a sub-section a link leads to
+  takes an `id` by hand. Plain `p`, `ul`, `ol`,
   `table` (with `thead`), `pre><code`, `code`, `strong`, `em`, `a`.
 - `<aside class="in-sclaude"><h4>In SClaude</h4><p>…</p></aside>` — how
   SClaude already does what the section describes.
@@ -81,7 +82,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
 `node site/og.mjs` draws a 1200×630 share card per material (and for the
 hub and the roadmap) into `docs/media/og/`; the build names it in the page's
 `og:image`. Run it after adding a material, and with `--all` after a title
-changed. The build links `pages.css` with a hash of its content, so an edit
+or a length changed. The pictures of the process map in `docs/media/process/`
+are taken by hand: retake one when the part of the map it shows changes. The build links `pages.css` with a hash of its content, so an edit
 to it needs a rebuild too — `tests/site.py` says so.
 
 ## The pilot's baseline sheet

@@ -1,9 +1,10 @@
 // An article's address follows the reader: as a section's heading reaches the
 // top of the window, its id goes into the address, so a copied link opens
 // where the reader was. Loaded by every page site/build.py builds as an
-// article; the ids are the ones the build gives each <h2>.
+// article; the ids are the ones the build gives each <h2>, and the one an
+// <h3> has when a link leads to it.
 (function(){
-  var heads=[].slice.call(document.querySelectorAll('main.prose h2[id]'));
+  var heads=[].slice.call(document.querySelectorAll('main.prose h2[id],main.prose h3[id]'));
   if(!heads.length || !window.history || !history.replaceState) return;
   var LINE=110;        // under the sticky bar, a little past a heading's scroll-margin
   var shown=location.hash.slice(1), waiting=false;

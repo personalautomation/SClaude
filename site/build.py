@@ -59,7 +59,7 @@ GROUPS = [
     ("Practices", "Files, rules and checks to put into a repository this week."),
     ("Metrics", "Did it pay off: delivery speed, quality, cost and ROI."),
     ("Notes", "Short pieces from practice: what worked, what broke, and what we kept."),
-    ("Decks", "Slides and the process map, to page through or to show your team."),
+    ("Decks", "Slides to page through or to show your team."),
 ]
 
 HUB_ASKS = [

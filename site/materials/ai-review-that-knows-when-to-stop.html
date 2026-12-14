@@ -7,11 +7,11 @@
   "group": "Notes",
   "order": 12,
   "star": true,
-  "updated": "2026-11-25",
-  "minutes": 11,
+  "updated": "2026-12-14",
+  "minutes": 12,
   "linkedin": "https://www.linkedin.com/feed/update/urn:li:activity:7531403343999463424/",
   "lede": "Writing code with AI is now cheap. Knowing when to stop the AI review is not, and today it is the hardest part of a developer's job. Over two months we rebuilt the review step of SClaude many times; this is what broke, what we do now, and what it gives.",
-  "related": ["ai-code-review", "review-bottleneck", "big-features-in-parts"]
+  "related": ["ai-code-review", "orchestrator-vs-agent-swarm", "big-features-in-parts"]
 }-->
 <h2>Two ways it goes wrong</h2>
 <p>In the teams we help, I see review fail in two ways: people stop it too early, or they accept every suggestion and the code fills up with fixes for cases the app will never meet. I saw the second most when two different models reviewed each other and competed. More code, more problems. I cannot say which is worse.</p>
@@ -23,6 +23,17 @@
   <li><strong>Stop the review-and-fix loop when it is enough.</strong></li>
 </ol>
 <p>The first is a natural human job. The second is what a good harness does more of with every feature. The third is the hard one, and this note is about it.</p>
+
+<h2>Agents that reviewed each other</h2>
+<p>We met the second failure, accepting every suggestion, early. In a large company AI had made code cheap, and review became the bottleneck. People trusted AI output because there was so much of it and it came so fast, and it got harder and harder to read it with care. So we built what AI evangelists show on stage: a chat where agents talk to each other and one reviews another. One vendor's assistant reviewed the code that another vendor's model had written. People stepped in only when the agents disagreed.</p>
+<p>What we learned:</p>
+<ol>
+  <li>It works best when the models are really different, so they bring different points of view.</li>
+  <li>Tokens drop when not every agent gets the full context.</li>
+  <li>The main drawback: the agents found corner cases that would never reach a user, and fixed them. The code kept growing, and past a certain complexity AI struggles. The token bill went up enormously. We did not roll it out across the company.</li>
+</ol>
+<p>Later a startup asked for the same approach. A startup cannot pay for several models, and with one model behind every role, different instructions changed little. It felt like voices inside one head: interesting, and mostly noise.</p>
+<p>One idea survived: manage the context and the tokens. So we built a script that runs separate sessions, each with its own context, tools and limits. It is less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.</p>
 
 <h2>The setup in one paragraph</h2>
 <p>Every feature goes through the same scripted steps: plan, code, pull request, review, deploy. The review step is a loop. A read-only reviewer reads the pull request and posts findings as threads on GitHub. A separate fix session reads the threads, fixes each one or proposes to leave it, runs the tests and pushes. Then the reviewer reads again. The reviewer runs in GitHub Actions or on the developer's machine, as the project chooses. The loop is driven by a script, not by an AI deciding what to do next, and that matters: every rule below lives in code, so it holds on the fourteenth round as well as on the first.</p>

@@ -14,7 +14,7 @@ What a Claude Code SDLC is for and why, in seven minutes: the problems of AI cod
 
 ## Why a team needs one
 
-Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/review-bottleneck.html), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
+Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/ai-code-review.html#why-review-becomes-the-bottleneck), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/adoption-plan.html#when-business-teams-build-too) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
 
 ## What Claude Code gives each step
 
@@ -67,7 +67,7 @@ A feature goes through the same steps every time, each one a Claude Code session
 4. **Merge and deploy** — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.
 5. **Retrospective** — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.
 
-The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/process-map.html) has every lane and every way back.
+The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command) has every lane and every way back.
 
 > #### In SClaude
 >

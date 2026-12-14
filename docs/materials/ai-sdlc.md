@@ -73,7 +73,7 @@ Every manual fix after an agent is a signal: a missing rule, a missing check, or
 >
 > SClaude is a harness of this kind built on Claude Code. Every feature takes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective. Each step runs in a fresh session with its own model and permissions, and closes on a result: an approved plan with acceptance criteria, your yes and green tests, a real pull request, a review with nothing left open. Hooks refuse merging a pull request, pushing to main and writing code during planning at the moment a session tries them. Each feature gets its own worktree, dev server and, where the product supports it, its own database. A pull request too big for one review is read in blocks by behaviour, and auto mode can take the open issues one after another through the whole path on your word, given once.
 
-The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. [The process map](https://sclaude.dev/materials/process-map.html)
+The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. [The process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command)
 
 ## How to measure the effect
 

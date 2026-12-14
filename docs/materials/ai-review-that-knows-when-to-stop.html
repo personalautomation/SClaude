@@ -20,14 +20,14 @@
 <link rel="alternate" type="text/markdown" href="ai-review-that-knows-when-to-stop.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review that knows when to stop: what broke, and the recipes we kept", "description": "Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.", "url": "https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-review-that-knows-when-to-stop.jpg", "dateModified": "2026-11-25", "datePublished": "2026-11-25", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AI code review that knows when to stop: what broke, and the recipes we kept", "description": "Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.", "url": "https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-review-that-knows-when-to-stop.jpg", "dateModified": "2026-12-14", "datePublished": "2026-11-25", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "AI review that knows when to stop", "item": "https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html"}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
 <link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=cd7cc608">
+<link rel="stylesheet" href="../pages.css?v=f2e3e4d5">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -53,10 +53,10 @@
 <p class="crumbs"><a href="../materials.html">Materials</a> / Notes</p>
 <h1>AI code review that knows when to stop: what broke, and the recipes we kept</h1>
 <p class="lede">Writing code with AI is now cheap. Knowing when to stop the AI review is not, and today it is the hardest part of a developer's job. Over two months we rebuilt the review step of SClaude many times; this is what broke, what we do now, and what it gives.</p>
-<p class="meta"><span>11 min read</span><span>25 Nov 2026</span><span>Ilia Poliakov</span></p>
+<p class="meta"><span>12 min read</span><span>14 Dec 2026</span><span>Ilia Poliakov</span></p>
 </div></header>
 <div class="wrap article">
-<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#two-ways-it-goes-wrong">Two ways it goes wrong</a></li><li><a href="#the-setup-in-one-paragraph">The setup in one paragraph</a></li><li><a href="#eleven-problems-and-what-we-do-now">Eleven problems, and what we do now</a></li><li><a href="#the-hard-part-when-to-stop">The hard part: when to stop</a></li><li><a href="#the-recipes-in-one-list">The recipes, in one list</a></li></ol></nav>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#two-ways-it-goes-wrong">Two ways it goes wrong</a></li><li><a href="#agents-that-reviewed-each-other">Agents that reviewed each other</a></li><li><a href="#the-setup-in-one-paragraph">The setup in one paragraph</a></li><li><a href="#eleven-problems-and-what-we-do-now">Eleven problems, and what we do now</a></li><li><a href="#the-hard-part-when-to-stop">The hard part: when to stop</a></li><li><a href="#the-recipes-in-one-list">The recipes, in one list</a></li></ol></nav>
 <main class="prose">
 <h2 id="two-ways-it-goes-wrong">Two ways it goes wrong</h2>
 <p>In the teams we help, I see review fail in two ways: people stop it too early, or they accept every suggestion and the code fills up with fixes for cases the app will never meet. I saw the second most when two different models reviewed each other and competed. More code, more problems. I cannot say which is worse.</p>
@@ -68,6 +68,17 @@
   <li><strong>Stop the review-and-fix loop when it is enough.</strong></li>
 </ol>
 <p>The first is a natural human job. The second is what a good harness does more of with every feature. The third is the hard one, and this note is about it.</p>
+
+<h2 id="agents-that-reviewed-each-other">Agents that reviewed each other</h2>
+<p>We met the second failure, accepting every suggestion, early. In a large company AI had made code cheap, and review became the bottleneck. People trusted AI output because there was so much of it and it came so fast, and it got harder and harder to read it with care. So we built what AI evangelists show on stage: a chat where agents talk to each other and one reviews another. One vendor's assistant reviewed the code that another vendor's model had written. People stepped in only when the agents disagreed.</p>
+<p>What we learned:</p>
+<ol>
+  <li>It works best when the models are really different, so they bring different points of view.</li>
+  <li>Tokens drop when not every agent gets the full context.</li>
+  <li>The main drawback: the agents found corner cases that would never reach a user, and fixed them. The code kept growing, and past a certain complexity AI struggles. The token bill went up enormously. We did not roll it out across the company.</li>
+</ol>
+<p>Later a startup asked for the same approach. A startup cannot pay for several models, and with one model behind every role, different instructions changed little. It felt like voices inside one head: interesting, and mostly noise.</p>
+<p>One idea survived: manage the context and the tokens. So we built a script that runs separate sessions, each with its own context, tools and limits. It is less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.</p>
 
 <h2 id="the-setup-in-one-paragraph">The setup in one paragraph</h2>
 <p>Every feature goes through the same scripted steps: plan, code, pull request, review, deploy. The review step is a loop. A read-only reviewer reads the pull request and posts findings as threads on GitHub. A separate fix session reads the threads, fixes each one or proposes to leave it, runs the tests and pushes. Then the reviewer reads again. The reviewer runs in GitHub Actions or on the developer's machine, as the project chooses. The loop is driven by a script, not by an AI deciding what to do next, and that matters: every rule below lives in code, so it holds on the fourteenth round as well as on the first.</p>
@@ -128,7 +139,7 @@
 <p class="first-posted">First posted on <a href="https://www.linkedin.com/feed/update/urn:li:activity:7531403343999463424/">LinkedIn →</a></p>
 <div class="next">
 <div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-code-review.html"><small>Practices · 12 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="review-bottleneck.html"><small>Notes · 3 min read · <time datetime="2026-09-03">3 Sep 2026</time></small><h3>Review became the bottleneck</h3><p>What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.</p></a><a class="mcard" href="big-features-in-parts.html"><small>Notes · 4 min read · 3 min video · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>Big features in parts</h3><p>When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.</p></a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-code-review.html"><small>Practices · 12 min read · <time datetime="2026-10-21">21 Oct 2026</time></small><h3>AI code review</h3><p>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</p></a><a class="mcard" href="orchestrator-vs-agent-swarm.html"><small>Approach · 12 min read · <time datetime="2026-12-14">14 Dec 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> Comparing AI SDLC approaches</h3><p>Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.</p></a><a class="mcard" href="big-features-in-parts.html"><small>Notes · 4 min read · 3 min video · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>Big features in parts</h3><p>When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.</p></a></div></div>
 </div>
 </main>
 </div>

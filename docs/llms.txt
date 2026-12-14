@@ -48,10 +48,7 @@
 
 ## Notes
 
-- [When code got cheap, review became the bottleneck](https://sclaude.dev/materials/review-bottleneck.html): What happened when AI made code cheap in a large company and in a startup: agents reviewing each other, the token bill, and the one idea that survived.
 - [A transformation without a transformation program](https://sclaude.dev/materials/transformation-without-a-program.html): An AI transformation in a real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy, and what it took.
-- [A zoo of homemade tools, and how one startup became a team again](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html): One startup's AI adoption: champions each building the same tools, uneven spend, no sharing — and the shared tool, free metrics and replays that fixed it.
-- [Don't vibe-code a huge delta](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html): Business teams building with AI should be encouraged — and helped. What happened when one idea arrived as one huge change, and why to build in increments.
 - [SClaude is public: why it exists and what makes it different](https://sclaude.dev/materials/sclaude-is-public.html): SClaude, built with real teams, is open source: why it exists, what it does, why it is scripted rather than AI-driven, and two pieces of advice.
 - [Big features, built in parts](https://sclaude.dev/materials/big-features-in-parts.html): When a feature runs to 10,000 lines, AI coding starts to hurt. SClaude v1.1 keeps it whole and builds it in parts: one plan, one QA, smaller sessions.
 - [A harness needs a developer's hands and a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html): An AI harness touches every process in a company, so it is not only a developer's tool. Why building one takes management and engineering in one head.
@@ -62,4 +59,3 @@
 - [How SClaude began: why a team needs a harness for AI coding](https://sclaude.dev/materials/vibe-coding-story.html): A deck for whoever decides: a team split by uneven AI skills, everyone building the same tools, the move to one shared tool, and metrics with no extra work.
 - [SClaude in depth: manageable, scalable AI coding](https://sclaude.dev/materials/sclaude-in-depth.html): A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.
 - [Build on a laptop, run it from a phone](https://sclaude.dev/materials/laptop-to-phone.html): A deck on the stack for an MVP: four managed services instead of an ops team, three features at once, and the whole cycle driven from a phone.
-- [The SClaude process map: every lane and every command](https://sclaude.dev/materials/process-map.html): SClaude's whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.

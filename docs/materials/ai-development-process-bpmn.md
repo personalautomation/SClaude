@@ -23,7 +23,7 @@ SClaude plays this from the feature's own record. The clock shows how long the f
 
 The total is $49.15. The code itself took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve.
 
-[Try it with your settings ↓](#try-the-ai-workflow-with-your-settings) [Open the full BPMN map →](https://sclaude.dev/presentations/bpmn_diagrams.html)
+[Try it with your settings ↓](#try-the-ai-workflow-with-your-settings) [See the full BPMN map ↓](#the-full-map-every-lane-and-every-command)
 
 ## How to read the BPMN diagram
 
@@ -196,15 +196,32 @@ We did not draw this map first and then build it. Most of the red lines are ther
 
 The map cannot fall behind the code. It is drawn from a model that our tests compare with the program: a new step or command that is not on the map fails the tests. That is why we can show it to you as it is.
 
+## The full map: every lane and every command
+
+[![The top of the full process map: columns for you, QA, the script, the Claude session and GitHub, with the steps as blocks and the ways back in red](https://sclaude.dev/media/process/full-map.png)](https://sclaude.dev/presentations/bpmn_diagrams.html)
+
+The top of the full map. Click to open all of it: the live map explains each block and command when you point at it.
+
+[Open the map full screen →](https://sclaude.dev/presentations/bpmn_diagrams.html)
+
+What is on it:
+
+- **The cycle at a glance**: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.
+- **The whole process as BPMN**, with a lane for each participant and every way back: a remark at acceptance, a failed test run, a review that finds something.
+- **How a session changes SClaude itself** (the blocks marked W), and the friction review after the sessions marked F.
+- **Every command**, with the place it leads to.
+
+The map prints on A4. Choose the paper and the scale on the page itself. The large map is cut between the lanes into sheets that you glue together.
+
+This map shows the default setup. The map of your own project shows only the cycle your settings run: with a review or without one, with QA on a board or without QA, and who merges. Each feature also gets a map of its own, and you can play the feature back on it, step by step, as in the animations above.
+
 ## Take it for your team
 
 You can start with the idea alone. Draw your own AI development process with the same three questions for each step. Why is it there? What proves it is done? Where does the work go if it fails? A step with no answer to the first question can go. A step with no answer to the third is where features get stuck.
 
-Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where, and the map redraws itself for that.
+Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where.
 
-[Open the full BPMN map →](https://sclaude.dev/presentations/bpmn_diagrams.html)
-
-The full map has every lane, every way back and every command, and it prints on A4. [The process map page](https://sclaude.dev/materials/process-map.html) says what is on it. [Your roadmap](https://sclaude.dev/roadmap.html) shows how to bring such a process to a team in 13 weeks.
+[Your roadmap](https://sclaude.dev/roadmap.html) shows how to bring such a process to a team in 13 weeks.
 
 ## Questions
 

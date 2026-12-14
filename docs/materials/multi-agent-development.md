@@ -50,7 +50,7 @@ The sequential chain is the one most teams can adopt with what they already have
 
 ![SClaude's chain of steps on its process map: plan, code, pull request and review, with the hand-offs and the person's checkpoints](https://sclaude.dev/presentations/src/img/flow.webp)
 
-A sequential chain in practice: each step a session of its own, handing a real artifact to the next, with a person approving the plan and accepting the work. [The whole map](https://sclaude.dev/materials/process-map.html)
+A sequential chain in practice: each step a session of its own, handing a real artifact to the next, with a person approving the plan and accepting the work. [The whole map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command)
 
 ## Rules that keep a chain from falling apart
 

@@ -1,6 +1,6 @@
 # Bringing AI agents into development: a 13-week plan
 
-https://sclaude.dev/materials/adoption-plan.html · updated 2026-11-30
+https://sclaude.dev/materials/adoption-plan.html · updated 2026-12-14
 
 Licenses alone do not make a team faster. This plan takes one team from a readiness check to a measured result in thirteen weeks: what to decide first, what to do each week, what failure looks like early, and how to decide on the next team.
 
@@ -156,6 +156,39 @@ Move the shared rules and checks into a common repository or template. Let the h
 
 A finished feature played back: every step, its clock and its cost, and where a person stepped in. A weekly review starts from replays like this one, not from memory.
 
+## Two stories from real teams
+
+### A zoo of homemade tools
+
+A startup asked me how to get more out of AI in its development. What I found:
+
+- There was no shared process, and nobody shared what they knew.
+- Some developers spent over €200 a month on AI. Others used a quarter of a €100 plan. The big spenders were not shipping more. The ones ahead simply understood how the model thinks.
+- The AI champions spent about half their time, and the company's tokens, on tools of their own. Each built the same bicycle, and each fell into the same holes. The company ended up with a zoo of homemade bicycles.
+
+What we did:
+
+- **Every local tool went into the company's git, as it was.** "It's ugly." Sure, but when everyone is ashamed of the same thing, you get support, not blame.
+- **Step by step, one shared tool** that everyone contributes to. That became SClaude, now open source.
+- **Metrics collected automatically**, with no extra work for developers.
+- **A replay instead of a leaderboard.** After each feature you replay how it went: minutes, cost, manual interventions, friction. Nobody is compared with anyone else, so a senior who no longer knows every detail of the work has no reason to push back.
+
+Two months later the company was one team again. People shared what they knew. Standards appeared almost by themselves. The tools became the company's capital, not one person's. Your process does not have to run on our tool for this to work.
+
+### When business teams build too
+
+Business people see what AI can do and start to build. A pre-sales team, for example, makes a prototype to show a client. Encourage it, and give full support, with a few small restrictions that are really there to help. Business teams also need help to see what is technically realistic, so that they do not promise a client something that is extremely hard to build, or impossible.
+
+We watched some very creative business ideas being brought into a real product. A few things went wrong:
+
+1. The change was simply too big.
+2. It took too many rounds to make everything fit.
+3. Edge cases and conflicts with the product's architecture kept appearing on the way.
+
+After many rounds it worked. Each round, the parts that did not fit the product got smaller, until they were gone. But it was not easy. So **do not vibe-code a huge delta** and bring it in at once. Take small steps, and check each one against the product as it is. A harness helps: it asks for a plan and criteria before the code, and it keeps each change small enough to review.
+
+The rest is a manager's job. Business interests, technical limits and people's needs meet here, and we settled it by talking and by understanding what people needed. [A harness needs a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html) says more about that role.
+
 ## Questions
 
 **How long does a rollout take?**
@@ -180,7 +213,7 @@ No. Train the pilot team on its own tasks. Company-wide training before a proces
 
 **How do we roll out AI coding tools to developers without a big program?**
 
-Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licences for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.
+Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licenses for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.
 
 **What should an AI policy for developers cover?**
 

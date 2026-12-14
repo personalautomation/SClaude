@@ -6,7 +6,7 @@ An open-source AI SDLC for teams on Claude Code. The index is https://sclaude.de
 
 # Bringing AI agents into development: a 13-week plan
 
-https://sclaude.dev/materials/adoption-plan.html · updated 2026-11-30
+https://sclaude.dev/materials/adoption-plan.html · updated 2026-12-14
 
 Licenses alone do not make a team faster. This plan takes one team from a readiness check to a measured result in thirteen weeks: what to decide first, what to do each week, what failure looks like early, and how to decide on the next team.
 
@@ -162,6 +162,39 @@ Move the shared rules and checks into a common repository or template. Let the h
 
 A finished feature played back: every step, its clock and its cost, and where a person stepped in. A weekly review starts from replays like this one, not from memory.
 
+## Two stories from real teams
+
+### A zoo of homemade tools
+
+A startup asked me how to get more out of AI in its development. What I found:
+
+- There was no shared process, and nobody shared what they knew.
+- Some developers spent over €200 a month on AI. Others used a quarter of a €100 plan. The big spenders were not shipping more. The ones ahead simply understood how the model thinks.
+- The AI champions spent about half their time, and the company's tokens, on tools of their own. Each built the same bicycle, and each fell into the same holes. The company ended up with a zoo of homemade bicycles.
+
+What we did:
+
+- **Every local tool went into the company's git, as it was.** "It's ugly." Sure, but when everyone is ashamed of the same thing, you get support, not blame.
+- **Step by step, one shared tool** that everyone contributes to. That became SClaude, now open source.
+- **Metrics collected automatically**, with no extra work for developers.
+- **A replay instead of a leaderboard.** After each feature you replay how it went: minutes, cost, manual interventions, friction. Nobody is compared with anyone else, so a senior who no longer knows every detail of the work has no reason to push back.
+
+Two months later the company was one team again. People shared what they knew. Standards appeared almost by themselves. The tools became the company's capital, not one person's. Your process does not have to run on our tool for this to work.
+
+### When business teams build too
+
+Business people see what AI can do and start to build. A pre-sales team, for example, makes a prototype to show a client. Encourage it, and give full support, with a few small restrictions that are really there to help. Business teams also need help to see what is technically realistic, so that they do not promise a client something that is extremely hard to build, or impossible.
+
+We watched some very creative business ideas being brought into a real product. A few things went wrong:
+
+1. The change was simply too big.
+2. It took too many rounds to make everything fit.
+3. Edge cases and conflicts with the product's architecture kept appearing on the way.
+
+After many rounds it worked. Each round, the parts that did not fit the product got smaller, until they were gone. But it was not easy. So **do not vibe-code a huge delta** and bring it in at once. Take small steps, and check each one against the product as it is. A harness helps: it asks for a plan and criteria before the code, and it keeps each change small enough to review.
+
+The rest is a manager's job. Business interests, technical limits and people's needs meet here, and we settled it by talking and by understanding what people needed. [A harness needs a manager's eyes](https://sclaude.dev/materials/a-harness-needs-a-manager.html) says more about that role.
+
 ## Questions
 
 **How long does a rollout take?**
@@ -186,7 +219,7 @@ No. Train the pilot team on its own tasks. Company-wide training before a proces
 
 **How do we roll out AI coding tools to developers without a big program?**
 
-Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licences for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.
+Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licenses for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.
 
 **What should an AI policy for developers cover?**
 
@@ -574,7 +607,7 @@ Every manual fix after an agent is a signal: a missing rule, a missing check, or
 >
 > SClaude is a harness of this kind built on Claude Code. Every feature takes one fixed path: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective. Each step runs in a fresh session with its own model and permissions, and closes on a result: an approved plan with acceptance criteria, your yes and green tests, a real pull request, a review with nothing left open. Hooks refuse merging a pull request, pushing to main and writing code during planning at the moment a session tries them. Each feature gets its own worktree, dev server and, where the product supports it, its own database. A pull request too big for one review is read in blocks by behaviour, and auto mode can take the open issues one after another through the whole path on your word, given once.
 
-The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. [The process map](https://sclaude.dev/materials/process-map.html)
+The cycle in SClaude, with a real feature played over it: each step lit in turn, with its time and cost, and the checkpoints where a person decided. [The process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command)
 
 ## How to measure the effect
 
@@ -664,7 +697,7 @@ SClaude plays this from the feature's own record. The clock shows how long the f
 
 The total is $49.15. The code itself took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve.
 
-[Try it with your settings ↓](#try-the-ai-workflow-with-your-settings) [Open the full BPMN map →](https://sclaude.dev/presentations/bpmn_diagrams.html)
+[Try it with your settings ↓](#try-the-ai-workflow-with-your-settings) [See the full BPMN map ↓](#the-full-map-every-lane-and-every-command)
 
 ## How to read the BPMN diagram
 
@@ -837,15 +870,32 @@ We did not draw this map first and then build it. Most of the red lines are ther
 
 The map cannot fall behind the code. It is drawn from a model that our tests compare with the program: a new step or command that is not on the map fails the tests. That is why we can show it to you as it is.
 
+## The full map: every lane and every command
+
+[![The top of the full process map: columns for you, QA, the script, the Claude session and GitHub, with the steps as blocks and the ways back in red](https://sclaude.dev/media/process/full-map.png)](https://sclaude.dev/presentations/bpmn_diagrams.html)
+
+The top of the full map. Click to open all of it: the live map explains each block and command when you point at it.
+
+[Open the map full screen →](https://sclaude.dev/presentations/bpmn_diagrams.html)
+
+What is on it:
+
+- **The cycle at a glance**: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.
+- **The whole process as BPMN**, with a lane for each participant and every way back: a remark at acceptance, a failed test run, a review that finds something.
+- **How a session changes SClaude itself** (the blocks marked W), and the friction review after the sessions marked F.
+- **Every command**, with the place it leads to.
+
+The map prints on A4. Choose the paper and the scale on the page itself. The large map is cut between the lanes into sheets that you glue together.
+
+This map shows the default setup. The map of your own project shows only the cycle your settings run: with a review or without one, with QA on a board or without QA, and who merges. Each feature also gets a map of its own, and you can play the feature back on it, step by step, as in the animations above.
+
 ## Take it for your team
 
 You can start with the idea alone. Draw your own AI development process with the same three questions for each step. Why is it there? What proves it is done? Where does the work go if it fails? A step with no answer to the first question can go. A step with no answer to the third is where features get stuck.
 
-Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where, and the map redraws itself for that.
+Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where.
 
-[Open the full BPMN map →](https://sclaude.dev/presentations/bpmn_diagrams.html)
-
-The full map has every lane, every way back and every command, and it prints on A4. [The process map page](https://sclaude.dev/materials/process-map.html) says what is on it. [Your roadmap](https://sclaude.dev/roadmap.html) shows how to bring such a process to a team in 13 weeks.
+[Your roadmap](https://sclaude.dev/roadmap.html) shows how to bring such a process to a team in 13 weeks.
 
 ## Questions
 
@@ -895,7 +945,7 @@ What a Claude Code SDLC is for and why, in seven minutes: the problems of AI cod
 
 ## Why a team needs one
 
-Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/review-bottleneck.html), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
+Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/ai-code-review.html#why-review-becomes-the-bottleneck), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/adoption-plan.html#when-business-teams-build-too) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
 
 ## What Claude Code gives each step
 
@@ -948,7 +998,7 @@ A feature goes through the same steps every time, each one a Claude Code session
 4. **Merge and deploy** — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.
 5. **Retrospective** — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.
 
-The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/process-map.html) has every lane and every way back.
+The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command) has every lane and every way back.
 
 > #### In SClaude
 >
@@ -1636,7 +1686,7 @@ The sequential chain is the one most teams can adopt with what they already have
 
 ![SClaude's chain of steps on its process map: plan, code, pull request and review, with the hand-offs and the person's checkpoints](https://sclaude.dev/presentations/src/img/flow.webp)
 
-A sequential chain in practice: each step a session of its own, handing a real artifact to the next, with a person approving the plan and accepting the work. [The whole map](https://sclaude.dev/materials/process-map.html)
+A sequential chain in practice: each step a session of its own, handing a real artifact to the next, with a person approving the plan and accepting the work. [The whole map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command)
 
 ## Rules that keep a chain from falling apart
 
@@ -1692,7 +1742,7 @@ Limit round trips between executor and reviewer, set a budget per team or task, 
 
 # Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches
 
-https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html · updated 2026-12-10
+https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html · updated 2026-12-14
 
 Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. Each solves a different problem. This comparison says what each one gives, what it costs, and which team it fits, and reads them against the checklist Anthropic's own engineers use to decide what becomes an agent.
 
@@ -1774,18 +1824,20 @@ Here are the article's questions, put to the four shapes:
 | **Change control.** Changes to prompts, tools or the model "reviewed, tested … and rolled out in stages"? | Each developer edits their own | Template edits, by hand | Role prompts, by hand | A rule moves from a developer to the team to the core, by evidence, with tests on every change |
 | **Durability.** Still worth having in a year, as models improve? | Yes: the agent gets better | Partly: stronger models need fewer documents | Doubtful: much of the coordination is compensating for today's models | Yes: a stronger model makes every step better, and the gates still decide whether a step happened |
 
-Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html).
+Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams).
 
 ## Prompts are not guarantees
 
 The deepest difference is not speed but where the rules live. In the first three shapes, the path and its limits are written in prompts: the agent is asked to plan before coding, asked not to merge, asked to run the tests. In a long session, asked is not enough; an instruction read at the start competes with everything after it. Two failures follow, and both have names: **prompt-only governance**, a limit that exists only as an instruction, and **trusting the agent's report**, a step that counts as done because the agent said so. A scripted path makes the order and the gates facts of the environment: a **deterministic path with probabilistic execution**, where the program decides what happens next and the model decides how. That is why the comparison's "what closes a step" row matters more than the cost row: a step closed on an agent's word is the step that, sooner or later, did not happen.
 
-We learned it the plain way. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:
+We learned it the plain way. Our first try was a chat of agents that reviewed each other. The token bill went up enormously, and [the agents kept fixing cases no user would ever meet](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html#agents-that-reviewed-each-other). Then a model ran the flow. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:
 
 1. **Controlled context.** Separate sessions for planning, coding, documentation, the pull request, review, testing and deployment. Less irrelevant context means fewer tokens and fewer distractions.
 2. **Controlled models.** A cheaper model for the stages that do not need the strongest one.
 3. **Hard constraints.** Protocols and allowed actions enforced, not only asked for in a prompt.
 4. **Feedback loops.** Find the friction, and adjust the flow where the agent struggles.
+
+Building with AI this way is closer to managing a project than to writing code. You set up a flow with limits and instructions, and then you build the loops that correct it. The know-how lives in the script. The more work moves into it, the cheaper each feature gets.
 
 ## Mixing the shapes
 
@@ -4180,47 +4232,6 @@ Three answers, each against the baseline: did changes reach users sooner, did qu
 
 ---
 
-# When code got cheap, review became the bottleneck
-
-https://sclaude.dev/materials/review-bottleneck.html · updated 2026-09-03
-
-Bringing AI-assisted development into a large company made writing code cheap. It still had to be reviewed and tested, so the bottleneck simply moved. Here is what we tried, what it cost, and the one idea we kept.
-
-## Agents in a chat, reviewing each other
-
-People trusted AI output because of its volume and speed, and at the same time it got harder and harder to keep the attention a proper review needs. The fix we reached for was the one AI evangelists show on stage: a chat where agents talk to each other and one reviews another. People stepped in only when the agents disagreed. In that setup one vendor's assistant reviewed code that another vendor's model had written.
-
-What we learned:
-
-1. It works best when the models are genuinely different, so they bring different points of view.
-2. Tokens drop when not every agent gets the full context.
-3. The main drawback: the agents found corner cases, and fixed them, that would never reach a user. The codebase kept growing and efficiency went down, because past a certain complexity AI struggles (which is why strict frameworks and small services suit it better). Tokens went up enormously, and we did not roll it out across the company.
-
-## The same idea in a startup
-
-Later a startup asked for the same approach. A startup cannot pay for several models, so the chat of agents was even less useful: with one model behind every role, different instructions changed little. The agents shared roles in a chat, and it felt like voices inside one head: interesting, and mostly noise.
-
-One working idea survived: managing the context and the tokens.
-
-## What we built instead
-
-A hard-coded orchestrator of Claude Code sessions, with explicit switching of context between them: an input and output protocol from one session to the next, style instructions, a system prompt, and a model chosen per stage. The work is a series of stages, each its own session, each with a strict protocol: what context it gets, what it may not do, which tools it may use.
-
-- **Plan**, in plan mode, with a person approving it.
-- **Code and tests**, with a person accepting the result.
-- **Documentation and the pull request**, on a cheaper model.
-- **Review** on GitHub, integration and regression tests, a person deciding.
-- **Fixes.**
-- **Deployment gates and the deployment**, in a script, with no model involved.
-
-It needs feedback loops: for example, watching where sessions struggle, weighing the restrictions, and suggesting the tools or permissions to add. Less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.
-
-## Why it is closer to project management
-
-Building with AI this way is more like managing a project than writing code: you set up a flow with restrictions, so you stay in control, and instructions, and then you build the corrective flows. The orchestrator is where the know-how lives. The more work moves into a scripted orchestrator, the cheaper each feature gets. The less unneeded context each session gets, the fewer tokens it eats. More restrictions mean more control, and the feedback loop that tunes them is know-how of its own.
-
----
-
 # A transformation without a transformation program
 
 https://sclaude.dev/materials/transformation-without-a-program.html · updated 2026-05-19
@@ -4259,69 +4270,6 @@ More frequent releases, a lower cost per release, and a more confident team. Non
 The benefits look obvious once they are there. Getting there takes two things: the experience to see where the real growth points are, and, above all, the discipline to move towards them step by step. Keeping that direction alive under daily operational pressure is the hardest part.
 
 A product can be copied and a team can be hired away. So what remains as a company's real capital? I would say: the way it works.
-
----
-
-# A zoo of homemade tools, and how one startup became a team again
-
-https://sclaude.dev/materials/a-zoo-of-homemade-tools.html · updated 2026-11-02
-
-A startup whose AI champions each spent half their time building the same tools, and fell into the same holes. What we changed, and how two months later the company became one team again.
-
-A real feature played back on the cycle: each step lit in turn, its clock, the way it took and what it cost.
-
-## What I found
-
-A startup asked me how to improve its development process to get more out of AI. What I found:
-
-- Fragmentation, and no process.
-- No sharing of knowledge.
-- Some developers spent over €200 a month on AI, others used a quarter of a €100 plan. The big spenders were not shipping more. The ones ahead simply understood how the model thinks.
-- The AI champions spent about half their time, and the company's tokens, building their own tools. Each built the same bicycle, and each fell into the same holes.
-- The company ended up with a zoo of homemade bicycles.
-
-## What we did
-
-- **Every local tool went into the company's git, as it was.** "It's ugly." Sure, but when everyone is ashamed of the same thing, you get support, not blame.
-- **Step by step, one shared tool** that everyone contributes to. That became SClaude, now open source.
-- **Metrics collected automatically**, with no overhead for developers.
-- **A replay instead of a leaderboard.** After each feature you replay how it went: minutes, cost, manual interventions, friction. Nobody compares themselves with anyone else, so there is no pushback from a senior who no longer knows every detail of the work.
-
-## Two months later
-
-The company became a company again. People started sharing what they knew, standards and scalability appeared almost by themselves, team spirit grew, and the tools became the company's capital rather than one person's.
-
-Take the best of it for your own team. The process does not have to run on our tool to work.
-
----
-
-# Don't vibe-code a huge delta
-
-https://sclaude.dev/materials/dont-vibe-code-a-huge-delta.html · updated 2026-11-17
-
-Business got excited about what AI can do and decided to build something itself. That is perfectly normal, and it will happen more and more. It is also one more reason why building with AI needs a proper harness.
-
-## Encourage it
-
-A pre-sales team might build a proof of concept to show a prototype to a potential client. That should be encouraged, not discouraged. When pre-sales starts experimenting and building prototypes, it deserves full support, with a few small restrictions here and there that are really there to help.
-
-But business teams also need help understanding what is technically realistic, so they do not promise clients something that would be extremely hard, or impossible, to build.
-
-## What went wrong
-
-We watched some very creative business ideas being brought into a real product, round by round. A few things went wrong:
-
-1. The change was simply too big.
-2. It took too many rounds to make everything fit.
-3. Edge cases and conflicts with the product's existing architecture kept appearing along the way.
-
-The good news: after many rounds the changes converged. Each round, the parts that did not fit the product shrank, until they disappeared. We got there, but it was not easy.
-
-## Build in increments
-
-Do not try to bring in a huge delta in one go: it is hard to make it work. Small steps, each one checked against the product as it is, get there faster. A harness helps here: it asks for a plan and criteria before the code, and it keeps each change small enough to review.
-
-This discipline sits between management, technology and an understanding of what AI can and cannot do, and that is where interests collide. In our case we settled it through conversations and a better understanding of what people needed. That is a manager's job: to see the whole picture and balance the feedback, the technical reality, the company's interests and people's needs. We work with real people, and the solutions should help them, not get in their way.
 
 ---
 
@@ -4435,7 +4383,7 @@ A company recently gave this role to an engineer from one of its teams, hoping t
 
 # AI code review that knows when to stop: what broke, and the recipes we kept
 
-https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html · updated 2026-11-25
+https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html · updated 2026-12-14
 
 Writing code with AI is now cheap. Knowing when to stop the AI review is not, and today it is the hardest part of a developer's job. Over two months we rebuilt the review step of SClaude many times; this is what broke, what we do now, and what it gives.
 
@@ -4452,6 +4400,20 @@ So a developer's job now has three parts:
 3. **Stop the review-and-fix loop when it is enough.**
 
 The first is a natural human job. The second is what a good harness does more of with every feature. The third is the hard one, and this note is about it.
+
+## Agents that reviewed each other
+
+We met the second failure, accepting every suggestion, early. In a large company AI had made code cheap, and review became the bottleneck. People trusted AI output because there was so much of it and it came so fast, and it got harder and harder to read it with care. So we built what AI evangelists show on stage: a chat where agents talk to each other and one reviews another. One vendor's assistant reviewed the code that another vendor's model had written. People stepped in only when the agents disagreed.
+
+What we learned:
+
+1. It works best when the models are really different, so they bring different points of view.
+2. Tokens drop when not every agent gets the full context.
+3. The main drawback: the agents found corner cases that would never reach a user, and fixed them. The code kept growing, and past a certain complexity AI struggles. The token bill went up enormously. We did not roll it out across the company.
+
+Later a startup asked for the same approach. A startup cannot pay for several models, and with one model behind every role, different instructions changed little. It felt like voices inside one head: interesting, and mostly noise.
+
+One idea survived: manage the context and the tokens. So we built a script that runs separate sessions, each with its own context, tools and limits. It is less spectacular than a chat of agents, but controlled, cheaper and easier to reason about.
 
 ## The setup in one paragraph
 
@@ -4598,27 +4560,3 @@ Page through with the arrow keys; on a phone the slides stack into one column.
 - **The laptop as the server** in a startup: the agent, the machine and the way in, and keeping it awake only while there is work.
 - **The phone as a channel to the orchestrator**: most moments are look, tap, done.
 - **The classic path and the harness path** side by side, and what the claims stand on.
-
----
-
-# The SClaude process map: every lane and every command
-
-https://sclaude.dev/materials/process-map.html · updated 2026-10-26
-
-The cycle at a glance, then the whole process as BPMN, with every lane and every way back. It is drawn from the same model the tests check against the code, so the map never drifts from what actually runs.
-
-[Open the map full screen →](https://sclaude.dev/presentations/bpmn_diagrams.html)
-
-New to it? [The AI SDLC process map, step by step](https://sclaude.dev/materials/ai-development-process-bpmn.html) explains why each step is there, with a real feature played through it. Its [config emulator](https://sclaude.dev/materials/ai-development-process-bpmn.html#try-the-ai-workflow-with-your-settings) redraws the map for your settings.
-
-## What is on it
-
-- **The cycle at a glance**: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.
-- **The whole process as BPMN**, with a lane for each actor and every way back drawn: a remark at acceptance, a red regression, a review that finds something.
-- **How a session changes the harness itself** (the blocks marked W) and the friction review after the sessions marked F.
-- **Every command**, with the place it leads to.
-- **A real feature played back** over the map, step by step.
-
-It prints on A4: choose the paper and scale on the page itself, and the large map is cut between lanes into sheets that glue together.
-
-The map shows the default setup. A product's own map, on its local proxy, shows the cycle its configuration runs — the review or none, QA on a board or none, who merges — and nothing it does not.

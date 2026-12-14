@@ -7,7 +7,7 @@
   "group": "Approach",
   "order": 8,
   "star": true,
-  "updated": "2026-12-10",
+  "updated": "2026-12-14",
   "minutes": 12,
   "lede": "Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. Each solves a different problem. This comparison says what each one gives, what it costs, and which team it fits, and reads them against the checklist Anthropic's own engineers use to decide what becomes an agent.",
   "related": ["ai-sdlc", "claude-code-sdlc", "multi-agent-development", "spec-driven-development"]
@@ -80,17 +80,18 @@
     <tr><td><b>Durability.</b> Still worth having in a year, as models improve?</td><td>Yes: the agent gets better</td><td>Partly: stronger models need fewer documents</td><td>Doubtful: much of the coordination is compensating for today's models</td><td>Yes: a stronger model makes every step better, and the gates still decide whether a step happened</td></tr>
   </tbody>
 </table>
-<p>Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in <a href="a-zoo-of-homemade-tools.html">a zoo of homemade tools</a>.</p>
+<p>Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in <a href="adoption-plan.html#two-stories-from-real-teams">a zoo of homemade tools</a>.</p>
 
 <h2>Prompts are not guarantees</h2>
 <p>The deepest difference is not speed but where the rules live. In the first three shapes, the path and its limits are written in prompts: the agent is asked to plan before coding, asked not to merge, asked to run the tests. In a long session, asked is not enough; an instruction read at the start competes with everything after it. Two failures follow, and both have names: <strong>prompt-only governance</strong>, a limit that exists only as an instruction, and <strong>trusting the agent's report</strong>, a step that counts as done because the agent said so. A scripted path makes the order and the gates facts of the environment: a <strong>deterministic path with probabilistic execution</strong>, where the program decides what happens next and the model decides how. That is why the comparison's "what closes a step" row matters more than the cost row: a step closed on an agent's word is the step that, sooner or later, did not happen.</p>
-<p>We learned it the plain way. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:</p>
+<p>We learned it the plain way. Our first try was a chat of agents that reviewed each other. The token bill went up enormously, and <a href="ai-review-that-knows-when-to-stop.html#agents-that-reviewed-each-other">the agents kept fixing cases no user would ever meet</a>. Then a model ran the flow. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:</p>
 <ol>
   <li><strong>Controlled context.</strong> Separate sessions for planning, coding, documentation, the pull request, review, testing and deployment. Less irrelevant context means fewer tokens and fewer distractions.</li>
   <li><strong>Controlled models.</strong> A cheaper model for the stages that do not need the strongest one.</li>
   <li><strong>Hard constraints.</strong> Protocols and allowed actions enforced, not only asked for in a prompt.</li>
   <li><strong>Feedback loops.</strong> Find the friction, and adjust the flow where the agent struggles.</li>
 </ol>
+<p>Building with AI this way is closer to managing a project than to writing code. You set up a flow with limits and instructions, and then you build the loops that correct it. The know-how lives in the script. The more work moves into it, the cheaper each feature gets.</p>
 
 <h2>Mixing the shapes</h2>
 <p>The shapes combine. A scripted orchestrator can use a spec phase as its first step, and run a small group of agents inside one step where the work splits, a review with several readers for instance. What it keeps for itself is the path and the gates. That is the article's own conclusion, a process judged step by step, applied to software delivery. A team rarely needs to choose once and for all; it needs to know which of these problems it is solving now.</p>

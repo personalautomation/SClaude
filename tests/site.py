@@ -64,12 +64,13 @@ built = [os.path.join(DOCS, "roadmap.html"), os.path.join(DOCS, "team.html"), os
          os.path.join(DOCS, "glossary.html")]
 built += [os.path.join(DOCS, "materials", n) for n in sorted(os.listdir(os.path.join(DOCS, "materials")))
           if n.endswith(".html")]
+linked = built + [os.path.join(DOCS, "index.html"), os.path.join(DOCS, "contact.html")]
 ids = {}
-for path in built + [os.path.join(DOCS, "index.html"), os.path.join(DOCS, "contact.html")]:
+for path in linked:
     with open(path, encoding="utf-8") as f:
         ids[os.path.normpath(path)] = set(re.findall(r'\bid="([^"]+)"', f.read()))
 
-for path in built:
+for path in linked:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     rel = os.path.relpath(path, ROOT)

@@ -6,8 +6,8 @@
   "group": "Adoption",
   "order": 1,
   "star": true,
-  "updated": "2026-11-30",
-  "minutes": 11,
+  "updated": "2026-12-14",
+  "minutes": 13,
   "lede": "Licenses alone do not make a team faster. This plan takes one team from a readiness check to a measured result in thirteen weeks: what to decide first, what to do each week, what failure looks like early, and how to decide on the next team.",
   "related": ["pilot-templates", "ai-sdlc", "ai-impact-metrics", "dora-metrics"]
 }-->
@@ -165,11 +165,38 @@
   <figcaption>A finished feature played back: every step, its clock and its cost, and where a person stepped in. A weekly review starts from replays like this one, not from memory.</figcaption>
 </figure>
 
+<h2>Two stories from real teams</h2>
+<h3>A zoo of homemade tools</h3>
+<p>A startup asked me how to get more out of AI in its development. What I found:</p>
+<ul>
+  <li>There was no shared process, and nobody shared what they knew.</li>
+  <li>Some developers spent over €200 a month on AI. Others used a quarter of a €100 plan. The big spenders were not shipping more. The ones ahead simply understood how the model thinks.</li>
+  <li>The AI champions spent about half their time, and the company's tokens, on tools of their own. Each built the same bicycle, and each fell into the same holes. The company ended up with a zoo of homemade bicycles.</li>
+</ul>
+<p>What we did:</p>
+<ul>
+  <li><strong>Every local tool went into the company's git, as it was.</strong> "It's ugly." Sure, but when everyone is ashamed of the same thing, you get support, not blame.</li>
+  <li><strong>Step by step, one shared tool</strong> that everyone contributes to. That became SClaude, now open source.</li>
+  <li><strong>Metrics collected automatically</strong>, with no extra work for developers.</li>
+  <li><strong>A replay instead of a leaderboard.</strong> After each feature you replay how it went: minutes, cost, manual interventions, friction. Nobody is compared with anyone else, so a senior who no longer knows every detail of the work has no reason to push back.</li>
+</ul>
+<p>Two months later the company was one team again. People shared what they knew. Standards appeared almost by themselves. The tools became the company's capital, not one person's. Your process does not have to run on our tool for this to work.</p>
+<h3 id="when-business-teams-build-too">When business teams build too</h3>
+<p>Business people see what AI can do and start to build. A pre-sales team, for example, makes a prototype to show a client. Encourage it, and give full support, with a few small restrictions that are really there to help. Business teams also need help to see what is technically realistic, so that they do not promise a client something that is extremely hard to build, or impossible.</p>
+<p>We watched some very creative business ideas being brought into a real product. A few things went wrong:</p>
+<ol>
+  <li>The change was simply too big.</li>
+  <li>It took too many rounds to make everything fit.</li>
+  <li>Edge cases and conflicts with the product's architecture kept appearing on the way.</li>
+</ol>
+<p>After many rounds it worked. Each round, the parts that did not fit the product got smaller, until they were gone. But it was not easy. So <strong>do not vibe-code a huge delta</strong> and bring it in at once. Take small steps, and check each one against the product as it is. A harness helps: it asks for a plan and criteria before the code, and it keeps each change small enough to review.</p>
+<p>The rest is a manager's job. Business interests, technical limits and people's needs meet here, and we settled it by talking and by understanding what people needed. <a href="a-harness-needs-a-manager.html">A harness needs a manager's eyes</a> says more about that role.</p>
+
 <h2>Questions</h2>
 <details class="faq"><summary>How long does a rollout take?</summary><p>About three months for the first team: two weeks of diagnosis, two weeks to build a first harness, then two months of real work with weekly adjustments. Later teams go faster because they start from what the first built.</p></details>
 <details class="faq"><summary>Which tool should we start with?</summary><p>One that security permits, that supports an agent mode, that reads project instructions from the repository, and that can go through a gateway if you need one. The rules, specs and checks you build carry over if you switch later.</p></details>
 <details class="faq"><summary>Can we use AI without sending code outside?</summary><p>Yes, with open models on your own servers, ideally behind a gateway. Expect lower quality on complex agent tasks than the best cloud models, and the cost of running the hardware.</p></details>
 <details class="faq"><summary>How do we know it paid off?</summary><p>Compare the pilot team's delivery and quality figures with the baseline taken before it started, and include the model cost per task and the time spent on the harness. Pull request counts do not answer the question.</p></details>
 <details class="faq"><summary>Should we train the whole company at once?</summary><p>No. Train the pilot team on its own tasks. Company-wide training before a process exists teaches tools, not a way of working.</p></details>
-<details class="faq"><summary>How do we roll out AI coding tools to developers without a big program?</summary><p>Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licences for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.</p></details>
+<details class="faq"><summary>How do we roll out AI coding tools to developers without a big program?</summary><p>Start with one team whose result will transfer, take a baseline, and run a pilot in which real tasks go through the whole cycle, from spec to release. Licenses for everyone change how fast people type, not how fast changes reach users. What the pilot team learns becomes the rules and checks the next teams start from.</p></details>
 <details class="faq"><summary>What should an AI policy for developers cover?</summary><p>One page: the permitted tools and how to get access, the data that must never reach an external model, who owns code an agent wrote (the author of the pull request, with the same review and checks), what is expected of people, how metrics are used, and whom to ask. A ready template is in the <a href="pilot-templates.html">pilot templates</a>.</p></details>

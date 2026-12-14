@@ -28,7 +28,7 @@
 <link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=cd7cc608">
+<link rel="stylesheet" href="../pages.css?v=f2e3e4d5">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -54,10 +54,10 @@
 <p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
 <h1>AI SDLC process map: our AI development process in BPMN</h1>
 <p class="lede">An AI agent writes a feature in half an hour. Getting that feature safely to production takes a process. This is the AI development process we arrived at, drawn as a BPMN diagram: what each step does, why we keep it, and how one real feature went through it, with the time, the cost and the tests that failed.</p>
-<p class="meta"><span>12 min read · 3 animations · config emulator</span><span>14 Dec 2026</span><span>Ilia Poliakov</span></p>
+<p class="meta"><span>13 min read · 3 animations · interactive map · config emulator</span><span>14 Dec 2026</span><span>Ilia Poliakov</span></p>
 </div></header>
 <div class="wrap article">
-<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#the-whole-process-in-half-a-minute">The whole process in half a minute</a></li><li><a href="#how-to-read-the-bpmn-diagram">How to read the BPMN diagram</a></li><li><a href="#try-the-ai-workflow-with-your-settings">Try the AI workflow with your settings</a></li><li><a href="#1-plan-agree-before-the-code-exists">1. Plan: agree before the code exists</a></li><li><a href="#2-code-built-shown-and-accepted">2. Code: built, shown and accepted</a></li><li><a href="#3-and-4-pull-request-and-ai-code-review-until-nothing-is-open">3 and 4. Pull request and AI code review: until nothing is open</a></li><li><a href="#5-sync-the-branch-keeps-up-with-the-team">5. Sync: the branch keeps up with the team</a></li><li><a href="#preview-and-qa-the-step-that-paid-for-itself">Preview and QA: the step that paid for itself</a></li><li><a href="#merge-and-release-human-in-the-loop-a-script-acts">Merge and release: human in the loop, a script acts</a></li><li><a href="#6-and-7-epilogue-and-retrospective-the-process-learns">6 and 7. Epilogue and retrospective: the process learns</a></li><li><a href="#what-else-the-process-can-do">What else the process can do</a></li><li><a href="#what-we-changed-on-the-way">What we changed on the way</a></li><li><a href="#take-it-for-your-team">Take it for your team</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#the-whole-process-in-half-a-minute">The whole process in half a minute</a></li><li><a href="#how-to-read-the-bpmn-diagram">How to read the BPMN diagram</a></li><li><a href="#try-the-ai-workflow-with-your-settings">Try the AI workflow with your settings</a></li><li><a href="#1-plan-agree-before-the-code-exists">1. Plan: agree before the code exists</a></li><li><a href="#2-code-built-shown-and-accepted">2. Code: built, shown and accepted</a></li><li><a href="#3-and-4-pull-request-and-ai-code-review-until-nothing-is-open">3 and 4. Pull request and AI code review: until nothing is open</a></li><li><a href="#5-sync-the-branch-keeps-up-with-the-team">5. Sync: the branch keeps up with the team</a></li><li><a href="#preview-and-qa-the-step-that-paid-for-itself">Preview and QA: the step that paid for itself</a></li><li><a href="#merge-and-release-human-in-the-loop-a-script-acts">Merge and release: human in the loop, a script acts</a></li><li><a href="#6-and-7-epilogue-and-retrospective-the-process-learns">6 and 7. Epilogue and retrospective: the process learns</a></li><li><a href="#what-else-the-process-can-do">What else the process can do</a></li><li><a href="#what-we-changed-on-the-way">What we changed on the way</a></li><li><a href="#the-full-map-every-lane-and-every-command">The full map: every lane and every command</a></li><li><a href="#take-it-for-your-team">Take it for your team</a></li><li><a href="#questions">Questions</a></li></ol></nav>
 <main class="prose">
 <h2 id="the-whole-process-in-half-a-minute">The whole process in half a minute</h2>
 <p>A process you can see is a process you can manage. This is our whole AI SDLC on one process map, from the issue to production. Below, a real feature goes through it. It was an app that installs on a phone, works in five languages and opens with no network. It started at 20:25. At 10:05 the next morning it was in production, with its tests green.</p>
@@ -81,7 +81,7 @@
   </tbody>
 </table>
 <p>The total is $49.15. The code itself took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve.</p>
-<p><a class="btn btn-primary deck-open" href="#try-the-ai-workflow-with-your-settings">Try it with your settings ↓</a> <a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
+<p><a class="btn btn-primary deck-open" href="#try-the-ai-workflow-with-your-settings">Try it with your settings ↓</a> <a class="btn btn-primary deck-open" href="#the-full-map-every-lane-and-every-command">See the full BPMN map ↓</a></p>
 
 <h2 id="how-to-read-the-bpmn-diagram">How to read the BPMN diagram</h2>
 <p>You do not need to know BPMN. It is a standard way to draw who does what, and in which order: a flow diagram with a lane for each participant. The lanes here are columns: you, QA, the script (SClaude), a Claude session, GitHub. Work moves down.</p>
@@ -224,11 +224,26 @@
 </table>
 <p>The map cannot fall behind the code. It is drawn from a model that our tests compare with the program: a new step or command that is not on the map fails the tests. That is why we can show it to you as it is.</p>
 
+<h2 id="the-full-map-every-lane-and-every-command">The full map: every lane and every command</h2>
+<figure class="map">
+  <div class="map-box"><a href="../presentations/bpmn_diagrams.html"><img src="../media/process/full-map.png" alt="The top of the full process map: columns for you, QA, the script, the Claude session and GitHub, with the steps as blocks and the ways back in red" width="1962" height="1256" loading="lazy"></a></div>
+  <figcaption>The top of the full map. Click to open all of it: the live map explains each block and command when you point at it.</figcaption>
+</figure>
+<p><a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the map full screen →</a></p>
+<p>What is on it:</p>
+<ul>
+  <li><strong>The cycle at a glance</strong>: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.</li>
+  <li><strong>The whole process as BPMN</strong>, with a lane for each participant and every way back: a remark at acceptance, a failed test run, a review that finds something.</li>
+  <li><strong>How a session changes SClaude itself</strong> (the blocks marked W), and the friction review after the sessions marked F.</li>
+  <li><strong>Every command</strong>, with the place it leads to.</li>
+</ul>
+<p>The map prints on A4. Choose the paper and the scale on the page itself. The large map is cut between the lanes into sheets that you glue together.</p>
+<p>This map shows the default setup. The map of your own project shows only the cycle your settings run: with a review or without one, with QA on a board or without QA, and who merges. Each feature also gets a map of its own, and you can play the feature back on it, step by step, as in the animations above.</p>
+
 <h2 id="take-it-for-your-team">Take it for your team</h2>
 <p>You can start with the idea alone. Draw your own AI development process with the same three questions for each step. Why is it there? What proves it is done? Where does the work go if it fails? A step with no answer to the first question can go. A step with no answer to the third is where features get stuck.</p>
-<p>Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where, and the map redraws itself for that.</p>
-<p><a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
-<p>The full map has every lane, every way back and every command, and it prints on A4. <a href="process-map.html">The process map page</a> says what is on it. <a href="../roadmap.html">Your roadmap</a> shows how to bring such a process to a team in 13 weeks.</p>
+<p>Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where.</p>
+<p><a href="../roadmap.html">Your roadmap</a> shows how to bring such a process to a team in 13 weeks.</p>
 
 <h2 id="questions">Questions</h2>
 <details class="faq"><summary>What does an AI software development process look like?</summary><p>A plan with acceptance criteria, code, a pull request, an AI code review, a preview with tests and QA, a merge, a release and a retrospective. AI agents do the work inside the steps. A person approves the plan, the finished work, the merge and the release. The process map on this page shows all of it, with every way back.</p></details>
@@ -240,7 +255,7 @@
 <details class="faq"><summary>Can I use this map for my own project?</summary><p>Yes. SClaude is open source under the MIT licence. Once it runs in your repository, it draws the map for your settings, and each feature gets its own live copy.</p></details>
 <div class="next">
 <div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
-<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="process-map.html"><small>Decks · Interactive map · <time datetime="2026-10-26">26 Oct 2026</time></small><h3>The process map</h3><p>SClaude&#x27;s whole cycle drawn as BPMN: every lane, every way back, every command and where it leads — built from the model the tests check against the code.</p></a><a class="mcard" href="claude-code-sdlc.html"><small>Approach · 14 min read · 2 videos, 14 min · <time datetime="2026-12-08">8 Dec 2026</time></small><h3>Claude Code SDLC</h3><p>What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.</p></a><a class="mcard" href="ai-review-that-knows-when-to-stop.html"><small>Notes · 11 min read · <time datetime="2026-11-25">25 Nov 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> AI review that knows when to stop</h3><p>Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.</p></a><a class="mcard" href="orchestrator-vs-agent-swarm.html"><small>Approach · 12 min read · <time datetime="2026-12-10">10 Dec 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> Comparing AI SDLC approaches</h3><p>Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.</p></a></div></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="sclaude-in-depth.html"><small>Decks · 21 slides · <time datetime="2026-10-20">20 Oct 2026</time></small><h3>SClaude in depth</h3><p>A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.</p></a><a class="mcard" href="claude-code-sdlc.html"><small>Approach · 14 min read · 2 videos, 14 min · <time datetime="2026-12-08">8 Dec 2026</time></small><h3>Claude Code SDLC</h3><p>What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.</p></a><a class="mcard" href="ai-review-that-knows-when-to-stop.html"><small>Notes · 12 min read · <time datetime="2026-12-14">14 Dec 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> AI review that knows when to stop</h3><p>Eleven problems we hit running AI code review on real features, what we do about each now, and a map of where review pays and where it churns.</p></a><a class="mcard" href="orchestrator-vs-agent-swarm.html"><small>Approach · 12 min read · <time datetime="2026-12-14">14 Dec 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> Comparing AI SDLC approaches</h3><p>Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.</p></a></div></div>
 </div>
 </main>
 </div>

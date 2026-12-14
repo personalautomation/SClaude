@@ -7,10 +7,10 @@
   "order": 2,
   "star": true,
   "updated": "2026-12-14",
-  "minutes": 12,
-  "length": "12 min read · 3 animations · config emulator",
+  "minutes": 13,
+  "length": "13 min read · 3 animations · interactive map · config emulator",
   "lede": "An AI agent writes a feature in half an hour. Getting that feature safely to production takes a process. This is the AI development process we arrived at, drawn as a BPMN diagram: what each step does, why we keep it, and how one real feature went through it, with the time, the cost and the tests that failed.",
-  "related": ["process-map", "claude-code-sdlc", "ai-review-that-knows-when-to-stop", "orchestrator-vs-agent-swarm"]
+  "related": ["sclaude-in-depth", "claude-code-sdlc", "ai-review-that-knows-when-to-stop", "orchestrator-vs-agent-swarm"]
 }-->
 <h2>The whole process in half a minute</h2>
 <p>A process you can see is a process you can manage. This is our whole AI SDLC on one process map, from the issue to production. Below, a real feature goes through it. It was an app that installs on a phone, works in five languages and opens with no network. It started at 20:25. At 10:05 the next morning it was in production, with its tests green.</p>
@@ -34,7 +34,7 @@
   </tbody>
 </table>
 <p>The total is $49.15. The code itself took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve.</p>
-<p><a class="btn btn-primary deck-open" href="#try-the-ai-workflow-with-your-settings">Try it with your settings ↓</a> <a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
+<p><a class="btn btn-primary deck-open" href="#try-the-ai-workflow-with-your-settings">Try it with your settings ↓</a> <a class="btn btn-primary deck-open" href="#the-full-map-every-lane-and-every-command">See the full BPMN map ↓</a></p>
 
 <h2>How to read the BPMN diagram</h2>
 <p>You do not need to know BPMN. It is a standard way to draw who does what, and in which order: a flow diagram with a lane for each participant. The lanes here are columns: you, QA, the script (SClaude), a Claude session, GitHub. Work moves down.</p>
@@ -177,11 +177,26 @@
 </table>
 <p>The map cannot fall behind the code. It is drawn from a model that our tests compare with the program: a new step or command that is not on the map fails the tests. That is why we can show it to you as it is.</p>
 
+<h2>The full map: every lane and every command</h2>
+<figure class="map">
+  <div class="map-box"><a href="../presentations/bpmn_diagrams.html"><img src="../media/process/full-map.png" alt="The top of the full process map: columns for you, QA, the script, the Claude session and GitHub, with the steps as blocks and the ways back in red" width="1962" height="1256" loading="lazy"></a></div>
+  <figcaption>The top of the full map. Click to open all of it: the live map explains each block and command when you point at it.</figcaption>
+</figure>
+<p><a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the map full screen →</a></p>
+<p>What is on it:</p>
+<ul>
+  <li><strong>The cycle at a glance</strong>: plan, code, pull request, review, sync with main, QA, merge, production, epilogue and retrospective.</li>
+  <li><strong>The whole process as BPMN</strong>, with a lane for each participant and every way back: a remark at acceptance, a failed test run, a review that finds something.</li>
+  <li><strong>How a session changes SClaude itself</strong> (the blocks marked W), and the friction review after the sessions marked F.</li>
+  <li><strong>Every command</strong>, with the place it leads to.</li>
+</ul>
+<p>The map prints on A4. Choose the paper and the scale on the page itself. The large map is cut between the lanes into sheets that you glue together.</p>
+<p>This map shows the default setup. The map of your own project shows only the cycle your settings run: with a review or without one, with QA on a board or without QA, and who merges. Each feature also gets a map of its own, and you can play the feature back on it, step by step, as in the animations above.</p>
+
 <h2>Take it for your team</h2>
 <p>You can start with the idea alone. Draw your own AI development process with the same three questions for each step. Why is it there? What proves it is done? Where does the work go if it fails? A step with no answer to the first question can go. A step with no answer to the third is where features get stuck.</p>
-<p>Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where, and the map redraws itself for that.</p>
-<p><a class="btn btn-primary deck-open" href="../presentations/bpmn_diagrams.html">Open the full BPMN map →</a></p>
-<p>The full map has every lane, every way back and every command, and it prints on A4. <a href="process-map.html">The process map page</a> says what is on it. <a href="../roadmap.html">Your roadmap</a> shows how to bring such a process to a team in 13 weeks.</p>
+<p>Or take the process ready-made. SClaude is open source and runs on Claude Code. You choose where the review runs. You also choose who merges and which tests run where.</p>
+<p><a href="../roadmap.html">Your roadmap</a> shows how to bring such a process to a team in 13 weeks.</p>
 
 <h2>Questions</h2>
 <details class="faq"><summary>What does an AI software development process look like?</summary><p>A plan with acceptance criteria, code, a pull request, an AI code review, a preview with tests and QA, a merge, a release and a retrospective. AI agents do the work inside the steps. A person approves the plan, the finished work, the merge and the release. The process map on this page shows all of it, with every way back.</p></details>

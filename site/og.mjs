@@ -7,7 +7,7 @@
 // without one.
 //
 //   node site/og.mjs            draw every card that is missing
-//   node site/og.mjs --all      draw them all again (after a title changed)
+//   node site/og.mjs --all      draw them all again (after a title or a length changed)
 //
 // Uses the global Playwright, the same one skills/sdemo/play.mjs uses.
 import { execFileSync } from "node:child_process";

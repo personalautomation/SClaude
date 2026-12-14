@@ -1,6 +1,6 @@
 # Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches
 
-https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html · updated 2026-12-10
+https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html · updated 2026-12-14
 
 Teams putting agents across the development cycle end up with one of a few shapes: one strong agent per developer, a spec toolkit around it, a swarm of agents that talk to each other, or a scripted process that runs agents as steps. Each solves a different problem. This comparison says what each one gives, what it costs, and which team it fits, and reads them against the checklist Anthropic's own engineers use to decide what becomes an agent.
 
@@ -82,18 +82,20 @@ Here are the article's questions, put to the four shapes:
 | **Change control.** Changes to prompts, tools or the model "reviewed, tested … and rolled out in stages"? | Each developer edits their own | Template edits, by hand | Role prompts, by hand | A rule moves from a developer to the team to the core, by evidence, with tests on every change |
 | **Durability.** Still worth having in a year, as models improve? | Yes: the agent gets better | Partly: stronger models need fewer documents | Doubtful: much of the coordination is compensating for today's models | Yes: a stronger model makes every step better, and the gates still decide whether a step happened |
 
-Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in [a zoo of homemade tools](https://sclaude.dev/materials/a-zoo-of-homemade-tools.html).
+Two more lines from the article settle the long run. On model upgrades: "With the eval suite in place, the team can treat a model upgrade as a routine change rather than a project." In a development cycle the suite is the product's own tests and gates; when the same gates close every step, a new model changes what a step runs on, not how the team works. And on what a project leaves behind: its last section is titled "A repeatable process is as valuable an output as the agent". The prioritization checkpoints, the runtime, the acceptance framework and the runbooks outlive the first agent. A team that runs one agent per developer builds none of these; it builds as many private processes as it has developers. We saw where that leads in [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams).
 
 ## Prompts are not guarantees
 
 The deepest difference is not speed but where the rules live. In the first three shapes, the path and its limits are written in prompts: the agent is asked to plan before coding, asked not to merge, asked to run the tests. In a long session, asked is not enough; an instruction read at the start competes with everything after it. Two failures follow, and both have names: **prompt-only governance**, a limit that exists only as an instruction, and **trusting the agent's report**, a step that counts as done because the agent said so. A scripted path makes the order and the gates facts of the environment: a **deterministic path with probabilistic execution**, where the program decides what happens next and the model decides how. That is why the comparison's "what closes a step" row matters more than the cost row: a step closed on an agent's word is the step that, sooner or later, did not happen.
 
-We learned it the plain way. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:
+We learned it the plain way. Our first try was a chat of agents that reviewed each other. The token bill went up enormously, and [the agents kept fixing cases no user would ever meet](https://sclaude.dev/materials/ai-review-that-knows-when-to-stop.html#agents-that-reviewed-each-other). Then a model ran the flow. Even with explicit instructions and plenty of IMPORTANT warnings, a model running the flow would invent a new status, switch languages halfway or ignore the options it was given. For a production workflow that is not enough, and four controls replaced the good intentions:
 
 1. **Controlled context.** Separate sessions for planning, coding, documentation, the pull request, review, testing and deployment. Less irrelevant context means fewer tokens and fewer distractions.
 2. **Controlled models.** A cheaper model for the stages that do not need the strongest one.
 3. **Hard constraints.** Protocols and allowed actions enforced, not only asked for in a prompt.
 4. **Feedback loops.** Find the friction, and adjust the flow where the agent struggles.
+
+Building with AI this way is closer to managing a project than to writing code. You set up a flow with limits and instructions, and then you build the loops that correct it. The know-how lives in the script. The more work moves into it, the cheaper each feature gets.
 
 ## Mixing the shapes
 

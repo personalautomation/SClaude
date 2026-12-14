@@ -32,6 +32,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
 - `tab` (optional) is the title in the browser tab and search results when
   `title` is longer than 55 characters (the build refuses a longer one); the
   page's heading and its share card keep `title`.
+- `star` (optional, `true`) puts a ★ before the name on the material's card
+  wherever the card shows: for the few most worth reading.
 - `length` (optional) replaces "N min read" on the card and the page:
   "17 slides", "3 min read · 7 min video".
 - `linkedin` (optional) is the address of the post a note first appeared in;

@@ -254,11 +254,17 @@ def shown_date(day):
     return datetime.date.fromisoformat(day).strftime("%-d %b %Y")
 
 
+# What a card of a material with "star" in its header carries before its name.
+# The page says nowhere what it means, by decision: it is there to draw the eye.
+STAR = '<i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> '
+
+
 def card(slug, meta, prefix):
     prefix = prefix.replace("materials/", "releases/") if meta["group"] == RELEASES else prefix
-    return ('<a class="mcard" href="%s%s.html"><small>%s · %s · <time datetime="%s">%s</time></small><h3>%s</h3><p>%s</p></a>'
+    return ('<a class="mcard" href="%s%s.html"><small>%s · %s · <time datetime="%s">%s</time></small><h3>%s%s</h3><p>%s</p></a>'
             % (prefix, slug, html.escape(meta["group"]), html.escape(length(meta)),
                updated_of(meta), shown_date(updated_of(meta)),
+               STAR if meta.get("star") else "",
                html.escape(meta.get("short") or meta["title"]), html.escape(meta["description"])))
 
 

@@ -5,7 +5,7 @@
    - the nav's i button (data-glossary) opens "AI SDLC in plain words", a
      panel over the page; #about-ai-sdlc in the address opens it too. On a
      first visit to the main page, and to no other, it opens by itself,
-     once, on a computer;
+     once, on a computer, unless the reader has opened it before;
      closed, it shrinks into the i button, which then pulses, so the reader
      knows where it lives. On a phone or a tablet (a narrow screen, or a
      touch one up to 1100px) it would cover most of the page, which Google ranks down as
@@ -20,7 +20,7 @@
 (function(){
   var G=/*GLOSSARY*/null;
   if(!G)return;
-  var HASH='#about-ai-sdlc';
+  var HASH='#about-ai-sdlc', SEEN='sclaude.glossary.seen';
   var me=document.currentScript&&document.currentScript.src;
   var ROOT=me?me.replace(/glossary\.js(\?.*)?$/,''):'';
   var here=location.pathname.replace(/^.*\//,'')||'index.html';
@@ -131,6 +131,8 @@
     if(el.tagName==='DT') el.classList.add('gl-hit');
     panel.scrollTo({top:el.offsetTop-16,behavior:reduce?'auto':'smooth'});
   }
+  // Seen: the main page does not open the panel, or offer it, by itself again.
+  function saw(){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} }
   function open(at,quiet){
     build(); hide();
     var note=document.querySelector('.gl-tip'); if(note) note.remove();
@@ -139,7 +141,7 @@
     if(!quiet&&location.hash!==HASH){ before=location.hash; try{ history.replaceState(null,'',location.pathname+location.search+HASH); }catch(e){} }
     document.documentElement.classList.add('gl-open');
     veil.classList.add('on'); panel.classList.add('on');
-    buttons(true);
+    buttons(true); saw();
     panel.scrollTop=0;
     setTimeout(function(){ panel.querySelector('.gl-close').focus({preventScroll:true}); if(at)go(at); }, reduce?0:60);
   }
@@ -239,13 +241,12 @@
     // phone or a tablet a note under the nav offers it instead; see the top of
     // this file). On any other page a person came for that page, and the panel
     // would cover it (the user's decision, 2026-12-14).
-    var SEEN='sclaude.glossary.seen', seen=true;
+    var seen=true;
     try{ seen=!!localStorage.getItem(SEEN); }catch(e){}
     // Not over the place a link opened the page at, nor over an open deck.
     if(!seen&&!location.hash) setTimeout(function(){ if(!document.documentElement.classList.contains('pv-open')){
       // With nothing to show the note under, the visit does not count.
-      if(!window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1100px)').matches) open(null,true); else if(!tip()) return;
-      try{ localStorage.setItem(SEEN,'1'); }catch(e){}
+      if(!window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1100px)').matches) open(null,true); else if(tip()) saw();
     } },700);
   }
 

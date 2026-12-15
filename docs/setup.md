@@ -34,6 +34,12 @@ skipped, and sclaude says so where it would have acted:
 | the chrome-devtools MCP server, attached to `chrome-debug` (below) | the tools Claude drives that Chrome with; sclaude allows them in every step, and step 2 checks its work through them | Claude cannot look at what it built |
 | `script` and `tmux` | the terminal recording the retrospective reads | the retrospective works without it |
 
+`/sdemo` records with Playwright: the global install (`npm install -g
+playwright && playwright install chromium`), or the product's own when it has
+none. On Ubuntu 23.10 and later, Chrome may need the kernel's restriction on
+user namespaces lifted for it before `chrome-debug` can start it; `chrome-debug`
+says so and how ([tools](tools.md#binchrome-debug)).
+
 The MCP server is connected once, for every project, and attaches to the
 browser `chrome-debug` opens rather than starting one of its own:
 

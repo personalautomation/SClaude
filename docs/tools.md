@@ -668,6 +668,13 @@ chrome-debug --close-window ID   # close such a window, its cookies with it
 `CHROME_DEBUG_PORT` (9222) and `CHROME_DEBUG_PROFILE` change the port and the
 profile. The log is at `~/.cache/chrome-devtools-mcp/chrome.log`.
 
+On a kernel that keeps unprivileged user namespaces from programs without an
+AppArmor profile (Ubuntu 23.10 and later), Chrome exits at once with "No usable
+sandbox". `chrome-debug` says so and names the two fixes, both the machine's: a
+profile for that Chrome, or `sudo sysctl -w
+kernel.apparmor_restrict_unprivileged_userns=0`. It never starts Chrome with
+`--no-sandbox`.
+
 You rarely need it by hand: sclaude opens the feature in a background tab before
 each step, without pulling the window in front of whatever you are looking at.
 

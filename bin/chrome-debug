@@ -576,6 +576,9 @@ launch() {
   # The size is then still worth setting — the default window is only half the
   # screen wide, 945x973 of viewport against 1908x960 maximized, measured here —
   # so the launch is a placed window and `front` above grows it in place.
+  # Emptied here, not only by the redirect below, which the child makes when it
+  # gets to it: the wait loop must not read the last run's "No usable sandbox".
+  : >"$LOG"
   setsid nohup "$CHROME" \
     --remote-debugging-port="$PORT" \
     --user-data-dir="$PROFILE" \
@@ -601,7 +604,9 @@ sandbox_refused() {
   grep -q "No usable sandbox" "$LOG" 2>/dev/null || return 1
   # Playwright's Chrome moves to a new chromium-<build> folder with each
   # update: the profile names them all, so it outlives the next one.
-  local attach="$CHROME"
+  # AppArmor attaches by the path of the binary that runs, links resolved.
+  local attach
+  attach=$(readlink -f "$CHROME")
   [[ "$attach" == */ms-playwright/chromium-*/* ]] && attach=$(sed 's#/chromium-[^/]*/#/chromium-*/#' <<<"$attach")
   {
     echo "chrome-debug: Chrome has no usable sandbox — this kernel restricts unprivileged"
@@ -615,6 +620,7 @@ sandbox_refused() {
     echo "    }"
     echo
     echo "  then: sudo apparmor_parser -r /etc/apparmor.d/chrome-debug"
+    echo "  (it trusts whatever runs from that path, which your user can write to)"
     echo "  Or, for every program on the machine at once, lift the restriction:"
     echo "  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
     echo "  (kept across reboots by a line in /etc/sysctl.d/). See $LOG"

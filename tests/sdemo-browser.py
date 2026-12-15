@@ -96,7 +96,10 @@ console.log(JSON.stringify({
     # chrome-debug: a stand-in Chrome that refuses as a restricted kernel does.
     home = os.path.join(tmp, "home")
     os.makedirs(home)
-    stub = os.path.join(tmp, "chrome")
+    # Where Playwright keeps its Chrome, so that the profile shown names every build.
+    stub_dir = os.path.join(home, ".cache", "ms-playwright", "chromium-1234", "chrome-linux64")
+    os.makedirs(stub_dir)
+    stub = os.path.join(stub_dir, "chrome")
     with open(stub, "w") as fh:
         fh.write("#!/bin/sh\n"
                  "echo '[1:1:FATAL:zygote_host_impl_linux.cc(127)] No usable sandbox! "
@@ -117,6 +120,10 @@ console.log(JSON.stringify({
     check_true("chrome-debug: says the sandbox is the cause", "no usable sandbox" in done.stderr, done.stderr)
     check_true("chrome-debug: names the sysctl",
                "kernel.apparmor_restrict_unprivileged_userns=0" in done.stderr, done.stderr)
+    check_true("chrome-debug: shows a profile that allows user namespaces",
+               "userns," in done.stderr and "apparmor_parser -r" in done.stderr, done.stderr)
+    check_true("chrome-debug: the profile outlives the next Playwright build",
+               '"%s"' % stub.replace("chromium-1234", "chromium-*") in done.stderr, done.stderr)
     check_true("chrome-debug: does not offer --no-sandbox", "--no-sandbox" not in done.stderr, done.stderr)
     check_true("chrome-debug: does not wait out the start-up", took < 10, "%.1fs" % took)
 finally:

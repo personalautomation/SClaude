@@ -456,11 +456,12 @@ function helpers(page, record, started, talk, n) {
     say: (text, target) => act("say", text, target),
     click: (target, text) => act("click", text, target, (l) => l.click({ timeout: TIMEOUT })),
     fill: (target, value, text) => act("fill", text, target, async (l) => {
-      await l.click({ timeout: TIMEOUT });
       // A date, a time, a colour or a slider takes its value set: typed, it
-      // stays empty and the step fails.
-      const [tag, type] = await l.evaluate((el) => [el.tagName, el.getAttribute("type")]);
-      if (setNotTyped(tag, type)) return l.fill(String(value));
+      // stays empty and the step fails. Not clicked first either, so that no
+      // picker of the browser's own opens over the recording.
+      const [tag, type] = await l.evaluate((el) => [el.tagName, el.getAttribute("type")], null, { timeout: TIMEOUT });
+      if (setNotTyped(tag, type)) return l.fill(String(value), { timeout: TIMEOUT });
+      await l.click({ timeout: TIMEOUT });
       await l.fill("");
       await l.pressSequentially(String(value), { delay: 45 });
     }),

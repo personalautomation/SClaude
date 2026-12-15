@@ -672,8 +672,8 @@ On a kernel that keeps unprivileged user namespaces from programs without an
 AppArmor profile (Ubuntu 23.10 and later), Chrome exits at once with "No usable
 sandbox". `chrome-debug` says so and names the two fixes, both the machine's: an
 AppArmor profile for that Chrome, which it prints ready to save, with the
-command that loads it (it trusts whatever runs from that path, which your own
-user can write to), or `sudo sysctl -w
+command that loads it (for Playwright's Chrome it trusts whatever runs from
+that path, which your own user can write to), or `sudo sysctl -w
 kernel.apparmor_restrict_unprivileged_userns=0`, which lifts the restriction for
 every program on the machine. It never starts Chrome with `--no-sandbox`.
 

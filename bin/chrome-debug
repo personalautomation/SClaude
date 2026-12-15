@@ -620,7 +620,8 @@ sandbox_refused() {
     echo "    }"
     echo
     echo "  then: sudo apparmor_parser -r /etc/apparmor.d/chrome-debug"
-    echo "  (it trusts whatever runs from that path, which your user can write to)"
+    [ -w "$(dirname "$attach")" ] &&
+      echo "  (it trusts whatever runs from that path, which your user can write to)"
     echo "  Or, for every program on the machine at once, lift the restriction:"
     echo "  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
     echo "  (kept across reboots by a line in /etc/sysctl.d/). See $LOG"

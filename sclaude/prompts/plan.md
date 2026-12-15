@@ -80,7 +80,7 @@ Ask clarifying questions — I want to think through the options and details wit
 
 When a question or decision is technical, explain its business consequences and trade-offs in plain language, as to someone without deep technical background. Wherever there's a meaningful trade-off, let me make an informed choice before moving on.
 
-If UI, UX or design changes, or there are several reasonable options, discuss them with me first. Show options as simple ASCII sketches, each in the `preview` of its option in `AskUserQuestion`; only a design too large for a preview goes into the text.
+If UI, UX or design changes, or there are several reasonable options, discuss them with me first. Show options as simple ASCII sketches, each in the `preview` of its option in `AskUserQuestion`; only a design too large for a preview goes into the text — and every sketch does where the tool refuses `preview`, as the note on asking below says.
 
 If a database change is needed, explain in plain language why and what it entails.
 

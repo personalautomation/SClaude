@@ -1605,7 +1605,12 @@ machine's address; nothing answers there.
 
 The local regression hands the suite the same address in `E2E_LOCAL_URL`,
 with `PORT` and `SCLAUDE_DEV_URL` in case the suite has to start the server
-itself, and the feature's name in `SCLAUDE_FEATURE`. One thing to know when a
+itself, and the feature's name in `SCLAUDE_FEATURE`. A step's session has the
+same in its environment but `PORT` (`feature_test_env`, exported by
+`dev_env_load`), so a suite it runs reaches this feature's server and not the
+proxy's list of features at `localhost:3000`; `PORT` stays out, as the
+feature's server already listens there. A deployed stage's command unsets all
+four, so it runs the same wherever it is run again. One thing to know when a
 project's suite talks to that address from Node rather than from the browser:
 Chrome resolves `*.localhost` by itself, but Node asks the system resolver,
 and a stock WSL Ubuntu answers ENOTFOUND. The suite then has to answer those

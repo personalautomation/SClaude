@@ -709,10 +709,45 @@ flow_address() {
   echo "http://localhost:$PROXY_PORT/__sclaude/flow?f=$label"
 }
 
+# Where a browser suite started in the feature finds the feature's own server,
+# as NAME=value words: E2E_LOCAL_URL the address to test, PORT and
+# SCLAUDE_DEV_URL what a suite that starts the server itself (Playwright's
+# webServer) must start it with, SCLAUDE_FEATURE the feature's name for a suite
+# that keeps its test data apart. localhost:3000 is the proxy's list of
+# features, so a suite left to its default would test that page. Nothing for a
+# feature with no port yet: this only reads the state, it never claims one.
+#
+#   feature_test_env <worktree>
+feature_test_env() {
+  local wt="$1" state="$1/.sclaude/local/feature/state.json" port url label
+  [[ -f "$state" ]] || return 0
+  if [[ -n "$DEV_PORT_PINNED" ]]; then
+    port="$DEV_PORT_PINNED"
+  else
+    port="$(state_get "$state" dev.port 2>/dev/null)"
+  fi
+  [[ "$port" =~ ^[0-9]+$ ]] || return 0
+  url="$(dev_address "$wt")" && [[ -n "$url" ]] || return 0
+  label="$(state_get "$state" dev.label 2>/dev/null || true)"
+  [[ "$label" == "null" ]] && label=""
+  printf 'E2E_LOCAL_URL=%s PORT=%s SCLAUDE_DEV_URL=%s%s' "$url" "$port" "$url" \
+    "${label:+ SCLAUDE_FEATURE=$label}"
+}
+
 # Everything a process started in the feature must see besides its own
-# arguments: today, the feature's own database (featuredb.sh). A no-op where that
-# module is not loaded.
+# arguments: the feature's own database (featuredb.sh), where that module is
+# loaded, and the address of the feature's own server (feature_test_env) — the
+# same the local regression hands the suite, so a session that runs the browser
+# suite reaches this feature and not the proxy's list. Not PORT, nor one
+# inherited from sclaude's own environment: the feature's server already
+# listens on its port, and a product's tool that binds $PORT would collide
+# with it.
 dev_env_load() {
+  local kv
+  unset PORT
+  for kv in $(feature_test_env "$1"); do
+    [[ "$kv" == PORT=* ]] || export "${kv?}"
+  done
   declare -F db_env_load >/dev/null || return 0
   db_env_load "$1"
 }

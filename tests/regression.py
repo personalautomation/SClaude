@@ -1417,17 +1417,20 @@ regression_command %s %s '' %s
                               text=True, env=env).stdout
 
 
+# A deployed stage drops a local server's address it may inherit (regression_command).
+DROP_LOCAL = "unset E2E_LOCAL_URL PORT SCLAUDE_DEV_URL SCLAUDE_FEATURE; "
+
 check("dev-absent-command-unchanged",
       command_for("e2e", "", "npm run test:e2e"), "npm run test:e2e")
 check("dev-absent-deployed-keeps-base",
       command_for("e2e", "https://x.test", "npm run test:e2e"),
-      "export E2E_BASE_URL=https://x.test; npm run test:e2e")
+      DROP_LOCAL + "export E2E_BASE_URL=https://x.test; npm run test:e2e")
 check("dev-from-email-every-part",
       command_for("lint", "", "npm run lint", email="Alice.B@example.com"),
       "export SCLAUDE_DEV=alice-b; npm run lint")
 check("dev-from-env-with-base",
       command_for("e2e", "https://x.test", "npm run test:e2e", dev_env="bob"),
-      "export SCLAUDE_DEV=bob; export E2E_BASE_URL=https://x.test; npm run test:e2e")
+      DROP_LOCAL + "export SCLAUDE_DEV=bob; export E2E_BASE_URL=https://x.test; npm run test:e2e")
 # The cap on failures goes to the e2e of the stages that run the suite, and to
 # nothing else: production's look is seconds long, and a lint has no specs.
 check("cap-on-local-e2e",
@@ -1435,20 +1438,20 @@ check("cap-on-local-e2e",
       "export E2E_MAX_FAILURES=10; npm run test:e2e")
 check("cap-on-preview-e2e",
       command_for("e2e", "https://x.test", "npm run test:e2e", stage="preview"),
-      "export E2E_MAX_FAILURES=10; export E2E_BASE_URL=https://x.test; npm run test:e2e")
+      DROP_LOCAL + "export E2E_MAX_FAILURES=10; export E2E_BASE_URL=https://x.test; npm run test:e2e")
 check("no-cap-on-prod-e2e",
       command_for("e2e", "https://x.test", "npm run test:e2e", stage="prod"),
-      "export E2E_BASE_URL=https://x.test; npm run test:e2e")
+      DROP_LOCAL + "export E2E_BASE_URL=https://x.test; npm run test:e2e")
 check("no-cap-on-other-parts",
       command_for("lint", "", "npm run lint", stage="local"), "npm run lint")
 # smoke is the same suite's vital paths (previewRegression / prodRegression):
 # it looks at the deployment as e2e does.
 check("smoke-gets-the-base-and-cap-on-preview",
       command_for("smoke", "https://x.test", "npx playwright test --grep @smoke", stage="preview"),
-      "export E2E_MAX_FAILURES=10; export E2E_BASE_URL=https://x.test; npx playwright test --grep @smoke")
+      DROP_LOCAL + "export E2E_MAX_FAILURES=10; export E2E_BASE_URL=https://x.test; npx playwright test --grep @smoke")
 check("smoke-gets-the-base-on-prod",
       command_for("smoke", "https://x.test", "npx playwright test --grep @smoke", stage="prod"),
-      "export E2E_BASE_URL=https://x.test; npx playwright test --grep @smoke")
+      DROP_LOCAL + "export E2E_BASE_URL=https://x.test; npx playwright test --grep @smoke")
 # The rerun of a red suite hands it the failed specs after `--`, each quoted;
 # a part that is not the suite takes none.
 def command_with_tests(part, tests):

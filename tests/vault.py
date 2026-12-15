@@ -29,6 +29,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib
 from tally import check, check_true, finish  # noqa: E402
 
 UID = os.getuid()
+# The vault refuses to run from files its group may write, rightly; the bench's
+# world is made under the usual 022 whatever the machine's umask (002 on many
+# Linux desktops would turn every check red).
+os.umask(0o022)
 SHA = "a" * 40
 OTHER = "b" * 40
 VALUES = {"VERCEL_RO": "vercel-read-0123456789", "VERCEL_RW": "vercel-write-ABCDEFGHIJ",
@@ -174,7 +178,7 @@ check_true("status over ssh: the caller is no user of this machine, no group loo
            looked == ["alice"] and "lxd" not in text, text)
 vault.root_groups = real_groups
 check("root groups of a user that does not exist", vault.root_groups("no-such-user-here"), [])
-shutil.copy(os.path.join(VAULT_DIR, "tools.lock"), os.path.join(P.current, "tools.lock"))
+shutil.copyfile(os.path.join(VAULT_DIR, "tools.lock"), os.path.join(P.current, "tools.lock"))
 os.rename(os.path.join(P.tools, "supabase"), os.path.join(P.tools, "supabase.away"))
 code, text, _, res, _ = run(["demo", "status"])
 lock = vault.read_lock(os.path.join(VAULT_DIR, "tools.lock"))

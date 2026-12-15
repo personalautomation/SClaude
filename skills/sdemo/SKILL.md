@@ -166,7 +166,7 @@ address, and wait for the target (10 s):
 |---|---|
 | `d.say(text, target?)` | a caption, the target ringed |
 | `d.click(target, text)` | clicks it |
-| `d.fill(target, value, text)` | types the value into it |
+| `d.fill(target, value, text)` | types the value into it; a date, time, colour or range input has it set (`"2026-12-15"`, `"09:30"`), as typing cannot fill those |
 | `d.select(target, value, text)` | picks an option of a `<select>` |
 | `d.press(key, text)` | a key, e.g. `"Enter"` |
 | `d.hover(target, text)` | rests the pointer on it; a `title`'s tooltip (or an SVG `<title>`'s) is drawn beside it |

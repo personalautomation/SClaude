@@ -576,6 +576,9 @@ launch() {
   # The size is then still worth setting — the default window is only half the
   # screen wide, 945x973 of viewport against 1908x960 maximized, measured here —
   # so the launch is a placed window and `front` above grows it in place.
+  # Emptied here, not only by the redirect below, which the child makes when it
+  # gets to it: the wait loop must not read the last run's "No usable sandbox".
+  : >"$LOG"
   setsid nohup "$CHROME" \
     --remote-debugging-port="$PORT" \
     --user-data-dir="$PROFILE" \
@@ -590,6 +593,40 @@ launch() {
 }
 
 stop() { pkill -f "user-data-dir=$PROFILE"; }
+
+# Chrome that exits at once with "No usable sandbox": the kernel keeps
+# unprivileged user namespaces from a binary with no AppArmor profile (Ubuntu
+# 23.10 on, kernel.apparmor_restrict_unprivileged_userns=1), and Playwright's
+# build has none. That is the machine's to change, and --no-sandbox is not the
+# way out — it drops the wall between a page and the system — so it is named
+# with the two fixes rather than left as "see the log".
+sandbox_refused() {
+  grep -q "No usable sandbox" "$LOG" 2>/dev/null || return 1
+  # Playwright's Chrome moves to a new chromium-<build> folder with each
+  # update: the profile names them all, so it outlives the next one.
+  # AppArmor attaches by the path of the binary that runs, links resolved.
+  local attach
+  attach=$(readlink -f "$CHROME")
+  [[ "$attach" == */ms-playwright/chromium-*/* ]] && attach=$(sed 's#/chromium-[^/]*/#/chromium-*/#' <<<"$attach")
+  {
+    echo "chrome-debug: Chrome has no usable sandbox — this kernel restricts unprivileged"
+    echo "  user namespaces (AppArmor), and $CHROME has no profile that allows them."
+    echo "  Give it one — /etc/apparmor.d/chrome-debug holding:"
+    echo
+    echo "    abi <abi/4.0>,"
+    echo "    include <tunables/global>"
+    echo "    profile chrome-debug \"$attach\" flags=(unconfined) {"
+    echo "      userns,"
+    echo "    }"
+    echo
+    echo "  then: sudo apparmor_parser -r /etc/apparmor.d/chrome-debug"
+    [ -w "$(dirname "$attach")" ] &&
+      echo "  (it trusts whatever runs from that path, which your user can write to)"
+    echo "  Or, for every program on the machine at once, lift the restriction:"
+    echo "  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
+    echo "  (kept across reboots by a line in /etc/sysctl.d/). See $LOG"
+  } >&2
+}
 
 # Stopped for a restart: wait for the profile lock to clear, or the new process
 # hands its arguments to the old one over the singleton socket and exits.
@@ -748,6 +785,8 @@ while [ "$SECONDS" -lt "$deadline" ]; do
         exit 1 ;;
       unknown|"") echo "chrome-debug: ready on port $PORT (could not check for a window)"; exit 0 ;;
     esac
+  elif sandbox_refused; then
+    exit 1
   fi
   sleep 0.5
 done

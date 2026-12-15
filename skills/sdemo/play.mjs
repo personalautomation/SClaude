@@ -62,14 +62,14 @@
 // track: voice.mjs runs the voice beside the browser, the line is made while
 // its step plays, and the next step waits until it should have been said (by
 // its length, or its estimate while it is being made).
-import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { startVoice, trackArgs, spokenFor } from "./voice.mjs";
+import { findPlaywright, setNotTyped } from "./browser.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, dflt = "") => {
@@ -90,13 +90,10 @@ if (!scriptPath || !OUT || !BASE) {
   process.exit(2);
 }
 
-// Playwright from the global install: the one whose browsers are in
-// ~/.cache/ms-playwright, which chrome-debug runs too.
+// Playwright: the global install, else the product's own (browser.mjs).
 function playwright() {
-  try {
-    const root = execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim();
-    return createRequire(path.join(root, "noop.js"))("playwright");
-  } catch {}
+  const found = findPlaywright([process.cwd(), path.dirname(path.resolve(scriptPath))]);
+  if (found) return found;
   console.error("error: no playwright — npm install -g playwright && playwright install chromium");
   process.exit(1);
 }
@@ -459,6 +456,11 @@ function helpers(page, record, started, talk, n) {
     say: (text, target) => act("say", text, target),
     click: (target, text) => act("click", text, target, (l) => l.click({ timeout: TIMEOUT })),
     fill: (target, value, text) => act("fill", text, target, async (l) => {
+      // A date, a time, a colour or a slider takes its value set: typed, it
+      // stays empty and the step fails. Not clicked first either, so that no
+      // picker of the browser's own opens over the recording.
+      const [tag, type] = await l.evaluate((el) => [el.tagName, el.getAttribute("type")], null, { timeout: TIMEOUT });
+      if (setNotTyped(tag, type)) return l.fill(String(value), { timeout: TIMEOUT });
       await l.click({ timeout: TIMEOUT });
       await l.fill("");
       await l.pressSequentially(String(value), { delay: 45 });

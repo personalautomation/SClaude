@@ -122,7 +122,8 @@ change the two together.
   (where it can be checked). The section counts people: by certificate in the
   area `AI`, by area in the others. Its folded table names who holds what.
 - **An implementation** in `implementations`: `industry`, `title`, `task`,
-  `built` (a text, or a list of points), `result`, `quote` and `by` for the
+  `built` (a text, or a list of points), `result`, `client` (`name`, `url`,
+  `contact`: the person who signed off the work), `quote` and `by` for the
   client's own words, published only with the client's written yes, and
   `url` for a longer story. With none the section says
   the case studies are being written up.

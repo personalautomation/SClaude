@@ -103,6 +103,7 @@
 .tm-case dd{margin:2px 0 12px;color:var(--ink-2);font-size:15.5px}
 .tm-case p:last-child{margin:0}
 .tm-case:only-child,.tm-case:has(.tm-quote){grid-column:1/-1}  /* alone, or with the client's words, a case takes the whole row */
+.tm-client{margin:-4px 0 16px;font-size:14.5px;font-weight:600;color:var(--muted)}
 .tm-case dd ul{margin:4px 0 0;padding-left:18px}
 .tm-case dd li{margin:0 0 4px}
 .tm-quote{margin:0 0 20px;padding:4px 0 4px 20px;border-left:3px solid var(--accent)}
@@ -184,5 +185,7 @@
 .tm-main:hover{background:var(--g);filter:brightness(1.12)}
 .tm-talk{margin-left:auto}  /* Contact on the right, apart from the profile's own links */
 @media (max-width:820px){.tm-about .tm-does{padding-right:44px}.tm-name{padding-right:44px}.tm-grid{grid-template-columns:minmax(0,1fr);gap:28px}.tm-sheet{padding:32px 20px 24px}.tm-slide{border-radius:22px}.tm-stats b{font-size:30px}}
-/* a low laptop window: the slide closes up rather than scroll */
-@media (min-width:821px) and (max-height:704px){.tm-sheet{padding:24px 48px 14px}.tm-path li{margin-bottom:14px}.tm-links{margin-top:16px;padding-top:14px}}
+/* a laptop window under 880px high (a 1080p screen at 125% is about 735):
+   the slide closes up rather than scroll; lower still, closer again */
+@media (min-width:821px) and (max-height:880px){.tm-sheet{padding:26px 44px 14px}.tm-grid{gap:36px}.tm-about h2{font-size:clamp(38px,4.4vw,54px)}.tm-about .tm-tag{margin-bottom:10px}.tm-about p{font-size:15px;line-height:1.5;margin-bottom:8px}.tm-stats{margin:14px 0}.tm-stats div{padding:10px 12px}.tm-stats b{font-size:30px}.tm-path li{margin-bottom:14px}.tm-path b{font-size:17px;margin:5px 0 3px}.tm-path span{font-size:14.5px;line-height:1.45}.tm-links{margin-top:16px;padding-top:14px}}
+@media (min-width:821px) and (max-height:704px){.tm-sheet{padding:20px 44px 12px}.tm-about h2{font-size:clamp(36px,4vw,48px)}.tm-about p,.tm-path span{font-size:14px;line-height:1.42}.tm-path li{margin-bottom:9px}.tm-path b{font-size:16px;margin:4px 0 2px}.tm-stats{margin:10px 0}.tm-stats b{font-size:26px}.tm-links{margin-top:12px;padding-top:12px}}

@@ -156,9 +156,16 @@ def implementation(i):
                    for key, label in (("task", "The task"), ("built", "What we built"), ("result", "The result")) if i.get(key))
     quote = ('<blockquote class="tm-quote"><p>%s</p><footer>%s</footer></blockquote>' % (esc(i["quote"]), esc(i.get("by", "")))
              if i.get("quote") else "")
+    client = ""
+    if i.get("client"):  # the company, linked to its site, and the person who signed off the work
+        name = esc(i["client"]["name"])
+        if i["client"].get("url"):
+            name = '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(i["client"]["url"]), name)
+        client = '<p class="tm-client">Client: %s%s</p>' % (
+            name, " · " + esc(i["client"]["contact"]) if i["client"].get("contact") else "")
     link = '<p><a href="%s">Read more →</a></p>' % esc(i["url"]) if i.get("url") else ""
-    return '<article class="card tm-case"><p class="tm-role">%s</p><h3>%s</h3>%s<dl>%s</dl>%s</article>' % (
-        esc(i["industry"]), esc(i["title"]), quote, rows, link)
+    return '<article class="card tm-case"><p class="tm-role">%s</p><h3>%s</h3>%s%s<dl>%s</dl>%s</article>' % (
+        esc(i["industry"]), esc(i["title"]), client, quote, rows, link)
 
 
 def body(data):

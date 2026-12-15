@@ -2,14 +2,19 @@
 // top of the window, its id goes into the address, so a copied link opens
 // where the reader was. Loaded by every page site/build.py builds as an
 // article; the ids are the ones the build gives each <h2>, and the one an
-// <h3> has when a link leads to it.
+// <h3> has when a link leads to it. The team page loads it too, and marks
+// its sections and each implementation with data-place (site/team_page.py).
 (function(){
-  var heads=[].slice.call(document.querySelectorAll('main.prose h2[id],main.prose h3[id]'));
+  var heads=[].slice.call(document.querySelectorAll('main.prose h2[id],main.prose h3[id],[data-place][id]'));
   if(!heads.length || !window.history || !history.replaceState) return;
   var LINE=110;        // under the sticky bar, a little past a heading's scroll-margin
   var shown=location.hash.slice(1), waiting=false;
 
   function current(){
+    // At the very bottom the last place is the one in view, though its top
+    // never reaches the line.
+    var end=document.documentElement;
+    if(end.scrollTop>0 && end.scrollTop+window.innerHeight>=end.scrollHeight-2) return heads[heads.length-1].id;
     var id='';
     for(var i=0;i<heads.length;i++){
       if(heads[i].getBoundingClientRect().top<=LINE) id=heads[i].id; else break;

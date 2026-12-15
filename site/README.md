@@ -43,7 +43,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   from its text), the "your roadmap" call to action, the related materials and
   the footer. A fragment carries none of these.
 - As the reader scrolls, the address takes the id of the section in view
-  (`docs/sections.js`, written by hand and loaded by every article), so a
+  (`docs/sections.js`, written by hand and loaded by every article and by
+  the team page, whose sections and cases carry `data-place`), so a
   copied link opens where they were.
 - A material may put a picture in its header, beside the title: `"art"` (a
   path under `docs/`), `"artAlt"` and `"artSize": [width, height]` in the
@@ -121,7 +122,8 @@ change the two together.
 - **A certificate**: `name` and `area`, and where known `issuer`, `date`, `url`
   (where it can be checked). The section counts people: by certificate in the
   area `AI`, by area in the others. Its folded table names who holds what.
-- **An implementation** in `implementations`: `industry`, `title`, `task`,
+- **An implementation** in `implementations`: `slug` (its address,
+  `team.html#<slug>`, unique among the page's sections and people), `industry`, `title`, `task`,
   `built` (a text, or a list of points), `result`, `client` (`name`, `url`,
   `contact`: the person who signed off the work), `quote` and `by` for the
   client's own words, published only with the client's written yes, and

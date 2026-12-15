@@ -575,7 +575,8 @@ def team():
     return (head(data["title"], data["description"], url, "", ld, "website", "team",
                  extra='<meta name="robots" content="noindex">\n<link rel="stylesheet" href="team.css?v=%s">\n' % pilot_sheet.version("team.css"))
             + nav("") + team_page.body(data)
-            + '<script src="team.js?v=%s" defer></script>\n' % pilot_sheet.version("team.js") + FOOT.format(up="", gl=GLOSSARY_VERSION))
+            + '<script src="team.js?v=%s" defer></script>\n' % pilot_sheet.version("team.js")
+            + '<script src="sections.js?v=%s" defer></script>\n' % pilot_sheet.version("sections.js") + FOOT.format(up="", gl=GLOSSARY_VERSION))
 
 
 def sitemap(materials, releases=None):

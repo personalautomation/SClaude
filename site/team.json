@@ -62,6 +62,7 @@
   ],
   "implementations": [
     {
+      "slug": "versi-recruitment",
       "industry": "International recruitment · EU",
       "title": "AI across recruitment, HR and the IT team at Versi Recruitment",
       "client": {"name": "Versi Recruitment", "url": "https://versirecruitment.com/", "contact": "Laura, CPO"},

@@ -621,13 +621,15 @@ def ensure_cases():
         check("the local stage names the feature's server",
               "export E2E_LOCAL_URL=http://localhost:3100 PORT=3100 "
               "SCLAUDE_DEV_URL=http://localhost:3100 SCLAUDE_FEATURE=a;" in local, True)
-        check("a deployed stage names no local server", "E2E_LOCAL_URL" in deployed, False)
+        check("a deployed stage names no local server", "E2E_LOCAL_URL=" in deployed, False)
+        check("a deployed stage drops a local server it inherits",
+              "unset E2E_LOCAL_URL PORT SCLAUDE_DEV_URL SCLAUDE_FEATURE;" in deployed, True)
         # A step's session gets the same address in its environment, so a
         # browser suite it runs does not fall back to the proxy's list.
-        session = bash(root, 'dev_env_load "%s"; '
-                             'echo "env=$E2E_LOCAL_URL|$PORT|$SCLAUDE_DEV_URL|$SCLAUDE_FEATURE"' % a)
-        check("a session started in the feature has its server in its environment",
-              "env=http://localhost:3100|3100|http://localhost:3100|a" in session, True)
+        session = bash(root, 'unset PORT; dev_env_load "%s"; '
+                             'echo "env=$E2E_LOCAL_URL|${PORT-none}|$SCLAUDE_DEV_URL|$SCLAUDE_FEATURE"' % a)
+        check("a session started in the feature has its server in its environment, not PORT",
+              "env=http://localhost:3100|none|http://localhost:3100|a" in session, True)
         bare = tempfile.mkdtemp()
         os.makedirs(os.path.join(bare, ".sclaude/local/feature"))
         with open(os.path.join(bare, ".sclaude/local/feature/state.json"), "w") as fh:

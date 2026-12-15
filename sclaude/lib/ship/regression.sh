@@ -152,6 +152,11 @@ regression_command() {
     if feature_port "$wt" >/dev/null && testenv="$(feature_test_env "$wt")" && [[ -n "$testenv" ]]; then
       cmd="export $testenv; $cmd"
     fi
+  # A deployed stage names no local server, also where the run inherits one
+  # (a fix session's environment, dev_env_load): the `$ …` line reproduces the
+  # gate's run wherever it is run again.
+  elif [[ -n "$base" ]]; then
+    cmd="unset E2E_LOCAL_URL PORT SCLAUDE_DEV_URL SCLAUDE_FEATURE; $cmd"
   fi
   printf '%s' "$cmd"
 }

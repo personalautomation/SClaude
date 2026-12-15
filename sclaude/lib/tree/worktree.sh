@@ -738,11 +738,14 @@ feature_test_env() {
 # arguments: the feature's own database (featuredb.sh), where that module is
 # loaded, and the address of the feature's own server (feature_test_env) — the
 # same the local regression hands the suite, so a session that runs the browser
-# suite reaches this feature and not the proxy's list.
+# suite reaches this feature and not the proxy's list. Not PORT: the feature's
+# server already listens there, so a product's tool that binds $PORT would
+# collide with it, and a suite's webServer would start the app on it without
+# the loopback shim (dev_net_env), open to the network.
 dev_env_load() {
   local kv
   for kv in $(feature_test_env "$1"); do
-    export "${kv?}"
+    [[ "$kv" == PORT=* ]] || export "${kv?}"
   done
   declare -F db_env_load >/dev/null || return 0
   db_env_load "$1"

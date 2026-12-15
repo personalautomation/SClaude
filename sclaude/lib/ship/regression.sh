@@ -145,8 +145,8 @@ regression_command() {
     cmd="set -a; . $(printf '%q' "$previewenv"); set +a; $cmd"
   fi
   # And against this feature's own dev server (feature_test_env says what the
-  # suite is told, the same a step session has in its environment). The port
-  # is claimed first if the feature has none yet.
+  # suite is told; a step session has the same but PORT, dev_env_load). The
+  # port is claimed first if the feature has none yet.
   if [[ -z "$base" && -n "$wt" && -f "$wt/.sclaude/local/feature/state.json" ]]; then
     local testenv
     if feature_port "$wt" >/dev/null && testenv="$(feature_test_env "$wt")" && [[ -n "$testenv" ]]; then

@@ -738,12 +738,13 @@ feature_test_env() {
 # arguments: the feature's own database (featuredb.sh), where that module is
 # loaded, and the address of the feature's own server (feature_test_env) — the
 # same the local regression hands the suite, so a session that runs the browser
-# suite reaches this feature and not the proxy's list. Not PORT: the feature's
-# server already listens there, so a product's tool that binds $PORT would
-# collide with it, and a suite's webServer would start the app on it without
-# the loopback shim (dev_net_env), open to the network.
+# suite reaches this feature and not the proxy's list. Not PORT, nor one
+# inherited from sclaude's own environment: the feature's server already
+# listens on its port, and a product's tool that binds $PORT would collide
+# with it.
 dev_env_load() {
   local kv
+  unset PORT
   for kv in $(feature_test_env "$1"); do
     [[ "$kv" == PORT=* ]] || export "${kv?}"
   done

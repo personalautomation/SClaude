@@ -9,14 +9,19 @@
   // slide, rather than squeezed or scrolled: its proportions stay. Below FLOOR
   // the text would be too small, and the sheet scrolls instead. A phone, one
   // column, scrolls as it always did. --z keeps the height caps in screen pixels.
-  var FLOOR=0.66, wide=window.matchMedia('(min-width:821px)');
+  // A browser without zoom keeps the scrolling sheet: --z alone would lift the caps.
+  var FLOOR=0.66, wide=window.matchMedia('(min-width:821px)'), can=window.CSS&&CSS.supports('zoom','1');
   function fit(d){
     d.style.zoom=''; d.style.removeProperty('--z');
-    if(!wide.matches) return;
+    if(!wide.matches||!can) return;
     var z=Math.max(FLOOR,Math.min(1,Math.floor(1000*(window.innerHeight-34)/(d.querySelector('.tm-sheet').scrollHeight+2))/1000));
     if(z<1){ d.style.zoom=z; d.style.setProperty('--z',z); }
   }
-  window.addEventListener('resize',function(){ document.querySelectorAll('.tm-dlg[open]').forEach(fit); });
+  // Again when the window changes, and whenever fonts finish loading: a profile
+  // opened before they came in measured the fallback font.
+  function refit(){ document.querySelectorAll('.tm-dlg[open]').forEach(fit); }
+  window.addEventListener('resize',refit);
+  if(document.fonts) document.fonts.addEventListener('loadingdone',refit);
   function show(d){ if(d.open) return; document.body.style.overflow='hidden'; d.showModal(); fit(d); d.querySelector('.tm-x').focus(); d.querySelector('.tm-sheet').scrollTop=0; }
   function sync(){
     var want=named();

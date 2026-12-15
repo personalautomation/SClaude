@@ -128,6 +128,9 @@ change, is posted like any finding but opens with the line
 "<!-- sclaude:minor nit -->" or "<!-- sclaude:minor pre-existing -->". It is
 open work like any other; the mark tells step 4's session how much it weighs.
 A workflow that marks nothing has every finding treated as important.
+The template asks `/code-review` for them with `--include-nits
+--include-pre-existing`: without the two flags the skill leaves its nits and
+pre-existing bugs out of what it hands back, and they are never posted.
 
 **The job log.** Keep the action's full output in the log (`show_full_output:
 true`). sclaude reads it to tell why a review did not run: Claude's usage limit

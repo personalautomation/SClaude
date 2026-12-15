@@ -77,7 +77,7 @@ def all_benches():
 # words half of sclaude's benches contain. The first three guard the site
 # alone and are left out of --sclaude; release and help-links guard a
 # meeting of the two and run for either.
-SITE_ONLY = {"site", "site-mobile", "agents"}
+SITE_ONLY = {"site", "site-mobile", "team-profiles", "agents"}
 SITE = sorted(SITE_ONLY) + ["release", "help-links"]
 # sclaude's files the site is built from too (the help page, the process
 # map, the config's schema): they run both sets.

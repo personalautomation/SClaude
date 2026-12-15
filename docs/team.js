@@ -15,7 +15,12 @@
     d.style.zoom=''; d.style.removeProperty('--z');
     if(!wide.matches||!can) return;
     var z=Math.max(FLOOR,Math.min(1,Math.floor(1000*(window.innerHeight-34)/(d.querySelector('.tm-sheet').scrollHeight+2))/1000));
-    if(z<1){ d.style.zoom=z; d.style.setProperty('--z',z); }
+    // Scaled text wraps a little differently: measure again, smaller, until it fits.
+    for(var s=d.querySelector('.tm-sheet'),i=0;z<1&&i<4;i++){
+      d.style.zoom=z; d.style.setProperty('--z',z);
+      if(s.scrollHeight<=s.clientHeight+1||z<=FLOOR) break;
+      z=Math.max(FLOOR,Math.floor(1000*z*s.clientHeight/s.scrollHeight)/1000);
+    }
   }
   // Again when the window changes, and whenever fonts finish loading: a profile
   // opened before they came in measured the fallback font.

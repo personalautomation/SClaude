@@ -118,7 +118,12 @@ change the two together.
   opens, drawn like the landing page's slide about the author (`docs/about.js`):
   `tagline` (may hold `<em>`), `about`, `stats`, `chips`, `path`, `links`.
   The cards open the page, and twelve of them fit its first screen on a laptop
-  and on a phone: keep `line` under about 80 characters.
+  and on a phone: keep `line` under about 80 characters. A profile taller
+  than a laptop window is drawn smaller as a whole (`fit` in `team.js`), so
+  one written much longer than the others shows as smaller text:
+  `tests/team-profiles.py` opens each at laptop windows and fails on a sheet
+  that scrolls or on profiles scaled more than `SPREAD` apart — shorten the
+  longest.
 - **A certificate**: `name` and `area`, and where known `issuer`, `date`, `url`
   (where it can be checked). The section counts people: by certificate in the
   area `AI`, by area in the others. Its folded table names who holds what.

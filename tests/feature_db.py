@@ -622,6 +622,21 @@ def ensure_cases():
               "export E2E_LOCAL_URL=http://localhost:3100 PORT=3100 "
               "SCLAUDE_DEV_URL=http://localhost:3100 SCLAUDE_FEATURE=a;" in local, True)
         check("a deployed stage names no local server", "E2E_LOCAL_URL" in deployed, False)
+        # A step's session gets the same address in its environment, so a
+        # browser suite it runs does not fall back to the proxy's list.
+        session = bash(root, 'dev_env_load "%s"; '
+                             'echo "env=$E2E_LOCAL_URL|$PORT|$SCLAUDE_DEV_URL|$SCLAUDE_FEATURE"' % a)
+        check("a session started in the feature has its server in its environment",
+              "env=http://localhost:3100|3100|http://localhost:3100|a" in session, True)
+        bare = tempfile.mkdtemp()
+        os.makedirs(os.path.join(bare, ".sclaude/local/feature"))
+        with open(os.path.join(bare, ".sclaude/local/feature/state.json"), "w") as fh:
+            json.dump({}, fh)
+        unset = bash(root, 'unset PORT E2E_LOCAL_URL; dev_env_load "%s"; '
+                           'echo "env=${E2E_LOCAL_URL-none}|${PORT-none}"' % bare)
+        check("a feature with no port yet exports no address and claims none",
+              ("env=none|none" in unset, "port" in open(os.path.join(
+                  bare, ".sclaude/local/feature/state.json")).read()), (True, False))
 
         # The preview stage runs with the credentials the deployment reads, not
         # with .env.local, which is localdb for the dev server's sake.

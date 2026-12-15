@@ -144,18 +144,13 @@ regression_command() {
   if [[ -n "$previewenv" && -f "$previewenv" ]]; then
     cmd="set -a; . $(printf '%q' "$previewenv"); set +a; $cmd"
   fi
-  # And against this feature's own dev server. E2E_LOCAL_URL is where the
-  # suite looks for it — localhost:3000 is the proxy's list of features now —
-  # and PORT with SCLAUDE_DEV_URL are what a suite that starts the server
-  # itself (Playwright's webServer, when the server is down) must start it
-  # with, or it would come up on another port than the one it is looked for
-  # at. SCLAUDE_FEATURE lets a suite on a shared database keep its test data
-  # apart from the same developer's other features.
+  # And against this feature's own dev server (feature_test_env says what the
+  # suite is told, the same a step session has in its environment). The port
+  # is claimed first if the feature has none yet.
   if [[ -z "$base" && -n "$wt" && -f "$wt/.sclaude/local/feature/state.json" ]]; then
-    local port url label
-    if port="$(feature_port "$wt")" && url="$(dev_address "$wt")"; then
-      label="$(state_get "$wt/.sclaude/local/feature/state.json" dev.label 2>/dev/null || true)"
-      cmd="export E2E_LOCAL_URL=$url PORT=$port SCLAUDE_DEV_URL=$url${label:+ SCLAUDE_FEATURE=$label}; $cmd"
+    local testenv
+    if feature_port "$wt" >/dev/null && testenv="$(feature_test_env "$wt")" && [[ -n "$testenv" ]]; then
+      cmd="export $testenv; $cmd"
     fi
   fi
   printf '%s' "$cmd"

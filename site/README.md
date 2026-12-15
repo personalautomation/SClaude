@@ -122,7 +122,9 @@ change the two together.
   (where it can be checked). The section counts people: by certificate in the
   area `AI`, by area in the others. Its folded table names who holds what.
 - **An implementation** in `implementations`: `industry`, `title`, `task`,
-  `built`, `result`, and `url` for a longer story. With none the section says
+  `built` (a text, or a list of points), `result`, `quote` and `by` for the
+  client's own words, published only with the client's written yes, and
+  `url` for a longer story. With none the section says
   the case studies are being written up.
 - The reasons to choose the team and the outcome-based terms are `WHY` and
   `STEPS` in `team_page.py`.

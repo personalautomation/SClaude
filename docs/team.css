@@ -102,6 +102,12 @@
 .tm-case dt{font-weight:600;font-size:13.5px;color:var(--muted)}
 .tm-case dd{margin:2px 0 12px;color:var(--ink-2);font-size:15.5px}
 .tm-case p:last-child{margin:0}
+.tm-case:only-child,.tm-case:has(.tm-quote){grid-column:1/-1}  /* alone, or with the client's words, a case takes the whole row */
+.tm-case dd ul{margin:4px 0 0;padding-left:18px}
+.tm-case dd li{margin:0 0 4px}
+.tm-quote{margin:0 0 20px;padding:4px 0 4px 20px;border-left:3px solid var(--accent)}
+.tm-quote p{margin:0 0 8px;font:400 clamp(19px,2vw,23px)/1.4 var(--serif);color:var(--ink)}
+.tm-quote footer{margin:0;padding:0;border:0;font-size:14px;font-weight:600;color:var(--muted)}
 .tm-soon{margin-top:24px;padding:26px 28px;border:1px dashed var(--accent);border-radius:var(--radius);color:var(--ink-2)}
 .tm-soon p{margin:0;max-width:72ch}
 .tm-soon b{color:var(--ink)}

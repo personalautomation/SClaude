@@ -60,5 +60,21 @@
       ]
     }
   ],
-  "implementations": []
+  "implementations": [
+    {
+      "industry": "International recruitment · EU",
+      "title": "AI across recruitment, HR and the IT team at Versi Recruitment",
+      "task": "An agency hiring across the European Union for hospitality, logistics, construction and technical roles wanted to handle more candidates without losing the personal contact its reputation rests on.",
+      "built": [
+        "Sourcing: AI search across job boards and the agency’s own candidate base, matched to each vacancy’s must-haves.",
+        "Screening: CVs and applications checked against the role, the language level and the documents a move abroad needs.",
+        "Scheduling: interviews booked with candidates and employers without back-and-forth emails.",
+        "Candidate updates: status messages and answers to common questions, in the candidate’s language.",
+        "Relocation: checklists for documents, travel and accommodation that follow each candidate to the first day.",
+        "Reporting: one pipeline view of every vacancy, from first contact to placement.",
+        "The IT department moved to an AI development process with SClaude."
+      ],
+      "result": "Time to market 5× faster and development 4× cheaper; manual candidate processing takes a tenth of the time it did. The time spent talking with candidates is unchanged, by choice."
+    }
+  ]
 }

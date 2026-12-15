@@ -147,12 +147,18 @@ def profile(p):
 
 
 def implementation(i):
-    """One implementation: industry, title, what was needed, what was built, the result."""
-    rows = "".join("<dt>%s</dt><dd>%s</dd>" % (label, esc(i[key]))
+    """One implementation: industry, title, what was needed, what was built
+    (a text, or a list of points), the result, and the client's own words
+    (`quote`, signed by `by`) where the client gave them."""
+    def text(v):
+        return "<ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in v) if isinstance(v, list) else esc(v)
+    rows = "".join("<dt>%s</dt><dd>%s</dd>" % (label, text(i[key]))
                    for key, label in (("task", "The task"), ("built", "What we built"), ("result", "The result")) if i.get(key))
+    quote = ('<blockquote class="tm-quote"><p>%s</p><footer>%s</footer></blockquote>' % (esc(i["quote"]), esc(i.get("by", "")))
+             if i.get("quote") else "")
     link = '<p><a href="%s">Read more →</a></p>' % esc(i["url"]) if i.get("url") else ""
-    return '<article class="card tm-case"><p class="tm-role">%s</p><h3>%s</h3><dl>%s</dl>%s</article>' % (
-        esc(i["industry"]), esc(i["title"]), rows, link)
+    return '<article class="card tm-case"><p class="tm-role">%s</p><h3>%s</h3>%s<dl>%s</dl>%s</article>' % (
+        esc(i["industry"]), esc(i["title"]), quote, rows, link)
 
 
 def body(data):

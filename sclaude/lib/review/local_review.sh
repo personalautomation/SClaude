@@ -521,6 +521,10 @@ local_review_run() {
       LOCAL_REVIEW_WHY="⚠️ pass $pass refused twice: $why; the head is not taken as reviewed"
       return 1
     fi
+    # What the review's fork found and neither the answer nor a thread holds
+    # (DROPPED in local_review.py): said here, or it is lost without a word.
+    local dropped; dropped="$(tail -n "+$((lines_before + 1))" "$rlog" 2>/dev/null | sed -n 's/^dropped: //p' | tail -n 1)"
+    [[ -z "$dropped" ]] || warn "  Pass $pass: $dropped" >&2
     # By what the pass found, not what GitHub took: a capped pass with a
     # finding refused is still capped.
     if [[ "${more:-0}" == 1 && -n "$(review_enough "$wt")" ]]; then
@@ -1037,7 +1041,7 @@ So never end a turn to wait for something. If a tool tells you an agent is runni
 
 Invoke the \`code-review\` skill with the Skill tool, with these arguments on one line:
 
-    $LOCAL_REVIEW_LEVEL <scope>
+    $LOCAL_REVIEW_LEVEL --include-nits --include-pre-existing <scope>
 
 where <scope> is plain words saying: review $scope; review every changed file in it, none left out as unimportant, generated files may be skimmed; the tree is checked out at $head, so read the code as it is here; do not run the app, or any build or test.${earlier:+ Add to the scope, verbatim, what follows about earlier findings.}
 TEXT

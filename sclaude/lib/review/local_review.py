@@ -97,6 +97,9 @@ COVERED = re.compile(r"^\s*COVERED:")
 # it): a session that hands back an interim answer — "FINDINGS: 0" before its
 # agents report — would otherwise record a head as clean.
 DONE = "REVIEW: complete"
+# How record says the review's fork found more than reached the answer (above
+# fork_findings); local_review_run shows the line after it.
+DROPPED = "dropped: "
 # How each reason `record` refuses an answer begins, on its stderr: the
 # shell takes the line after it into its warning, the feature's topic and
 # the journal's spent row (`refused`), which the review's report counts —
@@ -454,6 +457,77 @@ def still_open(cwd, t, why, head):
     return reply(cwd, t, signed(STILL_OPEN_PREFIX + why, head))
 
 
+# What the code-review skill's fork found, read from its own transcript: the
+# pass is handed the skill's result, which may already be filtered (by
+# severity, by a cap), and posts from that. A candidate the pass's answer
+# and the pull request's threads both leave out is said, so a finding never
+# drops out of a review without a word.
+FORK_JSON = re.compile(r"```json\s*(\[.*?\])\s*```", re.S)
+
+
+def fork_findings(tree, session):
+    """[(path, line, severity)] of the review fork's last answer, newest fork
+    first; None when no fork transcript is there to read."""
+    if not session:
+        return None
+    try:
+        import claude_usage
+    except ImportError:
+        return None
+    sub = os.path.join(claude_usage.ROOT, claude_usage.project_name(tree), session, "subagents")
+    try:
+        names = sorted((n for n in os.listdir(sub) if n.endswith(".jsonl")),
+                       key=lambda n: os.path.getmtime(os.path.join(sub, n)), reverse=True)
+    except OSError:
+        return None
+    for name in names:
+        last = None
+        try:
+            with open(os.path.join(sub, name), encoding="utf-8") as fh:
+                for raw in fh:
+                    try:
+                        event = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if event.get("type") != "assistant":
+                        continue
+                    for part in (event.get("message") or {}).get("content") or []:
+                        if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
+                            last = part["text"]
+        except OSError:
+            continue
+        if not last:
+            continue
+        out = []
+        block = FORK_JSON.search(last)
+        if block:
+            try:
+                items = json.loads(block.group(1))
+            except ValueError:
+                items = []
+            for it in items if isinstance(items, list) else []:
+                if isinstance(it, dict) and it.get("file"):
+                    out.append((str(it["file"]), int(it.get("line") or 0), str(it.get("severity") or "")))
+        else:
+            for line in last.splitlines():
+                m = HEADING.match(line.strip())
+                if m:
+                    sev = SEVERITY.match(m.group(3))
+                    out.append((m.group(1), int(m.group(2)), sev.group(1).lower() if sev else ""))
+        if out:
+            return out
+    return None
+
+
+def unaccounted(candidates, found, known):
+    """The fork's candidates on no finding of the answer and no thread there
+    already: on another file, or more than a few lines from every one."""
+    near = [(f["path"], int(f["line"])) for f in found]
+    near += [(t["path"], int(t["line"])) for t in known or [] if str(t.get("line")).isdigit()]
+    return [c for c in candidates
+            if not any(p == c[0] and abs(n - c[1]) <= 3 for p, n in near)]
+
+
 def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mode=""):
     with open(answer_path, encoding="utf-8") as fh:
         text = fh.read()
@@ -533,6 +607,16 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
     # issue's summary lists it among the feature's sessions.
     if os.environ.get("SCLAUDE_REVIEW_SESSION"):
         row["session"] = os.environ["SCLAUDE_REVIEW_SESSION"]
+    fork = None if mode == "verify" else fork_findings(cwd, os.environ.get("SCLAUDE_REVIEW_SESSION"))
+    if fork is not None:
+        row["candidates"] = len(fork)
+        missing = unaccounted(fork, found, before)
+        if missing:
+            row["unaccounted"] = len(missing)
+            sys.stderr.write("%s%d of the review's %d finding(s) reached neither this answer nor a thread: %s\n"
+                             % (DROPPED, len(missing), len(fork),
+                                ", ".join("%s:%d%s" % (p, n, " [%s]" % v if v else "")
+                                          for p, n, v in missing)))
 
     tag(row)
     with open(journal, "a", encoding="utf-8") as fh:

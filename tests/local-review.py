@@ -318,6 +318,9 @@ try:
     first = prompts()
     check_true("prompt-asks-the-end-line", local_review.DONE in first)
     check_true("prompt-forbids-waiting", "never end a turn to wait" in first)
+    # Without them the skill leaves its nits and pre-existing bugs out of the
+    # result the pass posts from, unseen.
+    check_true("prompt-asks-every-severity", "--include-nits --include-pre-existing" in first)
     check_true("first-reads-whole-pr", "the whole pull request" in first
                and "git diff %s..%s" % (base, head) in first)
     check("first-posted", [t["comments"][0]["body"].splitlines()[0] for t in threads()],

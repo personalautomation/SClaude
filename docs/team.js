@@ -5,7 +5,19 @@
   if(typeof HTMLDialogElement==='undefined') return;
   var pushed=false;
   function named(){ var d=document.getElementById(location.hash.slice(1)); return d&&d.classList.contains('tm-dlg')?d:null; }
-  function show(d){ if(d.open) return; document.body.style.overflow='hidden'; d.showModal(); d.querySelector('.tm-x').focus(); d.querySelector('.tm-sheet').scrollTop=0; }
+  // A profile taller than a laptop window is drawn smaller as a whole, like a
+  // slide, rather than squeezed or scrolled: its proportions stay. Below FLOOR
+  // the text would be too small, and the sheet scrolls instead. A phone, one
+  // column, scrolls as it always did. --z keeps the height caps in screen pixels.
+  var FLOOR=0.66, wide=window.matchMedia('(min-width:821px)');
+  function fit(d){
+    d.style.zoom=''; d.style.removeProperty('--z');
+    if(!wide.matches) return;
+    var z=Math.max(FLOOR,Math.min(1,Math.floor(1000*(window.innerHeight-34)/(d.querySelector('.tm-sheet').scrollHeight+2))/1000));
+    if(z<1){ d.style.zoom=z; d.style.setProperty('--z',z); }
+  }
+  window.addEventListener('resize',function(){ document.querySelectorAll('.tm-dlg[open]').forEach(fit); });
+  function show(d){ if(d.open) return; document.body.style.overflow='hidden'; d.showModal(); fit(d); d.querySelector('.tm-x').focus(); d.querySelector('.tm-sheet').scrollTop=0; }
   function sync(){
     var want=named();
     document.querySelectorAll('.tm-dlg[open]').forEach(function(d){ if(d!==want){ pushed=false; d.close(); } });

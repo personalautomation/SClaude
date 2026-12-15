@@ -87,6 +87,8 @@
 .tm-why p{margin:0;color:var(--ink-2);font-size:15.5px}
 .tm-deal{position:relative;overflow:hidden;margin-top:16px;padding:40px;border-radius:22px;background:radial-gradient(620px 320px at 100% 0%,rgba(0,240,200,.2),transparent 62%),radial-gradient(520px 300px at 0% 100%,rgba(99,102,241,.18),transparent 62%),#081321;color:#EEF1F6}
 .tm-deal .kicker{color:#00F0C8}
+.tm-ribbon{position:absolute;top:0;right:0;width:140px;height:140px;pointer-events:none;background:linear-gradient(45deg,transparent 55%,#FF8A5B 55%,#FFB86B 69%,transparent 69%)}
+.tm-ribbon span{position:absolute;top:53px;right:53px;transform:translate(50%,-50%) rotate(45deg);white-space:nowrap;color:#1A1206;font:700 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .tm-deal h3{font:400 clamp(30px,3.6vw,46px)/1.06 var(--serif);letter-spacing:-.015em;margin:0 0 14px}
 .tm-deal h3 em{color:#00F0C8}
 .tm-deal > p:not(.kicker){max-width:66ch;color:#B4BDCE;margin:0 0 26px}
@@ -95,7 +97,7 @@
 .tm-deal li::before{content:"0" counter(d);font:500 13px/1 var(--mono);color:#00F0C8}
 .tm-deal li b{display:block;margin:10px 0 6px;font-size:17px}
 .tm-deal li span{display:block;font-size:15px;color:#B4BDCE}
-@media (max-width:860px){.tm-deal{padding:28px 22px}.tm-deal ol{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media (max-width:860px){.tm-deal{padding:28px 22px}.tm-deal .kicker,.tm-deal h3{padding-right:72px}.tm-deal ol{grid-template-columns:minmax(0,1fr);gap:18px}}
 
 /* implementations */
 .tm-cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:16px;margin-top:30px}

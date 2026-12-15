@@ -196,7 +196,7 @@ def body(data):
         "</div></div>\n" % TALK
         + '<section %s><div class="wrap">\n<p class="kicker">Why us</p>\n<h2>Why companies <em>choose us</em>.</h2>\n'
         '<div class="tm-why">%s</div>\n' % (place("why"), "".join('<div class="card"><h3>%s</h3><p>%s</p></div>' % (t, d) for t, d in WHY))
-        + '<div class="tm-deal"><p class="kicker">Outcome-based engagement</p><h3>You pay when it <em>proves its value</em>.</h3>'
+        + '<div class="tm-deal"><div class="tm-ribbon"><span>Rare on the market</span></div><p class="kicker">Outcome-based engagement</p><h3>You pay when it <em>proves its value</em>.</h3>'
         "<p>Not sure AI will pay off for you? We are ready to carry that risk. On outcome-based terms our fee is a success fee: it depends on the result, not on the hours.</p>"
         '<ol>%s</ol></div>\n</div></section>\n' % "".join("<li><b>%s</b><span>%s</span></li>" % s for s in STEPS)
         + '<section class="alt" %s><div class="wrap">\n<p class="kicker">Our implementations</p>\n<h2>What we have <em>put to work</em>.</h2>\n' % place("implementations")

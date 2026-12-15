@@ -20,9 +20,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/../core/launchd.sh"
 # later push updates it; a closed or merged one makes way for a new one.
 # Returns 1 to leave the push to the plain path: no gh, an origin gh cannot
 # place on GitHub, or a fork that could not be made; 2 when the push itself
-# failed, which it has said how to finish.
+# failed, which it has said how to finish; 3 when the branch moved on the
+# remote and PROPOSE_REBASE could not put this one's commits on top of it.
+# PROPOSE_WHY says why for 2 and 3, in a few words.
 #
-#   [PROPOSE_DIR=<checkout>] [PROPOSE_INTRO=<text>] instruments_propose <branch> <commits>
+#   [PROPOSE_DIR=<checkout>] [PROPOSE_INTRO=<text>] [PROPOSE_REBASE=1] instruments_propose <branch> <commits>
+#
+# PROPOSE_REBASE=1: when the branch on the remote holds commits this one
+# lacks (a pull request's branch pushed to from elsewhere meanwhile), this
+# one's commits are rebased onto it before the push, so the push is a
+# fast-forward rather than refused; without it, the refusal is named.
 #
 # PROPOSE_DIR is where the branch is, $INSTRUMENTS by default; a workshop
 # (workshop.sh) is a worktree of it with the same remotes. PROPOSE_INTRO opens
@@ -44,9 +51,33 @@ instruments_propose() {
     remote=fork
   fi
 
+  PROPOSE_WHY=""
+  local theirs=""
+  if GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$dir" fetch -q "$remote" "$branch" 2>/dev/null; then
+    theirs="$(git -C "$dir" rev-parse -q --verify FETCH_HEAD 2>/dev/null)" || theirs=""
+  fi
+  if [[ -n "$theirs" && "${PROPOSE_REBASE:-}" == 1 ]] \
+     && ! git -C "$dir" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
+    if git -C "$dir" rebase -q "$theirs" >/dev/null 2>&1; then
+      info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
+    else
+      git -C "$dir" rebase --abort >/dev/null 2>&1
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
+      warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
+      warn "  finish it by hand: git -C $dir rebase $remote/$branch && git -C $dir push $remote $branch"
+      return 3
+    fi
+  fi
+
   info "  instruments: pushing $ahead commit(s) to $remote/$branch"
   local push_out
   if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$dir" push -q -u "$remote" "$branch" 2>&1)"; then
+    if grep -qE 'non-fast-forward|fetch first' <<< "$push_out"; then
+      PROPOSE_WHY="$remote/$branch holds commits this branch lacks (it moved on since the last push)"
+    else
+      PROPOSE_WHY="the push to $remote/$branch was refused: $(grep -m1 -E '^(error|fatal|remote|!)' <<< "$push_out" | sed 's/^ *//' || true)"
+      PROPOSE_WHY="${PROPOSE_WHY%: }"
+    fi
     warn "  instruments: push failed — the work is committed but not sent"
     warn "  finish it by hand: git -C $dir push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"

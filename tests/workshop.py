@@ -411,6 +411,14 @@ export SCLAUDE_SESSION=%(session)s
     check("failed-push-not-sent", ws_py("get", record, "start").stdout.strip(), start)
     check("failed-push-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
     check("failed-push-unpublished", sh('workshop_unpublished "%s" && echo yes' % tree).strip(), "yes")
+    # The cause the push named is said, not a guess at it.
+    out = sh('instruments_propose() { PROPOSE_WHY="origin/x moved on"; return 3; }; workshop_publish "%s"' % tree,
+             maintainer=False, answer="0")
+    check("failed-push-cause-said", "pull request was not sent: origin/x moved on" in out, True)
+    # A rebase onto the moved branch changes nothing reviewed: still ready.
+    out = sh('instruments_propose() { git -C "$PROPOSE_DIR" commit -q --amend --no-edit --date=now; return 3; }; '
+             'workshop_publish "%s"' % tree, maintainer=False, answer="0")
+    check("failed-push-rebased-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
     # A send tries the push again.
     out = sh('history_add() { echo "HISTORY $3 $4"; }; n=0; instruments_propose() { n=$((n + 1)); (( n > 1 )) && echo PROPOSE; (( n > 1 )); }; '
              'workshop_publish "%s"' % tree, maintainer=False, answer="1")

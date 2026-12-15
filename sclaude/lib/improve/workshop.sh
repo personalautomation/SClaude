@@ -694,6 +694,22 @@ workshop_foreign_commits() {
     | grep -vxF -f <(printf '%s\n' "$own") || true
 }
 
+# The workshop branch as its remotes have it (origin's, a fork's), for a
+# base: what a pull request's branch already carries publicly — a rebase
+# onto it by workshop_push included — is not another hand's work to ask about.
+#
+#   workshop_pushed_refs <ws>
+workshop_pushed_refs() {
+  local ws="$1" branch r
+  local -a G=(env -u GIT_CONFIG_COUNT git -C "$ws")
+  branch="$("${G[@]}" rev-parse --abbrev-ref HEAD 2>/dev/null)" || return 0
+  for r in origin fork; do
+    "${G[@]}" rev-parse -q --verify "refs/remotes/$r/$branch" >/dev/null 2>&1 \
+      && printf 'refs/remotes/%s/%s\n' "$r" "$branch"
+  done
+  return 0
+}
+
 # The workshop's branch built again on <base> from its own commits alone, so
 # another hand's unpushed work it was rebased onto stays out of what goes
 # public. The branch goes back to where it was on any failure — a commit of
@@ -759,7 +775,14 @@ workshop_prepare() {
   else
     # A pull request's branch is pushed as it stands and not rebuilt, so a
     # commit of another hand in it is asked about rather than sent.
-    if [[ -n "$(workshop_foreign_commits "$ws" origin/main)" ]]; then
+    local foreign pushed
+    foreign="$(workshop_foreign_commits "$ws" origin/main)"
+    pushed="$(workshop_pushed_refs "$ws")"
+    if [[ -n "$foreign" && -n "$pushed" ]]; then
+      # shellcheck disable=SC2086 # one ref a line, no spaces in a ref
+      foreign="$(grep -vxF -f <("${G[@]}" rev-list $pushed 2>/dev/null) <<< "$foreign" || true)"
+    fi
+    if [[ -n "$foreign" ]]; then
       WORKSHOP_WHY="it holds commits not made in it, which are not on sclaude's main yet; the session can rebase its own onto origin/main"
       return 1
     fi
@@ -795,10 +818,24 @@ workshop_push() {
     return 0
   fi
   branch="$("${G[@]}" rev-parse --abbrev-ref HEAD)"
-  PROPOSE_DIR="$ws" \
+  local before rc=0
+  before="$("${G[@]}" rev-parse HEAD)"
+  PROPOSE_DIR="$ws" PROPOSE_REBASE=1 \
     PROPOSE_INTRO="Changes to sclaude made in a sclaude session's workshop and reviewed there (${how:-review not named}). Later pushes to the branch update this pull request." \
-    instruments_propose "$branch" "$("${G[@]}" rev-list --count origin/main..HEAD)" \
-    || { WORKSHOP_WHY="the pull request was not sent (no gh, no login, or the push failed)"; return 1; }
+    instruments_propose "$branch" "$("${G[@]}" rev-list --count origin/main..HEAD)" || rc=$?
+  # A rebase onto the branch as the remote has it is sclaude's own and changes
+  # nothing reviewed: the head it leaves is the ready one, as after
+  # workshop_prepare's.
+  if [[ "$("${G[@]}" rev-parse HEAD)" != "$before" \
+        && "$(workshop_py get "$rec" ready.head 2>/dev/null)" == "$before" ]]; then
+    workshop_py put "$rec" ready.head "\"$("${G[@]}" rev-parse HEAD)\""
+  fi
+  case "$rc" in
+    0) return 0 ;;
+    1) WORKSHOP_WHY="the pull request was not sent (no gh, no login, or no fork of sclaude could be made)" ;;
+    *) WORKSHOP_WHY="the pull request was not sent: ${PROPOSE_WHY:-the push failed}" ;;
+  esac
+  return 1
 }
 
 # What the person is shown before they decide whether it goes public: where

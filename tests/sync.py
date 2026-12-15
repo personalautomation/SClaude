@@ -380,6 +380,45 @@ with tempfile.TemporaryDirectory() as tmp:
         check("propose-%s-one-pr" % can_push, sum(l.startswith("create ") for l in calls.splitlines()), 1)
         check("propose-%s-pr-updated" % can_push, "your pull request has it" in out, True)
 
+# --- the pull request's branch moved on the remote meanwhile ------------------
+#
+# Somebody (the same person from another machine, a review's fixes) pushed to
+# the branch after this checkout last did. Without PROPOSE_REBASE the push is
+# refused and the cause named; with it the commits go on top and the push is a
+# fast-forward; commits that clash stop it with code 3, nothing pushed.
+with tempfile.TemporaryDirectory() as tmp:
+    print("propose onto a branch that moved")
+    w = World(tmp, email="Alice.B@x.test", maintainers=["boss@x.test"])
+    log, opened = os.path.join(tmp, "gh.log"), os.path.join(tmp, "pr")
+    env = {"CAN_PUSH": "true", "FORK": os.path.join(tmp, "fork.git"), "GH_LOG": log, "PR_OPEN": opened}
+    git(w.me, "switch", "-q", "-c", "dev/alice-b")
+    commit(w.me, "fix.txt", "fix\n")
+    w.run(GH_STUB + "instruments_propose dev/alice-b 1", env=env)
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "switch", "-q", "-c", "dev/alice-b", "origin/dev/alice-b")
+    commit(w.up, "elsewhere.txt", "from elsewhere\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix2.txt", "more\n")
+    said = 'instruments_propose dev/alice-b 1; echo "RC=$? WHY=$PROPOSE_WHY END"'
+    out = w.run(GH_STUB + said, env=env)
+    check("moved-plain-refused", "RC=2 " in out, True)
+    check("moved-plain-cause", "moved on since the last push) END" in out, True)
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-rebased", ("RC=0 " in out, "rebased onto it" in out), (True, True))
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-both-kept", ("elsewhere.txt" in files, "fix2.txt" in files), (True, True))
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "fix.txt", "theirs\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix.txt", "mine\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-clash-stops", ("RC=3 " in out, "do not rebase onto it cleanly" in out), (True, True))
+    check("moved-clash-not-left-midway",
+          os.path.isdir(os.path.join(w.me, ".git", "rebase-merge")), False)
+    check("moved-clash-nothing-pushed",
+          git(w.origin, "show", "dev/alice-b:fix.txt"), "theirs")
+
 # --- sclaude propose: commits on main become a branch and a pull request ------
 with tempfile.TemporaryDirectory() as tmp:
     print("propose from main")

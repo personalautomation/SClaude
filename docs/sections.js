@@ -31,7 +31,8 @@
   }
   function follow(){
     waiting=false;
-    if(inner()) return;
+    // An open dialog (a team profile, #<person>) owns the address until it closes.
+    if(inner() || document.querySelector('dialog[open]')) return;
     var id=current();
     if(id===shown) return;
     shown=id;

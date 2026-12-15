@@ -12,7 +12,7 @@
 .tm-orchid{--p:#0F766E;--g:#00F0C8;--g2:#6366F1;--tm-bg:#140B2E;--b1:#A855F7;--b2:#EC4899;--b1s:34%;--b2s:24%}
 @media (prefers-color-scheme: dark){.tm-teal,.tm-amber,.tm-violet,.tm-blue,.tm-rose,.tm-orchid{--p:var(--g)}}
 
-[data-place]{scroll-margin-top:72px}  /* a link to a section or a case lands under the sticky bar (docs/sections.js) */
+[data-place]{scroll-margin-top:80px}  /* a link to a section or a case lands under the sticky bar (docs/sections.js) */
 .tm-role{margin:0 0 6px;font:600 12.5px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--p,var(--accent))}
 .tm-face{display:grid;place-items:center;overflow:hidden;aspect-ratio:1;border-radius:12px;background:radial-gradient(80% 70% at 85% 5%,color-mix(in srgb,var(--b1,var(--g)) 42%,transparent),transparent 70%),radial-gradient(80% 70% at 5% 100%,color-mix(in srgb,var(--b2,var(--g2)) 45%,transparent),transparent 70%),var(--tm-bg,#081321)}
 .tm-face img{width:100%;height:100%;object-fit:cover}
@@ -109,7 +109,7 @@
 .tm-case dd li{margin:0 0 4px}
 .tm-quote{margin:0 0 20px;padding:4px 0 4px 20px;border-left:3px solid var(--accent)}
 .tm-quote p{margin:0 0 8px;font:400 clamp(19px,2vw,23px)/1.4 var(--serif);color:var(--ink)}
-.tm-quote footer{margin:0;padding:0;border:0;font-size:14px;font-weight:600;color:var(--muted)}
+.tm-quote .tm-by{margin:0;font:600 14px/1.4 var(--sans);color:var(--muted)}
 .tm-soon{margin-top:24px;padding:26px 28px;border:1px dashed var(--accent);border-radius:var(--radius);color:var(--ink-2)}
 .tm-soon p{margin:0;max-width:72ch}
 .tm-soon b{color:var(--ink)}

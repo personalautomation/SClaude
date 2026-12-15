@@ -31,6 +31,16 @@ TALK = "contact.html"
 SECTIONS = ("team", "why", "implementations", "certificates", "talk")
 
 
+def place(slug):
+    """The id and mark of a place whose address docs/sections.js follows; a section must be in SECTIONS."""
+    return 'id="%s" data-place' % esc(slug)
+
+
+def ext(url, text):
+    """A link that opens another site in a new tab; text is already escaped."""
+    return '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(url), text)
+
+
 def load(path):
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
@@ -84,7 +94,7 @@ def person_card(p):
 def certificate_name(c):
     """The certificate's name: a link to check it, when there is one."""
     name = esc(c["name"])
-    return '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(c["url"]), name) if c.get("url") else name
+    return ext(c["url"], name) if c.get("url") else name
 
 
 def tiles(pairs):
@@ -118,10 +128,10 @@ def certificates(people):
     table = [(title, cells) for title, cells in table if any(cells)]  # no column of blanks
     titles = "".join("<th>%s</th>" % title for title, _ in table)
     rows = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % cell for cell in row) for row in zip(*(cells for _, cells in table)))
-    return ('<section id="certificates" data-place><div class="wrap">\n<p class="kicker">Certificates</p>\n<h2>Skills, <em>confirmed</em>.</h2>\n'
+    return ('<section %s><div class="wrap">\n<p class="kicker">Certificates</p>\n<h2>Skills, <em>confirmed</em>.</h2>\n'
             '<p class="sub">AI changes every few months, so we keep studying and keep getting certified.</p>\n'
             '<div class="tm-wall">%s</div>\n'
-            '<details class="tm-all"><summary>Every certificate, by person</summary><div><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></details>\n</div></section>\n' % (walls, titles, rows))
+            '<details class="tm-all"><summary>Every certificate, by person</summary><div><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></details>\n</div></section>\n' % (place("certificates"), walls, titles, rows))
 
 
 def profile(p):
@@ -162,43 +172,40 @@ def implementation(i):
         return "<ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in v) if isinstance(v, list) else esc(v)
     rows = "".join("<dt>%s</dt><dd>%s</dd>" % (label, text(i[key]))
                    for key, label in (("task", "The task"), ("built", "What we built"), ("result", "The result")) if i.get(key))
-    quote = ('<blockquote class="tm-quote"><p>%s</p><footer>%s</footer></blockquote>' % (esc(i["quote"]), esc(i.get("by", "")))
+    quote = ('<blockquote class="tm-quote"><p>%s</p><p class="tm-by">%s</p></blockquote>' % (esc(i["quote"]), esc(i.get("by", "")))
              if i.get("quote") else "")
     client = ""
-    if i.get("client"):  # the company, linked to its site, and the person who signed off the work
-        name = esc(i["client"]["name"])
-        if i["client"].get("url"):
-            name = '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(i["client"]["url"]), name)
-        client = '<p class="tm-client">Client: %s%s</p>' % (
-            name, " · " + esc(i["client"]["contact"]) if i["client"].get("contact") else "")
+    if c := i.get("client"):  # the company, linked to its site, and the person who signed off the work
+        who = [ext(c["url"], esc(c["name"])) if c.get("url") else esc(c["name"])] + ([esc(c["contact"])] if c.get("contact") else [])
+        client = '<p class="tm-client">Client: %s</p>' % " · ".join(who)
     link = '<p><a href="%s">Read more →</a></p>' % esc(i["url"]) if i.get("url") else ""
-    return '<article class="card tm-case" id="%s" data-place><p class="tm-role">%s</p><h3>%s</h3>%s%s<dl>%s</dl>%s</article>' % (
-        esc(i["slug"]), esc(i["industry"]), esc(i["title"]), client, quote, rows, link)
+    return '<article class="card tm-case" %s><p class="tm-role">%s</p><h3>%s</h3>%s%s<dl>%s</dl>%s</article>' % (
+        place(i["slug"]), esc(i["industry"]), esc(i["title"]), client, quote, rows, link)
 
 
 def body(data):
     people = data["people"]
     cases = data.get("implementations", [])
     return (
-        '<main>\n<section class="tm-first" id="team" data-place><div class="wrap">\n<h1>Our <em>team</em></h1>\n'
-        '<div class="tm-people">\n%s\n</div>\n</div></section>\n' % "\n".join(map(person_card, people))
+        '<main>\n<section class="tm-first" %s><div class="wrap">\n<h1>Our <em>team</em></h1>\n'
+        '<div class="tm-people">\n%s\n</div>\n</div></section>\n' % (place("team"), "\n".join(map(person_card, people)))
         + '<div class="phero"><div class="wrap">\n'
         '<p class="phero-title">We bring AI <em>into your process</em>.</p>\n'
         '<p class="lede">We help companies move their development to AI agents, and we build the AI solutions they need on the way.</p>\n'
         '<div class="cta"><a class="btn btn-primary" href="%s">Talk to us</a><a class="btn btn-ghost" href="#why">Why choose us ↓</a></div>\n'
         "</div></div>\n" % TALK
-        + '<section id="why" data-place><div class="wrap">\n<p class="kicker">Why us</p>\n<h2>Why companies <em>choose us</em>.</h2>\n'
-        '<div class="tm-why">%s</div>\n' % "".join('<div class="card"><h3>%s</h3><p>%s</p></div>' % (t, d) for t, d in WHY)
+        + '<section %s><div class="wrap">\n<p class="kicker">Why us</p>\n<h2>Why companies <em>choose us</em>.</h2>\n'
+        '<div class="tm-why">%s</div>\n' % (place("why"), "".join('<div class="card"><h3>%s</h3><p>%s</p></div>' % (t, d) for t, d in WHY))
         + '<div class="tm-deal"><p class="kicker">Outcome-based engagement</p><h3>You pay when it <em>proves its value</em>.</h3>'
         "<p>Not sure AI will pay off for you? We are ready to carry that risk. On outcome-based terms our fee is a success fee: it depends on the result, not on the hours.</p>"
         '<ol>%s</ol></div>\n</div></section>\n' % "".join("<li><b>%s</b><span>%s</span></li>" % s for s in STEPS)
-        + '<section id="implementations" class="alt" data-place><div class="wrap">\n<p class="kicker">Our implementations</p>\n<h2>What we have <em>put to work</em>.</h2>\n'
+        + '<section class="alt" %s><div class="wrap">\n<p class="kicker">Our implementations</p>\n<h2>What we have <em>put to work</em>.</h2>\n' % place("implementations")
         + ('<div class="tm-cases">%s</div>\n' % "".join(map(implementation, cases)) if cases else
            '<div class="tm-soon"><p><b>The case studies are being written up.</b> Each will say what the company needed, what we built and what changed. '
            'Want to hear about a project like yours now? <a href="%s">Ask us</a>.</p></div>\n' % TALK)
         + "</div></section>\n"
         + certificates(people)
-        + '<section class="final" id="talk" data-place><div class="wrap">\n<h2>Tell us <em>what you need</em>.</h2>\n'
+        + '<section class="final" %s><div class="wrap">\n<h2>Tell us <em>what you need</em>.</h2>\n'
         "<p>A short call, no obligations: your task, whether AI fits it, and which terms suit you. Under NDA, if you prefer.</p>\n"
-        '<div class="cta"><a class="btn btn-primary" href="%s">Talk to us</a></div>\n</div></section>\n</main>\n' % TALK
+        '<div class="cta"><a class="btn btn-primary" href="%s">Talk to us</a></div>\n</div></section>\n</main>\n' % (place("talk"), TALK)
         + "\n".join(map(profile, people)) + "\n")

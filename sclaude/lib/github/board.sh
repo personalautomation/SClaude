@@ -111,7 +111,12 @@ issue_status_items() {
       fragment items on ProjectV2ItemConnection {
         nodes {
           id
-          project { id title }
+          project {
+            id title
+            field(name:"Status") {
+              ... on ProjectV2SingleSelectField { id options { id name } }
+            }
+          }
           fieldValueByName(name:"Status") {
             ... on ProjectV2ItemFieldSingleSelectValue {
               name
@@ -140,7 +145,11 @@ for item in (issue.get("projectItems") or {}).get("nodes") or []:
         continue
 
     status = item.get("fieldValueByName") or {}
-    field = status.get("field") or {}
+    # An item with no Status set yet (a pull request a board's auto-add put
+    # there, or one just added) has no value to read the field from: the
+    # board's own field is the same one. Read from the value alone, such an
+    # item looked like a board with no such column.
+    field = status.get("field") or project.get("field") or {}
     # Case and surrounding spaces ignored, as column_is does in the shell:
     # the name comes from .sclaude/config.json, typed apart from the board.
     option = next((o["id"] for o in field.get("options") or []

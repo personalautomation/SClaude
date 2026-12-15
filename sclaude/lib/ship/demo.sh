@@ -87,7 +87,12 @@ demo_refresh() {
       ask_feed say "🎬 The demo was recorded again; the feature's demo page and the issue's demo comment show it."
     fi
   else
-    warn "  the demo was not recorded again ($log); the issue keeps the earlier one"
+    # Why, in its own words (demo.py's `error:` line, or how the session
+    # ended), and what QA is shown instead: a log path alone left both unsaid.
+    local why
+    why="$(grep -E '^error: |\] the session ended' "$log" 2>/dev/null | tail -n 1 | sed -E 's/^\[[0-9:]+\] //; s/^error: //' | cut -c1-200)"
+    warn "  the demo was not recorded again${why:+: $why} ($log)"
+    warn "  the issue keeps the earlier one, recorded on ${head:0:7}: it does not show what changed since"
   fi
   return 0
 }

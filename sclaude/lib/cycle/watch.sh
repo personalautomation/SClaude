@@ -135,7 +135,11 @@ watch_armed_said() {
   echo ""
   # One line: the feed takes no indented line, and a sentence carried on to
   # one reached the phone cut in half.
-  info "QA watch armed on issue #$1: the timer keeps looking even with this terminal closed, and Telegram will say when the column moves."
+  if notify_configured; then
+    info "QA watch armed on issue #$1: the timer keeps looking even with this terminal closed, and Telegram will say when the column moves."
+  else
+    info "QA watch armed on issue #$1: the timer keeps looking even with this terminal closed; the next sclaude run here says when the column moved."
+  fi
 }
 
 # This run accepts QA itself and goes on to the merge: the timer, looking

@@ -243,7 +243,7 @@ source %(lib)s/tree/featuredb.sh
 source %(lib)s/ship/demo.sh
 BOLD=""; OFF=""
 info() { :; }
-warn() { :; }
+warn() { echo "WARN $*"; }
 warn_here() { :; }
 say() { :; }
 project_demo_mode() { echo on; }
@@ -257,6 +257,10 @@ demo_refresh %(wt)s epilogue
     got = open(seen).read() if os.path.exists(seen) else "(claude never started: %s)" % done.stderr[-300:]
     check("refresh: the session gets the feature's own database from db.env",
           got, "postgresql://feature-own:1/db")
+    # The session recorded nothing: said with what QA is shown instead.
+    check("refresh failed: names the demo the issue keeps, and that it is behind",
+          ("the issue keeps the earlier one, recorded on " in done.stdout,
+           "does not show what changed since" in done.stdout), (True, True))
 
     # demo.sh: the session plays held, sclaude publishes and says what was found.
     with open(os.path.join(LIB, "ship", "demo.sh")) as fh:

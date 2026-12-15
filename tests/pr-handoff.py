@@ -217,6 +217,21 @@ check("handoff-once-per-head", [c for c in calls() if not c.startswith("pr view"
 out = sh(for_number + '\npr_qa_handoff "%s" 40 7; echo "rc=$?"' % WT)
 check("handoff-before-is-3", "rc=3" in out, True)
 
+# A pull request on the board with no Status set yet (a board's auto-add put
+# it there) is moved all the same: the column is read from the board's own
+# field, not from a value the item does not have.
+nostatus = board("x")
+item = nostatus["data"]["repository"]["issueOrPullRequest"]["projectItems"]["nodes"][0]
+item["project"]["field"] = item["fieldValueByName"]["field"]
+item["fieldValueByName"] = None
+table = handoff_table("Done", "Done")
+table[table.index([r"number=40 ", board("In progress"), 0])] = [r"number=40 ", nostatus, 0]
+setup(table)
+out = sh(for_number + '\npr_qa_handoff "%s" 40 7; echo "rc=$?"' % WT)
+log = calls()
+check("handoff-no-status-moved", any(c.startswith("project item-edit") and "OB" in c for c in log), True)
+check("handoff-no-status-not-missing", "it has no" in out, False)
+
 # Under merge: auto sclaude merges next: ready and summarised, but neither
 # moved to the backlog nor unassigned — the merge is nobody else's.
 setup(handoff_table("Done", "Done"))

@@ -394,6 +394,11 @@ if remind:
     skip_at = remind.find("unchanged and green, skipping")
     check_true("preview-applies-migrations-when-skipped",
                -1 < skip_at < remind.find('preview_apply_migrations', skip_at) < apply_at)
+    # Skipped, the preview is still named where it is: without it, the only
+    # way back to it was a new deploy of the same build.
+    check_true("preview-skipped-says-where-it-is",
+               -1 < skip_at < remind.find("regression.preview.url", skip_at) < remind.find("It is at", skip_at)
+               < remind.find("To send it again anyway", skip_at))
 
     # A red preview returns before the offer is reached — the gate's own path
     # says production is not offered, and neither is the merge.

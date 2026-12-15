@@ -19,9 +19,9 @@
       "chips": ["PMP®", "PME®", "Scrum certified", "Mathematician who codes"],
       "path": [
         ["2007 – 2025", "Expert in project delivery and process automation", ""],
-        ["2023 · First AI project", "A client asked for AI", "The brief was an AI-powered, RAG-based chat that answers from the product’s own data. That is how my team and I went deep into AI."],
-        ["2025 · AI lab", "Led the AI transformation", "As the only manager in the company with hands-on AI experience, I ran the AI lab: agentic proofs of concept for incident prioritisation, autoscaling driven by AWS logs, test-impact analysis and process QA, plus Claude Code MVPs that generate code from specifications."],
-        ["2026 · SClaude, AI solutions", "Experience, turned into a method", "Working on both sides, technical and managerial, I created SClaude: where vibe coding meets process and scalability, with guardrails, metrics, feedback loops and best-practice sharing."]
+        ["2023 · First AI project", "A client asked for AI", "The brief was an AI-powered, RAG-based chat that answers from the product’s own data. That is how the team went deep into AI."],
+        ["2025 · AI lab", "Led the AI transformation", "The only manager in the company with hands-on AI experience, running the AI lab: agentic proofs of concept for incident prioritisation, autoscaling driven by AWS logs, test-impact analysis and process QA, plus Claude Code MVPs that generate code from specifications."],
+        ["2026 · SClaude, AI solutions", "Experience, turned into a method", "Working on both sides, technical and managerial, led to SClaude: where vibe coding meets process and scalability, with guardrails, metrics, feedback loops and best-practice sharing."]
       ],
       "certificates": [
         {"name": "Claude Code in Action", "issuer": "Anthropic", "area": "AI"},
@@ -34,6 +34,30 @@
         {"name": "Scrum Developer Open", "area": "Scrum and product ownership"}
       ],
       "links": [["Download CV (PDF)", "media/cv/Ilia_Poliakov_CV.pdf"]]
+    },
+    {
+      "slug": "cristina-leite",
+      "name": "Cristina Leite",
+      "role": "Head of HR Transformation",
+      "line": "Responsible for bringing AI transformation into recruitment and HR.",
+      "email": "Cristina.Leite@sclaude.dev",
+      "linkedin": "https://www.linkedin.com/in/cristinabarreiraleite/",
+      "photo": "media/team/cristina-leite.jpg",
+      "theme": "orchid",
+      "tagline": "Where people and hiring meet <em>AI</em>.",
+      "about": [
+        "A path through operations, communication, marketing and account management to international recruitment and relocation across the European Union, for hospitality, logistics, construction, transport and technical roles, and now to AI transformation and automation of recruitment and HR.",
+        "Nearly five years of living and working in the Netherlands showed how often foreign candidates meet scams, poor working conditions and miscommunication, and that most of it is a failure of process. Hence the focus on hiring processes that are clear at every step, checked before anyone moves, and safe for candidates and clients alike."
+      ],
+      "stats": [["4+", "years in recruitment"], ["5+", "sectors hired for"], ["9+", "years with clients"]],
+      "chips": ["International recruitment", "Relocation support", "Communication Sciences", "Digital Marketing, ISEG"],
+      "path": [
+        ["2013 – 2019 · Lisbon", "Communication, marketing and sales", "A degree in Communication Sciences, a postgraduate course in Digital Marketing, then campaigns, content and sales."],
+        ["2019 · The Netherlands", "Operations at Samsung Electronics", "Returns, claims and inventory in SAP and a CRM: how a large operation runs and where it loses time."],
+        ["2021 · Foneday Group", "Account Manager Portugal", "Winning new customers by phone in a highly competitive market, and growing partners’ spend by getting to know their context and their problems."],
+        ["2022 · HR projects", "International recruitment and relocation", "Hiring across the EU for hospitality, logistics and technical roles: finding, screening and advising candidates, and helping them relocate safely to work abroad."],
+        ["2026 · SClaude, AI solutions", "AI transformation and automation", "Bringing AI agents and automation into recruitment and HR, so that sourcing, screening and candidate communication take hours instead of days."]
+      ]
     }
   ],
   "implementations": []

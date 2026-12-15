@@ -112,7 +112,8 @@ change the two together.
   `name`, `role`, `line` (one sentence: what they are responsible for),
   `email` and `linkedin` are needed. `photo` is a square picture, 240×240, under `docs/media/team/`
   for the card (initials stand in without one), `theme` the person's own colours
-  (`teal`, `amber`, `violet`, `blue`, `rose`). The rest fills the profile a click
+  (`teal`, `amber`, `violet`, `blue`, `rose`, and `orchid`: the teal's text and
+  buttons on a violet ground). The rest fills the profile a click
   opens, drawn like the landing page's slide about the author (`docs/about.js`):
   `tagline` (may hold `<em>`), `about`, `stats`, `chips`, `path`, `links`.
   The cards open the page, and twelve of them fit its first screen on a laptop

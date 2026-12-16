@@ -30,14 +30,17 @@
 LOCAL_REVIEW_MODEL="${LOCAL_REVIEW_MODEL:-opus}"
 LOCAL_REVIEW_LEVEL="${LOCAL_REVIEW_LEVEL:-medium}"
 # The review is asked for every finding (--max-findings all), so one pass
-# hands back the whole list. A pass that found exactly this many — the
-# skill's own default cap — may have run where the flag was not taken and
-# stopped with more unsaid, so the same range is read again, told what was
-# just posted, for the next batch — what the workflow does by leaving such a
-# run's commit unmarked. More than the cap is a whole list, not read again.
+# hands back the whole list. A pass that found exactly this many — the cap of
+# the skill's own recipe for the model and level above, the same as the
+# workflow's REVIEW_CAP ("≤8 findings" for Opus at `medium`; change one, look
+# up the other) — may have run where the flag was not taken and stopped with
+# more unsaid, so the same range is read again, told what was just posted,
+# for the next batch — what the workflow does by leaving such a run's commit
+# unmarked. More than the cap is a whole list, not read again; a whole list
+# of exactly the cap costs one pass that finds nothing new.
 # At most LOCAL_REVIEW_PASSES passes a head, so a review that keeps finding
 # cannot hold the step for ever.
-LOCAL_REVIEW_CAP="${LOCAL_REVIEW_CAP:-10}"
+LOCAL_REVIEW_CAP="${LOCAL_REVIEW_CAP:-8}"
 LOCAL_REVIEW_PASSES="${LOCAL_REVIEW_PASSES:-5}"
 
 # The local review's own files, beside the feature's other scratch. The

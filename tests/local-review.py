@@ -608,9 +608,9 @@ try:
                began <= datetime.datetime.now(datetime.timezone.utc)
                - datetime.timedelta(seconds=last["seconds"]) + datetime.timedelta(seconds=5))
 
-    # A pass that posts the cap or more is followed by another over the same
+    # A pass that posts exactly the cap is followed by another over the same
     # range, told what was just posted, until one posts less — or the passes
-    # run out.
+    # run out. One that posts more is a whole list, read once.
     def queue(*answers):
         q = os.path.join(tmp, "answers")
         os.makedirs(q, exist_ok=True)
@@ -620,9 +620,10 @@ try:
     def batch(tag, n):
         return "".join("### a.txt:1 — %s %d\nx\n\n" % (tag, i) for i in range(n)) + "FINDINGS: %d\n" % n + local_review.DONE + "\n"
 
-    for name, passes, answers, want_calls in (
-            ("cap-reruns", "5", (batch("p1", 2), batch("p2", 2), batch("p3", 1)), 3),
-            ("cap-passes-limit", "2", (batch("q1", 2), batch("q2", 2), batch("q3", 1)), 2)):
+    for name, passes, answers, want_calls, want_posted in (
+            ("cap-reruns", "5", (batch("p1", 2), batch("p2", 2), batch("p3", 1)), 3, 5),
+            ("cap-passes-limit", "2", (batch("q1", 2), batch("q2", 2), batch("q3", 1)), 2, 4),
+            ("over-cap-whole", "5", (batch("w1", 3), batch("w2", 1)), 1, 3)):
         write(os.path.join(repo, "a.txt"), name + "\n")
         git("commit", "-qam", name, cwd=repo)
         git("push", "-q", cwd=repo)
@@ -634,11 +635,11 @@ try:
         sent = prompts()
         check(name + "-rc", rc, 0)
         check(name + "-passes", sent.count("---\n"), want_calls)
-        check(name + "-posted", len(threads()) - posted_before, 5 if want_calls == 3 else 4)
+        check(name + "-posted", len(threads()) - posted_before, want_posted)
         if want_calls == 3:
             # The second pass is told what the first just posted.
             check_true(name + "-told-first-pass", "p1 0" in sent.split("---\n")[1])
-        else:
+        elif want_calls == 2:
             check_true(name + "-warned", "stopping at 2 passes" in err)
     shutil.rmtree(os.path.join(tmp, "answers"), ignore_errors=True)
 

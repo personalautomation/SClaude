@@ -116,7 +116,7 @@ def unit_script(have, name):
     if name != "test":
         return True
     # A browser runner in the plain `test` is the e2e suite under that name.
-    if re.search(r"\b(playwright|cypress)\b", body):
+    if re.search(r"(^|&&|\|\||;)\s*(npx\s+|pnpm\s+(exec\s+)?|yarn\s+)?(playwright|cypress)\b", body):
         return False
     e2e = dict(KNOWN_PARTS)["e2e"]
     for other in e2e:

@@ -752,8 +752,8 @@ workshop_drop_foreign() {
 }
 
 # Where the pull request of the workshop's branch stands on GitHub: OPEN while
-# one is open, else MERGED or CLOSED and the head it last had, for the newest
-# one; nothing with no pull request, no gh, or no answer — read as "go on as
+# one is open, else MERGED or CLOSED, the head it last had and its number,
+# for the newest one; nothing with no pull request, no gh, or no answer — read as "go on as
 # before".
 #
 #   workshop_pr_state <ws> <branch>
@@ -774,9 +774,11 @@ workshop_pr_state() {
 # the next send would offer it all again beside the new change — on a new
 # pull request, since a closed one makes way for one. So the workshop goes on
 # a fresh dev/<name>-<time> from origin's main, with only its commits not yet
-# published carried over: those past the pull request's last head (past the
-# record's start when that head is not here), and not on main already by
-# their change (git cherry). The old branch is deleted when merged, and kept
+# published carried over: those the pull request's last head does not carry
+# by their change (git cherry against it, fetched from refs/pull/<n>/head
+# when somebody else pushed to it; past the record's start when it cannot be
+# had), a pick that comes out empty on main left out. The old branch is
+# deleted when merged, and kept
 # in sclaude's checkout when closed.
 # The session cannot do this itself — a hook refuses it a new branch and a
 # merge of main — so sclaude does it, at core-open and before a send.
@@ -835,8 +837,9 @@ workshop_renew() {
     WORKSHOP_WHY="its pull request is ${state%% *}, and a fresh branch could not be made"
     return 1
   }
+  local carried=0
   for c in "${picks[@]}"; do
-    "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1 && continue
+    "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1 && { carried=$((carried + 1)); continue; }
     # Empty on main (its change already there): left out, as in
     # instruments_propose; anything else is a clash.
     if "${G[@]}" rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
@@ -848,7 +851,7 @@ workshop_renew() {
     "${G[@]}" cherry-pick --abort >/dev/null 2>&1
     "${G[@]}" switch -q "$branch" >/dev/null 2>&1
     "${G[@]}" branch -q -D "$new" >/dev/null 2>&1
-    WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry ${upstream#refs/remotes/} HEAD${limit:+ ${limit:0:12}})"
+    WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry $( [[ "$upstream" == refs/remotes/* ]] && echo "${upstream#refs/remotes/}" || echo "<the pull request's last head, ${upstream:0:12}>") HEAD${limit:+ ${limit:0:12}})"
     return 1
   done
   # The record follows: the fresh start, the branch, and a ready mark moved
@@ -856,7 +859,7 @@ workshop_renew() {
   ready="$(workshop_py get "$rec" ready.head 2>/dev/null)" || ready=""
   workshop_py put "$rec" start "\"$base\"" branch "\"$new\""
   if [[ -n "$ready" && "$ready" == "$head" ]]; then
-    if (( ${#picks[@]} )); then
+    if (( carried )); then
       workshop_py put "$rec" ready.head "\"$("${G[@]}" rev-parse HEAD)\""
     else
       workshop_py put "$rec" ready null
@@ -866,7 +869,7 @@ workshop_renew() {
   # A closed one was not taken, and stays for the person to look at.
   local kept=" ($branch is kept)"
   [[ "${state%% *}" == MERGED ]] && "${G[@]}" branch -q -D "$branch" >/dev/null 2>&1 && kept=""
-  info "  sclaude's workshop: the pull request of $branch is ${state%% *}; it goes on as $new from sclaude's main, with ${#picks[@]} commit(s) not in it carried over$kept"
+  info "  sclaude's workshop: the pull request of $branch is ${state%% *}; it goes on as $new from sclaude's main, with $carried commit(s) not in it carried over$kept"
   return 0
 }
 

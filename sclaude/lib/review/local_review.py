@@ -466,8 +466,10 @@ FORK_JSON = re.compile(r"```json\s*(\[.*?\])\s*```", re.S)
 
 
 def fork_findings(tree, session):
-    """[(path, line, severity)] of the review fork's last answer, newest fork
-    first; None when no fork transcript is there to read."""
+    """[(path, line, severity)] of the review fork's last answer, read from the
+    newest subagent transcript that has one ([] when it found nothing); None
+    when there is no such transcript to read. Paths are made relative to the
+    tree, as the answer's headings are."""
     if not session:
         return None
     try:
@@ -489,7 +491,7 @@ def fork_findings(tree, session):
                         event = json.loads(raw)
                     except ValueError:
                         continue
-                    if event.get("type") != "assistant":
+                    if not isinstance(event, dict) or event.get("type") != "assistant":
                         continue
                     for part in (event.get("message") or {}).get("content") or []:
                         if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
@@ -498,35 +500,56 @@ def fork_findings(tree, session):
             continue
         if not last:
             continue
+        # The newest answer is the fork's: an older transcript is one of the
+        # agents it started, whose candidates it was free to leave out.
         out = []
         block = FORK_JSON.search(last)
+        items = None
         if block:
             try:
                 items = json.loads(block.group(1))
             except ValueError:
-                items = []
-            for it in items if isinstance(items, list) else []:
+                items = None
+        if isinstance(items, list):
+            for it in items:
                 if isinstance(it, dict) and it.get("file"):
-                    out.append((str(it["file"]), int(it.get("line") or 0), str(it.get("severity") or "")))
+                    out.append((rel_path(tree, it["file"]), first_number(it.get("line")),
+                                str(it.get("severity") or "")))
         else:
             for line in last.splitlines():
                 m = HEADING.match(line.strip())
                 if m:
                     sev = SEVERITY.match(m.group(3))
-                    out.append((m.group(1), int(m.group(2)), sev.group(1).lower() if sev else ""))
-        if out:
-            return out
+                    out.append((rel_path(tree, m.group(1)), int(m.group(2)),
+                                sev.group(1).lower() if sev else ""))
+        return out
     return None
+
+
+def first_number(value):
+    """A line as the fork wrote it — 12, "12", "40-44", a list — as its first
+    number, 0 when it has none."""
+    m = re.search(r"\d+", json.dumps(value) if not isinstance(value, str) else value)
+    return int(m.group(0)) if m else 0
+
+
+def rel_path(tree, path):
+    """A path relative to the tree, as a heading or a thread names it."""
+    path = str(path).strip().strip("`")
+    root = tree.rstrip("/") + "/"
+    if path.startswith(root):
+        path = path[len(root):]
+    return os.path.normpath(path)
 
 
 def unaccounted(candidates, found, known):
     """The fork's candidates on no finding of the answer and no thread there
     already: on another file, or more than a few lines from every one."""
-    near = [(f["path"], int(f["line"])) for f in found]
-    near += [(t["path"], int(t["line"])) for t in known or [] if str(t.get("line")).isdigit()]
+    near = [(os.path.normpath(f["path"]), int(f["line"])) for f in found]
+    near += [(os.path.normpath(t["path"]), int(t["line"]))
+             for t in known or [] if str(t.get("line")).isdigit()]
     return [c for c in candidates
             if not any(p == c[0] and abs(n - c[1]) <= 3 for p, n in near)]
-
 
 def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mode=""):
     with open(answer_path, encoding="utf-8") as fh:
@@ -607,16 +630,21 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
     # issue's summary lists it among the feature's sessions.
     if os.environ.get("SCLAUDE_REVIEW_SESSION"):
         row["session"] = os.environ["SCLAUDE_REVIEW_SESSION"]
-    fork = None if mode == "verify" else fork_findings(cwd, os.environ.get("SCLAUDE_REVIEW_SESSION"))
-    if fork is not None:
-        row["candidates"] = len(fork)
-        missing = unaccounted(fork, found, before)
-        if missing:
-            row["unaccounted"] = len(missing)
-            sys.stderr.write("%s%d of the review's %d finding(s) reached neither this answer nor a thread: %s\n"
-                             % (DROPPED, len(missing), len(fork),
-                                ", ".join("%s:%d%s" % (p, n, " [%s]" % v if v else "")
-                                          for p, n, v in missing)))
+    # Only said, never in the way: whatever the fork's transcript holds, the
+    # pass that posted stands and its row is written.
+    try:
+        fork = None if mode == "verify" else fork_findings(cwd, os.environ.get("SCLAUDE_REVIEW_SESSION"))
+        if fork is not None:
+            row["candidates"] = len(fork)
+            missing = unaccounted(fork, found, before)
+            if missing:
+                row["unaccounted"] = len(missing)
+                sys.stderr.write("%s%d of the review's %d finding(s) reached neither this answer nor a thread: %s\n"
+                                 % (DROPPED, len(missing), len(fork),
+                                    ", ".join("%s:%d%s" % (p, n, " [%s]" % v if v else "")
+                                              for p, n, v in missing)))
+    except Exception as err:  # noqa: BLE001 — a check that only warns
+        sys.stderr.write("fork findings not read: %s\n" % err)
 
     tag(row)
     with open(journal, "a", encoding="utf-8") as fh:

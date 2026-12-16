@@ -418,6 +418,33 @@ with tempfile.TemporaryDirectory() as tmp:
           os.path.isdir(os.path.join(w.me, ".git", "rebase-merge")), False)
     check("moved-clash-nothing-pushed",
           git(w.origin, "show", "dev/alice-b:fix.txt"), "theirs")
+    git(w.me, "reset", "-q", "--hard", "origin/dev/alice-b")
+
+    # The branch brought up to a later main: only its own commits go on top
+    # of the moved branch, not main's, which the pull request does not carry.
+    w.upstream_commit("mainonly.txt", "main moved\n")
+    git(w.me, "fetch", "-q", "origin")
+    git(w.me, "rebase", "-q", "origin/main")
+    commit(w.me, "fix3.txt", "mine again\n")
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "elsewhere2.txt", "again from elsewhere\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-own-only", ("RC=0 " in out, "fix3.txt" in files, "elsewhere2.txt" in files,
+                             "mainonly.txt" in files), (True, True, True, False))
+
+    # A rebase refused for another reason than a clash says that reason.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "elsewhere3.txt", "once more\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    with open(os.path.join(w.me, "fix3.txt"), "w") as fh:
+        fh.write("edited, not committed\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-refused-said", ("RC=3 " in out, "rebase onto it was refused" in out,
+                                 "do not rebase onto it cleanly" in out), (True, True, False))
 
 # --- sclaude propose: commits on main become a branch and a pull request ------
 with tempfile.TemporaryDirectory() as tmp:

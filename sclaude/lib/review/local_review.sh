@@ -524,7 +524,11 @@ local_review_run() {
     # What the review's fork found and neither the answer nor a thread holds
     # (DROPPED in local_review.py): said here, or it is lost without a word.
     local dropped; dropped="$(tail -n "+$((lines_before + 1))" "$rlog" 2>/dev/null | sed -n 's/^dropped: //p' | tail -n 1)"
-    [[ -z "$dropped" ]] || warn "  Pass $pass: $dropped" >&2
+    if [[ -n "$dropped" ]]; then
+      warn "  Pass $pass: $dropped" >&2
+      # The topic too: a review with nobody at the terminal says it there.
+      ask_feed say "⚠️ Local review, pass $pass: $dropped" 2>/dev/null || true
+    fi
     # By what the pass found, not what GitHub took: a capped pass with a
     # finding refused is still capped.
     if [[ "${more:-0}" == 1 && -n "$(review_enough "$wt")" ]]; then

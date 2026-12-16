@@ -523,16 +523,6 @@ ask_feed() {
   return 0
 }
 
-# A line to the phone about a feature, in the feature's topic
-# (sclaude-notify --in its worktree); the main chat when it has none.
-# The worktree from list_features rather than feature_worktree, which also
-# attaches the terminal.
-#
-#   notify_feature <slug> [--wt <worktree>] [--quiet] <text>   or the text on stdin
-#
-# The text does not name the feature: the topic is the feature, and in the
-# main chat sclaude-notify puts the name before it (--as). A caller that has
-# the worktree passes it, and it is not looked for again.
 notify_configured() {
   # Whether sclaude-notify has a bot to send through: the same two keys of the
   # same file it reads, or it sends nothing, silently. A line that promises a
@@ -543,6 +533,16 @@ notify_configured() {
      && -n "$(sed -n 's/^KEEPAWAKE_CHAT_ID=//p' "$env" 2>/dev/null | head -1 | tr -d '"')" ]]
 }
 
+# A line to the phone about a feature, in the feature's topic
+# (sclaude-notify --in its worktree); the main chat when it has none.
+# The worktree from list_features rather than feature_worktree, which also
+# attaches the terminal.
+#
+#   notify_feature <slug> [--wt <worktree>] [--quiet] <text>   or the text on stdin
+#
+# The text does not name the feature: the topic is the feature, and in the
+# main chat sclaude-notify puts the name before it (--as). A caller that has
+# the worktree passes it, and it is not looked for again.
 notify_feature() {
   local slug="$1" wt=""
   shift

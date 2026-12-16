@@ -53,29 +53,50 @@ instruments_propose() {
 
   PROPOSE_WHY=""
   local theirs=""
-  if GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$dir" fetch -q "$remote" "$branch" 2>/dev/null; then
+  if [[ "${PROPOSE_REBASE:-}" == 1 ]] \
+     && GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$dir" fetch -q "$remote" "$branch" 2>/dev/null; then
     theirs="$(git -C "$dir" rev-parse -q --verify FETCH_HEAD 2>/dev/null)" || theirs=""
   fi
-  if [[ -n "$theirs" && "${PROPOSE_REBASE:-}" == 1 ]] \
-     && ! git -C "$dir" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
-    if git -C "$dir" rebase -q "$theirs" >/dev/null 2>&1; then
-      info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
+  if [[ -n "$theirs" ]] && ! git -C "$dir" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
+    # On top of the remote branch go the commits past main it does not carry
+    # yet, compared by their change (git cherry), not their id: a plain
+    # rebase would also replay main's newer commits when the branch was
+    # brought up to a later main, and commits already pushed under other ids.
+    local own_base before c
+    local -a picks=()
+    own_base="$(git -C "$dir" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
+    mapfile -t picks < <(git -C "$dir" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null | sed -n 's/^+ //p')
+    before="$(git -C "$dir" rev-parse HEAD)"
+    if [[ -n "$(git -C "$dir" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted changes"
+    elif git -C "$dir" reset -q --hard "$theirs" 2>/dev/null; then
+      for c in "${picks[@]}"; do
+        if ! git -C "$dir" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
+          git -C "$dir" cherry-pick --abort >/dev/null 2>&1
+          PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
+          break
+        fi
+      done
+      [[ -n "$PROPOSE_WHY" ]] && git -C "$dir" reset -q --hard "$before"
     else
-      git -C "$dir" rebase --abort >/dev/null 2>&1
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused"
+    fi
+    if [[ -n "$PROPOSE_WHY" ]]; then
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
       warn "  finish it by hand: git -C $dir rebase $remote/$branch && git -C $dir push $remote $branch"
       return 3
     fi
+    ahead="${#picks[@]}"
+    info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
   fi
 
   info "  instruments: pushing $ahead commit(s) to $remote/$branch"
   local push_out
   if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$dir" push -q -u "$remote" "$branch" 2>&1)"; then
-    if grep -qE 'non-fast-forward|fetch first' <<< "$push_out"; then
+    if grep -qE '\(non-fast-forward\)|\(fetch first\)' <<< "$push_out"; then
       PROPOSE_WHY="$remote/$branch holds commits this branch lacks (it moved on since the last push)"
     else
-      PROPOSE_WHY="the push to $remote/$branch was refused: $(grep -m1 -E '^(error|fatal|remote|!)' <<< "$push_out" | sed 's/^ *//' || true)"
+      PROPOSE_WHY="the push to $remote/$branch was refused: $(sed 's/^ *//' <<< "$push_out" | grep -m1 -E '^(!|remote:|fatal|error)' || true)"
       PROPOSE_WHY="${PROPOSE_WHY%: }"
     fi
     warn "  instruments: push failed — the work is committed but not sent"

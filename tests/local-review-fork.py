@@ -73,6 +73,23 @@ with tempfile.TemporaryDirectory() as tmp:
     check("heading answer: read too", [(p, n, v) for p, n, v in got["missing"]], [("e.ts", 2, "nit")])
 
     fork(home, tree, "s3", "agent-3", "Nothing found.")
-    check("an answer without findings: nothing claimed", probe(home, tree, "s3"), {"fork": None, "missing": []})
+    check("an answer without findings: none found, none missing", probe(home, tree, "s3"), {"fork": [], "missing": []})
+
+    # The fork's own answer is the newest; an agent it started, older, may
+    # have had candidates the fork rightly left out.
+    fork(home, tree, "s4", "agent-old", "```json\n[{\"file\": \"z.ts\", \"line\": 1}]\n```")
+    os.utime(os.path.join(home, ".claude", "projects", __import__("re").sub(r"[^A-Za-z0-9]", "-", tree),
+                          "s4", "subagents", "agent-old.jsonl"), (1, 1))
+    fork(home, tree, "s4", "agent-fork", "```json\n[]\n```")
+    check("an empty answer from the fork: an older agent's candidates are not its own",
+          probe(home, tree, "s4"), {"fork": [], "missing": []})
+
+    # An absolute path, a ./ and a range of lines are the same finding.
+    odd = [{"file": os.path.join(tree, "a.ts"), "line": "9-12"}, {"file": "./b.ts", "line": [6]},
+           {"file": "q.ts", "line": "n/a"}]
+    fork(home, tree, "s5", "agent-5", "```json\n%s\n```" % json.dumps(odd))
+    got = probe(home, tree, "s5")
+    check("odd paths and lines: matched as the answer names them",
+          [(p, n) for p, n, _ in got["missing"]], [("q.ts", 0)])
 
 finish()

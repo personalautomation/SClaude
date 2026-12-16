@@ -80,7 +80,9 @@ instruments_propose() {
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
     elif [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
-      advice="commit or remove them, then send again"
+      # Not "commit them": a commit made by hand is no reviewed head, and
+      # a send would publish it.
+      advice="move them out of the way (git -C $dir stash -u), then send again"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then

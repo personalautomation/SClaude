@@ -79,7 +79,8 @@ unreviewed gets the same question with reopen and drop, and so does one whose
 push failed or whose main was out of reach — the question says why. A pull
 request's branch that moved on GitHub since the last push (fixes pushed to it
 from elsewhere) is not a failure: the change is rebased onto it and pushed,
-and only commits that clash with it stop it. Nothing is decided for you: while
+and only commits that clash with it, or files left uncommitted in the
+workshop, stop it. Nothing is decided for you: while
 you are away or have not answered, the question is asked again every time you
 open the feature, and `sclaude done` waits for your answer before it cleans
 up. A maintainer's change goes to `main` as one commit, anybody else's as one

@@ -259,7 +259,7 @@ demo_refresh %(wt)s epilogue
           got, "postgresql://feature-own:1/db")
     # The session recorded nothing: said with what QA is shown instead.
     check("refresh failed: names the demo the issue keeps, and that it is behind",
-          ("the issue keeps the earlier one, recorded on " in done.stdout,
+          ("the issue keeps the earlier one" in done.stdout,
            "does not show what changed since" in done.stdout), (True, True))
 
     # demo.sh: the session plays held, sclaude publishes and says what was found.

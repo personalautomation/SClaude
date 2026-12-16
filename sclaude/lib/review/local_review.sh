@@ -1037,7 +1037,7 @@ So never end a turn to wait for something. If a tool tells you an agent is runni
 
 Invoke the \`code-review\` skill with the Skill tool, with these arguments on one line:
 
-    $LOCAL_REVIEW_LEVEL --max-findings all --include-nits --include-pre-existing <scope>
+    $LOCAL_REVIEW_LEVEL --include-nits --include-pre-existing <scope>
 
 where <scope> is plain words saying: review $scope; review every changed file in it, none left out as unimportant, generated files may be skimmed; the tree is checked out at $head, so read the code as it is here; do not run the app, or any build or test.${earlier:+ Add to the scope, verbatim, what follows about earlier findings.}
 TEXT

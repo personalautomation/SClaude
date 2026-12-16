@@ -52,41 +52,55 @@ instruments_propose() {
   fi
 
   PROPOSE_WHY=""
+  # Without the hooks and trailers of a session that may have started this
+  # run: the commits made here are sclaude's own, as everywhere in a workshop.
+  local -a G=(env -u GIT_CONFIG_COUNT git -C "$dir")
   local theirs=""
   if [[ "${PROPOSE_REBASE:-}" == 1 ]] \
-     && GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$dir" fetch -q "$remote" "$branch" 2>/dev/null; then
-    theirs="$(git -C "$dir" rev-parse -q --verify FETCH_HEAD 2>/dev/null)" || theirs=""
+     && GIT_TERMINAL_PROMPT=0 timeout 30 "${G[@]}" fetch -q "$remote" "$branch" 2>/dev/null; then
+    theirs="$("${G[@]}" rev-parse -q --verify FETCH_HEAD 2>/dev/null)" || theirs=""
   fi
-  if [[ -n "$theirs" ]] && ! git -C "$dir" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
+  if [[ -n "$theirs" ]] && ! "${G[@]}" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
     # On top of the remote branch go the commits past main it does not carry
     # yet, compared by their change (git cherry), not their id: a plain
     # rebase would also replay main's newer commits when the branch was
     # brought up to a later main, and commits already pushed under other ids.
     local own_base before c
     local -a picks=()
-    own_base="$(git -C "$dir" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
-    mapfile -t picks < <(git -C "$dir" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null | sed -n 's/^+ //p')
-    before="$(git -C "$dir" rev-parse HEAD)"
-    if [[ -n "$(git -C "$dir" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted changes"
-    elif git -C "$dir" reset -q --hard "$theirs" 2>/dev/null; then
+    own_base="$("${G[@]}" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
+    mapfile -t picks < <("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null | sed -n 's/^+ //p')
+    before="$("${G[@]}" rev-parse HEAD)"
+    ahead=0
+    # Untracked files count too: reset --hard writes the remote's file over
+    # one of the same name without a word.
+    if [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
+    elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
-        if ! git -C "$dir" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
-          git -C "$dir" cherry-pick --abort >/dev/null 2>&1
+        if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
+          ahead=$((ahead + 1))
+        elif [[ -z "$("${G[@]}" diff --name-only --diff-filter=U 2>/dev/null)" ]] \
+             && "${G[@]}" diff --cached --quiet 2>/dev/null; then
+          # Empty on top of the remote branch: the same change is already
+          # there under another diff. Nothing clashes; it is left out.
+          "${G[@]}" cherry-pick --skip >/dev/null 2>&1
+        else
+          "${G[@]}" cherry-pick --abort >/dev/null 2>&1
           PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
           break
         fi
       done
-      [[ -n "$PROPOSE_WHY" ]] && git -C "$dir" reset -q --hard "$before"
+      [[ -n "$PROPOSE_WHY" ]] && "${G[@]}" reset -q --hard "$before"
     else
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused"
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
-      warn "  finish it by hand: git -C $dir rebase $remote/$branch && git -C $dir push $remote $branch"
+      # --onto from where the branch left main: a plain rebase onto the
+      # remote branch would carry main's newer commits into the pull request.
+      warn "  finish it by hand: commit or stash what is open, then git -C $dir rebase --onto $remote/$branch ${own_base:-origin/main} && git -C $dir push $remote $branch"
       return 3
     fi
-    ahead="${#picks[@]}"
     info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
   fi
 

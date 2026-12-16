@@ -435,6 +435,35 @@ with tempfile.TemporaryDirectory() as tmp:
     check("moved-own-only", ("RC=0 " in out, "fix3.txt" in files, "elsewhere2.txt" in files,
                              "mainonly.txt" in files), (True, True, True, False))
 
+    # The same change pushed there under another diff: the pick comes out
+    # empty, which is no clash; it is left out and the rest goes.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    with open(os.path.join(w.up, "same.txt"), "w") as fh:
+        fh.write("same\n")
+    commit(w.up, "beside.txt", "with it\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "same.txt", "same\n")
+    commit(w.me, "fix4.txt", "after it\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-empty-pick-skipped", ("RC=0 " in out, "fix4.txt" in files), (True, True))
+
+    # An untracked file the moved branch adds would be written over: refused.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "notes.txt", "theirs\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix5.txt", "five\n")
+    with open(os.path.join(w.me, "notes.txt"), "w") as fh:
+        fh.write("my own notes\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
+                                      open(os.path.join(w.me, "notes.txt")).read()),
+          (True, True, "my own notes\n"))
+    check("moved-hint-onto", "rebase --onto origin/dev/alice-b" in out, True)
+    os.remove(os.path.join(w.me, "notes.txt"))
+
     # A rebase refused for another reason than a clash says that reason.
     git(w.up, "fetch", "-q", "origin")
     git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")

@@ -71,7 +71,7 @@ instruments_propose() {
     before="$("${G[@]}" rev-parse HEAD)"
     ahead=0
     # Untracked files count too: reset --hard writes the remote's file over
-    # one of the same name without a word. A cherry that failed is no
+    # one of the same name without a word (an ignored one is left to that). A cherry that failed is no
     # empty list: read as one, the reset would drop every commit of ours.
     local listed=1
     cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)" || listed=0
@@ -98,16 +98,18 @@ instruments_propose() {
           break
         fi
       done
-      [[ -n "$PROPOSE_WHY" ]] && "${G[@]}" reset -q --hard "$before"
+      [[ -z "$PROPOSE_WHY" ]] || "${G[@]}" reset -q --hard "$before" \
+        || PROPOSE_WHY+=", and the workshop could not be put back on ${before:0:7}, where its commits end"
     else
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused"
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
-      warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
       # No command to paste: each one tried (a plain rebase, --onto, a reset
       # and picks) lost work or carried main's commits in some state of the
-      # workshop. Its session sees that state and can do it right.
-      warn "  the branch is left as it was; the workshop's session can put its commits on top of $remote/$branch"
+      # workshop. What to do goes into PROPOSE_WHY, which the question shows
+      # and its reopen hands the workshop's session (WORKSHOP_WHY).
+      PROPOSE_WHY+=". To send it, reopen the workshop's session to put only its own commits (the + lines of git cherry $remote/$branch HEAD ${own_base:-origin/main}) on top of $remote/$branch: a plain rebase would carry main's newer commits into the pull request. Sending again repeats the same refusal"
+      warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
       return 3
     fi
     info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
@@ -123,7 +125,8 @@ instruments_propose() {
       PROPOSE_WHY="${PROPOSE_WHY%: }"
     fi
     warn "  instruments: push failed — the work is committed but not sent"
-    warn "  finish it by hand: git -C $dir push $remote $branch"
+    [[ "$PROPOSE_WHY" == *"moved on since the last push"* ]] \
+      || warn "  finish it by hand: git -C $dir push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
     return 2
   fi

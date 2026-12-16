@@ -461,7 +461,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
                                       open(os.path.join(w.me, "notes.txt")).read()),
           (True, True, "my own notes\n"))
-    check("moved-hint-session", "the workshop's session can put its commits on top" in out, True)
+    check("moved-why-tells-reopen", ("reopen the workshop's session" in out, "git cherry origin/dev/alice-b HEAD" in out), (True, True))
     os.remove(os.path.join(w.me, "notes.txt"))
 
     # A rebase refused for another reason than a clash says that reason.

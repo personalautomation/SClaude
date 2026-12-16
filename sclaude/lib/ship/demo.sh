@@ -92,7 +92,9 @@ demo_refresh() {
     # session's closing words are no reason) — and what QA is shown instead:
     # a log path alone left both unsaid.
     local why
-    why="$(grep -E '^error: |\] the session ended with an error' "$log" 2>/dev/null | tail -n 1 | sed -E 's/^\[[0-9:]+\] //; s/^error: //' | cut -c1-200)"
+    # The session's error first: a publish after it may add an `error:` too.
+    why="$(grep -m1 '\] the session ended with an error' "$log" 2>/dev/null | sed -E 's/^\[[0-9:]+\] //' | cut -c1-200)"
+    [[ -n "$why" ]] || why="$(grep -E '^error: ' "$log" 2>/dev/null | tail -n 1 | sed -E 's/^error: //' | cut -c1-200)"
     warn "  the demo was not recorded again${why:+: $why} ($log)"
     warn "  the issue keeps the earlier one${head:+, recorded on ${head:0:7}}: it does not show what changed since"
   fi

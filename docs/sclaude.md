@@ -1380,9 +1380,10 @@ sent, and is the question, which says why, `PROPOSE_WHY`). A pull request's
 branch that moved on the remote since the last push is fetched first
 (`PROPOSE_REBASE`): the workshop's own commits past main that it lacks, by
 `git cherry`, are picked onto it — one that comes out empty left out — and
-the head that leaves stays the ready one; a clash, or uncommitted or
-untracked files in the workshop, stop it with the branch as it was, and the
-question. When `sclaude done`'s retrospective publishes and
+the head that leaves stays the ready one; a clash, uncommitted or untracked
+files in the workshop, or commits that could not be listed stop it with the
+branch as it was, and the question, whose reopen gives the workshop's
+session the rebase. When `sclaude done`'s retrospective publishes and
 moves sclaude's code, the clean-up goes on in a fresh run, which sclaude
 starts itself (`done_fresh`), and does not ask about the retrospective again.
 A feature on `done` whose pass through production got to the clean-up for

@@ -104,10 +104,10 @@ instruments_propose() {
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
-      # The same commits the automatic path picks: a rebase onto the remote
-      # branch would carry main's newer commits into the pull request, or
-      # replay ones it already has.
-      warn "  finish it by hand: commit or stash what is open, then git -C $dir reset --hard $remote/$branch && git -C $dir cherry-pick ${picks[*]:-<your commits>} && git -C $dir push $remote $branch"
+      # No command to paste: each one tried (a plain rebase, --onto, a reset
+      # and picks) lost work or carried main's commits in some state of the
+      # workshop. Its session sees that state and can do it right.
+      warn "  the branch is left as it was; the workshop's session can put its commits on top of $remote/$branch"
       return 3
     fi
     info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"

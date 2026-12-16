@@ -672,7 +672,7 @@ WORKSHOP_REOPEN_WORD="The person reopened this session for your change to sclaud
 # old name after a rename) is checked out nowhere and still the workshop's own.
 # Merges are left out: what they bring is on <base> or in the commits.
 #
-#   workshop_own_commits <ws> <base>
+#   workshop_own_commits <ws> <base> [<base>…]
 workshop_own_commits() {
   local ws="$1" base="$2" here
   shift 2
@@ -778,9 +778,11 @@ workshop_prepare() {
   else
     # A pull request's branch is pushed as it stands and not rebuilt, so a
     # commit of another hand in it is asked about rather than sent.
+    local foreign
     local -a pushed
     mapfile -t pushed < <(workshop_pushed_refs "$ws")
-    if [[ -n "$(workshop_foreign_commits "$ws" origin/main "${pushed[@]}")" ]]; then
+    # A listing that failed (a ref pruned meanwhile) is no "none": asked about.
+    if ! foreign="$(workshop_foreign_commits "$ws" origin/main "${pushed[@]}")" || [[ -n "$foreign" ]]; then
       WORKSHOP_WHY="it holds commits not made in it, which are not on sclaude's main yet; the session can rebase its own onto origin/main"
       return 1
     fi

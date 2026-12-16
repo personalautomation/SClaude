@@ -75,7 +75,7 @@
 
 <h2 id="ai-sdlc-in-practice-step-by-step">AI SDLC in practice, step by step</h2>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/00-overview.jpg"><source src="https://github.com/user-attachments/assets/de5ccd23-22f1-414a-9e69-c6d599d053a7" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/00-overview.jpg"><source src="https://github.com/user-attachments/assets/3ac68828-8abc-4557-8e88-075faa0403bc" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>How to start using SClaude, in 7 minutes: one real feature from an empty machine to production, every step and why it is there. With subtitles.</figcaption>
 </figure>
 <p>The deck shows how SClaude works. This guide shows how to start using it, from an empty computer to a feature in production. We wrote it for someone who has never opened a Linux terminal. If you have, skim the boxes and run the commands.</p>
@@ -114,7 +114,7 @@ sudo apt-get update
 sudo apt-get install -y git curl tmux ffmpeg libatomic1</code></pre>
 <p class="verify">Check: the prompt now ends with <code>~/projects$</code>, and <code>git --version; curl --version | head -1; tmux -V; ffmpeg -version | head -1</code> prints four versions.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/01-prepare.jpg"><source src="https://github.com/user-attachments/assets/2d6949f0-c422-443d-a81b-96c5b36b3652" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/01-prepare.jpg"><source src="https://github.com/user-attachments/assets/5a11f564-077d-41df-9822-dfe5e6b72501" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The folder and the basic tools on a fresh machine. 36 seconds.</figcaption>
 </figure>
 
@@ -133,7 +133,7 @@ sudo apt-get install -y git curl tmux ffmpeg libatomic1</code></pre>
 <p>Now ask SClaude what is still missing. <code>sclaude doctor</code> checks the machine and prints each gap with the command that fixes it. On a fresh machine it misses Claude Code, the GitHub command line and your name for commits. The next steps fill these in.</p>
 <pre><code>sclaude doctor</code></pre>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/02-install.jpg"><source src="https://github.com/user-attachments/assets/8e9561ca-5211-4d15-ba4a-3d7e4c1402a3" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/02-install.jpg"><source src="https://github.com/user-attachments/assets/2c37661f-76dc-4e66-9b00-1d34f5b426ea" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The install, its three questions, and the first look of <code>sclaude doctor</code>. 45 seconds.</figcaption>
 </figure>
 
@@ -159,7 +159,7 @@ source ~/.nvm/nvm.sh &amp;&amp; nvm install --lts</code></pre>
 <pre><code>sudo loginctl enable-linger $USER</code></pre>
 <p class="verify">Check: <code>loginctl show-user $USER --property=Linger</code> prints <code>Linger=yes</code>.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/03-tools.jpg"><source src="https://github.com/user-attachments/assets/198d781f-7954-41c8-91ac-c4a5d3e1865a" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/03-tools.jpg"><source src="https://github.com/user-attachments/assets/d63eacc3-38da-4a47-8f84-f8e4941db2d0" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>gh, Claude Code, Node.js and the Vercel CLI, each followed by its check. Two minutes.</figcaption>
 </figure>
 
@@ -176,7 +176,7 @@ git config --global sclaude.developer alex
 git config --global init.defaultBranch main</code></pre>
 <p class="verify">Check: <code>git config --global --get-regexp "user|sclaude|init"</code> prints the four values.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/04a-github.jpg"><source src="https://github.com/user-attachments/assets/3f31a352-a7ec-4ed2-b090-4b10a704cf52" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/04a-github.jpg"><source src="https://github.com/user-attachments/assets/ff44a49a-d748-46a5-942a-724344ed01fb" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Signing in to GitHub with a code, and the four git settings.</figcaption>
 </figure>
 <p><strong>Claude Code.</strong> Run <code>claude</code> once. It asks for a colour theme and how you pay: choose "Claude account with subscription". It prints a link; open it, sign in, and paste the code it gives you back into the terminal. Then it asks whether you trust the folder you are in. Your home folder is fine.</p>
@@ -188,7 +188,7 @@ in the file, then show me the permissions block.</code></pre><p>It edits the fil
 <pre><code>vercel login</code></pre>
 <p class="verify">Check: <code>vercel whoami</code> prints your account and your team.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/04-logins.jpg"><source src="https://github.com/user-attachments/assets/64d77e03-383c-445c-b063-b50472abad81" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/04-logins.jpg"><source src="https://github.com/user-attachments/assets/e8abc9df-79c6-4bb7-a872-d3eb649d1866" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Claude Code's first start, the settings changed by asking Claude, Vercel's sign-in, and the browser Claude checks its work in (next step).</figcaption>
 </figure>
 
@@ -200,7 +200,7 @@ claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest
 <pre><code>sclaude doctor</code></pre>
 <p>On WSL the browser window opens on your Windows desktop, through WSLg. You can watch Claude click through your page. The demos of step 14 use Playwright too: your product's own copy, once its e2e tests are set up (step 7).</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/05-green.jpg"><source src="https://github.com/user-attachments/assets/5acbc03a-bf91-40ad-bf25-32bf236e9196" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/05-green.jpg"><source src="https://github.com/user-attachments/assets/a904c57c-ee47-4ec5-8b02-832a29731aed" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The browser link checked, and <code>sclaude doctor</code> with nothing missing.</figcaption>
 </figure>
 
@@ -231,7 +231,7 @@ npm run build
 git add -A &amp;&amp; git commit -m "A fresh Next.js app" &amp;&amp; git push -u origin main</code></pre>
 <p class="verify">Check: <code>npm run build</code> ends with the list of routes and no error; <code>git log --oneline origin/main</code> shows your commit on GitHub's side.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/06-repo.jpg"><source src="https://github.com/user-attachments/assets/dcdb3c0e-c382-4a2f-ad00-f26ee9db2d42" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/06-repo.jpg"><source src="https://github.com/user-attachments/assets/c2214d50-3d03-4bfb-b623-e4ab0d32b4d6" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The repository made from the terminal, a Next.js app in it, built and pushed.</figcaption>
 </figure>
 
@@ -256,7 +256,7 @@ $PORT, or tests E2E_BASE_URL when that is set; one test that the home page loads
 tagged @smoke). Run each command until it passes, then commit.</code></pre></aside>
 <p class="verify">Check: run each one yourself. <code>npm run typecheck</code> prints nothing and returns; <code>npm test</code> says "1 passed"; <code>npm run test:e2e -- --grep @smoke</code> says "1 passed". Then <code>git push</code>.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/07-tests.jpg"><source src="https://github.com/user-attachments/assets/179c938e-2152-46b2-9e3d-967c0b8c63cb" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/07-tests.jpg"><source src="https://github.com/user-attachments/assets/dfec54a1-e8a8-4722-8eea-26a230325970" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Claude sets up the three kinds of test in one request, then each runs green.</figcaption>
 </figure>
 
@@ -272,7 +272,7 @@ tagged @smoke). Run each command until it passes, then commit.</code></pre></asi
 <pre><code>vercel deploy --prod</code></pre>
 <p class="verify">Check: the command ends with <code>Aliased https://&lt;name&gt;.vercel.app</code>. <code>curl -s -o /dev/null -w "%{http_code}\n" https://&lt;name&gt;.vercel.app</code> prints <code>200</code>, and the smoke test passes against it: <code>E2E_BASE_URL=https://&lt;name&gt;.vercel.app npm run test:e2e -- --grep @smoke</code>.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/08-vercel.jpg"><source src="https://github.com/user-attachments/assets/a908ea6c-3f42-49b3-b0a5-a27d4eb0a6d6" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/08-vercel.jpg"><source src="https://github.com/user-attachments/assets/11ca35a6-f56d-49e8-b060-1700128a501b" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The link, the preview sign-in off, the first production deploy and the smoke test against it.</figcaption>
 </figure>
 
@@ -344,7 +344,7 @@ browser. No accounts yet."</code></pre>
 </div>
 </div>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/09-issue.jpg"><source src="https://github.com/user-attachments/assets/42902813-602a-4169-9be4-9bb63a764c3b" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/09-issue.jpg"><source src="https://github.com/user-attachments/assets/ed1cf406-58fa-4855-90ee-6d6d002c8cbf" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The issue written from the terminal.</figcaption>
 </figure>
 
@@ -400,7 +400,7 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <pre><code>sclaude config set review local</code></pre>
 <p class="verify">Check: <code>sclaude doctor</code> inside the product now has a "This project" part: the config, the regression, the board, "production answers at https://…". It also asks for <code>chmod 600</code> on the env files. Every key is explained in <a href="https://github.com/personalautomation/SClaude/blob/main/docs/config.md">the config guide</a>, and <code>sclaude config</code> shows them beside your values.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/10-new.jpg"><source src="https://github.com/user-attachments/assets/77e6a0de-600d-4161-8c3a-76d83f1467f3" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/10-new.jpg"><source src="https://github.com/user-attachments/assets/39922670-04d8-4000-8fc3-ec25b9c7712a" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The config proposed, the board made, the missing parts added by asking Claude, and the doctor inside the product.</figcaption>
 </figure>
 
@@ -412,7 +412,7 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <p>You approve the plan in the session. SClaude closes the session itself and moves on.</p>
 <p class="verify">Check: the issue on GitHub now has the plan's criteria as a checklist, and the request rewritten with your answers. <code>git worktree list</code> shows the feature's folder beside the product's.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/11-plan.jpg"><source src="https://github.com/user-attachments/assets/88d530fc-d800-4360-b1c6-b2e71ff7e135" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/11-plan.jpg"><source src="https://github.com/user-attachments/assets/1b1a21f1-7918-4671-a1ee-2201a12bac70" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>From <code>sclaude new</code> to the approved plan: the questions in tabs, the layouts as sketches, the criteria. Waiting is cut, the rest is sped up ×2.</figcaption>
 </figure>
 <aside class="in-sclaude"><h4>Why this costs so little</h4><p>Three habits keep the bill small. Scripts do everything that needs no judgement: branches, servers, the board, tests, deploys. Each step starts a fresh session that gets only what it needs (step 2 gets the plan, not the planning chat). And each step runs on the model its work needs: the plan and the code on Opus, the pull request text and the closing status on Sonnet. The whole plan step cost $1.13.</p></aside>
@@ -425,7 +425,7 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <p>We chose Send. Because <code>alex</code> is not a maintainer of SClaude, the fix went out as a pull request to SClaude's repository: <a href="https://github.com/personalautomation/SClaude/pull/24">#24</a>. Two more friction reviews later in this feature added their fixes to the same pull request.</p>
 <p class="verify">Check: the issue's summary comment has a table "What the friction reviews changed", with a verdict for each review. A pull request from you appears in SClaude's repository only after your Send.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/12-friction.jpg"><source src="https://github.com/user-attachments/assets/aea63fc5-a632-405c-9ebf-e514d4ba2780" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/12-friction.jpg"><source src="https://github.com/user-attachments/assets/074dd9f4-87dd-4ffa-8ab0-60dacbed39e7" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The friction review after the plan: the entry read, the cause found in SClaude, the fix tested in the workshop, and Send. Sped up ×2.</figcaption>
 </figure>
 
@@ -433,13 +433,13 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <p>Step 2 writes the code, but "the tests pass" is not the end. You see the feature working before you accept it. SClaude starts the feature's server and a fresh session with the plan.</p>
 <p>In the demo, the session wrote the code with unit and end-to-end tests. It then broke its own code on purpose to see that each test notices, and fixed what did not. It opened the page in a browser and looked at it. A clean-up pass (<code>/simplify</code>) then went over the new code. Last, it recorded a <strong>demo</strong>: Playwright clicks through every scenario of the plan with captions on the page, and you get one link with a video per scenario.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/web-demo-remark.jpg"><source src="https://github.com/user-attachments/assets/366c036e-1033-4e50-8984-a47ebd426ffc" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/web-demo-remark.jpg"><source src="https://github.com/user-attachments/assets/ed611e4c-22d4-424c-81a8-5cb0fdb5354d" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The demo page. Play, pause where something looks wrong, point at the place with 📍, and copy the moment's link with 🔗.</figcaption>
 </figure>
 <p>To make a remark, you do not describe the screen in words. Pause the video, press 📍 and click the spot, then 🔗 copies a link to that second and that point. Paste it into the session with your remark. Our remark was "the total should stand out". The session opened the link (<code>demo.py at</code> finds the frame and the step), asked two short questions, changed the page, recorded the demo again, and asked to accept.</p>
 <p class="verify">Check: the issue gets a comment with the demo's videos, and the session ends with a question "Accept work". Accept, and SClaude records it on the issue and moves on.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/13-code.jpg"><source src="https://github.com/user-attachments/assets/6cca8f13-e3a8-41e1-9e52-34cc14248bcd" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/13-code.jpg"><source src="https://github.com/user-attachments/assets/cc60b09d-850a-4c72-9624-bf44680b34a2" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Step 2 in the terminal: the code and its tests, the demo, the remark by link, and Accept. Sped up ×3.</figcaption>
 </figure>
 
@@ -447,24 +447,24 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <p>A review by a second, independent session catches what the author's session cannot see in its own code. SClaude runs it in rounds, and it handles the routine of a review for you: posting, answering, re-checking.</p>
 <p>First, the tests run on your machine: typecheck, lint, unit, build and e2e, 5 of 5 in 17 seconds. Then a short Sonnet session opens the pull request. Then the review: a fresh Opus session reads the change and posts each finding on the pull request. A fix session answers each one, with a commit or a reason, and a new round checks the fixes. In the demo the first round found 4 real bugs in a minute, for $0.66. One example: two open tabs overwrote each other's expenses.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/14-pr.jpg"><source src="https://github.com/user-attachments/assets/bdfd84cb-50f2-40ec-b166-19dabd0ce590" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/14-pr.jpg"><source src="https://github.com/user-attachments/assets/8487cf3f-a50a-4e32-aa2a-740ca38e7564" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The friction review after step 2, the tests on this machine, and the pull request opened. Sped up ×3.</figcaption>
 </figure>
 <p>After each round SClaude prints the review's table: rounds, cost, findings, fixed and open. It also watches for the moment a review stops paying. When most new findings sit in the last round's own fixes, it says "the fixes are feeding the review". Decide then how far this class of bug is worth chasing. Here it ran seven rounds for $3.95 in all.</p>
 <p>Some threads are yours to decide. A fix session proposed to accept a rare blocked save rather than lose unreadable data, and asked in the terminal whether to resolve that thread. One key answered it.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/15-review.jpg"><source src="https://github.com/user-attachments/assets/12f70c10-d98f-466b-9162-41ae91bc9f0a" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/15-review.jpg"><source src="https://github.com/user-attachments/assets/7edfe8be-417b-4194-8cc3-1a04731f8b6f" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Seven review rounds and four fix sessions, as a time-lapse (×8): the table grows, the open findings go to zero.</figcaption>
 </figure>
 <p>The <strong>review map</strong> shows the same review as a picture. Each column is a round, and each icicle below it is a finding and its fixes. Switch to "by file" to see where the bugs live, or "by thread" for one conversation. Hover over a block to read it. Open it from the feature's process map (step 18).</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/web-review-map.jpg"><source src="https://github.com/user-attachments/assets/63c50552-c3d0-49e0-b591-7849bec98538" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/web-review-map.jpg"><source src="https://github.com/user-attachments/assets/4d5e9e14-879e-469f-af83-d1fa49e1358a" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The review map: by fix, by file, by thread.</figcaption>
 </figure>
 <h3 id="no-waiting">Your fix to SClaude does not hold up your feature</h3>
 <p>The fix to SClaude from step 13 waited for its owner's approval for hours. The feature did not wait for it. SClaude kept the fix in its workshop and opened a pull request. The product's work went on with the copy you have. When the owner approved and merged the pull request, <code>sclaude update</code> brought the fix to the machine.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/web-pr-waits.jpg"><source src="https://github.com/user-attachments/assets/9e8fcfec-296c-4fa9-a06b-39450307c10b" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/web-pr-waits.jpg"><source src="https://github.com/user-attachments/assets/24b8a6a3-e176-40e8-8363-b6722c95adc2" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>SClaude's pull request open with no review yet, while the feature's map is already at its review step.</figcaption>
 </figure>
 
@@ -472,12 +472,12 @@ secret. Commit the config and the two files, and push.</code></pre></aside>
 <p>Tests run on your machine, but users run the app on real hosting. A preview is a real deployment of the feature at its own address, where a tester checks it before any user sees it.</p>
 <p>SClaude deploys the preview and runs the e2e tests against it: 1 of 1, 7 seconds. If the code changed since the last demo, it records the demo again. Then it moves the card to "In QA" and waits for a person.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/16-preview.jpg"><source src="https://github.com/user-attachments/assets/0fbd8a2f-4180-4fb4-816d-d4f90aa4d028" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/16-preview.jpg"><source src="https://github.com/user-attachments/assets/0fe11445-b241-470a-82b0-b7f272d23a95" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The last review round clean, the tests on this machine and on the preview, and the wait for QA. Sped up ×1.5.</figcaption>
 </figure>
 <p>QA works in the issue, not in the code. Open the preview's address from the issue, try the feature, and tick each acceptance criterion that holds. When all are ticked, move the card to "Done". SClaude sees the move from its background timer and carries on.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/web-qa-issue.jpg"><source src="https://github.com/user-attachments/assets/0f9256c0-88e2-4a2d-bf6a-ed1c1d7359b0" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/web-qa-issue.jpg"><source src="https://github.com/user-attachments/assets/f80eeeba-0c6e-41c9-b06f-0b18ca9f8619" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>QA in the browser: the issue's summary, the preview checked by hand, the ten criteria ticked, the card moved to Done.</figcaption>
 </figure>
 <aside class="ask"><h4>Or let SClaude tick them</h4><p>If you check the preview yourself anyway, you can skip the clicks on GitHub:</p><pre><code>sclaude config set qa both</code></pre><p>Now, while SClaude waits for QA, pressing <code>a</code> ticks every criterion and moves the card to Done for you. A tester can still do it on GitHub as before.</p></aside>
@@ -489,7 +489,7 @@ Ship to production? [y/n] y</code></pre>
 <p>After the merge, SClaude deploys production and runs the smoke tests against the live address. A red smoke test rolls production back by itself. Then a short Sonnet session writes the closing status into the issue: what the feature does now, in plain words, for whoever reads the issue next. The issue closes, with the labels <code>deployed-preview</code> and <code>deployed-prod</code>.</p>
 <p class="verify">Check: the production address shows the feature, and the issue is closed with the status comment at the end.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/17-ship.jpg"><source src="https://github.com/user-attachments/assets/c5ac57a9-101f-457c-a5a3-d94a5c677972" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/17-ship.jpg"><source src="https://github.com/user-attachments/assets/4c35b88b-18c0-42db-bc1b-27fb5edeed50" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption><code>sclaude update</code> with the merged fix, QA accepted, merge, production deployed and smoke-tested, the closing status. Sped up ×2.</figcaption>
 </figure>
 <figure><img src="../media/guide/prod.webp" alt="Pocket Expenses in production: the form to add an expense, December 2026 with a large total, and the list" loading="lazy" width="1280" height="860"><figcaption>The feature in production.</figcaption></figure>
@@ -498,7 +498,7 @@ Ship to production? [y/n] y</code></pre>
 <p>When something went slowly or cost too much, you want to see where. Every feature has a process map: the steps as a diagram, with where the feature stands now. Turn on "your input", "Claude's cost" and "time in the step", and each block shows its numbers. Press ▶ and the map plays the feature's history, place by place.</p>
 <pre><code>http://localhost:3000/__sclaude/flow?f=1-add-an-expense</code></pre>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/web-process-map.jpg"><source src="https://github.com/user-attachments/assets/d8f55fb3-59f2-438d-a135-d990a980a429" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/web-process-map.jpg"><source src="https://github.com/user-attachments/assets/a9c2e816-b436-4f93-8f41-bbe06c7b2af4" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The feature's map with input, cost and time on, its history played at ×16.</figcaption>
 </figure>
 <p>What this feature cost, by step, at the prices Claude Code reports (on a Pro or Max subscription it comes out of your plan's limits instead):</p>
@@ -522,7 +522,7 @@ Ship to production? [y/n] y</code></pre>
 <h2 id="step-19-the-retrospective-and-what-to-do-with-it">Step 19: the retrospective, and what to do with it</h2>
 <p>A team gets better by looking back at what went wrong, while the details are fresh. The last step does that for you. A session reads the whole feature (the terminal, every session, the review, the friction log) and writes a report in four parts: what was missed, what you could do better, what SClaude could do better, and settings that would make you faster.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/18-retro.jpg"><source src="https://github.com/user-attachments/assets/8102af48-240c-4e4f-baa5-287548f71964" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/18-retro.jpg"><source src="https://github.com/user-attachments/assets/aec3511b-d054-4b52-b310-fe9c757e7627" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>The retrospective's report, as it came.</figcaption>
 </figure>
 <p>Ours was useful and not flattering:</p>
@@ -534,7 +534,7 @@ Ship to production? [y/n] y</code></pre>
 </ul>
 <p>The report is not the end. The session stays open and asks what to act on. Answer it in plain words. We asked for three things: record the demo again, file the missed findings as the next issue, and fix SClaude. Digging in, the session corrected its own report: the review had not dropped the findings. SClaude had asked the review for important findings only. It fixed that and the push, tested and reviewed the change, and sent it as <a href="https://github.com/personalautomation/SClaude/pull/25">a second pull request</a>. The missed findings became <a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/3">issue #3</a>, the next feature.</p>
 <figure>
-  <video controls preload="none" playsinline poster="../media/guide/19-retro-act.jpg"><source src="https://github.com/user-attachments/assets/804cdd85-613d-4306-8104-fe8633c903b1" type="video/mp4"><a href="https://github.com/sclaude-demo/sclaude-demo-expenses/issues/4">Watch it on GitHub</a></video>
+  <video controls preload="none" playsinline poster="../media/guide/19-retro-act.jpg"><source src="https://github.com/user-attachments/assets/adc33039-6f2f-4670-8b8e-0ff66f22db9d" type="video/mp4"><a href="https://github.com/personalautomation/SClaude/issues/26">Watch it on GitHub</a></video>
   <figcaption>Acting on the retrospective: the plan, the demo recorded again, the issue filed, the fix to SClaude sent, and the clean-up. Sped up ×4.</figcaption>
 </figure>
 <p>Close the session with <code>/exit</code>. SClaude then offers the clean-up: the feature's folder and branch go, and its record stays.</p>

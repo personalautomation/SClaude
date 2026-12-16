@@ -65,25 +65,33 @@ instruments_propose() {
     # yet, compared by their change (git cherry), not their id: a plain
     # rebase would also replay main's newer commits when the branch was
     # brought up to a later main, and commits already pushed under other ids.
-    local own_base before c
+    local own_base before c cherry
     local -a picks=()
     own_base="$("${G[@]}" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
-    mapfile -t picks < <("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null | sed -n 's/^+ //p')
     before="$("${G[@]}" rev-parse HEAD)"
     ahead=0
     # Untracked files count too: reset --hard writes the remote's file over
-    # one of the same name without a word.
-    if [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
+    # one of the same name without a word. A cherry that failed is no
+    # empty list: read as one, the reset would drop every commit of ours.
+    local listed=1
+    cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)" || listed=0
+    mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
+    if (( ! listed )); then
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
+    elif [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
           ahead=$((ahead + 1))
-        elif [[ -z "$("${G[@]}" diff --name-only --diff-filter=U 2>/dev/null)" ]] \
-             && "${G[@]}" diff --cached --quiet 2>/dev/null; then
+        elif "${G[@]}" rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+             && [[ -z "$("${G[@]}" diff --name-only --diff-filter=U 2>/dev/null)" ]] \
+             && "${G[@]}" diff --cached --quiet 2>/dev/null \
+             && "${G[@]}" cherry-pick --skip >/dev/null 2>&1; then
           # Empty on top of the remote branch: the same change is already
-          # there under another diff. Nothing clashes; it is left out.
-          "${G[@]}" cherry-pick --skip >/dev/null 2>&1
+          # there under another diff. Nothing clashes; it is left out. A
+          # pick stopped any other way is a clash, below.
+          :
         else
           "${G[@]}" cherry-pick --abort >/dev/null 2>&1
           PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
@@ -96,9 +104,10 @@ instruments_propose() {
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
-      # --onto from where the branch left main: a plain rebase onto the
-      # remote branch would carry main's newer commits into the pull request.
-      warn "  finish it by hand: commit or stash what is open, then git -C $dir rebase --onto $remote/$branch ${own_base:-origin/main} && git -C $dir push $remote $branch"
+      # The same commits the automatic path picks: a rebase onto the remote
+      # branch would carry main's newer commits into the pull request, or
+      # replay ones it already has.
+      warn "  finish it by hand: commit or stash what is open, then git -C $dir reset --hard $remote/$branch && git -C $dir cherry-pick ${picks[*]:-<your commits>} && git -C $dir push $remote $branch"
       return 3
     fi
     info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
@@ -106,7 +115,7 @@ instruments_propose() {
 
   info "  instruments: pushing $ahead commit(s) to $remote/$branch"
   local push_out
-  if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$dir" push -q -u "$remote" "$branch" 2>&1)"; then
+  if ! push_out="$(GIT_TERMINAL_PROMPT=0 "${G[@]}" push -q -u "$remote" "$branch" 2>&1)"; then
     if grep -qE '\(non-fast-forward\)|\(fetch first\)' <<< "$push_out"; then
       PROPOSE_WHY="$remote/$branch holds commits this branch lacks (it moved on since the last push)"
     else

@@ -461,7 +461,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
                                       open(os.path.join(w.me, "notes.txt")).read()),
           (True, True, "my own notes\n"))
-    check("moved-hint-onto", "rebase --onto origin/dev/alice-b" in out, True)
+    # The hint names the commits the automatic path would pick, not a rebase.
+    check("moved-hint-picks", ("reset --hard origin/dev/alice-b" in out,
+                               "cherry-pick " + git(w.me, "rev-parse", "HEAD") in out), (True, True))
     os.remove(os.path.join(w.me, "notes.txt"))
 
     # A rebase refused for another reason than a clash says that reason.

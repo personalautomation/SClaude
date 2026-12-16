@@ -232,7 +232,8 @@ with tempfile.TemporaryDirectory() as root:
     os.symlink(wt, os.path.join(os.environ["SCLAUDE_DEV_REGISTRY"], "f1"))
     seen = os.path.join(root, "claude-saw")
     write(os.path.join(stub, "claude"),
-          '#!/bin/sh\nprintf "%%s" "$POSTGRES_URL_NON_POOLING" > %s\n' % seen)
+          '#!/bin/sh\nprintf "%%s" "$POSTGRES_URL_NON_POOLING" > %s\n'
+          'echo \'{"type": "result", "is_error": true, "result": "could not sign in"}\'\n' % seen)
     os.chmod(os.path.join(stub, "claude"), 0o755)
     bash = """
 set -u
@@ -257,7 +258,9 @@ demo_refresh %(wt)s epilogue
     got = open(seen).read() if os.path.exists(seen) else "(claude never started: %s)" % done.stderr[-300:]
     check("refresh: the session gets the feature's own database from db.env",
           got, "postgresql://feature-own:1/db")
-    # The session recorded nothing: said with what QA is shown instead.
+    # The session recorded nothing: said with why, and what QA is shown instead.
+    check("refresh failed: the session's error is the reason",
+          "the demo was not recorded again: the session ended with an error: could not sign in" in done.stdout, True)
     check("refresh failed: names the demo the issue keeps, and that it is behind",
           ("the issue keeps the earlier one" in done.stdout,
            "does not show what changed since" in done.stdout), (True, True))

@@ -735,10 +735,6 @@ breaks the other silently — grep before you edit:
   `skills/sreview/SKILL.md` ask for it, and `record` refuses an answer
   without it, so a session that hands back an interim "FINDINGS: 0" does not
   record a head as clean; `tests/local-review.py` checks the prompt names it.
-  `DROPPED` beside it (`dropped: `) begins the line `record` writes when the
-  review's fork found findings neither the answer nor a thread holds
-  (`fork_findings`); `local_review_run` shows the line after it, and
-  `tests/local-review.py` runs both sides.
 
 - `review-checked`, which `cmd_checks` writes as it returns, is what
   `review_pane_keys` in `local_review.sh` prints the report by;

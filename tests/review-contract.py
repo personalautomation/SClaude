@@ -66,6 +66,13 @@ for kind in pr_context.MINOR_KINDS:
     check("doc-names-minor-%s" % kind, line in section, True)
     check("minor-%s-read" % kind, pr_context.minor_of(line + "\n\n**finding**"), kind)
 
+# Without these the skill leaves nits, pre-existing bugs and every finding
+# past its cap out of what it hands back: the marks above would never be
+# written. The doc names each flag for a product's own workflow.
+for flag in ("--max-findings all", "--include-nits", "--include-pre-existing"):
+    check("template-asks-%s" % flag.split()[0].strip("-"), flag in template, True)
+    check("doc-names-%s" % flag.split()[0].strip("-"), flag in " ".join(section.split()), True)
+
 # The counted title is read by a pattern: the template's wording must match it.
 check("counted-title-read", bool(re.search(r"(\d+) unresolved review finding",
                                            "3 unresolved review findings in the whole PR")), True)

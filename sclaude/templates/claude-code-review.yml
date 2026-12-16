@@ -774,7 +774,7 @@ jobs:
                say that this is why. Invoke the `code-review` skill with the
                Skill tool, with these arguments on one line:
 
-                   ${{ env.REVIEW_EFFORT }} --include-nits --include-pre-existing ${{ env.PR_NUMBER }} <scope>
+                   ${{ env.REVIEW_EFFORT }} --max-findings all --include-nits --include-pre-existing ${{ env.PR_NUMBER }} <scope>
 
                where `<scope>` is plain words saying: review `git diff
                <base_sha>..<head_sha>` (or, when `base_sha` is null, the whole

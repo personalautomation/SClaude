@@ -825,8 +825,9 @@ workshop_push() {
     instruments_propose "$branch" "$("${G[@]}" rev-list --count origin/main..HEAD)" || rc=$?
   # A rebase onto the branch as the remote has it is sclaude's own and changes
   # nothing reviewed: the head it leaves is the ready one, as after
-  # workshop_prepare's.
-  if [[ "$("${G[@]}" rev-parse HEAD)" != "$before" \
+  # workshop_prepare's — once it went through, the push after it failed or
+  # not; a refused one (3) is put back, or half done, and never ready.
+  if [[ "$rc" != 3 && "$("${G[@]}" rev-parse HEAD)" != "$before" \
         && "$(workshop_py get "$rec" ready.head 2>/dev/null)" == "$before" ]]; then
     workshop_py put "$rec" ready.head "\"$("${G[@]}" rev-parse HEAD)\""
   fi
@@ -983,7 +984,6 @@ workshop_publish() {
         sent="${ASKED_HOW:-the question}" step=who ;;
       who)
         if ! workshop_push "$tree"; then
-          warn "  $WORKSHOP_WHY"
           workshop_edge "$tree" w_who w_decide sclaude "" note="$WORKSHOP_WHY"
           workshop_decide "$tree" "$WORKSHOP_WHY" "" send reopen drop
           workshop_outcome || return 0

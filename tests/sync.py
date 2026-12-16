@@ -413,7 +413,8 @@ with tempfile.TemporaryDirectory() as tmp:
     git(w.up, "push", "-q", "origin", "dev/alice-b")
     commit(w.me, "fix.txt", "mine\n")
     out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
-    check("moved-clash-stops", ("RC=3 " in out, "do not rebase onto it cleanly" in out), (True, True))
+    check("moved-clash-stops", ("RC=3 " in out, "do not rebase onto it cleanly" in out,
+                               "reopen the workshop's session" in out), (True, True, True))
     check("moved-clash-not-left-midway",
           os.path.isdir(os.path.join(w.me, ".git", "rebase-merge")), False)
     check("moved-clash-nothing-pushed",
@@ -461,7 +462,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
                                       open(os.path.join(w.me, "notes.txt")).read()),
           (True, True, "my own notes\n"))
-    check("moved-why-tells-reopen", ("reopen the workshop's session" in out, "git cherry origin/dev/alice-b HEAD" in out), (True, True))
+    check("moved-untracked-advice", ("commit or remove them" in out, "reopen the workshop" in out), (True, False))
     os.remove(os.path.join(w.me, "notes.txt"))
 
     # A rebase refused for another reason than a clash says that reason.

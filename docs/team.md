@@ -80,8 +80,9 @@ push failed or whose main was out of reach — the question says why. A pull
 request's branch that moved on GitHub since the last push (fixes pushed to it
 from elsewhere) is not a failure: the change is rebased onto it and pushed,
 and only commits that clash with it, or files left uncommitted or untracked
-in the workshop, stop it; the question then says so, and reopen, not send,
-has the workshop's session bring its commits on top. Nothing is decided for you: while
+in the workshop, stop it; the question then says what to do: for a clash,
+reopen, so the workshop's session brings its commits on top; for files,
+commit or remove them and send again. Nothing is decided for you: while
 you are away or have not answered, the question is asked again every time you
 open the feature, and `sclaude done` waits for your answer before it cleans
 up. A maintainer's change goes to `main` as one commit, anybody else's as one

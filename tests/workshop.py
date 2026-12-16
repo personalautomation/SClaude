@@ -415,8 +415,9 @@ export SCLAUDE_SESSION=%(session)s
     out = sh('instruments_propose() { PROPOSE_WHY="origin/x moved on"; return 3; }; workshop_publish "%s"' % tree,
              maintainer=False, answer="0")
     check("failed-push-cause-said", "pull request was not sent: origin/x moved on" in out, True)
-    # A rebase onto the moved branch changes nothing reviewed: still ready.
-    out = sh('instruments_propose() { git -C "$PROPOSE_DIR" commit -q --amend --no-edit --date=now; return 3; }; '
+    # A rebase onto the moved branch changes nothing reviewed: still ready,
+    # also when the push after it failed.
+    out = sh('instruments_propose() { git -C "$PROPOSE_DIR" commit -q --amend --no-edit --date=now; return 2; }; '
              'workshop_publish "%s"' % tree, maintainer=False, answer="0")
     check("failed-push-rebased-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
     # A send tries the push again.

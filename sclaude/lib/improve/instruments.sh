@@ -73,13 +73,14 @@ instruments_propose() {
     # Untracked files count too: reset --hard writes the remote's file over
     # one of the same name without a word (an ignored one is left to that). A cherry that failed is no
     # empty list: read as one, the reset would drop every commit of ours.
-    local listed=1
+    local listed=1 advice=""
     cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)" || listed=0
     mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
     if (( ! listed )); then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
     elif [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
+      advice="commit or remove them, then send again"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
@@ -95,6 +96,11 @@ instruments_propose() {
         else
           "${G[@]}" cherry-pick --abort >/dev/null 2>&1
           PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
+          # No command to paste: each one tried (a plain rebase, --onto, a
+          # reset and picks) lost work or carried main's commits in some
+          # state of the workshop. Its session sees that state; the question
+          # shows this and its reopen hands it over (WORKSHOP_WHY).
+          advice="reopen the workshop's session to put only its own commits (the + lines of git cherry $remote/$branch ${before:0:12} ${own_base:-origin/main}) on top of $remote/$branch: a plain rebase would carry main's newer commits into the pull request"
           break
         fi
       done
@@ -104,12 +110,8 @@ instruments_propose() {
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused"
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
-      # No command to paste: each one tried (a plain rebase, --onto, a reset
-      # and picks) lost work or carried main's commits in some state of the
-      # workshop. What to do goes into PROPOSE_WHY, which the question shows
-      # and its reopen hands the workshop's session (WORKSHOP_WHY).
-      PROPOSE_WHY+=". To send it, reopen the workshop's session to put only its own commits (the + lines of git cherry $remote/$branch HEAD ${own_base:-origin/main}) on top of $remote/$branch: a plain rebase would carry main's newer commits into the pull request. Sending again repeats the same refusal"
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
+      PROPOSE_WHY+="${advice:+; to send it, $advice}"
       return 3
     fi
     info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
@@ -125,7 +127,9 @@ instruments_propose() {
       PROPOSE_WHY="${PROPOSE_WHY%: }"
     fi
     warn "  instruments: push failed — the work is committed but not sent"
-    [[ "$PROPOSE_WHY" == *"moved on since the last push"* ]] \
+    # Behind a moved branch under PROPOSE_REBASE (a fetch that timed out),
+    # the same push would be refused again: the caller's question follows.
+    [[ "${PROPOSE_REBASE:-}" == 1 && "$PROPOSE_WHY" == *"moved on since the last push"* ]] \
       || warn "  finish it by hand: git -C $dir push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
     return 2

@@ -143,7 +143,9 @@ concurrency:
 env:
   PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
   # The effort level `/code-review` runs at, and the most findings that level
-  # reports in one run. The cap is not ours: Claude Code picks a recipe per
+  # reports in one run when `--max-findings all` is not taken (the prompt
+  # passes it; a run of exactly this many is read again in case it was not —
+  # see the run step). The cap is not ours: Claude Code picks a recipe per
   # model and level, and for Opus at `medium` it is "8 inline angles → dedup
   # (no verify) → ≤8 findings". Change one, look up the other — the recipe line
   # is the second paragraph of the review's prompt in the job log.
@@ -688,14 +690,14 @@ jobs:
           # start no workflow, and a dispatch posts no threads. The cycle ends
           # when a whole-pull-request review finds nothing.
           #
-          # **The cap is the blind spot on a large diff.** With more real
-          # problems than REVIEW_CAP, the review posts the most severe and
-          # drops the rest without saying so, and the next push reviews only
-          # the new commits — the dropped ones would never surface. So the
-          # review reports how many findings it produced, and a run that
-          # reached the cap leaves its commit unmarked: the next run reads the
-          # same range again, does not repost what is open, and so brings the
-          # next batch.
+          # **The cap is the blind spot on a large diff.** A run where
+          # `--max-findings all` was not taken posts the most severe
+          # REVIEW_CAP and drops the rest without saying so, and the next push
+          # reviews only the new commits — the dropped ones would never
+          # surface. So the review reports how many findings it produced, and
+          # a run that reported exactly the cap leaves its commit unmarked:
+          # the next run reads the same range again, does not repost what is
+          # open, and so brings the next batch.
           #
           # **The prompt is for the main session, and the main session invokes
           # the command — the prompt does not start with it.** The first
@@ -774,7 +776,7 @@ jobs:
                say that this is why. Invoke the `code-review` skill with the
                Skill tool, with these arguments on one line:
 
-                   ${{ env.REVIEW_EFFORT }} ${{ env.PR_NUMBER }} <scope>
+                   ${{ env.REVIEW_EFFORT }} --max-findings all --include-nits --include-pre-existing ${{ env.PR_NUMBER }} <scope>
 
                where `<scope>` is plain words saying: review `git diff
                <base_sha>..<head_sha>` (or, when `base_sha` is null, the whole
@@ -1153,9 +1155,11 @@ jobs:
           # and the commit is not marked reviewed: the next run reads the range
           # again and posts them as threads, where they can be closed.
           #
-          # A review that reported REVIEW_CAP findings may have dropped more —
-          # see the run step. Its commit is left unmarked for the same reason,
-          # so the next run reads the range again for the next batch.
+          # A review that reported exactly REVIEW_CAP findings may have run
+          # where --max-findings all was not taken and dropped the rest
+          # unsaid (see the run step), so its commit is left unmarked and the
+          # next run reads the range again for the next batch. More than
+          # REVIEW_CAP is a whole list.
           #
           # A review that returned its structured output without `complete:
           # true` handed back before the code-review skill and its agents had
@@ -1181,7 +1185,7 @@ jobs:
           [ "$full" = true ] || full=false
           [ "$unthreaded" -gt 0 ] && REVIEWED=false
           capped=false
-          [ "$found" -ge "$REVIEW_CAP" ] && { capped=true; REVIEWED=false; }
+          [ "$found" -eq "$REVIEW_CAP" ] && { capped=true; REVIEWED=false; }
           data=$(gh api graphql --paginate --slurp -f query="$FINDINGS_QUERY" \
                    -F owner='${{ github.repository_owner }}' \
                    -F name='${{ github.event.repository.name }}' \
@@ -1217,7 +1221,7 @@ jobs:
                         else "\($n) unresolved review findings in the whole PR" end),
                 summary: ((if $incomplete then "The last review handed back before the code-review skill and every agent it started had finished, so this commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again.\n\n" else "" end)
                           + (if $full then "The last review found every earlier finding fixed and nothing new in the fixes, so it read the whole pull request again; what that pass found is listed below as well.\n\n" else "" end)
-                          + (if $capped then "The last review reported \($cap) findings, the most it reports in one run, so it may have left some out. The commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again and brings the next batch.\n\n" else "" end)
+                          + (if $capped then "The last review reported exactly \($cap) findings, the cap it stops at when asked for fewer than all, so it may have left some out. The commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again and brings the next batch.\n\n" else "" end)
                           + (if $u > 0 then "The last review could not post \($u) of its findings as inline threads, and left them in an ordinary comment on [the pull request](\($run)). This check cannot close those; the next review run reads the same commits again and posts them as threads.\n\n" else "" end)
                           + (if $n == 0
                            then "Every finding the automatic review left on this pull request is resolved."

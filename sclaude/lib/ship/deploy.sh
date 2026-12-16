@@ -246,10 +246,16 @@ remind_prod() {
     fi
   else
     echo "${BOLD}Feature $slug: PR #$pr is open.${OFF}"
+    # Past a green preview of this head (a resume), the plan starts at QA:
+    # "the preview" here contradicted the skip said a few lines below.
+    local next="the preview, then QA" green=""
+    if deploy_unchanged "$wt" preview && [[ "$(regression_status "$wt" preview)" == passed ]]; then
+      next="QA" green=" (the preview at $(deploy_head "$wt" preview | cut -c1-8) is green)"
+    fi
     if [[ "$(project_flow_mode merge)" == auto ]]; then
-      echo "${DIM}Next: the preview, then QA${issue:+ on issue #$issue}, then the merge — sclaude makes it once QA has passed (\`merge\` is auto).${OFF}"
+      echo "${DIM}Next: $next${issue:+ on issue #$issue}$green, then the merge — sclaude makes it once QA has passed (\`merge\` is auto).${OFF}"
     else
-      echo "${DIM}Next: the preview, then QA${issue:+ on issue #$issue}, then the merge — the merge is yours to do.${OFF}"
+      echo "${DIM}Next: $next${issue:+ on issue #$issue}$green, then the merge — the merge is yours to do.${OFF}"
     fi
   fi
 
@@ -334,10 +340,24 @@ remind_prod() {
      && [[ "$(regression_status "$wt" preview)" == "passed" ]]; then
     echo ""
     info "Preview already deployed at $(deploy_head "$wt" preview | cut -c1-8) — unchanged and green, skipping."
+    # Where it is, as the QA wait says it: without it, the only way to the
+    # preview again was a new deploy of the same build.
+    local seen_url
+    seen_url="$(regression_base_url "$wt" preview)"
+    [[ -n "$seen_url" ]] && info "  It is at $seen_url"
     info "  To send it again anyway: $SELF preview $slug"
     preview_apply_migrations "$wt" || true
     # A red status a green rewrite did not get written over is tried again.
     status_green_again "$slug" "$issue" "$pr" "${merged:-}" "$wt"
+    # A demo for QA that failed, or that the head moved past, is recorded
+    # here too: the deploy that called it the first time is not run again,
+    # and the issue kept a stale demo through every resume. demo_refresh asks
+    # `demo.py stale` first, so a current demo costs one quick check.
+    # Not once merged: QA is over, and a demo for it would only cost.
+    if [[ "${merged:-}" != MERGED ]]; then
+      qa_settle "$wt" "$issue"
+      [[ "$QA_MODE" != auto ]] && demo_refresh "$wt" preview
+    fi
     preview_live=1
   elif [[ "${merged:-}" == "MERGED" ]] && deploy_unchanged "$wt" preview && qa_accepted_now "$wt" deployed; then
     # Merged after QA accepted this very preview — sclaude's own merge, or a

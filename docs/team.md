@@ -76,7 +76,13 @@ seeing the lines, overrides the settings); reopen sends the session that made
 it back, told what stopped it; drop empties the workshop and keeps the change
 under `refs/sclaude/dropped/` in this checkout. A change left uncommitted or
 unreviewed gets the same question with reopen and drop, and so does one whose
-push failed or whose main was out of reach. Nothing is decided for you: while
+push failed or whose main was out of reach — the question says why. A pull
+request's branch that moved on GitHub since the last push (fixes pushed to it
+from elsewhere) is not a failure: the change is rebased onto it and pushed,
+and only commits that clash with it, or files left uncommitted or untracked
+in the workshop, stop it; the question then says what to do: for a clash,
+reopen, so the workshop's session brings its commits on top; for files,
+move them out of the way and send again. Nothing is decided for you: while
 you are away or have not answered, the question is asked again every time you
 open the feature, and `sclaude done` waits for your answer before it cleans
 up. A maintainer's change goes to `main` as one commit, anybody else's as one

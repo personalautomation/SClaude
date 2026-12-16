@@ -523,6 +523,16 @@ ask_feed() {
   return 0
 }
 
+notify_configured() {
+  # Whether sclaude-notify has a bot to send through: the same two keys of the
+  # same file it reads, or it sends nothing, silently. A line that promises a
+  # Telegram message asks this first.
+  local env="$HOME/.config/keepawake/env"
+  [[ -f "$env" ]] || return 1
+  [[ -n "$(sed -n 's/^KEEPAWAKE_BOT_TOKEN=//p' "$env" 2>/dev/null | head -1 | tr -d '"')" \
+     && -n "$(sed -n 's/^KEEPAWAKE_CHAT_ID=//p' "$env" 2>/dev/null | head -1 | tr -d '"')" ]]
+}
+
 # A line to the phone about a feature, in the feature's topic
 # (sclaude-notify --in its worktree); the main chat when it has none.
 # The worktree from list_features rather than feature_worktree, which also

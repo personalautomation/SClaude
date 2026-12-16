@@ -127,8 +127,10 @@ project's `CLAUDE.md`, else the `typecheck` / `lint` / `test` scripts it has.
 
 Spawn a new subagent (Agent tool; the sclaude model when there is one) that has
 not seen your fixes. It invokes the `code-review` skill at the level above with
-`--max-findings all` (without it the skill stops at its default cap of 10 and the
-rest of the scope goes unread), and changes no file and posts nothing. Its scope,
+`--max-findings all --include-nits --include-pre-existing` (without the first
+the skill stops at its default cap of 10 and the rest of the scope goes unread;
+without the other two it leaves its nits and pre-existing bugs out of its result
+unseen), and changes no file and posts nothing. Its scope,
 in plain words:
 
 - iteration 1: this session's work (step 0.6) — its commits by SHA and its

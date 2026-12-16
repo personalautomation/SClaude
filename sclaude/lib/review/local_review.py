@@ -526,9 +526,10 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
            # across passes nor deduplicated.
            "unthreaded": talked,
            "pr": str(pr),
-           # Found as many as the cap: likely stopped with more unsaid, so this
-           # head is not done — the next call reads the same range again.
-           "more": int(cap) > 0 and count >= int(cap)}
+           # Found exactly the cap: maybe stopped at the skill's own limit with
+           # more unsaid, so this head is not done — the next call reads the
+           # same range again. More than it is a whole list (--max-findings all).
+           "more": int(cap) > 0 and count == int(cap)}
     # The pass's own conversation, when a model ran it (local_review.sh): the
     # issue's summary lists it among the feature's sessions.
     if os.environ.get("SCLAUDE_REVIEW_SESSION"):

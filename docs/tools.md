@@ -679,6 +679,9 @@ every program on the machine. It never starts Chrome with `--no-sandbox`.
 
 You rarely need it by hand: sclaude opens the feature in a background tab before
 each step, without pulling the window in front of whatever you are looking at.
+When it has to start Chrome and `chrome-debug` fails, sclaude's terminal (and
+the feature's topic) shows what `chrome-debug` said — the sandbox's two fixes,
+or that no browser is installed — before the step starts without a browser.
 
 ## bin/wsl-update
 

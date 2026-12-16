@@ -34,6 +34,19 @@ skipped, and sclaude says so where it would have acted:
 | the chrome-devtools MCP server, attached to `chrome-debug` (below) | the tools Claude drives that Chrome with; sclaude allows them in every step, and step 2 checks its work through them | Claude cannot look at what it built |
 | `script` and `tmux` | the terminal recording the retrospective reads | the retrospective works without it |
 
+The browser suite (`e2e`, `smoke`) is told where to look by two variables,
+and its config (`playwright.config.ts` or its like) should read both:
+`E2E_BASE_URL`, set against a preview or production, and otherwise
+`E2E_LOCAL_URL`, the address of the feature's own dev server, which sclaude
+sets for the local regression and in every step's session. A step's session
+has no `PORT`, so a suite that builds its address from `PORT` alone falls back
+to its own default there — usually `localhost:3000`, which is the list of
+features, not this one:
+
+```ts
+baseURL: process.env.E2E_BASE_URL ?? process.env.E2E_LOCAL_URL ?? "http://localhost:3000",
+```
+
 `/sdemo` records with Playwright: the global install (`npm install -g
 playwright && playwright install chromium`), or the product's own when it has
 none. On Ubuntu 23.10 and later, Chrome may need the kernel's restriction on
@@ -128,6 +141,11 @@ change, is posted like any finding but opens with the line
 "<!-- sclaude:minor nit -->" or "<!-- sclaude:minor pre-existing -->". It is
 open work like any other; the mark tells step 4's session how much it weighs.
 A workflow that marks nothing has every finding treated as important.
+The template asks `/code-review` for them with `--include-nits
+--include-pre-existing`: without the two flags the skill leaves its nits and
+pre-existing bugs out of what it hands back, and they are never posted. It
+asks for every finding with `--max-findings all` too, so one run posts the
+whole list rather than the skill's first eight.
 
 **The job log.** Keep the action's full output in the log (`show_full_output:
 true`). sclaude reads it to tell why a review did not run: Claude's usage limit

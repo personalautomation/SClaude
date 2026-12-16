@@ -315,14 +315,18 @@ try:
     os.makedirs(os.path.join(foreign, "docs"))
     with open(os.path.join(foreign, "package.json"), "w") as fh:
         json.dump({"scripts": {"typecheck": "tsc --noEmit", "lint": "eslint",
-                               "build": "vite build", "test:e2e": "playwright test"}}, fh)
+                               "build": "vite build", "test": "vitest",
+                               "test:e2e": "playwright test"}}, fh)
     for name in ("help.md", "technical.md"):
         with open(os.path.join(foreign, "docs", name), "w") as fh:
             fh.write("# x\n")
 
     guess = detect(foreign)
+    # The unit tests are found under npm's own name for them, `test`,
+    # whatever runner is behind it, and run before the build.
     check("foreign-local-parts", guess["regression"]["local"],
-          ["typecheck", "lint", "build", "e2e"])
+          ["typecheck", "lint", "unit", "build", "e2e"])
+    check("foreign-unit-command", guess["commands"]["unit"], "npm run test")
     check("foreign-deployed-parts", guess["regression"]["preview"], ["e2e"])
     # The manual-only run is proposed only alongside manuals, and holds the
     # checks that read the code — not e2e, which needs the dev server.
@@ -341,6 +345,30 @@ try:
     # e2e belongs to both stages rather than moving out of the local one: a
     # suite against this machine's dev server is the point of having one.
     check_true("e2e-is-local-too", "e2e" in guess["regression"]["local"])
+
+    # A `test` that is not the unit tests is not proposed as them: npm's
+    # placeholder fails on purpose, and a `test` that is the browser suite
+    # (the same command, or one running it) would run it twice.
+    for label, test in (("placeholder", 'echo "Error: no test specified" && exit 1'),
+                        ("same-as-e2e", "playwright test"),
+                        ("runs-e2e", "npm run test:e2e"),
+                        ("a-browser-runner", "playwright test --project=chromium"),
+                        ("a-wrapped-runner", "CI=1 npx playwright test")):
+        other = os.path.join(tmp, "unit-" + label)
+        os.makedirs(other)
+        with open(os.path.join(other, "package.json"), "w") as fh:
+            scripts = {"test": test}
+            if label not in ("a-browser-runner", "a-wrapped-runner"):
+                scripts["test:e2e"] = "playwright test"
+            json.dump({"scripts": scripts}, fh)
+        check("unit-not-proposed-" + label, "unit" in (detect(other).get("regression") or {}).get("local", []), False)
+    # A named unit script wins over the plain `test`.
+    named = os.path.join(tmp, "unit-named")
+    os.makedirs(named)
+    with open(os.path.join(named, "package.json"), "w") as fh:
+        json.dump({"scripts": {"test": "npm run test:unit && npm run test:e2e",
+                               "test:unit": "jest"}}, fh)
+    check("unit-named-script", detect(named)["commands"].get("unit"), "npm run test:unit")
 
     # A project with nothing recognisable proposes nothing, and the wizard says
     # so rather than writing an empty file that looks configured.

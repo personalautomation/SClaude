@@ -245,7 +245,16 @@ class _Places:
             # (the sync's). One stay, the new conversation a sitting of its
             # own, so that its drop takes back only what it added.
             if session and place.get("session") and self.list[-1] is place:
-                place["sittings"][-1][1] = at
+                # Opened again by another run of sclaude: the one before
+                # died with it (a Ctrl-C, a machine powered off), and the
+                # time between the two runs was nobody's. Its sitting ended
+                # unseen, as an open one left at the end does.
+                if place.get("run") and self.run and place["run"] != self.run:
+                    place["sittings"][-1][1] = process_position._unseen_end(
+                        place["sittings"][-1][0], place["run"], self)
+                    place["unsure"] = True
+                else:
+                    place["sittings"][-1][1] = at
                 place["sittings"].append([at, None])
                 place.setdefault("before", []).append(place["session"])
                 place["session"] = session

@@ -622,6 +622,62 @@ regression_environment_broken() {
   [[ "$code" == "000" || "$code" =~ ^5 ]]
 }
 
+# Whether a preview answers with Vercel's sign-in wall rather than the app.
+#
+# A new Vercel project puts its previews behind Vercel Authentication, and a
+# suite sent there meets a login page on every spec: a red regression no
+# fixing session can turn green, and the gate would spend two on it. So the
+# preview's address is asked once before the suite runs. The wall is told from
+# the product's own 401 by Vercel's single sign-on in the answer — the
+# `_vercel_sso` cookie, a redirect to vercel.com's `sso-api` or login — never
+# by a status alone.
+#
+# A Protection Bypass for Automation lets the suite through with the header
+# `x-vercel-protection-bypass`; where its secret is at hand
+# (VERCEL_AUTOMATION_BYPASS_SECRET, in this environment or in the file of the
+# deployed environment the suite is given), the probe sends it too, and a
+# preview that lets it in is not walled. Sending it from the suite is the
+# product's part (docs/troubleshooting.md, vercel-protection).
+#
+# Silent and false on anything unclear: no curl, no answer, a status that is
+# not 3xx, 401 or 403.
+regression_vercel_protected() {
+  local base="$1" bypass="${2:-}" dir code
+  command -v curl >/dev/null 2>&1 || return 1
+  dir="$(mktemp -d)" || return 1
+  local args=(-s -m 20 -D "$dir/head" -o "$dir/body" -w '%{http_code}')
+  # The secret through a file of its own, not the command line, where any
+  # local user's ps would read it.
+  if [[ -n "$bypass" ]]; then
+    ( umask 077; printf 'x-vercel-protection-bypass: %s\n' "$bypass" > "$dir/bypass" )
+    args+=(-H "@$dir/bypass")
+  fi
+  code="$(curl "${args[@]}" "$base/" 2>/dev/null || true)"
+  local walled=1
+  # The files themselves, no pipe: under pipefail a grep -q that stops
+  # early would make the pipe fail and the wall go unseen.
+  if [[ "$code" =~ ^(3[0-9][0-9]|401|403)$ ]] \
+     && grep -qiE '_vercel_sso|vercel\.com/sso-api|vercel\.com/login' "$dir/head" "$dir/body" 2>/dev/null; then
+    walled=0
+  fi
+  rm -rf "$dir"
+  return "$walled"
+}
+
+# The bypass secret the preview's suite would have, if any: sclaude's own
+# environment, or the file of the environment the product marks `deployed`,
+# which regression_command sources for the preview's suite.
+regression_vercel_bypass() {
+  local wt="$1" file
+  file="$(envs file "$wt" "$(envs deployed "$wt" 2>/dev/null)" 2>/dev/null || true)"
+  (
+    if [[ -n "$file" && -f "$file" ]]; then
+      set -a; . "$file" >/dev/null 2>&1; set +a
+    fi
+    printf '%s' "${VERCEL_AUTOMATION_BYPASS_SECRET:-}"
+  )
+}
+
 # Whether a local e2e failed because the dev server stopped finishing pages.
 #
 # On 2026-10-09 a feature's local e2e failed on two specs that open `/`: nine
@@ -888,6 +944,21 @@ regression_run_body() {
     # address means the deploy did not happen, and no amount of editing the
     # code will conjure one. Returning 1 here sent Claude off to repair a
     # deployment that was never made.
+    return 2
+  fi
+
+  # A preview behind Vercel's sign-in wall cannot be tested by any suite, so
+  # it is said before one runs (regression_vercel_protected), with 2 for the
+  # same reason as above: no edit to the code opens the wall. Only where the
+  # product uses Vercel.
+  if [[ "$stage" == "preview" && -n "$base" ]] && product_uses vercel "$wt" \
+     && regression_vercel_protected "$base" "$(regression_vercel_bypass "$wt")"; then
+    echo ""
+    warn "  The preview $base answers with Vercel's sign-in page:"
+    warn "  Vercel Authentication protects it, and the suite would test that page."
+    info "  Turn it off for previews (vercel project protection disable --vercel-authentication),"
+    info "  or give the suite a Protection Bypass for Automation, then run it again."
+    info "  what to do: https://sclaude.dev/help/#vercel-protection" >&2
     return 2
   fi
 

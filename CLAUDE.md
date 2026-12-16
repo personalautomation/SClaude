@@ -355,6 +355,11 @@ breaks the other silently — grep before you edit:
   are what `board_setup.py` writes into a product's config after making or
   completing a board, and its roles are `BOARD_ROLES` in
   `project_init.py`. `tests/board-setup.py` checks the three agree.
+- Whether a Telegram bot is set up, `notify_configured` in
+  `sclaude/lib/core/io.sh`, reads the same file and keys as
+  `bin/sclaude-notify` (`ENV_FILE`, `KEEPAWAKE_BOT_TOKEN`, `KEEPAWAKE_CHAT_ID`);
+  the QA watch's lines (`watch_armed_said`, `qa_wait`) promise a Telegram
+  message only when it says yes. `tests/qa-return.py` runs both answers.
 - `keepawake status` prints the section headings `HOLD` and `HEALTH`; both
   halves of `docs.py` quote them, and `tests/keepawake.py` asserts on them.
 - `OWN_MARKERS` in `sclaude/hooks/collect-denials.py` must match the text the
@@ -388,6 +393,9 @@ breaks the other silently — grep before you edit:
   contract is written out for products in `docs/setup.md` ("What sclaude reads
   from your review workflow") and shown by `sclaude/templates/claude-code-review.yml`;
   `tests/review-contract.py` fails when a coupled string is missing from either.
+  The workflow's `REVIEW_CAP` is `LOCAL_REVIEW_CAP` in `local_review.sh`, the
+  cap of the skill's recipe for the model and level both run at; the same
+  test fails when they differ.
 
   <!-- Changed by Claude on 2026-11-20 at the user's request: other products
   need to know what their review workflow has to write for sclaude. -->

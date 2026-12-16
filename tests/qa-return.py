@@ -206,6 +206,15 @@ try:
         'watch_start "%s" demo 7 40 >/dev/null 2>&1; watch_start "%s" demo 7 40' % (os.path.join(tmp, "home"), tmp, tmp)
     out, _, _ = run_bash(armed, tmp)
     check_true("watch-armed-said-when-waited", "QA watch armed on issue #7" in out)
+    # No bot set up on this machine: Telegram is not promised.
+    check("watch-armed-no-bot-no-telegram", "Telegram" in out, False)
+    bot = os.path.join(tmp, "home", ".config", "keepawake")
+    os.makedirs(bot, exist_ok=True)
+    with open(os.path.join(bot, "env"), "w") as fh:
+        fh.write("KEEPAWAKE_BOT_TOKEN=1:a\nKEEPAWAKE_CHAT_ID=-5\n")
+    out, _, _ = run_bash(armed, tmp)
+    check_true("watch-armed-bot-telegram", "Telegram will say" in out)
+    os.remove(os.path.join(bot, "env"))
     out, _, _ = run_bash("QA_MODE=auto; " + armed, tmp)
     check("watch-armed-unsaid-under-auto", "QA watch armed" in out, False)
     # No board, no QA column: no column will move, so nothing is promised.

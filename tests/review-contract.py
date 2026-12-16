@@ -34,6 +34,13 @@ pr_context = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr_context)
 
 template = open(TEMPLATE, encoding="utf-8").read()
+
+# The local review's catch for a pass cut at the skill's recipe cap is the
+# workflow's: the same model and level, so the same number.
+local_sh = open(os.path.join(LIB, "review", "local_review.sh"), encoding="utf-8").read()
+check("local-cap-is-the-workflows",
+      re.search(r'LOCAL_REVIEW_CAP="\$\{LOCAL_REVIEW_CAP:-(\d+)\}"', local_sh).group(1),
+      re.search(r"^  REVIEW_CAP: (\d+)$", template, re.M).group(1))
 setup = open(SETUP, encoding="utf-8").read()
 check("doc-section-exists", HEADING in setup, True)
 section = setup[setup.find(HEADING):]
@@ -65,6 +72,13 @@ for kind in pr_context.MINOR_KINDS:
     check("template-writes-minor-%s" % kind, line in template, True)
     check("doc-names-minor-%s" % kind, line in section, True)
     check("minor-%s-read" % kind, pr_context.minor_of(line + "\n\n**finding**"), kind)
+
+# Without these the skill stops at its own cap and leaves nits and
+# pre-existing bugs out of what it hands back: the marks above would never be
+# written. The doc names each flag for a product's own workflow.
+for flag in ("--max-findings all", "--include-nits", "--include-pre-existing"):
+    check("template-asks-%s" % flag.strip("-"), flag in template, True)
+    check("doc-names-%s" % flag.strip("-"), flag in " ".join(section.split()), True)
 
 # The counted title is read by a pattern: the template's wording must match it.
 check("counted-title-read", bool(re.search(r"(\d+) unresolved review finding",

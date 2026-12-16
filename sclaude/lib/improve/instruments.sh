@@ -20,9 +20,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/../core/launchd.sh"
 # later push updates it; a closed or merged one makes way for a new one.
 # Returns 1 to leave the push to the plain path: no gh, an origin gh cannot
 # place on GitHub, or a fork that could not be made; 2 when the push itself
-# failed, which it has said how to finish.
+# failed, which it has said how to finish; 3 when the branch moved on the
+# remote and PROPOSE_REBASE could not put this one's commits on top of it.
+# PROPOSE_WHY says why for 2 and 3, in a few words.
 #
-#   [PROPOSE_DIR=<checkout>] [PROPOSE_INTRO=<text>] instruments_propose <branch> <commits>
+#   [PROPOSE_DIR=<checkout>] [PROPOSE_INTRO=<text>] [PROPOSE_REBASE=1] instruments_propose <branch> <commits>
+#
+# PROPOSE_REBASE=1: when the branch on the remote holds commits this one
+# lacks (a pull request's branch pushed to from elsewhere meanwhile), this
+# one's commits are rebased onto it before the push, so the push is a
+# fast-forward rather than refused; without it, the refusal is named.
 #
 # PROPOSE_DIR is where the branch is, $INSTRUMENTS by default; a workshop
 # (workshop.sh) is a worktree of it with the same remotes. PROPOSE_INTRO opens
@@ -44,11 +51,91 @@ instruments_propose() {
     remote=fork
   fi
 
+  PROPOSE_WHY=""
+  # Without the hooks and trailers of a session that may have started this
+  # run: the commits made here are sclaude's own, as everywhere in a workshop.
+  local -a G=(env -u GIT_CONFIG_COUNT git -C "$dir")
+  local theirs=""
+  if [[ "${PROPOSE_REBASE:-}" == 1 ]] \
+     && GIT_TERMINAL_PROMPT=0 timeout 30 "${G[@]}" fetch -q "$remote" "$branch" 2>/dev/null; then
+    theirs="$("${G[@]}" rev-parse -q --verify FETCH_HEAD 2>/dev/null)" || theirs=""
+  fi
+  if [[ -n "$theirs" ]] && ! "${G[@]}" merge-base --is-ancestor "$theirs" HEAD 2>/dev/null; then
+    # On top of the remote branch go the commits past main it does not carry
+    # yet, compared by their change (git cherry), not their id: a plain
+    # rebase would also replay main's newer commits when the branch was
+    # brought up to a later main, and commits already pushed under other ids.
+    local own_base before c cherry open advice=""
+    local moved="$remote/$branch moved on since the last push"
+    local -a picks=()
+    own_base="$("${G[@]}" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
+    before="$("${G[@]}" rev-parse HEAD)"
+    ahead=0
+    # A cherry that failed is no empty list: read as one, the reset would
+    # drop every commit of ours.
+    if ! cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)"; then
+      PROPOSE_WHY="$moved, and the commits to put on top of it could not be listed"
+    # Untracked files count too: reset --hard writes the remote's file over
+    # one of the same name without a word (an ignored one is left to that).
+    elif open="$("${G[@]}" status --porcelain 2>/dev/null)"; [[ -n "$open" ]]; then
+      PROPOSE_WHY="$moved, and the rebase onto it was refused: the checkout has uncommitted or untracked files ($(cut -c4- <<< "$open" | head -n 3 | paste -sd, | sed 's/,/, /g')$( (( $(wc -l <<< "$open") > 3 )) && echo ", and more"))"
+      # In words: a commit made by hand is no reviewed head, which a send
+      # would publish; a stash goes on the live checkout's shared list and
+      # is forgotten there; and a reopened session, in plan mode, runs
+      # neither.
+      advice="move the new ones out of the workshop's folder or delete them, undo the edits, then send again"
+    elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
+      mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
+      for c in "${picks[@]}"; do
+        if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
+          ahead=$((ahead + 1))
+        elif "${G[@]}" rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+             && [[ -z "$("${G[@]}" diff --name-only --diff-filter=U 2>/dev/null)" ]] \
+             && "${G[@]}" diff --cached --quiet 2>/dev/null \
+             && "${G[@]}" cherry-pick --skip >/dev/null 2>&1; then
+          # Empty on top of the remote branch: the same change is already
+          # there under another diff. Nothing clashes; it is left out. A
+          # pick stopped any other way is a clash, below.
+          :
+        else
+          "${G[@]}" cherry-pick --abort >/dev/null 2>&1
+          PROPOSE_WHY="$moved, and the commits do not rebase onto it cleanly"
+          # No command to paste: each one tried (a plain rebase, --onto, a
+          # reset and picks) lost work or carried main's commits in some
+          # state of the workshop. Its session sees that state; the question
+          # shows this and its reopen hands it over (WORKSHOP_WHY).
+          advice="reopen the workshop's session to put only its own commits (the + lines of git cherry $remote/$branch ${before:0:12} ${own_base:-origin/main}) on top of $remote/$branch: a plain rebase would carry main's newer commits into the pull request"
+          break
+        fi
+      done
+      [[ -z "$PROPOSE_WHY" ]] || "${G[@]}" reset -q --hard "$before" \
+        || PROPOSE_WHY+=", and the workshop could not be put back on ${before:0:7}, where its commits end"
+    else
+      PROPOSE_WHY="$moved, and the rebase onto it was refused"
+    fi
+    if [[ -n "$PROPOSE_WHY" ]]; then
+      warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
+      PROPOSE_WHY+="${advice:+; to send it, $advice}"
+      return 3
+    fi
+    info "  instruments: $remote/$branch moved on since the last push; the commits are rebased onto it"
+  fi
+
   info "  instruments: pushing $ahead commit(s) to $remote/$branch"
-  local push_out
-  if ! push_out="$(GIT_TERMINAL_PROMPT=0 git -C "$dir" push -q -u "$remote" "$branch" 2>&1)"; then
+  local push_out behind=0
+  if ! push_out="$(GIT_TERMINAL_PROMPT=0 "${G[@]}" push -q -u "$remote" "$branch" 2>&1)"; then
+    if grep -qE '\(non-fast-forward\)|\(fetch first\)' <<< "$push_out"; then
+      behind=1
+      PROPOSE_WHY="$remote/$branch holds commits this branch lacks (it moved on since the last push)"
+    else
+      PROPOSE_WHY="the push to $remote/$branch was refused: $(sed 's/^ *//' <<< "$push_out" | grep -m1 -E '^(!|remote:|fatal|error)' || true)"
+      PROPOSE_WHY="${PROPOSE_WHY%: }"
+    fi
     warn "  instruments: push failed — the work is committed but not sent"
-    warn "  finish it by hand: git -C $dir push $remote $branch"
+    # Behind a moved branch under PROPOSE_REBASE (a fetch that timed out),
+    # the same push would be refused again: the caller's question follows.
+    [[ "${PROPOSE_REBASE:-}" == 1 && "$behind" == 1 ]] \
+      || warn "  finish it by hand: git -C $(printf '%q' "$dir") push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
     return 2
   fi
@@ -65,12 +152,12 @@ instruments_propose() {
     return 0
   fi
 
-  # Named by its one commit, or by whose fixes they are.
-  if [[ "$(git -C "$dir" rev-list --count origin/main..HEAD 2>/dev/null)" == 1 ]]; then
-    title="$(git -C "$dir" log -1 --format=%s 2>/dev/null)"
-  else
-    title="sclaude: fixes from $(developer_name 2>/dev/null || echo "$branch")"
-  fi
+  # Named by what it changes: the subject of its one commit, or of the
+  # commit that leads several (workshop.py, as for a maintainer's squash) —
+  # not sreview's rounds nor a docs follow-up. Whose fixes they are is the
+  # fallback when none can be read.
+  title="$(python3 "$(dirname "${BASH_SOURCE[0]}")/workshop.py" title "$dir" origin/main 2>/dev/null)" \
+    || title="sclaude: fixes from $(developer_name 2>/dev/null || echo "$branch")"
   body="$(printf '%s\n\n%s\n' "$intro" \
     "$(git -C "$dir" log origin/main..HEAD --format='- %s' 2>/dev/null)")"
   if pr="$(GH_PROMPT_DISABLED=1 gh pr create --repo "$slug" --base main \

@@ -37,6 +37,10 @@ from pr_context import gh_json  # noqa: E402  None on any failure of gh
 KNOWN_PARTS = [
     ("typecheck", ["typecheck", "type-check", "tsc"]),
     ("lint", ["lint"]),
+    # The unit tests, whatever runs them: `test` is the name npm itself gives
+    # the script (`npm test`). Checked in unit_script below, since a `test`
+    # may be npm's placeholder or the browser suite under its plain name.
+    ("unit", ["test:unit", "unit", "test"]),
     ("build", ["build"]),
     ("migrations", ["check:migrations"]),
     ("schema", ["db:schema"]),
@@ -93,6 +97,41 @@ def scripts(root):
     return found if isinstance(found, dict) else {}
 
 
+# What `npm init` writes into a new package.json's `test`: a script that fails
+# on purpose, which as a regression part would turn every run red.
+NPM_PLACEHOLDER = "no test specified"
+
+
+def unit_script(have, name):
+    """Whether the script `name` is the project's unit tests.
+
+    The plain `test` is passed over when it is npm's placeholder, or when it is
+    the browser suite itself — a browser runner, the same command as an e2e
+    script, or one that runs it: proposed as `unit` too, the suite would run twice, the second time
+    without the address it is given as `e2e`.
+    """
+    body = str(have.get(name, ""))
+    if NPM_PLACEHOLDER in body:
+        return False
+    if name != "test":
+        return True
+    # A browser runner named anywhere in the plain `test`: most likely the e2e
+    # suite under that name, whatever wraps it. One only named among a unit
+    # runner's options is passed over too — the safe side: a unit part the
+    # person adds to the proposal, rather than the browser suite run twice.
+    if re.search(r"\b(playwright|cypress)\b", body):
+        return False
+    e2e = dict(KNOWN_PARTS)["e2e"]
+    for other in e2e:
+        if other not in have:
+            continue
+        if body.strip() == str(have[other]).strip():
+            return False
+        if re.search(r"\brun(-script)?\s+%s(\s|$)" % re.escape(other), body):
+            return False
+    return True
+
+
 def guess_regression(root):
     """The parts this project has a script for, split by stage."""
     have = scripts(root)
@@ -100,6 +139,8 @@ def guess_regression(root):
     for part, candidates in KNOWN_PARTS:
         for name in candidates:
             if name not in have:
+                continue
+            if part == "unit" and not unit_script(have, name):
                 continue
             # `db:schema` writes the snapshot unless it is told to check, and a
             # regression that rewrote one would be reporting on a file it had

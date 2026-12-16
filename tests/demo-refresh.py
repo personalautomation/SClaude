@@ -231,8 +231,10 @@ with tempfile.TemporaryDirectory() as root:
     os.makedirs(os.environ["SCLAUDE_DEV_REGISTRY"], exist_ok=True)
     os.symlink(wt, os.path.join(os.environ["SCLAUDE_DEV_REGISTRY"], "f1"))
     seen = os.path.join(root, "claude-saw")
+    starts = os.path.join(root, "claude-starts")
     write(os.path.join(stub, "claude"),
-          '#!/bin/sh\nprintf "%%s" "$POSTGRES_URL_NON_POOLING" > %s\n' % seen)
+          '#!/bin/sh\nprintf "%%s" "$POSTGRES_URL_NON_POOLING" > %s\necho start >> %s\n'
+          'echo \'{"type": "result", "is_error": true, "result": "could not sign in"}\'\n' % (seen, starts))
     os.chmod(os.path.join(stub, "claude"), 0o755)
     bash = """
 set -u
@@ -243,7 +245,7 @@ source %(lib)s/tree/featuredb.sh
 source %(lib)s/ship/demo.sh
 BOLD=""; OFF=""
 info() { :; }
-warn() { :; }
+warn() { echo "WARN $*"; }
 warn_here() { :; }
 say() { :; }
 project_demo_mode() { echo on; }
@@ -257,6 +259,33 @@ demo_refresh %(wt)s epilogue
     got = open(seen).read() if os.path.exists(seen) else "(claude never started: %s)" % done.stderr[-300:]
     check("refresh: the session gets the feature's own database from db.env",
           got, "postgresql://feature-own:1/db")
+    # The session recorded nothing: said with why, and what QA is shown instead.
+    check("refresh failed: the session's error is the reason",
+          "the demo was not recorded again: the session ended with an error: could not sign in" in done.stdout, True)
+    check("refresh failed: names the demo the issue keeps, and that it is behind",
+          ("the issue keeps the earlier one" in done.stdout,
+           "does not show what changed since" in done.stdout), (True, True))
+
+    def started():
+        if not os.path.exists(starts):
+            return 0
+        with open(starts) as fh:
+            return len(fh.read().splitlines())
+
+    # A failed refresh is tried again by the next pass that calls it (the
+    # skipped preview of a resume, remind_prod in deploy.sh): the demo is
+    # still stale for the head, so a session starts again.
+    again = subprocess.run(["bash", "-c", bash], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
+    check("refresh failed: the next call tries again", (started(), "not recorded again" in again.stdout),
+          (2, True))
+    # Current for the head (kept here), it records nothing and says nothing:
+    # a resume over an unchanged preview costs one `demo.py stale`.
+    said(demo.cmd_keep, ["the environment only"], "f1", wt)
+    check("refresh current: stale is fresh", stale(), (1, "fresh"))
+    quiet = subprocess.run(["bash", "-c", bash], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
+    check("refresh current: no session, nothing said", (started(), quiet.stdout.strip()), (2, ""))
 
     # demo.sh: the session plays held, sclaude publishes and says what was found.
     with open(os.path.join(LIB, "ship", "demo.sh")) as fh:

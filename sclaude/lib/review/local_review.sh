@@ -29,12 +29,18 @@
 # How the headless review runs. The workflow's own choice: Opus at `medium`.
 LOCAL_REVIEW_MODEL="${LOCAL_REVIEW_MODEL:-opus}"
 LOCAL_REVIEW_LEVEL="${LOCAL_REVIEW_LEVEL:-medium}"
-# A pass that posts this many new findings or more has likely stopped at the
-# review's own cap with more left unsaid, so the same range is read again,
-# told what was just posted, for the next batch — what the workflow does by
-# leaving a capped run's commit unmarked. At most LOCAL_REVIEW_PASSES passes
-# a head, so a review that keeps finding cannot hold the step for ever.
-LOCAL_REVIEW_CAP="${LOCAL_REVIEW_CAP:-10}"
+# The review is asked for every finding (--max-findings all), so one pass
+# hands back the whole list. A pass that found exactly this many — the cap of
+# the skill's own recipe for the model and level above, the same as the
+# workflow's REVIEW_CAP ("≤8 findings" for Opus at `medium`; change one, look
+# up the other) — may have run where the flag was not taken and stopped with
+# more unsaid, so the same range is read again, told what was just posted,
+# for the next batch — what the workflow does by leaving such a run's commit
+# unmarked. More than the cap is a whole list, not read again; a whole list
+# of exactly the cap costs one pass that finds nothing new.
+# At most LOCAL_REVIEW_PASSES passes a head, so a review that keeps finding
+# cannot hold the step for ever.
+LOCAL_REVIEW_CAP="${LOCAL_REVIEW_CAP:-8}"
 LOCAL_REVIEW_PASSES="${LOCAL_REVIEW_PASSES:-5}"
 
 # The local review's own files, beside the feature's other scratch. The
@@ -546,7 +552,7 @@ local_review_run() {
         info "  That pass did not open ${#unread[@]} file(s) the commits changed: reading their changes alone, pass $pass." >&2
         continue
       fi
-      [[ "$pass" -ge "$LOCAL_REVIEW_PASSES" && "$new" -ge "$LOCAL_REVIEW_CAP" ]] \
+      [[ "$pass" -ge "$LOCAL_REVIEW_PASSES" && "$new" -eq "$LOCAL_REVIEW_CAP" ]] \
         && warn "  Pass $pass still found the cap; stopping at $LOCAL_REVIEW_PASSES passes — more may be left unsaid." >&2
       break
     fi
@@ -1037,7 +1043,7 @@ So never end a turn to wait for something. If a tool tells you an agent is runni
 
 Invoke the \`code-review\` skill with the Skill tool, with these arguments on one line:
 
-    $LOCAL_REVIEW_LEVEL <scope>
+    $LOCAL_REVIEW_LEVEL --max-findings all --include-nits --include-pre-existing <scope>
 
 where <scope> is plain words saying: review $scope; review every changed file in it, none left out as unimportant, generated files may be skimmed; the tree is checked out at $head, so read the code as it is here; do not run the app, or any build or test.${earlier:+ Add to the scope, verbatim, what follows about earlier findings.}
 TEXT

@@ -1296,6 +1296,81 @@ check_true("broken-environment-returns-2",
 check_true("environment-check-skips-local",
            '"$stage" != "local" && -n "$base"' in regression)
 
+# --- a preview behind Vercel's sign-in wall ----------------------------------
+#
+# A new Vercel project puts previews behind Vercel Authentication, and the
+# preview's suite met a login page on every spec. The probe asks the address
+# once, here against a server of the bench's own on a free port.
+walled = re.search(r"regression_vercel_protected\(\)\s*\{(.*?)\n\}", regression, re.S)
+check_true("vercel-probe-exists", walled is not None)
+if walled:
+    import http.server
+    import threading
+
+    SECRET = "bench-bypass-secret"
+
+    class Preview(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            kind = self.path.strip("/").split("/")[0]
+            if self.headers.get("x-vercel-protection-bypass") == SECRET:
+                kind = "app"
+            if kind == "sso":
+                # Vercel's answer: 401, a nonce cookie, a page that goes on
+                # to vercel.com's single sign-on.
+                body = b'<html><a href="https://vercel.com/sso-api?url=x">Authenticate</a></html>'
+                self.send_response(401)
+                self.send_header("Set-Cookie", "_vercel_sso_nonce=abc; Path=/; HttpOnly")
+                self.send_header("Server", "Vercel")
+            elif kind == "redirect":
+                body = b""
+                self.send_response(307)
+                self.send_header("Location", "https://vercel.com/sso-api?url=https%3A%2F%2Fx")
+            elif kind == "own401":
+                # The product's own 401, on Vercel too: not the wall.
+                body = b'{"error":"unauthorized"}'
+                self.send_response(401)
+                self.send_header("Server", "Vercel")
+                self.send_header("x-vercel-id", "fra1::abc")
+            else:
+                body = b"<html>the app</html>"
+                self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Preview)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    origin = "http://127.0.0.1:%d" % server.server_address[1]
+
+    def protected(path, bypass=""):
+        # Under pipefail, as bin/sclaude runs: a pipe whose grep -q stops
+        # early would fail there and hide the wall.
+        script = "set -o pipefail\nregression_vercel_protected() {" + walled.group(1) \
+            + "\n}\nregression_vercel_protected \"$1\" \"$2\""
+        return subprocess.run(["bash", "-c", script, "_", origin + path, bypass],
+                              timeout=60).returncode == 0
+
+    check("vercel-wall-seen", protected("/sso"), True)
+    check("vercel-redirect-to-sso-seen", protected("/redirect"), True)
+    check("product-own-401-not-the-wall", protected("/own401"), False)
+    check("open-preview-not-the-wall", protected("/app"), False)
+    check("bypass-secret-opens-it", protected("/sso", SECRET), False)
+    check("wrong-bypass-secret-still-walled", protected("/sso", "nope"), True)
+    # A host that does not answer is not called walled: that is
+    # regression_environment_broken's to judge after the suite.
+    server.shutdown()
+    server.server_close()
+    check("no-answer-not-the-wall", protected("/sso"), False)
+# Before the suite, on the preview alone, where the product uses Vercel, and
+# as "could not run" (2): no fixing session opens the wall.
+check_true("vercel-probe-gated-and-returns-2",
+           re.search(r'"\$stage" == "preview" && -n "\$base" \]\] && product_uses vercel "\$wt"'
+                     r'(?:.|\n)*?regression_vercel_protected(?:.|\n)*?'
+                     r'help/#vercel-protection(?:.|\n)*?return 2', regression) is not None)
+
 # --- waiting for the merge ---------------------------------------------------
 #
 # The merge is the one part of the cycle that is a person's alone. Step 4 used

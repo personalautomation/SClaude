@@ -612,8 +612,10 @@ qa_wait() {
       [[ "$mode" == both ]] \
         && info "  Or press a here to accept it from sclaude: every criterion ticked, the issue moved."
       info "  The merge of PR #$pr comes after that."
-      info "  Ctrl-C to leave — the QA watch keeps looking, and Telegram will say when"
-      info "  the column moves. Resume with: $SELF $slug"
+      local tg=""
+      notify_configured && tg=", and Telegram will say when the column moves"
+      info "  Ctrl-C to leave — the QA watch keeps looking$tg."
+      info "  Resume with: $SELF $slug"
       echo ""
     fi
     keys=""

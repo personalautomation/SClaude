@@ -380,6 +380,105 @@ with tempfile.TemporaryDirectory() as tmp:
         check("propose-%s-one-pr" % can_push, sum(l.startswith("create ") for l in calls.splitlines()), 1)
         check("propose-%s-pr-updated" % can_push, "your pull request has it" in out, True)
 
+# --- the pull request's branch moved on the remote meanwhile ------------------
+#
+# Somebody (the same person from another machine, a review's fixes) pushed to
+# the branch after this checkout last did. Without PROPOSE_REBASE the push is
+# refused and the cause named; with it the commits go on top and the push is a
+# fast-forward; commits that clash stop it with code 3, nothing pushed.
+with tempfile.TemporaryDirectory() as tmp:
+    print("propose onto a branch that moved")
+    w = World(tmp, email="Alice.B@x.test", maintainers=["boss@x.test"])
+    log, opened = os.path.join(tmp, "gh.log"), os.path.join(tmp, "pr")
+    env = {"CAN_PUSH": "true", "FORK": os.path.join(tmp, "fork.git"), "GH_LOG": log, "PR_OPEN": opened}
+    git(w.me, "switch", "-q", "-c", "dev/alice-b")
+    commit(w.me, "fix.txt", "fix\n")
+    w.run(GH_STUB + "instruments_propose dev/alice-b 1", env=env)
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "switch", "-q", "-c", "dev/alice-b", "origin/dev/alice-b")
+    commit(w.up, "elsewhere.txt", "from elsewhere\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix2.txt", "more\n")
+    said = 'instruments_propose dev/alice-b 1; echo "RC=$? WHY=$PROPOSE_WHY END"'
+    out = w.run(GH_STUB + said, env=env)
+    check("moved-plain-refused", "RC=2 " in out, True)
+    check("moved-plain-cause", "moved on since the last push) END" in out, True)
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-rebased", ("RC=0 " in out, "rebased onto it" in out), (True, True))
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-both-kept", ("elsewhere.txt" in files, "fix2.txt" in files), (True, True))
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "fix.txt", "theirs\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix.txt", "mine\n")
+    mine = git(w.me, "rev-parse", "HEAD")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    # The advice names the commits by the head they end on, not HEAD.
+    check("moved-clash-names-head", "git cherry origin/dev/alice-b %s " % mine[:12] in out, True)
+    check("moved-clash-stops", ("RC=3 " in out, "do not rebase onto it cleanly" in out,
+                               "reopen the workshop's session" in out), (True, True, True))
+    check("moved-clash-not-left-midway",
+          os.path.isdir(os.path.join(w.me, ".git", "rebase-merge")), False)
+    check("moved-clash-nothing-pushed",
+          git(w.origin, "show", "dev/alice-b:fix.txt"), "theirs")
+    git(w.me, "reset", "-q", "--hard", "origin/dev/alice-b")
+
+    # The branch brought up to a later main: only its own commits go on top
+    # of the moved branch, not main's, which the pull request does not carry.
+    w.upstream_commit("mainonly.txt", "main moved\n")
+    git(w.me, "fetch", "-q", "origin")
+    git(w.me, "rebase", "-q", "origin/main")
+    commit(w.me, "fix3.txt", "mine again\n")
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "elsewhere2.txt", "again from elsewhere\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-own-only", ("RC=0 " in out, "fix3.txt" in files, "elsewhere2.txt" in files,
+                             "mainonly.txt" in files), (True, True, True, False))
+
+    # The same change pushed there under another diff: the pick comes out
+    # empty, which is no clash; it is left out and the rest goes.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    with open(os.path.join(w.up, "same.txt"), "w") as fh:
+        fh.write("same\n")
+    commit(w.up, "beside.txt", "with it\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "same.txt", "same\n")
+    commit(w.me, "fix4.txt", "after it\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    files = git(w.origin, "ls-tree", "--name-only", "dev/alice-b").split()
+    check("moved-empty-pick-skipped", ("RC=0 " in out, "fix4.txt" in files), (True, True))
+
+    # An untracked file the moved branch adds would be written over: refused.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "notes.txt", "theirs\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    commit(w.me, "fix5.txt", "five\n")
+    with open(os.path.join(w.me, "notes.txt"), "w") as fh:
+        fh.write("my own notes\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
+                                      open(os.path.join(w.me, "notes.txt")).read()),
+          (True, True, "my own notes\n"))
+    check("moved-untracked-advice", ("(notes.txt)" in out and "move the new ones out" in out, "reopen the workshop" in out), (True, False))
+    os.remove(os.path.join(w.me, "notes.txt"))
+
+    # A rebase refused for another reason than a clash says that reason.
+    git(w.up, "fetch", "-q", "origin")
+    git(w.up, "reset", "-q", "--hard", "origin/dev/alice-b")
+    commit(w.up, "elsewhere3.txt", "once more\n")
+    git(w.up, "push", "-q", "origin", "dev/alice-b")
+    with open(os.path.join(w.me, "fix3.txt"), "w") as fh:
+        fh.write("edited, not committed\n")
+    out = w.run(GH_STUB + "PROPOSE_REBASE=1 " + said, env=env)
+    check("moved-refused-said", ("RC=3 " in out, "rebase onto it was refused" in out,
+                                 "do not rebase onto it cleanly" in out), (True, True, False))
+
 # --- sclaude propose: commits on main become a branch and a pull request ------
 with tempfile.TemporaryDirectory() as tmp:
     print("propose from main")
@@ -395,8 +494,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("propose-dirty-refused", "uncommitted changes" in out, True)
     git(w.me, "checkout", "--", "a.txt")
     commit(w.me, "better.txt", "a better default\n")
+    git(w.me, "commit", "-q", "--allow-empty", "-m", "fix: review iteration 1")
     head = git(w.me, "rev-parse", "HEAD")
     out = w.run(stub + "cmd_propose", env=env)
+    # Titled by the change it leads with, not by whose fixes they are; a
+    # review's round names nothing.
+    calls = open(log).read()
+    check("propose-titled-by-lead", ("--title edit better.txt --body" in calls, "fixes from" in calls),
+          (True, False))
     check("propose-on-own-branch", w.branch(), "dev/alice-b")
     check("propose-branch-has-it", git(w.me, "rev-parse", "dev/alice-b"), head)
     check("propose-main-is-origins", git(w.me, "rev-parse", "main"), git(w.origin, "rev-parse", "main"))

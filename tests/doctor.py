@@ -91,4 +91,47 @@ with tempfile.TemporaryDirectory() as home:
         check("project-check-names-its-fix",
               "make-it-so" in (lines[at + 1] if at + 1 < len(lines) else ""), True)
 
+    # ffmpeg: a demo's video and a moment link's frame need it. A PATH of
+    # links to everything on the real one but ffmpeg stands for a machine
+    # without it.
+    bare = os.path.join(home, "no-ffmpeg-bin")
+    os.makedirs(bare)
+    for folder in env["PATH"].split(os.pathsep):
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            continue
+        for name in names:
+            target = os.path.join(bare, name)
+            if name == "ffmpeg" or os.path.lexists(target):
+                continue
+            os.symlink(os.path.join(folder, name), target)
+    without = dict(env, PATH=bare)
+
+    def ffmpeg_lines(cwd, path_env):
+        out = subprocess.run([os.path.join(ROOT, "bin", "sclaude"), "doctor"],
+                             cwd=cwd, env=path_env, capture_output=True, text=True,
+                             timeout=120).stdout.splitlines()
+        return [(l, out[i + 1] if i + 1 < len(out) else "")
+                for i, l in enumerate(out)
+                if "ffmpeg" in l and l.strip()[:1] in ("!", "✓")]
+
+    said = ffmpeg_lines(home, without)
+    check("ffmpeg-missing-warned",
+          [l.strip() for l, _ in said], ["! ffmpeg is not on PATH"])
+    check("ffmpeg-missing-names-the-install",
+          bool(said) and "install ffmpeg" in said[0][1], True)
+    with_fake = os.path.join(home, "fake-ffmpeg")
+    os.makedirs(with_fake)
+    with open(os.path.join(with_fake, "ffmpeg"), "w") as fh:
+        fh.write("#!/bin/sh\nexit 0\n")
+    os.chmod(os.path.join(with_fake, "ffmpeg"), 0o755)
+    check("ffmpeg-present-ok",
+          [l.strip() for l, _ in ffmpeg_lines(home, dict(env, PATH=with_fake + os.pathsep + bare))],
+          ["✓ ffmpeg"])
+    # A product with its demos off is not asked about it.
+    with open(os.path.join(repo, ".sclaude", "config.json"), "w") as fh:
+        json.dump({"demo": "off"}, fh)
+    check("ffmpeg-not-asked-with-demos-off", ffmpeg_lines(repo, without), [])
+
 finish()

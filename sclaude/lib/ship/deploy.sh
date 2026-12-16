@@ -337,7 +337,7 @@ remind_prod() {
     # Where it is, as the QA wait says it: without it, the only way to the
     # preview again was a new deploy of the same build.
     local seen_url
-    seen_url="$(state_get "$wt/.sclaude/local/feature/state.json" regression.preview.url 2>/dev/null | grep -v '^null$' || true)"
+    seen_url="$(regression_base_url "$wt" preview)"
     [[ -n "$seen_url" ]] && info "  It is at $seen_url"
     info "  To send it again anyway: $SELF preview $slug"
     preview_apply_migrations "$wt" || true

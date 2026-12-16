@@ -397,7 +397,7 @@ if remind:
     # Skipped, the preview is still named where it is: without it, the only
     # way back to it was a new deploy of the same build.
     check_true("preview-skipped-says-where-it-is",
-               -1 < skip_at < remind.find("regression.preview.url", skip_at) < remind.find("It is at", skip_at)
+               -1 < skip_at < remind.find("regression_base_url", skip_at) < remind.find("It is at", skip_at)
                < remind.find("To send it again anyway", skip_at))
 
     # A red preview returns before the offer is reached — the gate's own path

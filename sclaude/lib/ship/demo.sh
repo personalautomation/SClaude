@@ -87,12 +87,11 @@ demo_refresh() {
       ask_feed say "🎬 The demo was recorded again; the feature's demo page and the issue's demo comment show it."
     fi
   else
-    # Why, in its own words — demo.py's `error:` line (a replay), or the
-    # session's end when it ended with an error (demo_progress.py; a good
-    # session's closing words are no reason) — and what QA is shown instead:
-    # a log path alone left both unsaid.
+    # Why, and what QA is shown instead (a log path alone said neither): the
+    # session's error first (demo_progress.py; a held publish after it may
+    # add an `error:` too, and a good session's last words are no reason),
+    # else demo.py's last `error:` line (a replay).
     local why
-    # The session's error first: a publish after it may add an `error:` too.
     why="$(grep -m1 '\] the session ended with an error: .*[^ ]' "$log" 2>/dev/null | sed -E 's/^\[[0-9:]+\] //' | cut -c1-200)"
     [[ -n "$why" ]] || why="$(grep -E '^error: ' "$log" 2>/dev/null | tail -n 1 | sed -E 's/^error: //' | cut -c1-200)"
     warn "  the demo was not recorded again${why:+: $why} ($log)"

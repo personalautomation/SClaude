@@ -675,22 +675,25 @@ WORKSHOP_REOPEN_WORD="The person reopened this session for your change to sclaud
 #   workshop_own_commits <ws> <base>
 workshop_own_commits() {
   local ws="$1" base="$2" here
+  shift 2
   local -a G=(env -u GIT_CONFIG_COUNT git -C "$ws") others=()
   here="$("${G[@]}" rev-parse --show-toplevel)" || return 1
   mapfile -t others < <("${G[@]}" worktree list --porcelain | awk -v here="$here" '
     /^worktree / { w = substr($0, 10) } /^branch / && w != here { print $2 }')
   "${G[@]}" show-ref -q --verify refs/heads/main && others+=(refs/heads/main)
-  "${G[@]}" rev-list --reverse --no-merges HEAD --not "$base" "${others[@]}"
+  "${G[@]}" rev-list --reverse --no-merges HEAD --not "$base" "$@" "${others[@]}"
 }
 
 # The commits past <base> that are not the workshop's own (above), oldest
 # first: left where they are, unpublished, on the branch that holds them.
 #
-#   workshop_foreign_commits <ws> <base>
+# More bases after <base> are left out of both sets, as it is.
+#
+#   workshop_foreign_commits <ws> <base> [<base>…]
 workshop_foreign_commits() {
-  local ws="$1" base="$2" own
-  own="$(workshop_own_commits "$ws" "$base")" || return 1
-  env -u GIT_CONFIG_COUNT git -C "$ws" rev-list --reverse --no-merges HEAD --not "$base" \
+  local ws="$1" own
+  own="$(workshop_own_commits "$@")" || return 1
+  env -u GIT_CONFIG_COUNT git -C "$ws" rev-list --reverse --no-merges HEAD --not "${@:2}" \
     | grep -vxF -f <(printf '%s\n' "$own") || true
 }
 
@@ -775,14 +778,9 @@ workshop_prepare() {
   else
     # A pull request's branch is pushed as it stands and not rebuilt, so a
     # commit of another hand in it is asked about rather than sent.
-    local foreign pushed
-    foreign="$(workshop_foreign_commits "$ws" origin/main)"
-    pushed="$(workshop_pushed_refs "$ws")"
-    if [[ -n "$foreign" && -n "$pushed" ]]; then
-      # shellcheck disable=SC2086 # one ref a line, no spaces in a ref
-      foreign="$(grep -vxF -f <("${G[@]}" rev-list $pushed 2>/dev/null) <<< "$foreign" || true)"
-    fi
-    if [[ -n "$foreign" ]]; then
+    local -a pushed
+    mapfile -t pushed < <(workshop_pushed_refs "$ws")
+    if [[ -n "$(workshop_foreign_commits "$ws" origin/main "${pushed[@]}")" ]]; then
       WORKSHOP_WHY="it holds commits not made in it, which are not on sclaude's main yet; the session can rebase its own onto origin/main"
       return 1
     fi

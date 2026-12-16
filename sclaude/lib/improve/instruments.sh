@@ -65,27 +65,27 @@ instruments_propose() {
     # yet, compared by their change (git cherry), not their id: a plain
     # rebase would also replay main's newer commits when the branch was
     # brought up to a later main, and commits already pushed under other ids.
-    local own_base before c cherry
+    local own_base before c cherry open advice=""
+    local moved="$remote/$branch moved on since the last push"
     local -a picks=()
     own_base="$("${G[@]}" merge-base HEAD refs/remotes/origin/main 2>/dev/null)" || own_base=""
     before="$("${G[@]}" rev-parse HEAD)"
     ahead=0
+    # A cherry that failed is no empty list: read as one, the reset would
+    # drop every commit of ours.
+    if ! cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)"; then
+      PROPOSE_WHY="$moved, and the commits to put on top of it could not be listed"
     # Untracked files count too: reset --hard writes the remote's file over
-    # one of the same name without a word (an ignored one is left to that). A cherry that failed is no
-    # empty list: read as one, the reset would drop every commit of ours.
-    local listed=1 advice="" open
-    cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)" || listed=0
-    mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
-    if (( ! listed )); then
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
+    # one of the same name without a word (an ignored one is left to that).
     elif open="$("${G[@]}" status --porcelain 2>/dev/null)"; [[ -n "$open" ]]; then
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files ($(cut -c4- <<< "$open" | head -n 3 | paste -sd, | sed 's/,/, /g')$( (( $(wc -l <<< "$open") > 3 )) && echo ", and more"))"
+      PROPOSE_WHY="$moved, and the rebase onto it was refused: the checkout has uncommitted or untracked files ($(cut -c4- <<< "$open" | head -n 3 | paste -sd, | sed 's/,/, /g')$( (( $(wc -l <<< "$open") > 3 )) && echo ", and more"))"
       # In words: a commit made by hand is no reviewed head, which a send
       # would publish; a stash goes on the live checkout's shared list and
       # is forgotten there; and a reopened session, in plan mode, runs
       # neither.
       advice="move the new ones out of the workshop's folder or delete them, undo the edits, then send again"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
+      mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
           ahead=$((ahead + 1))
@@ -99,7 +99,7 @@ instruments_propose() {
           :
         else
           "${G[@]}" cherry-pick --abort >/dev/null 2>&1
-          PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits do not rebase onto it cleanly"
+          PROPOSE_WHY="$moved, and the commits do not rebase onto it cleanly"
           # No command to paste: each one tried (a plain rebase, --onto, a
           # reset and picks) lost work or carried main's commits in some
           # state of the workshop. Its session sees that state; the question
@@ -111,7 +111,7 @@ instruments_propose() {
       [[ -z "$PROPOSE_WHY" ]] || "${G[@]}" reset -q --hard "$before" \
         || PROPOSE_WHY+=", and the workshop could not be put back on ${before:0:7}, where its commits end"
     else
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused"
+      PROPOSE_WHY="$moved, and the rebase onto it was refused"
     fi
     if [[ -n "$PROPOSE_WHY" ]]; then
       warn "  instruments: $PROPOSE_WHY — the work is committed but not sent"
@@ -122,9 +122,10 @@ instruments_propose() {
   fi
 
   info "  instruments: pushing $ahead commit(s) to $remote/$branch"
-  local push_out
+  local push_out behind=0
   if ! push_out="$(GIT_TERMINAL_PROMPT=0 "${G[@]}" push -q -u "$remote" "$branch" 2>&1)"; then
     if grep -qE '\(non-fast-forward\)|\(fetch first\)' <<< "$push_out"; then
+      behind=1
       PROPOSE_WHY="$remote/$branch holds commits this branch lacks (it moved on since the last push)"
     else
       PROPOSE_WHY="the push to $remote/$branch was refused: $(sed 's/^ *//' <<< "$push_out" | grep -m1 -E '^(!|remote:|fatal|error)' || true)"
@@ -133,7 +134,7 @@ instruments_propose() {
     warn "  instruments: push failed — the work is committed but not sent"
     # Behind a moved branch under PROPOSE_REBASE (a fetch that timed out),
     # the same push would be refused again: the caller's question follows.
-    [[ "${PROPOSE_REBASE:-}" == 1 && "$PROPOSE_WHY" == *"moved on since the last push"* ]] \
+    [[ "${PROPOSE_REBASE:-}" == 1 && "$behind" == 1 ]] \
       || warn "  finish it by hand: git -C $(printf '%q' "$dir") push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
     return 2

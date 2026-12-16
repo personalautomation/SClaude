@@ -80,9 +80,11 @@ instruments_propose() {
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
     elif [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
-      # Not "commit them": a commit made by hand is no reviewed head, and
-      # a send would publish it.
-      advice="move them out of the way (git -C $dir stash -u), then send again"
+      # In words: a commit made by hand is no reviewed head, which a send
+      # would publish; a stash goes on the live checkout's shared list and
+      # is forgotten there; and a reopened session, in plan mode, runs
+      # neither.
+      advice="move those files out of the workshop's folder (or delete them), then send again"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
@@ -132,7 +134,7 @@ instruments_propose() {
     # Behind a moved branch under PROPOSE_REBASE (a fetch that timed out),
     # the same push would be refused again: the caller's question follows.
     [[ "${PROPOSE_REBASE:-}" == 1 && "$PROPOSE_WHY" == *"moved on since the last push"* ]] \
-      || warn "  finish it by hand: git -C $dir push $remote $branch"
+      || warn "  finish it by hand: git -C $(printf '%q' "$dir") push $remote $branch"
     [[ -z "$push_out" ]] || warn "$(tail -n 12 <<< "$push_out" | sed 's/^/     /')"
     return 2
   fi

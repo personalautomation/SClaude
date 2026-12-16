@@ -465,7 +465,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("moved-untracked-refused", ("RC=3 " in out, "untracked" in out,
                                       open(os.path.join(w.me, "notes.txt")).read()),
           (True, True, "my own notes\n"))
-    check("moved-untracked-advice", ("stash -u" in out, "reopen the workshop" in out), (True, False))
+    check("moved-untracked-advice", ("move those files out" in out, "reopen the workshop" in out), (True, False))
     os.remove(os.path.join(w.me, "notes.txt"))
 
     # A rebase refused for another reason than a clash says that reason.

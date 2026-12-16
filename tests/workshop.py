@@ -420,11 +420,16 @@ export SCLAUDE_SESSION=%(session)s
     out = sh('instruments_propose() { git -C "$PROPOSE_DIR" commit -q --amend --no-edit --date=now; return 2; }; '
              'workshop_publish "%s"' % tree, maintainer=False, answer="0")
     check("failed-push-rebased-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
-    # A refused rebase (3) is put back, or left half done: its head is never
-    # taken as the ready one.
+    # A refused rebase (3) is put back, the workshop still ready; one left
+    # half done (its reset back failed) is never taken as the ready one.
+    out = sh('instruments_propose() { return 3; }; workshop_publish "%s"' % tree, maintainer=False, answer="0")
+    check("refused-rebase-stays-ready", sh('workshop_state "%s"' % tree).strip(), "ready")
+    kept = git(ws, "rev-parse", "HEAD")
     out = sh('instruments_propose() { git -C "$PROPOSE_DIR" commit -q --amend --no-edit --date=now; return 3; }; '
              'workshop_publish "%s"' % tree, maintainer=False, answer="0")
-    check("refused-rebase-not-ready", sh('workshop_state "%s"' % tree).strip() != "ready", True)
+    check("refused-rebase-half-not-ready", sh('workshop_state "%s"' % tree).strip() != "ready", True)
+    git(ws, "reset", "-q", "--hard", kept)
+    check("refused-rebase-restored", sh('workshop_state "%s"' % tree).strip(), "ready")
     # A send tries the push again.
     out = sh('history_add() { echo "HISTORY $3 $4"; }; n=0; instruments_propose() { n=$((n + 1)); (( n > 1 )) && echo PROPOSE; (( n > 1 )); }; '
              'workshop_publish "%s"' % tree, maintainer=False, answer="1")

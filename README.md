@@ -396,6 +396,10 @@ installer; the first `sclaude new` in a product offers to write its config,
 read from what is already there. The details, and the same by hand, are in
 [Installation](docs/setup.md#installation).
 
+New to all of it? **[AI SDLC in practice: a step-by-step start](https://sclaude.dev/materials/sclaude-in-depth.html)** goes from an empty machine to
+one feature in production, step by step: why each step is there, how to check
+it worked, and a video of the real terminal every few steps.
+
 ## Documentation
 
 | read | for |

@@ -25,6 +25,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/", "logo": "https://sclaude.dev/media/brand/apple-touch-icon.png", "email": "hello@sclaude.dev", "sameAs": ["https://github.com/personalautomation/SClaude"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "SClaude: what it is and why", "description": "What SClaude is, the problems of AI coding in a team it handles, and why one fixed path from issue to production.", "thumbnailUrl": "https://sclaude.dev/media/overview.jpg", "uploadDate": "2026-11-09T00:00:00+00:00", "contentUrl": "https://github.com/user-attachments/assets/0f322031-5667-4bc7-a581-47819db40531"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "SClaude: a real feature, start to finish", "description": "A real feature taken through SClaude's cycle with Claude Code: plan, code, review, QA and deploy.", "thumbnailUrl": "https://sclaude.dev/presentations/src/img/flow.webp", "uploadDate": "2026-11-06T00:00:00+00:00", "contentUrl": "https://github.com/user-attachments/assets/74c2ccd0-c63f-4860-b814-7b8d606e01f9"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "How to start using SClaude: one feature, end to end", "description": "How to start using SClaude: one real feature taken with Claude Code from an empty machine to production, every step and why it is there.", "thumbnailUrl": "https://sclaude.dev/media/guide/00-overview.jpg", "uploadDate": "2026-12-16T00:00:00+00:00", "contentUrl": "https://github.com/user-attachments/assets/de5ccd23-22f1-414a-9e69-c6d599d053a7"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "A feature played back on SClaude's cycle", "description": "A real feature played back on the cycle at a glance: each step lit in turn, its clock, the way it took, and what it cost.", "thumbnailUrl": "https://sclaude.dev/media/cycle-played.jpg", "uploadDate": "2026-11-06T00:00:00+00:00", "contentUrl": "https://sclaude.dev/media/cycle-played.mp4"}</script>
 <link rel="icon" href="media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="media/brand/apple-touch-icon.png">
@@ -450,12 +451,12 @@ section.dark h2 em{color:var(--glow)}
 .slide video{width:100%;aspect-ratio:16/9;display:block;object-fit:contain;background:#000}
 .slide-cover{display:none;position:absolute;inset:0;width:100%;border:0;padding:0 18px;background:transparent;cursor:pointer;align-items:center;gap:12px;color:var(--hero-ink)}
 .slide:not(.on) .slide-cover{display:flex}
-.slide:first-child .slide-cover{justify-content:flex-end}
+.slide.before .slide-cover{justify-content:flex-end}
 .slide-cover span{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--glow);color:#081321;font:600 30px/1 var(--sans);padding-bottom:4px;animation:peek-ring 2.2s ease-out infinite}
 @keyframes peek-ring{0%{box-shadow:0 0 0 0 rgba(0,240,200,.55)}70%,100%{box-shadow:0 0 0 18px rgba(0,240,200,0)}}
 .reel-track.nudge .slide{animation:reel-nudge 1.6s cubic-bezier(.45,0,.25,1) 1}
 @keyframes reel-nudge{0%,100%{translate:0}40%,60%{translate:-12% 0}}
-@media (max-width:600px){.slide{flex-basis:92%;min-width:0;overflow:visible}.slide video{border-radius:17px}.reel-track{gap:8px}.slide-cover{padding:0}.slide-cover span{width:40px;height:40px;font-size:24px}.slide:not(:first-child) .slide-cover span{margin-left:-30px}.slide:first-child .slide-cover span{margin-right:-30px}.slide:not(.on){z-index:1}.reel-tab{font-size:13px}}
+@media (max-width:600px){.slide{flex-basis:92%;min-width:0;overflow:visible}.slide video{border-radius:17px}.reel-track{gap:8px}.slide-cover{padding:0}.slide-cover span{width:40px;height:40px;font-size:24px}.slide:not(.before) .slide-cover span{margin-left:-30px}.slide.before .slide-cover span{margin-right:-30px}.slide:not(.on){z-index:1}.reel-tab{font-size:13px}}
 .stats{margin-top:44px}
 /* Each screen fits a short window too: the headlines and the gaps
    follow the height as well as the width. */
@@ -580,11 +581,12 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
     <div class="watch-head">
       <div>
         <p class="kicker" style="color:var(--glow)">Watch</p>
-        <h2>What it is and why. <em>Then a real feature</em>, start to finish.</h2>
+        <h2>What it is and why. <em>Then a real feature</em>, and how to start.</h2>
       </div>
       <div class="reel-tabs" role="tablist" aria-label="Videos">
         <button class="reel-tab" type="button" role="tab" id="reel-tab-1" aria-controls="reel-1" aria-selected="true"><b>1</b>What it is and why<small>7 min</small></button>
         <button class="reel-tab" type="button" role="tab" id="reel-tab-2" aria-controls="reel-2" aria-selected="false" tabindex="-1"><b>2</b>A real feature, start to finish<small>7 min</small></button>
+        <button class="reel-tab" type="button" role="tab" id="reel-tab-3" aria-controls="reel-3" aria-selected="false" tabindex="-1"><b>3</b>How to start: one feature, end to end<small>7 min</small></button>
       </div>
     </div>
     <div class="reel">
@@ -602,6 +604,13 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
             <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.0">Watch the walkthrough in the v1.0 release</a>
           </video>
           <button class="slide-cover" type="button" tabindex="-1" aria-label="Next, video 2: A real feature, start to finish"><span aria-hidden="true">›</span></button>
+        </div>
+        <div class="slide" id="reel-3" role="tabpanel" aria-labelledby="reel-tab-3">
+          <video controls preload="none" playsinline poster="media/guide/00-overview.jpg">
+            <source src="https://github.com/user-attachments/assets/de5ccd23-22f1-414a-9e69-c6d599d053a7" type="video/mp4">
+            <a href="materials/sclaude-in-depth.html">Watch it in the guide</a>
+          </video>
+          <button class="slide-cover" type="button" tabindex="-1" aria-label="Next, video 3: How to start: one feature, end to end"><span aria-hidden="true">›</span></button>
         </div>
       </div>
     </div>
@@ -1147,6 +1156,12 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
       dots.forEach(function(d,k){ d.classList.toggle('on',k===cur); if(k===cur){ d.classList.remove('unseen'); d.setAttribute('aria-current','true'); } else d.removeAttribute('aria-current'); });
       prev.disabled=cur===0; next.disabled=cur===slides.length-1;
       count.textContent=(cur+1)+' / '+slides.length;
+      // A page before the current one peeks in on the left: its arrow points back.
+      slides.forEach(function(s,k){
+        var before=k<cur, c=s.querySelector('.slide-cover'); s.classList.toggle('before',before);
+        if(!c)return; c.querySelector('span').textContent=before?'‹':'›';
+        c.setAttribute('aria-label',c.getAttribute('aria-label').replace(/^(Back to|Next,) /,before?'Back to ':'Next, '));
+      });
     }
     paint();
     function mark(i){

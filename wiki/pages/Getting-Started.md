@@ -19,6 +19,11 @@ repository it was cloned from: installed from a fork, it takes nothing from
 here until somebody syncs the fork ([Where updates come
 from](Setup#where-updates-come-from)).
 
+**Starting from nothing?** [AI SDLC in practice: a step-by-step start](https://sclaude.dev/materials/sclaude-in-depth.html) walks through it all on a
+fresh machine: WSL, the tools and sign-ins, a product with its tests and
+hosting, and one feature from its issue to production, with what to check after
+every command and a video of the real terminal every few steps.
+
 ## Your first feature
 
 ```bash

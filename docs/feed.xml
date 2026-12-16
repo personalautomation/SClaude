@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-16T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>AI SDLC in practice: a step-by-step start</title>
+    <link href="https://sclaude.dev/materials/sclaude-in-depth.html"/>
+    <id>https://sclaude.dev/materials/sclaude-in-depth.html</id>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <summary>AI SDLC in practice: the harness in 21 slides, then a step-by-step tutorial taking one feature from an issue to production with Claude Code.</summary>
+    <category term="Decks"/>
+  </entry>
   <entry>
     <title>Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches</title>
     <link href="https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html"/>
@@ -181,14 +189,6 @@
     <updated>2026-10-21T00:00:00Z</updated>
     <summary>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</summary>
     <category term="Practices"/>
-  </entry>
-  <entry>
-    <title>SClaude in depth: manageable, scalable AI coding</title>
-    <link href="https://sclaude.dev/materials/sclaude-in-depth.html"/>
-    <id>https://sclaude.dev/materials/sclaude-in-depth.html</id>
-    <updated>2026-10-20T00:00:00Z</updated>
-    <summary>A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.</summary>
-    <category term="Decks"/>
   </entry>
   <entry>
     <title>Context engineering: giving an agent the context it needs</title>

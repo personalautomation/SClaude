@@ -137,7 +137,7 @@ sclaude doctor          # what this machine still lacks, and how to fix it
 cd <your product> && sclaude new
 ```
 
-**[Getting started →](Getting-Started)**
+**[Getting started →](Getting-Started)** · **[Step by step, with videos →](https://sclaude.dev/materials/sclaude-in-depth.html)**
 
 ## Go deeper
 

@@ -57,5 +57,5 @@
 ## Decks
 
 - [How SClaude began: why a team needs a harness for AI coding](https://sclaude.dev/materials/vibe-coding-story.html): A deck for whoever decides: a team split by uneven AI skills, everyone building the same tools, the move to one shared tool, and metrics with no extra work.
-- [SClaude in depth: manageable, scalable AI coding](https://sclaude.dev/materials/sclaude-in-depth.html): A deck on how SClaude works: one fixed path, every feature in its own sandbox, gates on evidence, AI review done deliberately, three feedback loops.
+- [AI SDLC in practice: a step-by-step start](https://sclaude.dev/materials/sclaude-in-depth.html): AI SDLC in practice: the harness in 21 slides, then a step-by-step tutorial taking one feature from an issue to production with Claude Code.
 - [Build on a laptop, run it from a phone](https://sclaude.dev/materials/laptop-to-phone.html): A deck on the stack for an MVP: four managed services instead of an ops team, three features at once, and the whole cycle driven from a phone.

@@ -1168,12 +1168,59 @@ ensure_chrome() {
   log="$wt/.sclaude/local/feature/chrome.log"
   # Opened at the feature's own address: chrome-debug with no URL lands on the
   # bare proxy, which is the list of every feature rather than this one.
-  ( chrome-debug "$(dev_address "$wt")" > "$log" 2>&1 < /dev/null & ) >/dev/null 2>&1
+  # Its exit is written last (CHROME_EXIT_MARK), for the wait below.
+  ( { chrome-debug "$(dev_address "$wt")"; echo "$CHROME_EXIT_MARK $?"; } > "$log" 2>&1 < /dev/null & ) >/dev/null 2>&1
 
-  # We do not wait for readiness — for the same reasons as with the server: a
-  # cold start is measured in seconds, and the step gets to the browser much
-  # later.
-  info "  chrome: starting on port $CHROME_PORT (log: .sclaude/local/feature/chrome.log)"
+  # A short wait, not one for readiness — for the same reasons as with the
+  # server: a cold start is measured in seconds, and the step gets to the
+  # browser much later. It is long enough for the failures that come at once
+  # (no browser, a sandbox the kernel refuses), which the session would
+  # otherwise meet as "Chrome can't start" with the reason left in the log.
+  local code="" waited=0
+  while [[ "$waited" -lt "${CHROME_WAIT_TICKS:-24}" ]]; do
+    code="$(chrome_exit_code "$log")"
+    [[ -n "$code" ]] && break
+    sleep 0.25
+    waited=$((waited + 1))
+  done
+  if [[ -z "$code" ]]; then
+    info "  chrome: starting on port $CHROME_PORT (log: .sclaude/local/feature/chrome.log)"
+  elif [[ "$code" == 0 ]]; then
+    info "  chrome: up on port $CHROME_PORT"
+  else
+    warn "  chrome: chrome-debug could not start the browser (exit $code) — the step will have no browser to verify in:"
+    local line
+    while IFS= read -r line; do
+      warn "    $line"
+    done < <(chrome_failure "$log")
+    info "  its log: .sclaude/local/feature/chrome.log"
+  fi
+}
+
+# The last line of chrome.log as ensure_chrome writes it: chrome-debug's exit
+# code after it, so a failure can be told from a start still under way.
+CHROME_EXIT_MARK="chrome-debug exited with"
+
+#   chrome_exit_code <log>  — the exit code, or nothing while it still runs
+chrome_exit_code() {
+  sed -n "s/^$CHROME_EXIT_MARK \([0-9]*\)$/\1/p" "$1" 2>/dev/null | tail -n 1
+}
+
+# Why chrome-debug failed, from its log: its own message (a line starting
+# `chrome-debug:` and the indented lines under it), the last one it printed;
+# else the last lines of whatever it said; else that it said nothing.
+#
+#   chrome_failure <log>
+chrome_failure() {
+  local said
+  said="$(grep -v "^$CHROME_EXIT_MARK " "$1" 2>/dev/null | sed '/^[[:space:]]*$/d')"
+  if [[ -z "$said" ]]; then
+    echo "chrome-debug said nothing"
+  elif grep -q '^chrome-debug: ' <<<"$said"; then
+    awk '/^chrome-debug: / { out = "" } { out = out $0 "\n" } END { printf "%s", out }' <<<"$said" | head -n 20
+  else
+    tail -n 5 <<<"$said"
+  fi
 }
 
 # Kills the server's whole process tree: next-server lives as a grandchild, and

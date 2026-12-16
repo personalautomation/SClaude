@@ -1260,7 +1260,12 @@ since the session may already write there without a prompt, and under
 alone. A maintainer's workshop is on a branch nobody sees (`workshop/<time>`),
 since what reaches `main` is one squashed commit; anybody else's is the branch
 its pull request comes from, `dev/<name>-<time>` — never named after the
-feature, since the repository is public.
+feature, since the repository is public. Once that pull request is merged or
+closed, the next `core-open` or send (`workshop_renew`) moves the workshop to
+a fresh `dev/<name>-<time>` from `origin/main`, carrying only the commits the
+pull request did not hold (by their change, as `git cherry` compares them), so
+the next pull request shows the new change alone; a merged branch is deleted,
+a closed one kept.
 
 **Who may write there.** `.sclaude/local/instruments.json`, the record beside
 it (`workshop.py`), lists the sessions in `approved`. `write-guard.py
@@ -2068,6 +2073,9 @@ gate: the fixing session a red run gets, told which command failed
 migrations and the deploy again on its fix, the same two attempts and the
 question after them. A tree already deployed and green is not deployed again; `sclaude
 preview <name>` and the menu's "Deploy a preview" still do it on purpose.
+Such a skipped preview still records the demo for QA again (`demo_refresh`)
+when the last try failed or the code moved past it; a demo that is current
+costs one `demo.py stale`.
 
 The preview is deployed **from the main repository with a path to the
 worktree**, the equivalent of:

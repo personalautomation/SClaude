@@ -124,6 +124,8 @@ cmd_core_open() {
   rec="$(workshop_record "$tree")"
   if [[ ! -d "$ws" ]]; then
     workshop_make "$tree" || die "could not make the workshop at $ws"
+  elif ! workshop_renew "$tree"; then
+    warn "  sclaude's workshop stays on its branch: $WORKSHOP_WHY"
   fi
   # Opened the first time by this session: the plan approved, the way in.
   if ! workshop_py approved "$rec" "$session" 2>/dev/null; then
@@ -749,6 +751,107 @@ workshop_drop_foreign() {
   return 0
 }
 
+# Where the pull request of the workshop's branch stands on GitHub: OPEN while
+# one is open, else MERGED or CLOSED and the head it last had, for the newest
+# one; nothing with no pull request, no gh, or no answer — read as "go on as
+# before".
+#
+#   workshop_pr_state <ws> <branch>
+workshop_pr_state() {
+  local ws="$1" branch="$2" slug
+  command -v gh >/dev/null 2>&1 || return 0
+  slug="$(cd "$ws" && GH_PROMPT_DISABLED=1 gh repo view \
+            --json nameWithOwner --jq .nameWithOwner 2>/dev/null)" || return 0
+  [[ "$slug" == */* ]] || return 0
+  GH_PROMPT_DISABLED=1 gh pr list --repo "$slug" --head "$branch" --state all \
+    --json state,headRefOid \
+    --jq 'if any(.[]; .state == "OPEN") then "OPEN" elif length > 0 then "\(.[0].state) \(.[0].headRefOid)" else "" end' \
+    2>/dev/null || true
+}
+
+# A non-maintainer's workshop whose pull request was merged (squashed, as a
+# rule) or closed: its branch still holds what that pull request carried, and
+# the next send would offer it all again beside the new change — on a new
+# pull request, since a closed one makes way for one. So the workshop goes on
+# a fresh dev/<name>-<time> from origin's main, with only its commits not yet
+# published carried over: those past the pull request's last head (past the
+# record's start when that head is not here), and not on main already by
+# their change (git cherry). The old branch is deleted when merged, and kept
+# in sclaude's checkout when closed.
+# The session cannot do this itself — a hook refuses it a new branch and a
+# merge of main — so sclaude does it, at core-open and before a send.
+#
+# Returns 1, the workshop untouched and WORKSHOP_WHY said, when it cannot:
+# uncommitted work in it, main out of reach, or a commit that does not go
+# onto main cleanly.
+#
+#   workshop_renew <tree>
+workshop_renew() {
+  local tree="$1" ws rec branch state limit start head new base name c cherry ready
+  developer_is_maintainer && return 0
+  ws="$(workshop_dir "$tree")"
+  rec="$(workshop_record "$tree")"
+  [[ -d "$ws" ]] || return 0
+  local -a G=(env -u GIT_CONFIG_COUNT git -C "$ws") picks=()
+  branch="$("${G[@]}" rev-parse --abbrev-ref HEAD 2>/dev/null)" || return 0
+  [[ "$branch" == dev/* ]] || return 0
+  state="$(workshop_pr_state "$ws" "$branch")"
+  case "$state" in MERGED\ *|CLOSED\ *) ;; *) return 0 ;; esac
+  if [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
+    WORKSHOP_WHY="its pull request is ${state%% *}, and it holds uncommitted work: commit it there first, so it moves onto a fresh branch from sclaude's main"
+    return 1
+  fi
+  if ! GIT_TERMINAL_PROMPT=0 timeout 30 "${G[@]}" fetch -q origin main 2>/dev/null; then
+    WORKSHOP_WHY="its pull request is ${state%% *}, and sclaude's repository is out of reach for a fresh branch"
+    return 1
+  fi
+  head="$("${G[@]}" rev-parse HEAD)"
+  start="$(workshop_py get "$rec" start 2>/dev/null)" || start=""
+  limit="${state#* }"
+  "${G[@]}" merge-base --is-ancestor "$limit" HEAD 2>/dev/null || limit="$start"
+  "${G[@]}" merge-base --is-ancestor "$limit" HEAD 2>/dev/null || limit=""
+  # A listing that failed is no empty list: the commits would be lost.
+  if ! cherry="$("${G[@]}" cherry refs/remotes/origin/main HEAD ${limit:+"$limit"} 2>/dev/null)"; then
+    WORKSHOP_WHY="its pull request is ${state%% *}, and the commits to carry onto a fresh branch could not be listed"
+    return 1
+  fi
+  mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
+  base="$("${G[@]}" rev-parse refs/remotes/origin/main)"
+  name="$(developer_name 2>/dev/null)"
+  new="dev/${name:-local}-$(date +%Y%m%d-%H%M%S)"
+  "${G[@]}" show-ref -q --verify "refs/heads/$new" && new="$new-$$"
+  "${G[@]}" switch -q -c "$new" "$base" >/dev/null 2>&1 || {
+    WORKSHOP_WHY="its pull request is ${state%% *}, and a fresh branch could not be made"
+    return 1
+  }
+  for c in "${picks[@]}"; do
+    if ! "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
+      "${G[@]}" cherry-pick --abort >/dev/null 2>&1
+      "${G[@]}" switch -q "$branch" >/dev/null 2>&1
+      "${G[@]}" branch -q -D "$new" >/dev/null 2>&1
+      WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry origin/main HEAD${limit:+ ${limit:0:12}})"
+      return 1
+    fi
+  done
+  # The record follows: the fresh start, the branch, and a ready mark moved
+  # to the head the carry left — the same commits, on a later main.
+  ready="$(workshop_py get "$rec" ready.head 2>/dev/null)" || ready=""
+  workshop_py put "$rec" start "\"$base\"" branch "\"$new\""
+  if [[ -n "$ready" && "$ready" == "$head" ]]; then
+    if (( ${#picks[@]} )); then
+      workshop_py put "$rec" ready.head "\"$("${G[@]}" rev-parse HEAD)\""
+    else
+      workshop_py put "$rec" ready null
+    fi
+  fi
+  # A merged one is on main, its newer commits carried: the old branch goes.
+  # A closed one was not taken, and stays for the person to look at.
+  local kept=" ($branch is kept)"
+  [[ "${state%% *}" == MERGED ]] && "${G[@]}" branch -q -D "$branch" >/dev/null 2>&1 && kept=""
+  info "  sclaude's workshop: the pull request of $branch is ${state%% *}; it goes on as $new from sclaude's main, with ${#picks[@]} commit(s) not in it carried over$kept"
+  return 0
+}
+
 # Brings the workshop up to sclaude's main: fetched, and for a maintainer
 # rebased onto it and squashed into one commit — its own commits only
 # (workshop_drop_foreign). Sets WORKSHOP_BASE, what the
@@ -767,6 +870,10 @@ workshop_prepare() {
     WORKSHOP_WHY="sclaude's repository is out of reach"
     return 1
   fi
+  # A pull request merged or closed meanwhile: a fresh branch, and a fresh
+  # start to measure the change from.
+  workshop_renew "$tree" || return 1
+  start="$(workshop_py get "$rec" start)"
   if developer_is_maintainer; then
     workshop_drop_foreign "$ws" origin/main || return 1
     if ! "${G[@]}" rebase -q origin/main >/dev/null 2>&1; then

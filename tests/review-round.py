@@ -2234,7 +2234,10 @@ check("step-done-not-for-a-part-or-a-block",
       ('[[ "$step" != review ]] && ! { [[ "$step" == code ]] && parts_building "$state"; }' in _after[_first - 300:_first],
        _after.index('blocks_next "$wt" "$slug"') < _after.index('[[ "$step" == review ]] && ' + _done)),
       (True, True))
-check("next-said-once", ("Next: the preview" in CYCLE, "QA${issue:+ on issue #$issue}" in DEPLOY), (False, True))
+check("next-said-once", ("Next: the preview" in CYCLE, "$next${issue:+ on issue #$issue}" in DEPLOY), (False, True))
+# Past a green preview of this head, the plan starts at QA, not at the
+# preview the run is about to say it skips.
+check("next-past-green-preview", 'next="QA" green=' in DEPLOY and "deploy_unchanged" in DEPLOY[DEPLOY.find('local next='):DEPLOY.find('green=" (')], True)
 
 # The polish round starts where step 2's last session ended, after its own
 # /simplify over the whole change (review_polish_mark): nothing since, no

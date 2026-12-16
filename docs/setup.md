@@ -34,6 +34,19 @@ skipped, and sclaude says so where it would have acted:
 | the chrome-devtools MCP server, attached to `chrome-debug` (below) | the tools Claude drives that Chrome with; sclaude allows them in every step, and step 2 checks its work through them | Claude cannot look at what it built |
 | `script` and `tmux` | the terminal recording the retrospective reads | the retrospective works without it |
 
+The browser suite (`e2e`, `smoke`) is told where to look by two variables,
+and its config (`playwright.config.ts` or its like) should read both:
+`E2E_BASE_URL`, set against a preview or production, and otherwise
+`E2E_LOCAL_URL`, the address of the feature's own dev server, which sclaude
+sets for the local regression and in every step's session. A step's session
+has no `PORT`, so a suite that builds its address from `PORT` alone falls back
+to its own default there — usually `localhost:3000`, which is the list of
+features, not this one:
+
+```ts
+baseURL: process.env.E2E_BASE_URL ?? process.env.E2E_LOCAL_URL ?? "http://localhost:3000",
+```
+
 `/sdemo` records with Playwright: the global install (`npm install -g
 playwright && playwright install chromium`), or the product's own when it has
 none. On Ubuntu 23.10 and later, Chrome may need the kernel's restriction on

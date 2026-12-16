@@ -23,6 +23,7 @@
 #   reopen-args <record>                  its cwd and arguments, NUL-separated
 #   leaks <workshop> <base> <tree>        what in base..HEAD names the product
 #   squash-message <workshop> <base>      one message for base..HEAD
+#   title <workshop> <base>               a pull request's title for base..HEAD
 #
 # The record is read by write-guard.py too, which lets an approved session
 # write in the workshop: `approved` there is a list of session ids.
@@ -160,6 +161,31 @@ ROUND = re.compile(r"^fix(\([^)]*\))?: review iteration\b")
 DOCS = re.compile(r"^docs(\([^)]*\))?!?:")
 
 
+def lead_of(messages):
+    """The commit that names the change: the first that is neither one of
+    sreview's rounds nor a docs follow-up, else the first that is no round."""
+    return next((m for m in messages if not ROUND.match(m[0]) and not DOCS.match(m[0])),
+                next((m for m in messages if not ROUND.match(m[0])), messages[0]))
+
+
+# A pull request's title is read in a list: past this, it is cut.
+TITLE_MAX = 72
+
+
+def title(workshop, base):
+    """The lead commit's subject, for a pull request of base..HEAD: a title
+    that names whose fixes they are says nothing of what they fix."""
+    shas = git(workshop, "rev-list", "--reverse", "%s..HEAD" % base).split()
+    messages = [split_message(git(workshop, "log", "-1", "--format=%B", s)) for s in shas]
+    messages = [m for m in messages if m[0]]
+    if not messages:
+        return ""
+    subject = lead_of(messages)[0].strip()
+    if len(subject) > TITLE_MAX:
+        subject = subject[:TITLE_MAX - 1].rstrip() + "\u2026"
+    return subject
+
+
 def squash_message(workshop, base):
     shas = git(workshop, "rev-list", "--reverse", "%s..HEAD" % base).split()
     raw = [git(workshop, "log", "-1", "--format=%B", s) for s in shas]
@@ -168,8 +194,7 @@ def squash_message(workshop, base):
     if len(raw) == 1:
         return raw[0].strip() + "\n"
     messages = [split_message(text) for text in raw]
-    lead = next((m for m in messages if not ROUND.match(m[0]) and not DOCS.match(m[0])),
-                next((m for m in messages if not ROUND.match(m[0])), messages[0]))
+    lead = lead_of(messages)
     others = [m[0] for m in messages if m is not lead]
     trailers = []
     for m in messages:
@@ -247,6 +272,11 @@ def main(argv):
         for line in found:
             print(line)
         return 1 if found else 0
+    if cmd == "title":
+        found = title(*args[:2])
+        if found:
+            print(found)
+        return 0 if found else 1
     if cmd == "squash-message":
         sys.stdout.write(squash_message(*args[:2]))
         return 0

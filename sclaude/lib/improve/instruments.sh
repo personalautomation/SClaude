@@ -152,12 +152,12 @@ instruments_propose() {
     return 0
   fi
 
-  # Named by its one commit, or by whose fixes they are.
-  if [[ "$(git -C "$dir" rev-list --count origin/main..HEAD 2>/dev/null)" == 1 ]]; then
-    title="$(git -C "$dir" log -1 --format=%s 2>/dev/null)"
-  else
-    title="sclaude: fixes from $(developer_name 2>/dev/null || echo "$branch")"
-  fi
+  # Named by what it changes: the subject of its one commit, or of the
+  # commit that leads several (workshop.py, as for a maintainer's squash) —
+  # not sreview's rounds nor a docs follow-up. Whose fixes they are is the
+  # fallback when none can be read.
+  title="$(python3 "$(dirname "${BASH_SOURCE[0]}")/workshop.py" title "$dir" origin/main 2>/dev/null)" \
+    || title="sclaude: fixes from $(developer_name 2>/dev/null || echo "$branch")"
   body="$(printf '%s\n\n%s\n' "$intro" \
     "$(git -C "$dir" log origin/main..HEAD --format='- %s' 2>/dev/null)")"
   if pr="$(GH_PROMPT_DISABLED=1 gh pr create --repo "$slug" --base main \

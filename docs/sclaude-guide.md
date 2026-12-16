@@ -229,7 +229,8 @@ session records nothing and keeps the demo there is (`demo.py keep`), and
 sclaude says why. Nothing it records goes out while it works: the last delta
 and the last full recording it made are sent to the topic and the issue after
 it, once each — none when it ended by keeping the demo — and a try it fixed is
-sent nowhere. While it works the terminal says what it is at, a bold line
+sent nowhere. A recording that failed is tried again by the next
+`sclaude <name>`, even when the preview itself is not deployed again. While it works the terminal says what it is at, a bold line
 for each change, which goes to the feature's topic too — reading what
 changed, writing the script, recording the delta or the whole feature and
 which try, what the recording came to — under a status line that counts the

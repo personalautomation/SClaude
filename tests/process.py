@@ -1483,6 +1483,19 @@ dead = process.history({}, [{"at": _ago(30), "what": "steps.code", "op": "open",
                        "review", {}.get)["metrics"]["time"]["detail"]
 check_true("history: a stay of a run cut off ends at that run's last line, not at the next place",
            dead.get("code") == 3600, str(dead))
+down = process.history({}, [{"at": at("10:00"), "what": "retro", "op": "open", "session": "t", "run": "A"},
+                            {"at": at("10:20"), "what": "ask", "op": "answered", "run": "A"},
+                            {"at": at("13:00"), "what": "retro", "op": "open", "session": "t", "run": "B"},
+                            {"at": at("13:30"), "what": "retro", "op": "end", "session": "t", "run": "B"}],
+                       "retro", {}.get)["visits"]
+check_true("history: a conversation opened again by another run leaves out the time its dead run stood still",
+           [(v.get("s"), bool(v.get("unsure"))) for v in down if v.get("n") == "retro"] == [(3000, True)], str(down))
+same = process.history({}, [{"at": at("10:00"), "what": "retro", "op": "open", "session": "t", "run": "A"},
+                            {"at": at("11:00"), "what": "retro", "op": "open", "session": "t", "run": "A"},
+                            {"at": at("11:30"), "what": "retro", "op": "end", "session": "t", "run": "A"}],
+                       "retro", {}.get)["visits"]
+check_true("history: a conversation carried on in the same run counts its whole time",
+           [v.get("s") for v in same if v.get("n") == "retro"] == [5400], str(same))
 loose = process.history({}, [{"at": _ago(30), "what": "steps.code", "op": "open", "session": "c"},
                              {"at": _ago(29), "what": "ask", "op": "answered"}],
                         "code", {}.get)["visits"]

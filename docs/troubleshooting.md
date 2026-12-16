@@ -170,6 +170,26 @@ the board`** at every merge question: with the scope missing, sclaude cannot
 tell whether QA looked, so `qa: auto` accepts nothing and the merge is asked.
 Once it is a passing failure instead, `sclaude <feature>` asks again.
 
+<a id="vercel-protection"></a>**`The preview <address> answers with Vercel's sign-in page`** — the project's
+previews are behind Vercel Authentication, which new Vercel projects turn on,
+so a test suite sent there would only meet a login page. sclaude stops the
+preview's tests before they run. Either:
+
+- turn Vercel Authentication off for previews: `vercel project protection
+  disable --vercel-authentication` in the product's folder, or in the
+  dashboard under the project's Settings → Deployment Protection; or
+- keep it on and let the suite through with a Protection Bypass for
+  Automation: `vercel project protection enable --protection-bypass` (or the
+  same page of the dashboard) makes a secret, which Vercel hands deployments as
+  `VERCEL_AUTOMATION_BYPASS_SECRET`. Put it in the file of the deployed
+  environment the preview's tests are given (`deployed` in
+  [environments](config.md#environments)), and have the suite send it on every
+  request as the header `x-vercel-protection-bypass` (in Playwright,
+  `extraHTTPHeaders`). sclaude sends it with its own check too, and goes on
+  when it opens the preview.
+
+Then run the preview's tests again: `sclaude regression <name> preview`.
+
 **The menu says *steps done, production held*** — production's tests were red
 and it was not rolled back. `sclaude regression <name> prod` runs them again
 (green lifts the hold), `sclaude rollback <name>` puts production back, and

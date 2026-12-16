@@ -99,6 +99,8 @@ ANSWERS=(%(answer)s); ASKED=0
 ask() { local a="${ANSWERS[$ASKED]:-${ANSWERS[-1]}}"; ASKED=$((ASKED + 1)); printf -v "$2" '%%s' "$a"; echo "ASK $1"; }
 instruments_propose() { echo "PROPOSE $1 $2 $PROPOSE_DIR"; echo "INTRO $PROPOSE_INTRO"; }
 claude_launch_once() { echo "RELAUNCH $*"; }
+# No GitHub here: a script that needs one says what it answers.
+gh() { return 1; }
 export SCLAUDE_SESSION=%(session)s
 %(script)s
 """ % {"live": live, "lib": LIB, "root": ROOT, "maint": 0 if maintainer else 1,
@@ -682,6 +684,91 @@ export SCLAUDE_SESSION=%(session)s
         sh('workshop_whole "%s"' % wt, maintainer=maint)
         check(name + "-tests", os.path.isdir(os.path.join(wt, "tests")), maint)
     check("whole-copy-stays", os.path.isdir(os.path.join(sparse, "tests")), False)
+
+    # --- a pull request merged or closed: a fresh branch from main ----------
+    #
+    # Anybody else's workshop whose pull request went in, squashed, goes on
+    # from sclaude's main on a branch of its own, with only what that pull
+    # request did not carry: otherwise the next send offers it all again.
+    tree2 = os.path.join(tmp, "myshop-13-carts")
+    git(product, "worktree", "add", "-q", "-b", "feat/13-carts", tree2)
+    os.makedirs(os.path.join(tree2, ".sclaude", "local", "feature"))
+    with open(os.path.join(tree2, ".sclaude", "local", "feature", "state.json"), "w") as fh:
+        json.dump({"slug": "13-carts", "branch": "feat/13-carts"}, fh)
+    ws2 = os.path.join(tree2, ".sclaude", "local", "instruments")
+    rec2 = ws2 + ".json"
+    GH = ('gh() { case "$1 $2" in "repo view") echo boss/sclaude ;; '
+          '"pr list") echo "%s" ;; *) return 1 ;; esac; }; ')
+
+    def renewed(state, script="cmd_core_open"):
+        return sh(GH % state + script, maintainer=False, cwd=tree2)
+
+    sh("cmd_core_open", maintainer=False, cwd=tree2)
+    first = git(ws2, "rev-parse", "--abbrev-ref", "HEAD")
+    check("renew-branch-is-dev", first.startswith("dev/ann-"), True)
+    with open(os.path.join(ws2, "sclaude", "lib", "first.sh"), "w") as fh:
+        fh.write("# first\n")
+    git(ws2, "add", "-A")
+    git(ws2, "commit", "-qm", "fix(sclaude): the first change")
+    published = git(ws2, "rev-parse", "HEAD")
+    ws_py("put", rec2, "start", json.dumps(published))
+    # Open: nothing moves.
+    renewed("OPEN")
+    check("renew-open-stays", git(ws2, "rev-parse", "--abbrev-ref", "HEAD"), first)
+    # Merged as one squashed commit on main; a newer commit waits, ready.
+    squash = git(ws2, "commit-tree", published + "^{tree}", "-p", "origin/main",
+                 "-m", "fix(sclaude): the first change (squashed)")
+    git(ws2, "push", "-q", "origin", squash + ":refs/heads/main")
+    with open(os.path.join(ws2, "sclaude", "lib", "second.sh"), "w") as fh:
+        fh.write("# second\n")
+    git(ws2, "add", "-A")
+    git(ws2, "commit", "-qm", "fix(sclaude): the second change")
+    git(ws2, "commit", "-q", "--allow-empty", "-m", "fix: review iteration 1")
+    ws_py("ready", rec2, "s1", git(ws2, "rev-parse", "HEAD"), "a read")
+    out = renewed("MERGED " + published)
+    second = git(ws2, "rev-parse", "--abbrev-ref", "HEAD")
+    check("renew-merged-new-branch", (second != first, second.startswith("dev/ann-")), (True, True))
+    check("renew-merged-from-main", git(ws2, "merge-base", "HEAD", "origin/main"), squash)
+    check("renew-merged-carries-only-new",
+          git(ws2, "log", "--format=%s", "origin/main..HEAD").splitlines(),
+          ["fix: review iteration 1", "fix(sclaude): the second change"])
+    check("renew-merged-record", (ws_py("get", rec2, "branch").stdout.strip(),
+                                  ws_py("get", rec2, "start").stdout.strip()), (second, squash))
+    check("renew-merged-stays-ready", sh('workshop_state "%s"' % tree2, cwd=tree2).strip(), "ready")
+    check("renew-merged-old-branch-gone",
+          git(ws2, "rev-parse", "--verify", "-q", "refs/heads/" + first, check_=False), "")
+    check("renew-merged-said", "is MERGED" in out and second in out, True)
+    # The pull request's title: the lead commit's subject, not a round's.
+    check("title-lead", ws_py("title", ws2, "origin/main").stdout.strip(), "fix(sclaude): the second change")
+    git(ws2, "commit", "-q", "--allow-empty", "-m", "fix(sclaude): " + "a very long subject " * 6)
+    git(ws2, "reset", "-q", "--soft", "HEAD~3")
+    git(ws2, "commit", "-q", "-m", "fix(sclaude): " + "a very long subject " * 6)
+    long_title = ws_py("title", ws2, "origin/main").stdout.strip()
+    check("title-cut", (len(long_title), long_title.endswith("\u2026")), (72, True))
+    # Closed, with nothing past its head: a fresh empty workshop, the old
+    # branch kept for the person.
+    ws_py("put", rec2, "start", json.dumps(git(ws2, "rev-parse", "HEAD")))
+    out = renewed("CLOSED " + git(ws2, "rev-parse", "HEAD"))
+    third = git(ws2, "rev-parse", "--abbrev-ref", "HEAD")
+    check("renew-closed-new-branch", third not in (second, ""), True)
+    check("renew-closed-nothing-carried", git(ws2, "rev-list", "--count", "origin/main..HEAD"), "0")
+    check("renew-closed-state-none", sh('workshop_state "%s"' % tree2, cwd=tree2).strip(), "none")
+    check("renew-closed-old-kept", git(ws2, "rev-parse", "--verify", "-q", "refs/heads/" + second) != "", True)
+    # Uncommitted work: left where it is, and said.
+    git(ws2, "switch", "-q", second)
+    git(ws2, "branch", "-q", "-D", third)
+    ws_py("put", rec2, "branch", json.dumps(second))
+    with open(os.path.join(ws2, "loose.txt"), "w") as fh:
+        fh.write("not committed\n")
+    out = renewed("MERGED " + git(ws2, "rev-parse", "HEAD"))
+    check("renew-dirty-stays", (git(ws2, "rev-parse", "--abbrev-ref", "HEAD"), "uncommitted work" in out),
+          (second, True))
+    os.remove(os.path.join(ws2, "loose.txt"))
+    # Before a send too: the push goes from the fresh branch.
+    out = renewed("MERGED " + git(ws2, "rev-parse", "HEAD"),
+                  'workshop_prepare "%s"; echo "BASE=$WORKSHOP_BASE"' % tree2)
+    check("renew-before-send", (git(ws2, "rev-parse", "--abbrev-ref", "HEAD") != second,
+                                "BASE=" + git(ws2, "rev-parse", "origin/main") in out), (True, True))
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

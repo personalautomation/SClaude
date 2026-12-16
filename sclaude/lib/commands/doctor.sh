@@ -61,6 +61,15 @@ doctor_tools() {
     || doctor_warn "script is not on PATH" "the terminal is not recorded for the retrospective before sclaude done: $(doctor_install bsdutils)"
   command -v tmux >/dev/null 2>&1 && doctor_ok "tmux" \
     || doctor_warn "tmux is not on PATH" "the terminal recording cannot be read back for the retrospective: $(doctor_install tmux)"
+  # The recorded demo's MP4 and the frame `demo.py at` cuts out of a moment
+  # link both go through ffmpeg; without it a demo has no video to send and a
+  # remark about a moment has no picture. Not asked in a product whose demos
+  # are off (`demo`, read from the product doctor runs in).
+  local root; root="$(main_repo 2>/dev/null || true)"
+  if [[ "$(REPO="$root" project_demo_mode 2>/dev/null || echo on)" != off ]]; then
+    command -v ffmpeg >/dev/null 2>&1 && doctor_ok "ffmpeg" \
+      || doctor_warn "ffmpeg is not on PATH" "a demo's video and the frame of a moment link need it: $(doctor_install ffmpeg)"
+  fi
   if product_uses vercel; then
     command -v vercel >/dev/null 2>&1 && doctor_ok "vercel" \
       || doctor_warn "vercel is not on PATH" "the product deploys to Vercel: npm i -g vercel"

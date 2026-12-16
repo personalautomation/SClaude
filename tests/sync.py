@@ -494,8 +494,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("propose-dirty-refused", "uncommitted changes" in out, True)
     git(w.me, "checkout", "--", "a.txt")
     commit(w.me, "better.txt", "a better default\n")
+    git(w.me, "commit", "-q", "--allow-empty", "-m", "fix: review iteration 1")
     head = git(w.me, "rev-parse", "HEAD")
     out = w.run(stub + "cmd_propose", env=env)
+    # Titled by the change it leads with, not by whose fixes they are; a
+    # review's round names nothing.
+    calls = open(log).read()
+    check("propose-titled-by-lead", ("--title edit better.txt --body" in calls, "fixes from" in calls),
+          (True, False))
     check("propose-on-own-branch", w.branch(), "dev/alice-b")
     check("propose-branch-has-it", git(w.me, "rev-parse", "dev/alice-b"), head)
     check("propose-main-is-origins", git(w.me, "rev-parse", "main"), git(w.origin, "rev-parse", "main"))

@@ -399,6 +399,13 @@ if remind:
     check_true("preview-skipped-says-where-it-is",
                -1 < skip_at < remind.find('regression_base_url "$wt" preview', skip_at) < remind.find("It is at", skip_at)
                < remind.find("To send it again anyway", skip_at))
+    # Skipped, a demo for QA that failed or fell behind the head is still
+    # recorded again (demo_refresh asks `demo.py stale` itself): the deploy
+    # that called it first is not run again, and a resume kept the stale one.
+    skip_end = remind.find("preview_live=1", skip_at)
+    check_true("preview-skipped-retries-the-demo",
+               -1 < skip_at < remind.find('qa_settle "$wt" "$issue"', skip_at)
+               < remind.find('[[ "$QA_MODE" != auto ]] && demo_refresh "$wt" preview', skip_at) < skip_end)
 
     # A red preview returns before the offer is reached — the gate's own path
     # says production is not offered, and neither is the merge.

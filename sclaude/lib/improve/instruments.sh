@@ -73,18 +73,18 @@ instruments_propose() {
     # Untracked files count too: reset --hard writes the remote's file over
     # one of the same name without a word (an ignored one is left to that). A cherry that failed is no
     # empty list: read as one, the reset would drop every commit of ours.
-    local listed=1 advice=""
+    local listed=1 advice="" open
     cherry="$("${G[@]}" cherry "$theirs" HEAD ${own_base:+"$own_base"} 2>/dev/null)" || listed=0
     mapfile -t picks < <(sed -n 's/^+ //p' <<< "$cherry")
     if (( ! listed )); then
       PROPOSE_WHY="$remote/$branch moved on since the last push, and the commits to put on top of it could not be listed"
-    elif [[ -n "$("${G[@]}" status --porcelain 2>/dev/null)" ]]; then
-      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files"
+    elif open="$("${G[@]}" status --porcelain 2>/dev/null)"; [[ -n "$open" ]]; then
+      PROPOSE_WHY="$remote/$branch moved on since the last push, and the rebase onto it was refused: the checkout has uncommitted or untracked files ($(cut -c4- <<< "$open" | head -n 3 | paste -sd, | sed 's/,/, /g')$( (( $(wc -l <<< "$open") > 3 )) && echo ", and more"))"
       # In words: a commit made by hand is no reviewed head, which a send
       # would publish; a stash goes on the live checkout's shared list and
       # is forgotten there; and a reopened session, in plan mode, runs
       # neither.
-      advice="move those files out of the workshop's folder (or delete them), then send again"
+      advice="move the new ones out of the workshop's folder or delete them, undo the edits, then send again"
     elif "${G[@]}" reset -q --hard "$theirs" 2>/dev/null; then
       for c in "${picks[@]}"; do
         if "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then

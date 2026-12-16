@@ -1385,9 +1385,10 @@ files in the workshop, commits that could not be listed or a refused reset
 stop it with the branch put back where it was, and the question. For a
 clash `PROPOSE_WHY` says there which commits go on top of which ref and
 that a plain rebase would carry main's newer commits in, so a reopened
-session is told it; for files in the way, to move them out of the workshop's
-folder and send again — in words: a commit no review read would go out, a
-stash lands on the live checkout's shared list. When `sclaude done`'s retrospective publishes and
+session is told it; for files in the way, which it names, to move them out of
+the workshop's folder or delete them, undo the edits, and send again — not
+a commit, which no review read, nor a stash, which lands on the live
+checkout's shared list. When `sclaude done`'s retrospective publishes and
 moves sclaude's code, the clean-up goes on in a fresh run, which sclaude
 starts itself (`done_fresh`), and does not ask about the retrospective again.
 A feature on `done` whose pass through production got to the clean-up for

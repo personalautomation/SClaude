@@ -764,8 +764,8 @@ workshop_pr_state() {
             --json nameWithOwner --jq .nameWithOwner 2>/dev/null)" || return 0
   [[ "$slug" == */* ]] || return 0
   GH_PROMPT_DISABLED=1 gh pr list --repo "$slug" --head "$branch" --state all \
-    --json state,headRefOid \
-    --jq 'if any(.[]; .state == "OPEN") then "OPEN" elif length > 0 then "\(.[0].state) \(.[0].headRefOid)" else "" end' \
+    --json state,headRefOid,number \
+    --jq 'if any(.[]; .state == "OPEN") then "OPEN" elif length > 0 then "\(.[0].state) \(.[0].headRefOid) \(.[0].number)" else "" end' \
     2>/dev/null || true
 }
 
@@ -807,11 +807,22 @@ workshop_renew() {
   fi
   head="$("${G[@]}" rev-parse HEAD)"
   start="$(workshop_py get "$rec" start 2>/dev/null)" || start=""
-  limit="${state#* }"
-  "${G[@]}" merge-base --is-ancestor "$limit" HEAD 2>/dev/null || limit="$start"
-  "${G[@]}" merge-base --is-ancestor "$limit" HEAD 2>/dev/null || limit=""
+  # The pull request's last head, fetched when somebody else pushed to it
+  # (a maintainer finishing it, an edit on GitHub): what it carried, by
+  # change, is not carried again; only what came after it is.
+  local upstream=refs/remotes/origin/main pr_head num
+  read -r _ pr_head num <<< "$state"
+  "${G[@]}" cat-file -e "$pr_head^{commit}" 2>/dev/null \
+    || GIT_TERMINAL_PROMPT=0 timeout 30 "${G[@]}" fetch -q origin "refs/pull/$num/head" 2>/dev/null
+  if "${G[@]}" cat-file -e "$pr_head^{commit}" 2>/dev/null; then
+    upstream="$pr_head"
+    limit="$("${G[@]}" merge-base "$pr_head" HEAD 2>/dev/null)" || limit=""
+  else
+    limit="$start"
+    "${G[@]}" merge-base --is-ancestor "$limit" HEAD 2>/dev/null || limit=""
+  fi
   # A listing that failed is no empty list: the commits would be lost.
-  if ! cherry="$("${G[@]}" cherry refs/remotes/origin/main HEAD ${limit:+"$limit"} 2>/dev/null)"; then
+  if ! cherry="$("${G[@]}" cherry "$upstream" HEAD ${limit:+"$limit"} 2>/dev/null)"; then
     WORKSHOP_WHY="its pull request is ${state%% *}, and the commits to carry onto a fresh branch could not be listed"
     return 1
   fi
@@ -825,13 +836,20 @@ workshop_renew() {
     return 1
   }
   for c in "${picks[@]}"; do
-    if ! "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1; then
-      "${G[@]}" cherry-pick --abort >/dev/null 2>&1
-      "${G[@]}" switch -q "$branch" >/dev/null 2>&1
-      "${G[@]}" branch -q -D "$new" >/dev/null 2>&1
-      WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry origin/main HEAD${limit:+ ${limit:0:12}})"
-      return 1
+    "${G[@]}" cherry-pick --allow-empty "$c" >/dev/null 2>&1 && continue
+    # Empty on main (its change already there): left out, as in
+    # instruments_propose; anything else is a clash.
+    if "${G[@]}" rev-parse -q --verify CHERRY_PICK_HEAD >/dev/null 2>&1 \
+       && [[ -z "$("${G[@]}" diff --name-only --diff-filter=U 2>/dev/null)" ]] \
+       && "${G[@]}" diff --cached --quiet 2>/dev/null \
+       && "${G[@]}" cherry-pick --skip >/dev/null 2>&1; then
+      continue
     fi
+    "${G[@]}" cherry-pick --abort >/dev/null 2>&1
+    "${G[@]}" switch -q "$branch" >/dev/null 2>&1
+    "${G[@]}" branch -q -D "$new" >/dev/null 2>&1
+    WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry ${upstream#refs/remotes/} HEAD${limit:+ ${limit:0:12}})"
+    return 1
   done
   # The record follows: the fresh start, the branch, and a ready mark moved
   # to the head the carry left — the same commits, on a later main.

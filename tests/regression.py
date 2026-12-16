@@ -1346,7 +1346,9 @@ if walled:
     origin = "http://127.0.0.1:%d" % server.server_address[1]
 
     def protected(path, bypass=""):
-        script = "regression_vercel_protected() {" + walled.group(1) \
+        # Under pipefail, as bin/sclaude runs: a pipe whose grep -q stops
+        # early would fail there and hide the wall.
+        script = "set -o pipefail\nregression_vercel_protected() {" + walled.group(1) \
             + "\n}\nregression_vercel_protected \"$1\" \"$2\""
         return subprocess.run(["bash", "-c", script, "_", origin + path, bypass],
                               timeout=60).returncode == 0

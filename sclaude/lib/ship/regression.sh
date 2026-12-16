@@ -646,12 +646,18 @@ regression_vercel_protected() {
   command -v curl >/dev/null 2>&1 || return 1
   dir="$(mktemp -d)" || return 1
   local args=(-s -m 20 -D "$dir/head" -o "$dir/body" -w '%{http_code}')
-  [[ -n "$bypass" ]] && args+=(-H "x-vercel-protection-bypass: $bypass")
+  # The secret through a file of its own, not the command line, where any
+  # local user's ps would read it.
+  if [[ -n "$bypass" ]]; then
+    ( umask 077; printf 'x-vercel-protection-bypass: %s\n' "$bypass" > "$dir/bypass" )
+    args+=(-H "@$dir/bypass")
+  fi
   code="$(curl "${args[@]}" "$base/" 2>/dev/null || true)"
   local walled=1
+  # The files themselves, no pipe: under pipefail a grep -q that stops
+  # early would make the pipe fail and the wall go unseen.
   if [[ "$code" =~ ^(3[0-9][0-9]|401|403)$ ]] \
-     && cat "$dir/head" "$dir/body" 2>/dev/null | head -c 200000 \
-          | grep -qiE '_vercel_sso|vercel\.com/sso-api|vercel\.com/login'; then
+     && grep -qiE '_vercel_sso|vercel\.com/sso-api|vercel\.com/login' "$dir/head" "$dir/body" 2>/dev/null; then
     walled=0
   fi
   rm -rf "$dir"

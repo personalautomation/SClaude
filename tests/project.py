@@ -351,12 +351,16 @@ try:
     # (the same command, or one running it) would run it twice.
     for label, test in (("placeholder", 'echo "Error: no test specified" && exit 1'),
                         ("same-as-e2e", "playwright test"),
-                        ("runs-e2e", "npm run test:e2e")):
+                        ("runs-e2e", "npm run test:e2e"),
+                        ("a-browser-runner", "playwright test --project=chromium")):
         other = os.path.join(tmp, "unit-" + label)
         os.makedirs(other)
         with open(os.path.join(other, "package.json"), "w") as fh:
-            json.dump({"scripts": {"test": test, "test:e2e": "playwright test"}}, fh)
-        check("unit-not-proposed-" + label, detect(other)["regression"]["local"], ["e2e"])
+            scripts = {"test": test}
+            if label != "a-browser-runner":
+                scripts["test:e2e"] = "playwright test"
+            json.dump({"scripts": scripts}, fh)
+        check("unit-not-proposed-" + label, "unit" in (detect(other).get("regression") or {}).get("local", []), False)
     # A named unit script wins over the plain `test`.
     named = os.path.join(tmp, "unit-named")
     os.makedirs(named)

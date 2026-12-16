@@ -106,8 +106,8 @@ def unit_script(have, name):
     """Whether the script `name` is the project's unit tests.
 
     The plain `test` is passed over when it is npm's placeholder, or when it is
-    the browser suite itself — the same command as an e2e script, or one that
-    runs it: proposed as `unit` too, the suite would run twice, the second time
+    the browser suite itself — a browser runner, the same command as an e2e
+    script, or one that runs it: proposed as `unit` too, the suite would run twice, the second time
     without the address it is given as `e2e`.
     """
     body = str(have.get(name, ""))
@@ -115,6 +115,9 @@ def unit_script(have, name):
         return False
     if name != "test":
         return True
+    # A browser runner in the plain `test` is the e2e suite under that name.
+    if re.search(r"\b(playwright|cypress)\b", body):
+        return False
     e2e = dict(KNOWN_PARTS)["e2e"]
     for other in e2e:
         if other not in have:

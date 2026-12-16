@@ -769,6 +769,31 @@ export SCLAUDE_SESSION=%(session)s
                   'workshop_prepare "%s"; echo "BASE=$WORKSHOP_BASE"' % tree2)
     check("renew-before-send", (git(ws2, "rev-parse", "--abbrev-ref", "HEAD") != second,
                                 "BASE=" + git(ws2, "rev-parse", "origin/main") in out), (True, True))
+    # A maintainer finished the pull request with a commit of their own and
+    # squashed it all: what it carried, compared by change with its last
+    # head, is not carried again, though no single commit is on main.
+    with open(os.path.join(ws2, "sclaude", "lib", "third.sh"), "w") as fh:
+        fh.write("# third\n")
+    git(ws2, "add", "-A")
+    git(ws2, "commit", "-qm", "fix(sclaude): the third change")
+    theirs_a = git(ws2, "rev-parse", "HEAD")
+    with open(os.path.join(ws2, "sclaude", "lib", "third.sh"), "a") as fh:
+        fh.write("# finished by a maintainer\n")
+    git(ws2, "commit", "-qam", "fix: finished on the pull request")
+    pr_head = git(ws2, "rev-parse", "HEAD")
+    git(ws2, "push", "-q", "origin", pr_head + ":refs/pull/9/head")
+    git(ws2, "reset", "-q", "--hard", theirs_a)
+    squash2 = git(ws2, "commit-tree", pr_head + "^{tree}", "-p", "origin/main", "-m", "fix: third (squashed)")
+    git(ws2, "push", "-q", "origin", squash2 + ":refs/heads/main")
+    git(ws2, "fetch", "-q", "origin", "main")
+    with open(os.path.join(ws2, "sclaude", "lib", "fourth.sh"), "w") as fh:
+        fh.write("# fourth\n")
+    git(ws2, "add", "-A")
+    git(ws2, "commit", "-qm", "fix(sclaude): the fourth change")
+    out = renewed("MERGED %s 9" % pr_head)
+    check("renew-finished-by-another-carries-only-new",
+          git(ws2, "log", "--format=%s", "origin/main..HEAD").splitlines(),
+          ["fix(sclaude): the fourth change"])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

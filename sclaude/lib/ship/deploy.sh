@@ -353,8 +353,11 @@ remind_prod() {
     # here too: the deploy that called it the first time is not run again,
     # and the issue kept a stale demo through every resume. demo_refresh asks
     # `demo.py stale` first, so a current demo costs one quick check.
-    qa_settle "$wt" "$issue"
-    [[ "$QA_MODE" != auto ]] && demo_refresh "$wt" preview
+    # Not once merged: QA is over, and a demo for it would only cost.
+    if [[ "${merged:-}" != MERGED ]]; then
+      qa_settle "$wt" "$issue"
+      [[ "$QA_MODE" != auto ]] && demo_refresh "$wt" preview
+    fi
     preview_live=1
   elif [[ "${merged:-}" == "MERGED" ]] && deploy_unchanged "$wt" preview && qa_accepted_now "$wt" deployed; then
     # Merged after QA accepted this very preview — sclaude's own merge, or a

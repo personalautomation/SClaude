@@ -695,9 +695,9 @@ jobs:
           # REVIEW_CAP and drops the rest without saying so, and the next push
           # reviews only the new commits — the dropped ones would never
           # surface. So the review reports how many findings it produced, and
-          # a run that reported exactly the cap leaves its commit unmarked: the next run reads the
-          # same range again, does not repost what is open, and so brings the
-          # next batch.
+          # a run that reported exactly the cap leaves its commit unmarked:
+          # the next run reads the same range again, does not repost what is
+          # open, and so brings the next batch.
           #
           # **The prompt is for the main session, and the main session invokes
           # the command — the prompt does not start with it.** The first
@@ -1156,9 +1156,10 @@ jobs:
           # again and posts them as threads, where they can be closed.
           #
           # A review that reported exactly REVIEW_CAP findings may have run
-          # where --max-findings all was not taken and dropped more — see the
-          # run step; more than REVIEW_CAP is a whole list. Its commit is left unmarked for the same reason,
-          # so the next run reads the range again for the next batch.
+          # where --max-findings all was not taken and dropped the rest
+          # unsaid (see the run step), so its commit is left unmarked and the
+          # next run reads the range again for the next batch. More than
+          # REVIEW_CAP is a whole list.
           #
           # A review that returned its structured output without `complete:
           # true` handed back before the code-review skill and its agents had

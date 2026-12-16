@@ -34,6 +34,13 @@ pr_context = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pr_context)
 
 template = open(TEMPLATE, encoding="utf-8").read()
+
+# The local review's catch for a pass cut at the skill's recipe cap is the
+# workflow's: the same model and level, so the same number.
+local_sh = open(os.path.join(LIB, "review", "local_review.sh"), encoding="utf-8").read()
+check("local-cap-is-the-workflows",
+      re.search(r'LOCAL_REVIEW_CAP="\$\{LOCAL_REVIEW_CAP:-(\d+)\}"', local_sh).group(1),
+      re.search(r"^  REVIEW_CAP: (\d+)$", template, re.M).group(1))
 setup = open(SETUP, encoding="utf-8").read()
 check("doc-section-exists", HEADING in setup, True)
 section = setup[setup.find(HEADING):]

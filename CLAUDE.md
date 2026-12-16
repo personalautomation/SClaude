@@ -393,6 +393,9 @@ breaks the other silently — grep before you edit:
   contract is written out for products in `docs/setup.md` ("What sclaude reads
   from your review workflow") and shown by `sclaude/templates/claude-code-review.yml`;
   `tests/review-contract.py` fails when a coupled string is missing from either.
+  The workflow's `REVIEW_CAP` is `LOCAL_REVIEW_CAP` in `local_review.sh`, the
+  cap of the skill's recipe for the model and level both run at; the same
+  test fails when they differ.
 
   <!-- Changed by Claude on 2026-11-20 at the user's request: other products
   need to know what their review workflow has to write for sclaude. -->

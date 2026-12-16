@@ -66,10 +66,10 @@ for kind in pr_context.MINOR_KINDS:
     check("doc-names-minor-%s" % kind, line in section, True)
     check("minor-%s-read" % kind, pr_context.minor_of(line + "\n\n**finding**"), kind)
 
-# Without these the skill leaves nits and pre-existing bugs out of what it
-# hands back: the marks above would never be written. The doc names each
-# flag for a product's own workflow.
-for flag in ("--include-nits", "--include-pre-existing"):
+# Without these the skill stops at its own cap and leaves nits and
+# pre-existing bugs out of what it hands back: the marks above would never be
+# written. The doc names each flag for a product's own workflow.
+for flag in ("--max-findings all", "--include-nits", "--include-pre-existing"):
     check("template-asks-%s" % flag.strip("-"), flag in template, True)
     check("doc-names-%s" % flag.strip("-"), flag in " ".join(section.split()), True)
 

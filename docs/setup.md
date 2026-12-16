@@ -143,7 +143,9 @@ open work like any other; the mark tells step 4's session how much it weighs.
 A workflow that marks nothing has every finding treated as important.
 The template asks `/code-review` for them with `--include-nits
 --include-pre-existing`: without the two flags the skill leaves its nits and
-pre-existing bugs out of what it hands back, and they are never posted.
+pre-existing bugs out of what it hands back, and they are never posted. It
+asks for every finding with `--max-findings all` too, so one run posts the
+whole list rather than the skill's first eight.
 
 **The job log.** Keep the action's full output in the log (`show_full_output:
 true`). sclaude reads it to tell why a review did not run: Claude's usage limit

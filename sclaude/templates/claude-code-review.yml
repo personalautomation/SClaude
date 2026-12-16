@@ -774,7 +774,7 @@ jobs:
                say that this is why. Invoke the `code-review` skill with the
                Skill tool, with these arguments on one line:
 
-                   ${{ env.REVIEW_EFFORT }} --include-nits --include-pre-existing ${{ env.PR_NUMBER }} <scope>
+                   ${{ env.REVIEW_EFFORT }} --max-findings all --include-nits --include-pre-existing ${{ env.PR_NUMBER }} <scope>
 
                where `<scope>` is plain words saying: review `git diff
                <base_sha>..<head_sha>` (or, when `base_sha` is null, the whole
@@ -1153,8 +1153,9 @@ jobs:
           # and the commit is not marked reviewed: the next run reads the range
           # again and posts them as threads, where they can be closed.
           #
-          # A review that reported REVIEW_CAP findings may have dropped more —
-          # see the run step. Its commit is left unmarked for the same reason,
+          # A review that reported exactly REVIEW_CAP findings may have run
+          # where --max-findings all was not taken and dropped more — see the
+          # run step; more than REVIEW_CAP is a whole list. Its commit is left unmarked for the same reason,
           # so the next run reads the range again for the next batch.
           #
           # A review that returned its structured output without `complete:
@@ -1181,7 +1182,7 @@ jobs:
           [ "$full" = true ] || full=false
           [ "$unthreaded" -gt 0 ] && REVIEWED=false
           capped=false
-          [ "$found" -ge "$REVIEW_CAP" ] && { capped=true; REVIEWED=false; }
+          [ "$found" -eq "$REVIEW_CAP" ] && { capped=true; REVIEWED=false; }
           data=$(gh api graphql --paginate --slurp -f query="$FINDINGS_QUERY" \
                    -F owner='${{ github.repository_owner }}' \
                    -F name='${{ github.event.repository.name }}' \

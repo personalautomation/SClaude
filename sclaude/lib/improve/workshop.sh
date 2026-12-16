@@ -851,7 +851,7 @@ workshop_renew() {
     "${G[@]}" cherry-pick --abort >/dev/null 2>&1
     "${G[@]}" switch -q "$branch" >/dev/null 2>&1
     "${G[@]}" branch -q -D "$new" >/dev/null 2>&1
-    WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry $( [[ "$upstream" == refs/remotes/* ]] && echo "${upstream#refs/remotes/}" || echo "<the pull request's last head, ${upstream:0:12}>") HEAD${limit:+ ${limit:0:12}})"
+    WORKSHOP_WHY="its pull request is ${state%% *}, and its newer commits do not go onto sclaude's main cleanly; the session can rebase them there (git cherry ${upstream#refs/remotes/} HEAD${limit:+ ${limit:0:12}})"
     return 1
   done
   # The record follows: the fresh start, the branch, and a ready mark moved

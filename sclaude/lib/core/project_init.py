@@ -115,8 +115,11 @@ def unit_script(have, name):
         return False
     if name != "test":
         return True
-    # A browser runner in the plain `test` is the e2e suite under that name.
-    if re.search(r"(^|&&|\|\||;)\s*(npx\s+|pnpm\s+(exec\s+)?|yarn\s+)?(playwright|cypress)\b", body):
+    # A browser runner named anywhere in the plain `test`: most likely the e2e
+    # suite under that name, whatever wraps it. One only named among a unit
+    # runner's options is passed over too — the safe side: a unit part the
+    # person adds to the proposal, rather than the browser suite run twice.
+    if re.search(r"\b(playwright|cypress)\b", body):
         return False
     e2e = dict(KNOWN_PARTS)["e2e"]
     for other in e2e:

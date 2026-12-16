@@ -24,7 +24,7 @@ How to start using SClaude, in 7 minutes: one real feature from an empty machine
 
 The deck shows how SClaude works. This guide shows how to start using it, from an empty computer to a feature in production. We wrote it for someone who has never opened a Linux terminal. If you have, skim the boxes and run the commands.
 
-Every step says first why we do it. Then it gives the command, and then how to see that the command worked. Every few steps a short video shows the real terminal. Nothing in the videos was staged. We recorded them on a fresh Ubuntu 24.04 machine with a made-up user, `alex`, and a made-up product, [Pocket Expenses](https://github.com/sclaude-demo/sclaude-demo-expenses). Under WSL on Windows the commands and the answers are the same.
+Every step says first why we do it. Then it gives the command, and then how to see that the command worked. Every few steps a short video shows the real terminal. Nothing in the videos was staged. We recorded them on a fresh Ubuntu 24.04 machine with a made-up user, `alex`, and a made-up product, Pocket Expenses. Under WSL on Windows the commands and the answers are the same.
 
 You need about an hour, and three accounts:
 
@@ -670,7 +670,7 @@ Ours was useful and not flattering:
 - **SClaude:** seven gaps, each with its file and function, such as a push that failed when its branch had moved on GitHub.
 - **Settings:** `qa both` (step 16).
 
-The report is not the end. The session stays open and asks what to act on. Answer it in plain words. We asked for three things: record the demo again, file the missed findings as the next issue, and fix SClaude. Digging in, the session corrected its own report: the review had not dropped the findings. SClaude had asked the review for important findings only. It fixed that and the push, tested and reviewed the change, and sent it as [a second pull request](https://github.com/personalautomation/SClaude/pull/25). The missed findings became [issue #3](https://github.com/sclaude-demo/sclaude-demo-expenses/issues/3), the next feature.
+The report is not the end. The session stays open and asks what to act on. Answer it in plain words. We asked for three things: record the demo again, file the missed findings as the next issue, and fix SClaude. Digging in, the session corrected its own report: the review had not dropped the findings. SClaude had asked the review for important findings only. It fixed that and the push, tested and reviewed the change, and sent it as [a second pull request](https://github.com/personalautomation/SClaude/pull/25). The missed findings became issue #3, the next feature.
 
 Acting on the retrospective: the plan, the demo recorded again, the issue filed, the fix to SClaude sent, and the clean-up. Sped up ×4.
 

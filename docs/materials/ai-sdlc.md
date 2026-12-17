@@ -108,7 +108,7 @@ The [13-week adoption plan](https://sclaude.dev/materials/adoption-plan.html) la
 
 ## What changes once it runs
 
-Two things surprise teams once the cycle runs end to end. The first is cost: agents re-read their context on every turn, so the bill depends less on the tasks than on habits such as a fresh session per step and the right model for each; [cutting token costs](https://sclaude.dev/materials/cutting-agent-token-costs.html) lists six. The second is time: with every step gated on evidence, an agent no longer needs someone beside it, and work can go on overnight or through a backlog, accepted in the morning from a recorded demo. Unattended agent work covers what an agent may decide alone and what must wait.
+Two things surprise teams once the cycle runs end to end. The first is cost: agents re-read their context on every turn, so the bill depends less on the tasks than on habits such as a fresh session per step and the right model for each; [cutting token costs](https://sclaude.dev/materials/cutting-agent-token-costs.html) lists six. The second is time: with every step gated on evidence, an agent no longer needs someone beside it, and work can go on overnight or through a backlog, accepted in the morning from a recorded demo. [Unattended agent work](https://sclaude.dev/materials/unattended-agent-work.html) covers what an agent may decide alone and what must wait.
 
 ## Questions
 

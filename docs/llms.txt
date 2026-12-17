@@ -40,6 +40,7 @@
 - [Agent hooks as guardrails: refusing at the moment of action](https://sclaude.dev/materials/hooks-as-guardrails.html): Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.
 - [Cutting coding-agent token costs: six habits that compound](https://sclaude.dev/materials/cutting-agent-token-costs.html): Where a coding agent's token bill comes from, and six habits that cut it: a warm cache, fresh sessions, the right model, scripts and lean context.
 - [How to protect secrets from AI coding agents: five maturity levels](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html): Is AI coding safe for your company? Where an AI agent finds your tokens, why the usual advice is not enough, and five levels of keeping keys away from it.
+- [Unattended agent work: nights, backlogs and demos you watch later](https://sclaude.dev/materials/unattended-agent-work.html): How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.
 
 ## Metrics
 

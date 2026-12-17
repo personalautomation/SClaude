@@ -28,7 +28,7 @@ Claude Code already has a part for almost every step of the cycle. Most teams us
 | Test | The agent runs the suite | Tests written with the code, run before the step may end. [AI test generation](https://sclaude.dev/materials/ai-test-generation.html) covers what to ask for and what to distrust. |
 | Guardrails | [Hooks](https://sclaude.dev/materials/hooks-as-guardrails.html), permissions in `settings.json` | A hook runs before an action and can refuse it; permissions allow and deny tools and commands. A rule in a hook holds where a rule in a prompt is only advice. |
 | Review | A review skill, the GitHub Action | A fresh session reads the change and posts findings, on the developer's machine or on every pull request in CI. [AI code review](https://sclaude.dev/materials/ai-code-review.html) explains the setup. |
-| Automation | Headless mode (`claude -p`) | Claude Code run from a script or a pipeline, with no one at the keyboard — also at night, on a backlog. |
+| Automation | Headless mode (`claude -p`) | Claude Code run from a script or a pipeline, with no one at the keyboard — also [at night, on a backlog](https://sclaude.dev/materials/unattended-agent-work.html). |
 | Models and cost | Model choice, an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) | Which model does which step, and where the traffic goes. [Six habits that cut token costs](https://sclaude.dev/materials/cutting-agent-token-costs.html) add up over a cycle. |
 | Learning | CLAUDE.md, skills, hooks again | A mistake made twice becomes a rule, a skill or a check that the next session starts with. |
 

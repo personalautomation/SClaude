@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sclaude.dev/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://sclaude.dev/roadmap.html</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-16</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://sclaude.dev/materials.html</loc><lastmod>2026-12-17</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sclaude.dev/materials/a-harness-needs-a-manager.html</loc><lastmod>2026-11-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/adoption-plan.html</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/agentic-development.html</loc><lastmod>2026-09-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -32,6 +32,7 @@
   <url><loc>https://sclaude.dev/materials/sclaude-is-public.html</loc><lastmod>2026-11-09</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/spec-driven-development.html</loc><lastmod>2026-09-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/transformation-without-a-program.html</loc><lastmod>2026-05-19</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sclaude.dev/materials/unattended-agent-work.html</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/materials/vibe-coding-story.html</loc><lastmod>2026-10-30</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sclaude.dev/glossary.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://sclaude.dev/tools/pilot-baseline.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>

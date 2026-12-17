@@ -92,11 +92,54 @@ The map by file. Width is the code, file by file; each row down is a round, with
 
 This feature: about nine hours of development and 2,300 new lines, then fourteen review rounds for $23.55, 52 threads fixed, 3 declined, about +550 / −240 lines written by the review itself, and five times a person stepped in. Most of the depth is in the first three files — one setting, its watcher and their test — and most other files were settled in the first rounds. That is where a person should look, not at the round count.
 
+**How to read the map by file, and what to watch for**
+
+Read it from top to bottom, like time.
+
+- **The block on top is the development**, before the review. Each file's column is as wide as the code written in it (on a square-root scale, so a big file does not hide the small ones). Pale columns are files the review never touched.
+- **Each row below is a round.** On the left: how long it took, where it ran, how many findings it posted and what it cost. A ✋ means the person stepped in during that round.
+- **A shape that hangs down is an icicle**: the lines a round changed in one place. A shape hangs under the fix whose lines it rewrote. So an icicle that grows over several rows is a fix, then a fix of that fix, and so on.
+- **Why icicles.** A review that works converges: each round finds less in the same place, so the shape narrows as it goes down. That narrowing is the main thing to look at.
+- **Colour is how each finding ended**: fixed, declined (left as it is, with a reason), yours (handed to the person), undoes a fix (a reversal), still open, or no thread (code the fix session changed when no finding asked for it). Hatching means the change was matched to its finding only because the two sit close in the file.
+- **Tone is depth.** The darker the shape, the more earlier rounds had already rewritten the same lines. A dark shape is the review fixing its own fixes.
+- **The shape's outline is how far it was checked.** A dashed outline: no round has opened that file since the fix. A thin stem: it was read and found clean, and the chain waits to close. A point at the bottom: done, the chain is closed. ✕: the file was removed. A purple mark: a round read this place, passed it, and a later round still found a problem there.
+- **Short lines under a file are "nothing found"**: thick green, the round read the whole file; thin blue, it read only the last fixes; dashed yellow, it looked at a part.
+- **The icicle behind the round names sums the whole pull request.** Left of its dotted axis is the development's code each round touched; right of it is code that earlier rounds had written. The black line is each round's added minus deleted lines: right, the code grew; left, it shrank.
+
+**What to watch for.**
+
+- **An icicle that does not narrow**: one that keeps its width, or gets wider, as it goes down is a review going in circles in that spot. That place needs a decision from a person, not another round. A dark tone says the same: the review keeps rewriting its own fixes.
+- **Red (undoes a fix)**: two rounds disagree. Choose one answer and write it down.
+- **Purple marks**: a round said "fine" and was wrong. If you see many, do not trust a single clean round.
+- **Dashed outlines in the last rounds**: a fix that nobody has read yet. The review is not done, even if it found nothing.
+- **The right side of the summed icicle growing**: the review spends its rounds on its own code, not on yours.
+- **Rounds that only touch manuals or comments**: there will always be a better sentence. This is a signal to stop.
+
 ![The review map by thread: each row a place in the code, each column a round, with lines showing which finding grew from which fix](https://sclaude.dev/media/notes/review-map-by-thread.png)
 
 The same idea by thread, on another feature. A short line that ends is a problem solved; a long line through ten rounds is the review circling one place; dotted links show a decision citing an earlier one.
 
 Here most code chains closed in a few rounds, and a couple ran long and are worth a person's look. The two manuals ran through almost every round, each finding a little less to say: documentation absorbs review rounds without end, because there is always a better sentence. Our takeaway: manuals go into the last review block, and a round that only rewords them is a signal to stop.
+
+**How to read the map by thread, and what to watch for**
+
+Read it from left to right.
+
+- **Each column is a round**, with its time, the number of findings and the cost at the top.
+- **Each line is a finding**, coloured by how it ended. It starts at the fix where it was found (or at the pull request on the far left) and ends at its own fix. Its thickness is everything that grew from it, like a branch with its twigs.
+- **A circle is a fix**, as large as the lines it changed: green for added lines, red for removed ones. The number over a circle is how many findings and changes grew from it.
+- **The end of a line** says where it stands: ✓, a later round read it and found nothing new; a bar, declined or left to the person, nothing changed; ⋯, no round has read it again yet.
+- **Dotted arcs** connect a finding to an earlier one it repeats. A purple tick means a round passed a problem that a later round found.
+
+**What to watch for.**
+
+- **Long thick lines that run through many rounds**: the review circles one place. That place needs a decision from a person, not another round.
+- **Red lines (undoes a fix)**: two rounds disagree. Choose one answer and write it down.
+- **Many dotted arcs**: the review raises again what was already decided. It does not read your earlier answers.
+- **Purple ticks**: a round said "fine" and was wrong. If you see many, do not trust a single clean round.
+- **⋯ at the ends in the last rounds**: fixes nobody has read again yet. The review is not done, even if it found nothing.
+
+**How I read both maps.** I do not count rounds. First I look at the shape of the whole map: do the icicles narrow as they go down, and is most of it short and closed early, with a few long tails? That is a normal, healthy review. Then I find the two or three deepest places and read what the findings there were about. If they are real bugs, I let the review go on. If they are wording, guards for cases no user will meet, or a back-and-forth between two options, I decide the question myself and stop the loop there. Last, I check the latest rounds: every chain closed, nothing left unread (no dashed outline, no ⋯), and the rounds getting cheaper. When all three hold, the review is done.
 
 ## The recipes, in one list
 

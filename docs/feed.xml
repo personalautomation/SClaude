@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-16T00:00:00Z</updated>
+  <updated>2026-12-17T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>Unattended agent work: nights, backlogs and demos you watch later</title>
+    <link href="https://sclaude.dev/materials/unattended-agent-work.html"/>
+    <id>https://sclaude.dev/materials/unattended-agent-work.html</id>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <summary>How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.</summary>
+    <category term="Practices"/>
+  </entry>
   <entry>
     <title>AI SDLC in practice: a step-by-step start</title>
     <link href="https://sclaude.dev/materials/sclaude-in-depth.html"/>
@@ -237,13 +245,5 @@
     <updated>2026-09-11T00:00:00Z</updated>
     <summary>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</summary>
     <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>A transformation without a transformation program</title>
-    <link href="https://sclaude.dev/materials/transformation-without-a-program.html"/>
-    <id>https://sclaude.dev/materials/transformation-without-a-program.html</id>
-    <updated>2026-05-19T00:00:00Z</updated>
-    <summary>An AI transformation in a real company, before and after: fewer meetings, owned estimates, one workflow, CI/CD and a clear AI policy, and what it took.</summary>
-    <category term="Notes"/>
   </entry>
 </feed>

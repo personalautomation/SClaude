@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unattended agent work: nights, backlogs, demos — SClaude</title>
+<meta name="description" content="How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.">
+<meta property="og:title" content="Unattended agent work: nights, backlogs and demos you watch later">
+<meta property="og:description" content="How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.">
+<meta property="og:image" content="https://sclaude.dev/media/og/unattended-agent-work.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/unattended-agent-work.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/unattended-agent-work.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/materials/unattended-agent-work.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="unattended-agent-work.md">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Unattended agent work: nights, backlogs and demos you watch later", "description": "How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.", "url": "https://sclaude.dev/materials/unattended-agent-work.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/unattended-agent-work.jpg", "dateModified": "2026-12-17", "datePublished": "2026-12-17", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Unattended agent work", "item": "https://sclaude.dev/materials/unattended-agent-work.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it safe to let an agent work overnight?", "acceptedAnswer": {"@type": "Answer", "text": "As safe as the boundaries around it. With the irreversible actions refused by the environment, a separate working copy and database per task, and every decision logged, the worst case is work to throw away in the morning, not damage."}}, {"@type": "Question", "name": "What if the agent decides wrongly at night?", "acceptedAnswer": {"@type": "Answer", "text": "Each decision is logged with what it replaced and how to undo it, and the irreversible steps were left for you. You undo the decision and the work built on it, and the log shows where a rule or instruction should change."}}, {"@type": "Question", "name": "Why a video rather than tests?", "acceptedAnswer": {"@type": "Answer", "text": "Tests check what someone thought to test. A demo shows the feature as a user meets it, including what nobody wrote a test for. The two work together: tests gate the change, the demo helps a person accept it."}}, {"@type": "Question", "name": "Does unattended work need a special agent?", "acceptedAnswer": {"@type": "Answer", "text": "No. It needs a process around the agent: a list of what it may decide, refusals for what it may not, a log, and checks that decide on evidence. Those can wrap any coding agent."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=a75921de">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Practices</p>
+<h1>Unattended agent work: nights, backlogs and demos you watch later</h1>
+<p class="lede">An agent that stops at every question works only as long as someone sits beside it. Leave it overnight and it waits at the first one. This piece is about the opposite: what an agent may settle by itself, what must still wait for a person, how to hand it a whole backlog, and how to check its work in the morning without replaying the night.</p>
+<p class="meta"><span>8 min read</span><span>17 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#why-agents-stop">Why agents stop</a></li><li><a href="#what-an-agent-may-decide-alone">What an agent may decide alone</a></li><li><a href="#handing-over-a-backlog">Handing over a backlog</a></li><li><a href="#a-demo-instead-of-watching">A demo instead of watching</a></li><li><a href="#starting-small">Starting small</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="why-agents-stop">Why agents stop</h2>
+<p>A coding agent stops for three reasons: it needs a decision, it needs a permission, or it has finished a piece and asks whether to go on. During the day each stop costs a minute. At night or in a meeting, each one costs hours, and the most common is the cheapest to answer: "another round?", "this read-only command?", "go on to the next item?".</p>
+<p>Unattended work is not about making agents bolder. It is about sorting the stops in advance: which ones the agent may answer as it would have recommended, and which ones must wait however long it takes.</p>
+
+<h2 id="what-an-agent-may-decide-alone">What an agent may decide alone</h2>
+<p>A useful line: the agent decides what it would have recommended anyway, where the choice is easy to undo. Another review round, the next item in a list, a retry after a flaky test, the obvious option of a question it would have asked. It does not decide what needs a person's word by day: pushing, merging, deploying, deleting what is not its own, writing to other people, spending money. Such a step is left ready, with the command that does it.</p>
+<p>Two rules make this safe to read in the morning:</p>
+<ul>
+  <li><strong>Every decision is logged as it is taken</strong>, with what it was instead of and how to undo it. The morning starts with that list, not with a transcript.</li>
+  <li><strong>The forbidden actions are refused by the environment</strong>, not just by the instructions. A night mode written only in a prompt is a promise; with <a href="hooks-as-guardrails.html">hooks</a> refusing the merge and the push, it is a rule.</li>
+</ul>
+
+<h2 id="handing-over-a-backlog">Handing over a backlog</h2>
+<p>One feature overnight is a start. A queue of them is where unattended work pays. The hard part is the order: an issue blocked by another must wait for it, an epic gives way to its sub-issues, and some issues build on others without saying so. Links between issues settle most of the order; a short agent session can propose the rest, with a reason beside each, for a person to look at once before the queue starts.</p>
+<p>Each item then goes through the whole cycle, plan to production, and the next starts from the new main branch, so it builds on what the last one merged. The gates that would ask a person answer themselves on the word given once at the start; the checks that decide on evidence, such as tests and review, still decide. What the queue cannot settle, such as a test that stays red after its fixes, waits for a person and does not block the night by spinning.</p>
+
+<h2 id="a-demo-instead-of-watching">A demo instead of watching</h2>
+<p>Work done at night still has to be accepted by day, and reading a diff is a poor way to accept behaviour. A better one: the agent records a demo of each feature working, the way its users would see it. It reads what the change does, picks a few scenarios, and drives a browser through them, with captions saying what each step shows and why it matters. The video goes to the issue for whoever accepts the work.</p>
+<p>A demo turns a morning of reading into minutes of watching, and its value is in what it exposes: a button that does nothing, a page that was never wired, a case the spec named and the code skipped. A link to a moment in the video makes a remark precise: "at 0:42, this total is wrong" is a remark the next session can act on.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Night mode lets every session on the laptop settle its own small questions by the option it would have recommended, keeps going where it would have asked whether to, and logs each decision with how to undo it; the first message in the morning gets the summary. It still cannot merge, push to main or ship. Auto mode takes the open issues one after another, ordered by their links, through the whole cycle on your word given once, and can be stopped after the feature at work. Step 2 records a demo of each feature with Playwright, its captions read aloud, if you want, by a voice model on the laptop, and sends it to the issue and to your Telegram; questions go to the phone as well as the terminal, and the first answer counts.</p></aside>
+
+<h2 id="starting-small">Starting small</h2>
+<ol class="steps">
+  <li><b>Write down the forbidden list</b><span>Push, merge, deploy, delete, message people, spend. Make the environment refuse them before any night run.</span></li>
+  <li><b>Run one task overnight</b><span>A small, well-specified one. In the morning, read the decision log before the code: were the decisions the ones you would have taken?</span></li>
+  <li><b>Add the demo</b><span>Accept the night's work by watching it. Note what the demo showed that the diff did not.</span></li>
+  <li><b>Then a queue</b><span>Three linked issues, ordered once by you. Stop after the first if the decisions look wrong.</span></li>
+</ol>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>Is it safe to let an agent work overnight?</summary><p>As safe as the boundaries around it. With the irreversible actions refused by the environment, a separate working copy and database per task, and every decision logged, the worst case is work to throw away in the morning, not damage.</p></details>
+<details class="faq"><summary>What if the agent decides wrongly at night?</summary><p>Each decision is logged with what it replaced and how to undo it, and the irreversible steps were left for you. You undo the decision and the work built on it, and the log shows where a rule or instruction should change.</p></details>
+<details class="faq"><summary>Why a video rather than tests?</summary><p>Tests check what someone thought to test. A demo shows the feature as a user meets it, including what nobody wrote a test for. The two work together: tests gate the change, the demo helps a person accept it.</p></details>
+<details class="faq"><summary>Does unattended work need a special agent?</summary><p>No. It needs a process around the agent: a list of what it may decide, refusals for what it may not, a log, and checks that decide on evidence. Those can wrap any coding agent.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="ai-development-process-bpmn.html"><small>Approach · 13 min read · 3 animations · interactive map · config emulator · <time datetime="2026-12-14">14 Dec 2026</time></small><h3><i class="star" role="img" aria-label="Recommended" title="Recommended">★</i> The process, step by step</h3><p>The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.</p></a><a class="mcard" href="hooks-as-guardrails.html"><small>Practices · 9 min read · <time datetime="2026-12-10">10 Dec 2026</time></small><h3>Hooks as guardrails</h3><p>Why a rule in a prompt is a wish and a hook is a rule: contain, curate, control, what to refuse, and how guardrails loosen by evidence.</p></a><a class="mcard" href="laptop-to-phone.html"><small>Decks · 20 slides · <time datetime="2026-10-22">22 Oct 2026</time></small><h3>Laptop to phone</h3><p>A deck on the stack for an MVP: four managed services instead of an ops team, three features at once, and the whole cycle driven from a phone.</p></a><a class="mcard" href="ai-sdlc.html"><small>Approach · 11 min read · <time datetime="2026-12-07">7 Dec 2026</time></small><h3>AI SDLC</h3><p>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</p></a></div></div>
+</div>
+</main>
+</div>
+<script src="../sections.js" defer></script>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=58e3ab8a" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

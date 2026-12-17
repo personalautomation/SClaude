@@ -96,15 +96,16 @@ This feature: about nine hours of development and 2,300 new lines, then fourteen
 
 Read it from top to bottom, like time.
 
-- **The block on top is the development**, before the review. Each file's column is as wide as the code written in it (on a square-root scale, so a big file does not hide the small ones). Pale columns are files the review never touched.
-- **Each row below is a round.** On the left: how long it took, where it ran, how many findings it posted and what it cost. A ✋ means the person stepped in during that round.
-- **A shape that hangs down is an icicle**: the lines a round changed in one place. A shape hangs under the fix whose lines it rewrote. So an icicle that grows over several rows is a fix, then a fix of that fix, and so on.
+- **The beige block on top is the development**, before the review. Each file's column is as wide as the code written in it (on a square-root scale, so a big file does not hide the small ones). Pale, empty columns are files the review never touched.
+- **Each row below is a round.** On the left: how long it took, where it ran, how many findings it posted and what it cost. An orange ✋ means the person stepped in during that round.
+- **A shape that hangs down is an icicle**: the lines a round changed in one place. A shape hangs under the fix whose lines it rewrote. So an icicle that grows over several rows is a fix, then a fix of that fix, and so on. The dark dots on it are the review's threads, where a finding was posted.
 - **Why icicles.** A review that works converges: each round finds less in the same place, so the shape narrows as it goes down. That narrowing is the main thing to look at.
-- **Colour is how each finding ended**: fixed, declined (left as it is, with a reason), yours (handed to the person), undoes a fix (a reversal), still open, or no thread (code the fix session changed when no finding asked for it). Hatching means the change was matched to its finding only because the two sit close in the file.
-- **Tone is depth.** The darker the shape, the more earlier rounds had already rewritten the same lines. A dark shape is the review fixing its own fixes.
-- **The shape's outline is how far it was checked.** A dashed outline: no round has opened that file since the fix. A thin stem: it was read and found clean, and the chain waits to close. A point at the bottom: done, the chain is closed. ✕: the file was removed. A purple mark: a round read this place, passed it, and a later round still found a problem there.
+- **Colour is how each finding ended**: fixed, declined (left as it is, with a reason), yours (handed to the person), undoes a fix (a reversal), still open, no thread (code the fix session changed when no finding asked for it), moved (code carried from one file to another). A paler shape with a dashed edge was matched to its finding only because the two sit close in the file.
+- **Hatching is the kind of file**: / tests, \ database migrations, — docs and config, dots comments only. A solid fill is ordinary code.
+- **Tone is depth**:  the darker the shape, the more earlier rounds had already rewritten the same lines (none, one, two, three or more). A dark shape is the review fixing its own fixes.
+- **The shape's outline is how far it was checked.** A dashed outline, faintly filled: no round has opened that file since the fix. A thin stem: it was read and found clean, and the chain waits to close. ▼ A point at the bottom: done, the chain is closed. ✕: the file was removed. A purple mark: a round read this place, passed it, and a later round still found a problem there.
 - **Short lines under a file are "nothing found"**: thick green, the round read the whole file; thin blue, it read only the last fixes; dashed yellow, it looked at a part.
-- **The icicle behind the round names sums the whole pull request.** Left of its dotted axis is the development's code each round touched; right of it is code that earlier rounds had written. The black line is each round's added minus deleted lines: right, the code grew; left, it shrank.
+- **The icicle behind the round names sums the whole pull request.** Left of its dotted axis is the development's code each round touched; right of it is code that earlier rounds had written. The dark zigzag line is each round's added minus deleted lines: to the right, the code grew; to the left, it shrank.
 
 **What to watch for.**
 
@@ -113,7 +114,7 @@ Read it from top to bottom, like time.
 - **Purple marks**: a round said "fine" and was wrong. If you see many, do not trust a single clean round.
 - **Dashed outlines in the last rounds**: a fix that nobody has read yet. The review is not done, even if it found nothing.
 - **The right side of the summed icicle growing**: the review spends its rounds on its own code, not on yours.
-- **Rounds that only touch manuals or comments**: there will always be a better sentence. This is a signal to stop.
+- **Rounds that only touch manuals or comments** (shapes hatched with — or dots): there will always be a better sentence. This is a signal to stop.
 
 ![The review map by thread: each row a place in the code, each column a round, with lines showing which finding grew from which fix](https://sclaude.dev/media/notes/review-map-by-thread.png)
 
@@ -125,11 +126,11 @@ Here most code chains closed in a few rounds, and a couple ran long and are wort
 
 Read it from left to right.
 
-- **Each column is a round**, with its time, the number of findings and the cost at the top.
-- **Each line is a finding**, coloured by how it ended. It starts at the fix where it was found (or at the pull request on the far left) and ends at its own fix. Its thickness is everything that grew from it, like a branch with its twigs.
-- **A circle is a fix**, as large as the lines it changed: green for added lines, red for removed ones. The number over a circle is how many findings and changes grew from it.
-- **The end of a line** says where it stands: ✓, a later round read it and found nothing new; a bar, declined or left to the person, nothing changed; ⋯, no round has read it again yet.
-- **Dotted arcs** connect a finding to an earlier one it repeats. A purple tick means a round passed a problem that a later round found.
+- **Each column is a round**, with its time, the number of findings (🐛) and the cost at the top. The ✨ column with a yellow band is the polish round.
+- **Each line is a finding**, coloured by how it ended: fixed, declined, yours, undoes a fix, open; a grey line is a change no finding asked for. It starts at the fix where it was found (or at the pull request on the far left) and ends at its own fix. Its thickness is everything that grew from it, like a branch with its twigs.
+- **A circle is a fix**, as large as the lines it changed: green for added lines, red for removed ones. The number over a circle is how many findings and changes grew from it. The darker start of a line, just out of a circle, is the share of important findings in that branch.
+- **The end of a line** says where it stands: ✓ after a dotted line, a later round read it and found nothing new; ┃ a bar, declined or left to the person, nothing changed; ⋯, no round has read it again yet. An orange ✋ is where the person stepped in.
+- **Dotted arcs** connect a finding to an earlier one it repeats. A purple tick before a circle means a round passed a problem that a later round found.
 
 **What to watch for.**
 

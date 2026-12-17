@@ -484,3 +484,9 @@ body.road .phero .phero-row .lede{grid-column:1;grid-row:1;margin-bottom:0}
 .emu-tip b{display:block;margin-bottom:3px}
 @media (min-width:1240px){.prose .emu{margin-right:-104px}}
 @media (max-width:600px){.emu{padding:12px}.emu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.emu .emu-preset{padding:6px 11px}}
+.prose .sw{display:inline-block;width:.8em;height:.8em;border-radius:3px;background:var(--c);vertical-align:-.08em;margin:0 .3em 0 .1em}
+.prose .sw.ln{width:1.3em;height:2px;border-radius:1px;vertical-align:.3em}
+.prose .sw.ln.thick{height:4px;vertical-align:.25em}
+.prose .sw.ln.dash{height:0;background:none;border-top:2px dashed var(--c)}
+.prose .sw.out{background:color-mix(in oklch,var(--c) 15%,transparent);border:1.5px dashed var(--c)}
+.prose .sw.tick{width:3px;height:1em;border-radius:1px;vertical-align:-.15em}

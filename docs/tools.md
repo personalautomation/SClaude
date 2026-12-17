@@ -232,6 +232,13 @@ Your first message in the morning gets the summary: the result, the decisions
 taken for you, what waits for you, what was set aside. `/isleep report` writes
 the summary without ending the night, `/isleep off` ends it.
 
+On a Windows laptop (WSL) the night also puts the machine to sleep once
+everything on it waits for you: every Claude session has ended its turn, no
+command runs in the background, and every sclaude run waits on a session or
+on a question to you, on the phone or in its terminal. One session waiting while another works, or sclaude at
+work between two sessions, keeps it on. `/isleep awake` keeps the machine on
+all night.
+
 In a project sclaude runs, its `[g]` "go on by itself" is on while a night
 over every session is (not an `/isleep here` one), under `sleep_mode: auto`
 (the default): step 4's review rounds go on without asking, and in the

@@ -47,7 +47,12 @@ def env_for(state, pid=None, env=None):
     # a case that wants one names it.
     e = {k: v for k, v in os.environ.items()
          if k not in ("SCLAUDE_SESSION", "CLAUDE_CODE_SESSION_ID")}
-    e.update(ISLEEP_STATE=state, CLAUDE_PID=str(pid or person.pid), **(env or {}))
+    # Never the real sleep: a file stands for it, and a watcher a case starts
+    # waits an hour of quiet unless the case says less.
+    e.update({"ISLEEP_STATE": state, "CLAUDE_PID": str(pid or person.pid),
+              "ISLEEP_SUSPEND": 'echo slept >> "$ISLEEP_STATE/slept"',
+              "ISLEEP_SLEEP_TICK": "0.2", "ISLEEP_SLEEP_QUIET": "3600",
+              "ISLEEP_SCOPE": str(os.getpid()), **(env or {})})
     return e
 
 
@@ -461,6 +466,128 @@ try:
         check_true("limit: the night ended meanwhile, no wake", first.returncode == 0)
         check_true("limit: the waiter leaves no mark",
                    not os.listdir(os.path.join(state, "limit")))
+
+    # The machine's sleep: once everything under the bench waits, and only then.
+    with tempfile.TemporaryDirectory() as tmp:
+        state = os.path.join(tmp, "st")
+        bin_dir = os.path.join(tmp, "bin")
+        os.makedirs(bin_dir)
+        # Stand-ins named as night.py looks for them: a claude, which may run a
+        # command the way Claude Code does, and a sclaude.
+        with open(os.path.join(bin_dir, "claude"), "w") as f:
+            f.write('if [ "$1" = cmd ]; then bash -c "sleep 300; :" __CLAUDE_CC_COMMAND_TEXT; '
+                    'else sleep 300; fi\n')
+        with open(os.path.join(bin_dir, "sclaude"), "w") as f:
+            f.write('if [ "$1" = read ]; then read -r x; else sleep 300; fi\n')
+        made = []
+
+        def spawn(name, *args, env=None):
+            # stdin a pipe kept open: a `read` waits on it as on a terminal.
+            p = subprocess.Popen(["bash", os.path.join(bin_dir, name), *args],
+                                 env=dict(os.environ, **(env or {})), start_new_session=True,
+                                 stdin=subprocess.PIPE)
+            made.append(p)
+            time.sleep(0.3)
+            return p
+
+        def why(**env):
+            p = subprocess.run([sys.executable, NIGHT, "sleep-check"], text=True,
+                               capture_output=True, env=env_for(state, env={"ISLEEP_YOUNG": "0", **env}))
+            return p.stdout.strip()
+
+        def gone(p):
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+
+        MAY = "everything waits"
+        try:
+            hook(state, "prompt", "a", prompt="/isleep")
+            check_true("sleep is on by default", run(state, "status").get("sleep") is True)
+            check_true("the reminder says the machine sleeps",
+                       "put to sleep" in context(hook(state, "start", "z")))
+            check_true("nothing open: no sleep", "no session" in why())
+
+            c = spawn("claude")
+            check_true("a session idle at its prompt: may sleep", MAY in why())
+            hook(state, "tool", "a", pid=c.pid)
+            check_true("a session in its turn: no sleep", "in its turn" in why())
+            hook(state, "stop", "a", pid=c.pid)  # nudged: the turn goes on
+            check_true("a nudged session is still in its turn", "in its turn" in why())
+            hook(state, "stop", "a", pid=c.pid, stop_hook_active=True)
+            check_true("its turn ended: may sleep", MAY in why())
+
+            busy = spawn("claude", "cmd")
+            check_true("a command running under a session: no sleep", "runs a command" in why())
+            gone(busy)
+            head = spawn("claude", "-p")
+            check_true("a headless claude: no sleep", "headless" in why())
+            gone(head)
+
+            os.makedirs(os.path.join(state, "limit"), exist_ok=True)
+            with open(os.path.join(state, "limit", "a"), "w") as f:
+                f.write(str(c.pid))
+            check_true("a usage limit waited out: no sleep", "usage limit" in why())
+            os.remove(os.path.join(state, "limit", "a"))
+
+            ask_dir = os.path.join(tmp, "channel")
+            os.makedirs(os.path.join(ask_dir, "ask", "feat"))
+            s1 = spawn("sclaude", env={"ASK_DIR": ask_dir})
+            check_true("sclaude at work: no sleep", "sclaude is at work" in why())
+            check_true("sclaude just started is a short call",
+                       "short" in why(ISLEEP_YOUNG="3600"))
+            with open(os.path.join(ask_dir, "ask", "feat", "ask.json"), "w") as f:
+                json.dump({"pid": s1.pid}, f)
+            check_true("sclaude asking the person: may sleep", MAY in why())
+            gone(c)
+            check_true("only sclaude, asking: may sleep", MAY in why())
+            os.remove(os.path.join(ask_dir, "ask", "feat", "ask.json"))
+            check_true("only sclaude, not asking: no sleep", "sclaude is at work" in why())
+            c = spawn("claude", env={"SCLAUDE_RUN": f"{s1.pid}.123"})
+            check_true("sclaude waiting on its session: may sleep", MAY in why())
+            gone(s1)
+            gone(c)
+            s2 = spawn("sclaude", "read")
+            check_true("only sclaude, asking at its terminal alone: may sleep", MAY in why())
+            gone(s2)
+            c = spawn("claude")
+
+            # The watcher: started by a Stop that ends a turn, it sleeps the
+            # machine once all has waited long enough, and ends.
+            quick = {"ISLEEP_SLEEP_QUIET": "0.5", "ISLEEP_YOUNG": "0"}
+            watch_pid = os.path.join(state, "watch.pid")
+            check_true("a turn that ended started the watcher", os.path.exists(watch_pid))
+            subprocess.run(["bash", "-c", "c=$(cat ./watch.pid) && kill \"$c\"; i=0; "
+                            "while [ -e ./watch.pid ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"],
+                           cwd=state)
+            check_true("one watcher a machine: it cleans up after itself", not os.path.exists(watch_pid))
+            hook(state, "stop", "b", pid=c.pid, stop_hook_active=True, env=quick)
+            slept = os.path.join(state, "slept")
+            deadline = time.time() + 15
+            while not os.path.exists(slept) and time.time() < deadline:
+                time.sleep(0.2)
+            check_true("the watcher put the machine to sleep", os.path.exists(slept))
+            deadline = time.time() + 5
+            while os.path.exists(os.path.join(state, "watch.pid")) and time.time() < deadline:
+                time.sleep(0.2)
+            check_true("...and ended after the wake", not os.path.exists(os.path.join(state, "watch.pid")))
+            log = open(run(state, "status")["log"]).read()
+            check_true("the log says when it slept", "put to sleep" in log and "returned" in log)
+            check_true("once per quiet stretch", open(slept).read().count("slept") == 1)
+
+            hook(state, "prompt", "a", prompt="/isleep awake")
+            check_true("/isleep awake: no sleep", run(state, "status").get("sleep") is False)
+            hook(state, "stop", "b", pid=c.pid, stop_hook_active=True, env=quick)
+            time.sleep(0.5)
+            check_true("/isleep awake: no watcher", not os.path.exists(os.path.join(state, "watch.pid")))
+            check_true("/isleep awake: the reminder says nothing of sleep",
+                       "put to sleep" not in context(hook(state, "start", "y")))
+            run(state, "off")
+        finally:
+            for p in made:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
 
     # sclaude's [g] follows the night under sleep_mode: the real review_go_on,
     # project_sleep_mode and night.py active, end to end.

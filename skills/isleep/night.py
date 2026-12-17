@@ -15,6 +15,8 @@ machine and outlasts a compaction, a resume and a restart:
     sessions         ids of the sessions that ran /isleep
     reminded         session id -> its claude pid, for those told it is on
     blocks           Stop nudges spent, per session
+    sleep            the machine is put to sleep once everything waits;
+                     false with `/isleep awake`
 
   $ISLEEP_STATE/over.json    after the night: the sessions it was announced to
     tell             session id -> pid, still to be told it is over (at their
@@ -28,6 +30,8 @@ machine and outlasts a compaction, a resume and a restart:
                      for the person's first prompt, whenever it comes, to be
                      answered with the summary. The prompt hook reads it; a
                      new night begun first takes its log into `before`.
+  $ISLEEP_STATE/sessions/<claude pid>   a session's turn, busy or stopped,
+                     for the machine's sleep; watch.pid its watcher
   $ISLEEP_STATE/asleep.json  session id -> until: sessions told of a night
                      whose process was gone when it ended; one resumed later
                      is told it is over at its start. Only SessionStart
@@ -75,6 +79,10 @@ Commands, for the skill:
                          `sleep_mode: auto` (review_go_on in
                          sclaude/lib/review/local_review.sh)
   night.py off           end the night
+  night.py sleep-check   why the machine is not put to sleep now, or that it
+                         may be (see "the machine's sleep")
+  night.py watch         the watcher the Stop hook starts: puts a Windows host
+                         to sleep once everything on the machine waits
   night.py install FILE  register the hooks in a Claude settings file (install.sh)
 """
 import contextlib
@@ -224,7 +232,12 @@ def reminder(night):
         "entry with the repository and the time). A push, merge, deploy, "
         "deletion, message to others or spending still waits for the person: "
         "leave it ready and log it under Waiting for you. The night ends "
-        f"when the person writes in any session. The rules in full: {SKILL}.")
+        "when the person writes in any session. "
+        + ("Once every session and sclaude run on the machine waits for the "
+           "person, the machine is put to sleep by itself: end your turn when "
+           "only the person's word is left, rather than wait in it. "
+           if night.get("sleep", True) else "")
+        + f"The rules in full: {SKILL}.")
 
 
 def sections(log):
@@ -273,6 +286,12 @@ def start_night(args, sid):
     # `here` only keeps a night it starts to one session: narrowing a night
     # others were already told of would leave them told, and unguarded.
     night["all"] = night["all"] or "here" not in args
+    # The machine sleeps once all waits (watch), unless the latest /isleep
+    # said `awake`.
+    night["sleep"] = "awake" not in args
+    for rec in (sessions_dir().iterdir() if sessions_dir().is_dir() else []):
+        if not rec.name.isdigit() or not alive(int(rec.name)):
+            drop(rec)
     hours = HOURS
     for word in args:
         if word.endswith("h") and word[:-1].isdigit():
@@ -498,6 +517,229 @@ def limit_wait(data, sid):
                 pass
 
 
+# --- the machine's sleep ------------------------------------------------------
+#
+# A night with nothing left to do but wait for the person keeps a laptop on
+# till morning. So, unless the night was started with `awake`, the machine is
+# put to sleep once everything on it waits: every Claude session has ended its
+# turn, none has a command running in the background or a usage limit to wait
+# out, and every sclaude run waits either on a session or on a question to the
+# person. One session waiting while another could go on is no reason: the
+# check is over the whole machine. A machine with no session at all is not put
+# to sleep either, unless each sclaude run there visibly waits on a question:
+# sclaude between two steps runs no session and is still at work.
+#
+# It is a Windows host's sleep, from WSL; on any other machine nothing is done.
+# The Stop hook of a session that ends its turn starts the watcher, one per
+# machine, which looks every SLEEP_TICK seconds and puts the machine to sleep
+# once all has waited for SLEEP_QUIET seconds in a row; after the machine wakes
+# it ends, and only a session's next turn starts it again — the person who
+# opened the lid to read is not put back to sleep.
+#
+# How it tells, and from where:
+#   a session's turn       sessions/<claude pid>, written by the hooks: busy at
+#                          a prompt and each tool call, stopped at a Stop that
+#                          lets the turn end; a busy record no tool call has
+#                          touched for BUSY_STALE is a turn interrupted by hand
+#   a command it runs      a child of claude whose words carry Claude Code's
+#                          own marks (CC_MARKS)
+#   a limit to wait out    limit/<sid>, the limit hook's waiter
+#   a sclaude run waiting  a session whose environment has SCLAUDE_RUN
+#                          "<its pid>.<time>" (bin/sclaude), a question in
+#                          its channel (ASK_DIR) whose "pid" is its own
+#                          (ask_publish in sclaude/lib/core/io.sh), or no
+#                          process of its own running: a question asked at
+#                          the terminal alone, in bash's `read`
+SLEEP_TICK = float(os.environ.get("ISLEEP_SLEEP_TICK") or 30)
+SLEEP_QUIET = float(os.environ.get("ISLEEP_SLEEP_QUIET") or 300)
+BUSY_STALE = 20 * 60
+# A sclaude run younger than this is a short call (the bot's `status`).
+YOUNG = float(os.environ.get("ISLEEP_YOUNG") or 120)
+CC_MARKS = ("__CLAUDE_CC_COMMAND_TEXT", "shell-snapshots/snapshot-")
+POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+SUSPEND = ("Add-Type -AssemblyName System.Windows.Forms; "
+           "[System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)")
+
+
+def sessions_dir():
+    return state_dir() / "sessions"
+
+
+def watch_file():
+    return state_dir() / "watch.pid"
+
+
+def suspend_command():
+    """How this machine is put to sleep, or None where it is no Windows host
+    under WSL. ISLEEP_SUSPEND, a shell command, stands in for it (the bench)."""
+    fake = os.environ.get("ISLEEP_SUSPEND")
+    if fake:
+        return ["sh", "-c", fake]
+    if not os.environ.get("WSL_DISTRO_NAME") and not Path("/proc/sys/fs/binfmt_misc/WSLInterop").exists():
+        return None
+    exe = POWERSHELL if Path(POWERSHELL).exists() else "powershell.exe"
+    return [exe, "-NoProfile", "-NonInteractive", "-Command", SUSPEND]
+
+
+def mark_session(sid, stopped):
+    """This session's turn: busy, or stopped. Written only when it changes."""
+    pid = claude_pid()
+    if not pid:
+        return
+    path = sessions_dir() / str(pid)
+    old = read(path) or {}
+    # A busy record is touched again now and then, so that BUSY_STALE tells a
+    # long turn from one interrupted by hand.
+    if old.get("stopped") == stopped and (stopped or time.time() - old.get("at", 0) < 60):
+        return
+    sessions_dir().mkdir(parents=True, exist_ok=True)
+    save({"sid": sid, "stopped": stopped, "at": time.time()}, path)
+
+
+def is_claude(pid):
+    argv = procinfo.argv_of(pid)
+    return procinfo.name_of(pid) == "claude" or any(
+        os.path.basename(a) in ("claude", "cli.js") for a in argv[:2])
+
+
+def is_sclaude(pid):
+    return any(os.path.basename(a) == "sclaude" for a in procinfo.argv_of(pid)[:2])
+
+
+def why_awake():
+    """Why the machine is not to sleep now, or None when everything waits.
+    ISLEEP_SCOPE, a pid, keeps the look to the processes under it (the bench,
+    which runs inside a session of its own)."""
+    pids = procinfo.user_pids()
+    parent = {p: procinfo.parent_of(p) for p in pids}
+    children = {}
+    for p, pp in parent.items():
+        children.setdefault(pp, []).append(p)
+
+    def descendants(p):
+        out, todo = [], list(children.get(p, []))
+        while todo:
+            c = todo.pop()
+            out.append(c)
+            todo += children.get(c, [])
+        return out
+
+    scope = os.environ.get("ISLEEP_SCOPE", "")
+    if scope.isdigit():
+        pids = descendants(int(scope))
+    claudes = [p for p in pids if is_claude(p)
+               and not (parent.get(p) and is_claude(parent[p]))]
+    runs = {}  # claude pid -> the sclaude pid it was opened by
+    for p in claudes:
+        argv = procinfo.argv_of(p)
+        if headless(argv):
+            return f"a headless claude runs (pid {p})"
+        if any(m in a for c in descendants(p) for a in procinfo.argv_of(c) for m in CC_MARKS):
+            return f"a session runs a command (claude pid {p})"
+        rec = read(sessions_dir() / str(p))
+        if rec and not rec.get("stopped") and time.time() - rec.get("at", 0) < BUSY_STALE:
+            return f"a session is in its turn (claude pid {p})"
+        for e in procinfo.environ_of(p):
+            if e.startswith("SCLAUDE_RUN="):
+                runs[p] = e.split("=", 1)[1].split(".", 1)[0]
+    limits = state_dir() / "limit"
+    for mark in (limits.iterdir() if limits.is_dir() else []):
+        try:
+            if alive(int(mark.read_text())):
+                return f"a session waits out a usage limit ({mark.name})"
+        except (OSError, ValueError):
+            pass
+    sclaudes = [p for p in pids if is_sclaude(p)
+                and not (parent.get(p) and is_sclaude(parent[p]))]
+    asking = 0
+    for p in sclaudes:
+        if str(p) in runs.values():
+            continue
+        ask_dir = next((e.split("=", 1)[1] for e in procinfo.environ_of(p)
+                        if e.startswith("ASK_DIR=")), "")
+        asks = [Path(ask_dir) / "ask.json", *Path(ask_dir).glob("ask/*/ask.json")] if ask_dir else []
+        if any((read(a) or {}).get("pid") == p for a in asks):
+            asking += 1
+            continue
+        if (procinfo.age_of(p) or 0) < YOUNG:
+            return f"a short sclaude call runs (pid {p})"
+        # Running nothing at all, bash is in a builtin `read`: a question
+        # asked at the terminal alone, which a sleeping person answers no
+        # sooner than one on the phone. At work, sclaude always runs
+        # something — gh, git, a sleep between two looks at CI, a $( ).
+        if not children.get(p):
+            asking += 1
+            continue
+        return f"sclaude is at work with no session open (pid {p})"
+    if not claudes and not asking:
+        return "no session is open: sclaude may be between steps"
+    return None
+
+
+def watch_start():
+    """The watcher, unless one runs or this machine cannot sleep."""
+    try:
+        other = int(watch_file().read_text())
+    except (OSError, ValueError):
+        other = None
+    if other and alive(other):
+        return
+    if suspend_command() is None:
+        return
+    import subprocess
+    p = subprocess.Popen([sys.executable, os.path.realpath(__file__), "watch"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    watch_file().write_text(str(p.pid))
+
+
+def log_line(night, text):
+    try:
+        with open(night["log"], "a") as f:
+            f.write(f"\n## {now():%H:%M} this machine: {text}\n")
+    except OSError:
+        pass
+
+
+def watch():
+    import signal
+    import subprocess
+    # Killed, it still takes its pid file away (finally, below).
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    quiet_since = None
+    try:
+        while True:
+            with locked():
+                night = load()
+            if night is None or not night.get("sleep", True):
+                return
+            why = why_awake()
+            t = time.time()
+            if why:
+                quiet_since = None
+            elif quiet_since is None:
+                quiet_since = t
+            elif t - quiet_since >= SLEEP_QUIET:
+                command = suspend_command()
+                if command is None:
+                    return
+                log_line(night, "put to sleep — every session and sclaude run waits for the person")
+                # Returns once the machine wakes; a program holding Windows
+                # awake makes it return at once, and the machine stays on.
+                subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=LIMIT_TIMEOUT)
+                log_line(night, "the sleep call returned (woken, or Windows refused to sleep)")
+                return
+            time.sleep(SLEEP_TICK)
+    finally:
+        with locked():
+            try:
+                if int(watch_file().read_text()) == os.getpid():
+                    watch_file().unlink()
+            except (OSError, ValueError):
+                pass
+
+
 def hook(kind):
     try:
         data = json.load(sys.stdin)
@@ -528,6 +770,8 @@ def hook_locked(kind, data, sid):
             return
         night = load()
         if not from_person(prompt):
+            if night is not None:
+                mark_session(sid, stopped=False)
             return
         was_owed = owed(sid)
         if night is not None:
@@ -546,6 +790,14 @@ def hook_locked(kind, data, sid):
         return
 
     night = load()
+    if night is not None and kind == "tool":
+        mark_session(sid, stopped=False)
+    if night is not None and kind == "stop":
+        # Every session on the machine counts for its sleep, not only the
+        # night's; one whose turn the nudge below keeps going is marked busy there.
+        mark_session(sid, stopped=True)
+        if night.get("sleep", True):
+            watch_start()
     if night is None or not member(night, sid):
         # A session outside a `here` night may still owe the word of the last.
         if kind in ("start", "tool") and owed(sid, data):
@@ -579,6 +831,7 @@ def hook_locked(kind, data, sid):
             return
         night["blocks"][sid] = spent + 1
         save(night)
+        mark_session(sid, stopped=False)
         print(json.dumps({"decision": "block", "reason": (
             "Night mode (/isleep): before you stop — is anything of the task "
             "left that does not wait for the person? If so, carry on with it "
@@ -671,6 +924,10 @@ def main(argv):
             if log and not sid:
                 save({"log": log, "why": away or "The night was ended outside any "
                       "session (night.py off), and they have just written."}, due_file())
+    elif argv == ["watch"]:
+        watch()
+    elif argv == ["sleep-check"]:
+        print(why_awake() or "everything waits: the machine may sleep")
     elif argv[:1] == ["install"] and len(argv) == 2:
         install(argv[1])
     else:

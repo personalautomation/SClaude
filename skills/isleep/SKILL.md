@@ -1,7 +1,7 @@
 ---
 name: isleep
 description: Night mode. The person has gone to sleep and the work in this session has to go on without them. Claude answers its own questions by its best judgement instead of asking, keeps going where it would otherwise stop to ask whether to continue (another review round, the next item, a retry), keeps a log of every decision it took, and gives the person a morning summary of those decisions when they come back. Runs only when the user invokes /isleep.
-argument-hint: "[here] [<N>h] [what to carry on with] | report | off"
+argument-hint: "[here] [awake] [<N>h] [what to carry on with] | report | off"
 ---
 
 # isleep — carry on while the person sleeps
@@ -12,7 +12,8 @@ carry on with or how far to go. The night covers every Claude session on the
 machine — those already running, and those started during it (an
 orchestrator's next step, a fresh session after a crash); `here`, on the
 `/isleep` that starts the night, keeps it to this session — a night already
-over every session stays so. `<N>h` sets how long the night lasts, 12 hours by default.
+over every session stays so. `<N>h` sets how long the night lasts, 12 hours by default. `awake` keeps the
+machine on all night (below).
 `/isleep report` writes the morning summary and the night goes on;
 `/isleep off` ends it with the summary.
 
@@ -66,6 +67,33 @@ them) and go on by these rules alone.
 
 Talk to the person in the language they write in. The log and the summary are
 in that language too — they are written for them.
+
+## The machine sleeps once everything waits
+
+On a Windows host (WSL), the machine is put to sleep — sleep, not hibernation
+— once nothing on it is left but to wait for the person: every Claude session
+has ended its turn, none runs a command in the background or waits out a
+usage limit, and every sclaude run waits on a session or on a question to the
+person — on the phone or at its terminal alike: a sleeping person answers
+neither. One session stuck on the person's word while another could go on
+keeps the machine on; so does a machine with no session open, where sclaude
+may be between two steps — unless each sclaude run there is asking the
+person. All of it has to hold for five minutes in a row. The Stop hook starts
+the watcher that looks (`night.py watch`); the log gets a line when the
+machine is put to sleep and one when it wakes. After a wake it is not put to
+sleep again until a session works and ends its turn once more. Anywhere but a
+Windows host nothing is done. `python3 ~/.claude/skills/isleep/night.py
+sleep-check` says what keeps the machine on now.
+
+So when only the person's word is left, end the turn rather than wait in it,
+with **Waiting for you** written in the log: a turn waiting in a `Monitor` or
+a background job keeps the machine on. Nothing is committed, pushed or
+deployed for the sake of the sleep: rule 4 holds as by day. A program that
+holds Windows awake makes the call do nothing, and from inside it cannot be
+seen; the log's line says the call was made, not that the machine slept.
+
+`/isleep awake` keeps the machine on for the night; the latest `/isleep`
+decides.
 
 ## Before the night: fewer permission prompts
 

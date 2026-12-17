@@ -153,6 +153,27 @@ def name_of(pid):
         return ""
 
 
+def age_of(pid):
+    """Seconds since a process started, or None when it cannot be read."""
+    try:
+        if DARWIN:
+            # etime: [[dd-]hh:]mm:ss
+            out = _run(["ps", "-o", "etime=", "-p", str(int(pid))]).strip()
+            days, _, clock = out.rpartition("-")
+            parts = [int(p) for p in clock.split(":")]
+            secs = 0
+            for p in parts:
+                secs = secs * 60 + p
+            return secs + int(days or 0) * 86400
+        with open("/proc/%d/stat" % int(pid)) as fh:
+            start = int(fh.read().rsplit(")", 1)[1].split()[19])
+        with open("/proc/uptime") as fh:
+            up = float(fh.read().split()[0])
+        return up - start / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 def ancestor_named(name, start=None):
     """The nearest ancestor of this process (or of `start`) called `name`, or
     None."""

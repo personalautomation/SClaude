@@ -910,6 +910,20 @@ breaks the other silently — grep before you edit:
 
   <!-- Added by Claude on 2026-10-31 with sleep_mode, at the user's word. -->
 
+- A night puts a Windows host to sleep once everything on the machine waits
+  (`why_awake` and `watch` in `skills/isleep/night.py`). It tells a sclaude
+  run that waits from one at work by sclaude's own names: the run's pid
+  first in `SCLAUDE_RUN` (`<pid>.<time>`, exported by `bin/sclaude` and
+  carried into a session's tab by `pane.sh`), the channel `ASK_DIR`, and the
+  `pid` of a question's `ask.json` (`ask_publish` in
+  `sclaude/lib/core/io.sh`), and a run with no process of its own running,
+  in bash's `read` at its terminal (`ask_once` in `ui.sh`); a command a session runs by Claude Code's own
+  marks (`CC_MARKS`). `tests/isleep.py` plays the shapes. Changed on one side
+  alone, the machine stays on all night, or sleeps while sclaude works.
+
+  <!-- Added by Claude on 2026-12-17 at the user's request: the laptop
+  sleeps when the night's work only waits for the person. -->
+
 - The machine's settings, `sclaude.update` (`auto`, `notify`, `off`),
   `sclaude.contribute` (`send`, `ask`, `off`) and `sclaude.leaks` (`ask`,
   `auto`, `off`) in the checkout's git config, are read by

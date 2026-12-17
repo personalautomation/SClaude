@@ -554,8 +554,22 @@ PY
 # browser: Chrome hands the arguments to the running instance over the profile's
 # singleton socket and exits. That is what turns this one command into "open a
 # window" as well as "start the browser".
+# Unpacked extensions to test, one folder a line in ~/.config/chrome-debug/extensions
+# (# starts a comment); folders that are not there are skipped. Loaded anew at
+# every launch, so a rebuilt extension needs only its reload.
+extension_flags() {
+  local list="${XDG_CONFIG_HOME:-$HOME/.config}/chrome-debug/extensions" dirs=() line
+  [[ -f "$list" ]] || return 0
+  while IFS= read -r line; do
+    line="${line%%#*}"; line="${line%"${line##*[![:space:]]}"}"
+    [[ -n "$line" && -f "$line/manifest.json" ]] && dirs+=("$line")
+  done <"$list"
+  (( ${#dirs[@]} )) && printf -- '--load-extension=%s\n' "$(IFS=,; echo "${dirs[*]}")"
+}
+
 launch() {
   mkdir -p "$PROFILE" "$(dirname "$LOG")"
+  local ext; ext=$(extension_flags)
 
   # setsid detaches it from this terminal's session, so closing the terminal — or
   # restarting Claude Code — leaves the browser running.
@@ -585,6 +599,7 @@ launch() {
     --no-first-run \
     --no-default-browser-check \
     --test-type=gpu \
+    ${ext:+"$ext"} \
     --window-position=0,0 \
     --window-size=1500,950 \
     "$URL" \

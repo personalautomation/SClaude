@@ -56,21 +56,20 @@
   .tm-first{padding:12px 0 18px}
   .tm-first h1{font-size:28px;margin-bottom:8px}
   .tm-people{gap:8px}
-  .tm-card{grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-content:start;gap:5px;justify-items:center;text-align:center;padding:8px 5px 7px;border-radius:13px}
-  .tm-card .tm-face{width:46px}
-  .tm-card .tm-face b{font-size:22px}
-  .tm-who{display:flex;flex-direction:column-reverse;width:100%}
-  .tm-card .tm-role{margin:2px 0 0;font-size:9.5px;line-height:1.2;letter-spacing:.03em}
-  .tm-card h2{font:600 12.5px/1.15 var(--sans);letter-spacing:-.01em}
+  /* a column: the photo, the name under it, the role on the bottom edge,
+     so the roles of a row line up whatever the names' length */
+  .tm-card{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;overflow:hidden;padding:0;border-color:color-mix(in srgb,var(--p) 30%,var(--line));border-radius:13px}
+  /* the photo takes the card's width; LinkedIn and Contact are in the profile */
+  .tm-card .tm-face{width:100%;border-radius:12px 12px 0 0}
+  .tm-card .tm-face b{font-size:34px}
+  .tm-who{flex:1;display:flex;flex-direction:column-reverse;justify-content:space-between;gap:6px;width:100%;padding-top:8px}
+  /* the role on a tinted band two lines high, so the bands of a row line up
+     and a one-line role sits in the middle of it */
+  .tm-card .tm-role{display:flex;align-items:center;justify-content:center;min-height:calc(2.4em + 12px);margin:0;padding:6px 4px;background:color-mix(in srgb,var(--p) 10%,transparent);font-size:9px;line-height:1.2;letter-spacing:.03em}
+  .tm-card h2{padding:0 4px;font:400 17px/1.05 var(--serif);letter-spacing:-.01em}
   .tm-card h2 button{text-align:center}
   .tm-line{display:none}
-  /* the envelope and LinkedIn in the card's upper corners; a tap between
-     them opens the profile */
-  .tm-reach{position:absolute;inset:1px 1px auto;margin:0;pointer-events:none}
-  .tm-reach a{pointer-events:auto}
-  .tm-mail,.tm-card .tm-in{display:grid;place-items:center;width:26px;height:28px;color:var(--muted)}
-  .tm-mail span{display:none}
-  .tm-reach svg{display:block;width:15px;height:15px}
+  .tm-reach{display:none}
 }
 
 .tm-first + .phero .phero-title{max-width:none}

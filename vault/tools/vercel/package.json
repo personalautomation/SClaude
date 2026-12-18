@@ -4,6 +4,6 @@
   "description": "The Vercel CLI sclaude's ship workflow installs with npm ci --ignore-scripts from this directory's lockfile.",
   "license": "UNLICENSED",
   "dependencies": {
-    "vercel": "68.9.0"
+    "vercel": "69.5.0"
   }
 }

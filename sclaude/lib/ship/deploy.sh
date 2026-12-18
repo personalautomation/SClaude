@@ -62,8 +62,8 @@ ship_failed() {
   # A note beside a fix — part of the cause outside the code — is shown and
   # kept, not left for the next gate to read as its own.
   if [[ -n "$moved" && "$fix_rc" -eq 3 ]]; then
-    warn "  The session also left a note — part of the cause is outside the code:"
-    sed 's/^/    /' "$wt/.sclaude/local/feature/regression.blocked" 2>/dev/null
+    blocked_note_say "$wt/.sclaude/local/feature/regression.blocked" \
+      "  The session also left a note — part of the cause is outside the code:"
     blocked_note_keep "$wt" prod "the ship failed"
   fi
   if [[ -n "$moved" ]]; then
@@ -86,8 +86,8 @@ ship_failed() {
   fi
   if [[ "$fix_rc" -eq 3 ]]; then
     fix_status_set "$state" prod blocked
-    warn "  The cause is outside the code, says the session:"
-    sed 's/^/    /' "$wt/.sclaude/local/feature/regression.blocked" 2>/dev/null
+    blocked_note_say "$wt/.sclaude/local/feature/regression.blocked" \
+      "  The cause is outside the code, says the session:"
     blocked_note_keep "$wt" prod "the ship failed"
     info "  Put it right; the next $SELF $slug offers the ship again."
     return 0

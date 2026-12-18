@@ -441,6 +441,9 @@ session_watch_stop() {
 session_closed() {
   local marker="$1" cwd="$2" session="$3" note="$4" tally="$5" line
   shift 5
+  # A session left by the person prints no report: the last one printed is
+  # not this one's (SESSION_REPORTED, session_report).
+  SESSION_REPORTED=""
   if [[ ! -s "$marker" ]]; then
     ask_feed say "$(phase_line ended "$@")${tally:+ · $tally}"
     return 1
@@ -467,16 +470,21 @@ session_closed() {
 # itself never reaches the feature's topic, and the two headings around it
 # would arrive there bare, the /exit one about a terminal the reader is not at.
 #
+# SESSION_REPORTED names the session whose message was printed last, for a
+# caller that would print the same thing again after it (regression_fix).
+#
 # <since>, when the session's marker was written: the report is the turn that
 # ended after it, not a reply to a /isleep typed later (last in session_end.py).
 #
 #   session_report <wt> <session> [<since>]
 session_report() {
   local text
+  SESSION_REPORTED=""
   text="$(python3 "$LIB/cycle/session_end.py" last "$(session_transcript "$1" "$2")" ${3:+"$3"} 2>/dev/null || true)"
   [[ -n "$text" ]] || return 0
   echo ""
   echo "${BOLD}Its last message:${OFF}"
   echo ""
   printf '%s\n' "$text" | sed 's/^/  /'
+  SESSION_REPORTED="$2"
 }

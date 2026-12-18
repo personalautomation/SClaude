@@ -74,12 +74,16 @@ blocks_size() {
 #
 #   blocks_claude <wt> <prompt> <answer>
 blocks_claude() {
+  local rlog rc=0 at; rlog="$(local_review_file "$1" .log)"
+  at="$(stat -c %s "$rlog" 2>/dev/null || echo 0)"
   ( cd "$1" && exec claude -p "$2" --model "$LOCAL_REVIEW_MODEL" \
            --allowedTools "Read" "Grep" "Glob" \
              "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
            --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
              "Bash(git push:*)" "Bash(git commit:*)" \
-           >"$3" 2>>"$(local_review_file "$1" .log)" </dev/null )
+           >"$3" 2>>"$rlog" </dev/null ) || rc=$?
+  local_review_cli_warning "$rlog" "$at"
+  return "$rc"
 }
 
 # The cut, once, as step 4 starts on a pull request: nothing when the

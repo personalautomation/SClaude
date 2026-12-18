@@ -387,6 +387,10 @@ regression_fix() {
   number="$(printf '%s' "$number" | wc -w)"
   [[ "$number" =~ ^[0-9]+$ && "$number" -ge 1 ]] || number=1
   run_friction "$wt" "$slug" "fix-$stage-$number" || true
+  # Whether the last report printed is this session's — a friction review's
+  # would stand between it and the gate's note (blocked_note_say).
+  REGRESSION_FIX_REPORTED=""
+  if [[ "${SESSION_REPORTED:-}" == "$session" ]]; then REGRESSION_FIX_REPORTED=1; fi
 
   # The friction review changed the orchestrator. A cause "outside this branch"
   # is very often the orchestrator itself — once a preview e2e ran with

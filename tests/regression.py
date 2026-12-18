@@ -488,6 +488,48 @@ if keep_fn is not None:
         check("note-keep-twice-keeps-once", kept.count("timer fallback"), 1)
     finally:
         shutil.rmtree(keep_dir, ignore_errors=True)
+# A blocked note said: the cause reaches the phone, whose feed leaves an
+# indented line out, and the terminal does not repeat a fixing session's last
+# message that said the same just above it (blocked_note_say).
+say_fn = re.search(r'\nblocked_note_say\(\) \{\n.*?\n\}\n', regression, re.S)
+check_true("note-say-found", say_fn is not None)
+if say_fn is not None:
+    say_dir = tempfile.mkdtemp(prefix="sclaude-note-")
+    try:
+        note = os.path.join(say_dir, "regression.blocked")
+        with open(note, "w") as fh:
+            # No newline at the end: a note is often written without one.
+            fh.write("The shared database times out. It stalls.\n\nRun on the local one.")
+        stubs = ('warn() { echo "WARN:$*"; }\ninfo() { echo "INFO:$*"; }\n'
+                 'ask_feed() { [[ -n "$2" ]] && echo "FEED:$1:$2"; return 0; }\n')
+        def said(reported):
+            return subprocess.run(
+                ["bash", "-c", stubs + say_fn.group(0) +
+                 'blocked_note_say "%s" "  Red outside." "%s"' % (note, reported)],
+                capture_output=True, text=True).stdout.splitlines()
+        # Warnings, which the phone keeps indented or not (notices.headline).
+        check("note-say-warns-headline-and-cause", said(""),
+              ["WARN:  Red outside.", "WARN:  The shared database times out. It stalls.",
+               "WARN:  ", "WARN:  Run on the local one."])
+        check("note-say-after-report-names-the-file-and-feeds-the-rest", said("1"),
+              ["WARN:  Red outside.",
+               "INFO:  The note: %s (once taken off, in regression.notes beside it)" % note,
+               "FEED:warn:The shared database times out. It stalls.",
+               "FEED:warn:Run on the local one."])
+    finally:
+        shutil.rmtree(say_dir, ignore_errors=True)
+check_true("gate-blocked-passes-the-report",
+           '"${REGRESSION_FIX_REPORTED:-}"' in regression)
+# The flag is the fixing session's report, not a friction review's after it.
+fix_src = open(os.path.join(ROOT, "sclaude", "lib", "ship", "regression_fix.sh"), encoding="utf-8").read()
+check_true("fix-report-flag-is-this-sessions",
+           re.search(r'run_friction [^\n]*\n(?:\s*#[^\n]*\n)*\s*REGRESSION_FIX_REPORTED=""\n'
+                     r'\s*if \[\[ "\$\{SESSION_REPORTED:-\}" == "\$session" \]\]; then REGRESSION_FIX_REPORTED=1; fi',
+                     fix_src) is not None)
+deploy_src = open(os.path.join(ROOT, "sclaude", "lib", "ship", "deploy.sh"), encoding="utf-8").read()
+check("deploy-says-notes-the-gate-way",
+      (deploy_src.count("blocked_note_say "), "sed 's/^/    /' \"$wt/.sclaude/local/feature/regression.blocked" in deploy_src),
+      (2, False))
 run_fn = re.search(r'\nregression_run\(\) \{\n(.*?)\n\}\n', regression, re.S)
 check_true("run-found", run_fn is not None)
 if run_fn is not None:
@@ -2025,6 +2067,7 @@ def ship_failed(fix_rc, commits, began=""):
         body += """
 warn() { :; }; info() { :; }; say() { :; }; alarm() { :; }
 blocked_note_keep() { echo KEEP; }
+blocked_note_say() { cat "$1"; }
 regression_run() { echo RAN; return 1; }
 regression_rewind() { echo REWIND; }
 cmd_resume() { echo RESUME; }

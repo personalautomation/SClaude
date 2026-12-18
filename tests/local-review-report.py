@@ -329,6 +329,26 @@ try:
     tree = os.path.join(tmp, "tree")
     write(os.path.join(tree, ".sclaude", "config.json"), json.dumps({"review": "off"}))
     check("mode-from-tree-outside-git", pr_context.review_mode(tree), "off")
+
+    # --- a warning claude printed during a pass -------------------------------
+    # Said where the person sees it, every distinct one once a round however
+    # many passes repeat it, and only what the pass itself wrote
+    # (local_review_cli_warning).
+    rlog = os.path.join(tmp, "local-review.log")
+    write(rlog, "Warning: an older pass said this.\n")
+    old_size = os.path.getsize(rlog)
+    with open(rlog, "a") as fh:
+        fh.write("--- pass 1\nWarning: this sign-in can end soon.\nnoise\n"
+                 "Warning: a second thing.\nWarning: this sign-in can end soon.\n")
+    out = subprocess.run(
+        ["bash", "-c", body + 'warn() { echo "WARN:$*"; }\n'
+         'local_review_cli_warning "%s" %d; local_review_cli_warning "%s" %d'
+         % (rlog, old_size, rlog, old_size)],
+        capture_output=True, text=True).stdout.splitlines()
+    check("cli-warning-each-once-a-round-and-not-from-earlier-passes",
+          [ln for ln in out if ln.startswith("WARN:")],
+          ["WARN:  claude: Warning: this sign-in can end soon.",
+           "WARN:  claude: Warning: a second thing."])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

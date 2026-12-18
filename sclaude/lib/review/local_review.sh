@@ -257,10 +257,27 @@ local_review_files_scope() {
   printf '%s' "only these files, which $who did not open: ${quoted% }. What the branch's own commits in that range changed in them, each commit read whole: \`git log --first-parent --no-merges -p $base..$head -- ${quoted% }\`"
 }
 
+# Each distinct warning claude printed into the log since <size>, said once
+# a round (a round is a subshell of its own): a pass's stderr goes to the log,
+# which nobody reads, and a sign-in about to end was said there unseen.
+#
+#   local_review_cli_warning <log> <size before the claude run>
+LOCAL_REVIEW_CLI_SAID=$'\n'
+local_review_cli_warning() {
+  local line
+  while IFS= read -r line; do
+    [[ "$LOCAL_REVIEW_CLI_SAID" == *$'\n'"$line"$'\n'* ]] && continue
+    LOCAL_REVIEW_CLI_SAID+="$line"$'\n'
+    warn "  claude: $line"
+  done < <(tail -c +"$(( ${2:-0} + 1 ))" "$1" 2>/dev/null | grep '^Warning:')
+}
+
 local_review_run() {
   local wt="$1" pr="$2" head last base scope count answer repo
   local journal; journal="$(review_journal "$wt")"
   local rlog; rlog="$(local_review_file "$wt" .log)"
+  # A round says its warnings afresh, whatever a cut before it said.
+  LOCAL_REVIEW_CLI_SAID=$'\n'
   head="$(git -C "$wt" rev-parse HEAD 2>/dev/null)" || return 1
   repo="$(REPO="$wt" gh_repo 2>/dev/null || true)"
   [[ -n "$repo" ]] || { warn "  No GitHub repository for $wt: the local review did not run." >&2; return 1; }
@@ -444,6 +461,7 @@ local_review_run() {
     # not start a program with one argument over 128 KiB. A here-string, not
     # a pipe: exec'ed alone, claude is the process $! names, which a stop
     # kills; at the end of a pipe it outlived the subshell and went on.
+    local log_at; log_at="$(stat -c %s "$rlog" 2>/dev/null || echo 0)"
     ( cd "$wt" && exec claude -p --session-id "$pass_session" \
              --model "$LOCAL_REVIEW_MODEL" \
              --allowedTools "Read" "Grep" "Glob" "Skill" "Agent" \
@@ -457,6 +475,7 @@ local_review_run() {
     local stopped=0
     local_review_wait "$wt" "$pid" "$pass" "$began" "$verify" "$round" || stopped=1
     trap "$between" INT TERM HUP
+    local_review_cli_warning "$rlog" "$log_at"
     if [[ "$stopped" -eq 1 ]]; then
       rm -f "$answer.part"
       # Not a review of the head, but a conversation that cost: journaled

@@ -79,6 +79,26 @@ blocked_note_keep() {
   rm -f "$note"
 }
 
+# A blocked note said: its headline, then the cause, as warnings — the phone
+# leaves indented info lines out (keepawake/notices.py, headline), and a
+# message ending on "blocked by a cause outside this branch:" told someone
+# away from the laptop nothing. With <reported>, the fixing session's last
+# message was printed just above and said the same: the terminal names the
+# note's file instead of repeating it, and the phone still gets it whole. A
+# last line without its newline is still a line.
+#
+#   blocked_note_say <note> <headline> [<reported>]
+blocked_note_say() {
+  local note="$1" reported="${3:-}" line
+  warn "$2"
+  # The rerun or the next fixing session moves the note into regression.notes
+  # (blocked_note_keep): named, so the path still leads somewhere.
+  [[ -z "$reported" ]] || info "  The note: $note (once taken off, in regression.notes beside it)"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ -n "$reported" ]]; then ask_feed warn "$line"; else warn "  $line"; fi
+  done < "$note"
+}
+
 # A red run's rerun, from the part it failed on: `only` becomes that part
 # and the ones after it in the run's list (`ran`, the stage's own when
 # empty). A red e2e that is the last of them asks only the specs that
@@ -295,10 +315,7 @@ regression_gate() {
   regression_carried "$wt" "$slug" "$stage" && carried=1
   if [[ "$carried" -eq 0 && -s "$note" ]]; then
     echo ""
-    warn "  The last $stage run was blocked by a cause outside this branch:"
-    while IFS= read -r line; do
-      info "  $line"
-    done < "$note"
+    blocked_note_say "$note" "  The last $stage run was blocked by a cause outside this branch:"
     echo ""
     # Not "has it been dealt with": the commonest note is a flaky test, with
     # nothing to deal with, and a yes to that question was a yes to a rerun.
@@ -559,10 +576,8 @@ Log: .sclaude/local/feature/regression.log" 2>/dev/null || true
       fix_status_set "$state" "$stage" blocked
       state_set "$state" "regression.$stage.attempts" "$attempts"
       echo ""
-      warn "  The $stage regression is red for a reason outside this branch."
-      while IFS= read -r line; do
-        info "  $line"
-      done < "$wt/.sclaude/local/feature/regression.blocked"
+      blocked_note_say "$note" \
+        "  The $stage regression is red for a reason outside this branch." "${REGRESSION_FIX_REPORTED:-}"
       echo ""
       info "  Nothing was changed, and the attempt was not counted."
 

@@ -330,6 +330,52 @@ def quality_checks(root):
     check("per author: commits, lines, signed by Claude", hist["authors"],
           {"t": {"commits": 4, "lines": 5, "by_claude": 2}})
 
+    # Churn: lines added 14 to 44 days ago, and which of them went within 14 days.
+    churned = os.path.join(root, "churn")
+    now = datetime.now(timezone.utc)
+
+    def dated(path, text, days_ago):
+        full = os.path.join(churned, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as fh:
+            fh.write(text)
+        stamp = (now - timedelta(days=days_ago)).isoformat()
+        moment = dict(env, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
+        subprocess.run(["git", "-C", churned, "add", "-A"], check=True, env=moment)
+        subprocess.run(["git", "-C", churned, "commit", "-qm", "c"], check=True, env=moment)
+
+    os.makedirs(churned)
+    subprocess.run(["git", "-C", churned, "init", "-qb", "main"], check=True, env=env)
+    # Four lines that count, a brace that does not; a note that is no source.
+    dated("src/b.py", "alpha = 1\nbeta = 2\ngamma = 3\ndelta = 4\n}\n", 40)
+    dated("notes.md", "words\nmore words\n", 40)
+    # Ten days later one line is rewritten: churn.
+    dated("src/b.py", "alpha = 1\nbeta = 20\ngamma = 3\ndelta = 4\n}\n", 30)
+    # Twenty days after its birth another goes: it lived its two weeks.
+    dated("src/b.py", "alpha = 1\nbeta = 20\ndelta = 4\n}\n", 20)
+    # Renamed: no churn.
+    subprocess.run(["git", "-C", churned, "mv", "src/b.py", "src/c.py"], check=True, env=env)
+    dated("src/c.py", "alpha = 1\nbeta = 20\ndelta = 4\n}\n", 18)
+    # Added before the rename and deleted after it, within 14 days: churn.
+    dated("src/c.py", "alpha = 1\ndelta = 4\n}\n", 17)
+    # Rewritten on a branch before it merged: main gains one line, no churn.
+    def git_at(days_ago, *args):
+        stamp = (now - timedelta(days=days_ago)).isoformat()
+        subprocess.run(["git", "-C", churned] + list(args), check=True,
+                       env=dict(env, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp))
+    git_at(16, "checkout", "-qb", "feat")
+    dated("src/d.py", "zeta = 6\n", 16)
+    dated("src/d.py", "zeta = 60\n", 15)
+    git_at(15, "checkout", "-q", "main")
+    git_at(15, "merge", "-q", "--no-ff", "-m", "merge", "feat")
+    # Added a week ago: not yet watched for two weeks, not counted.
+    dated("src/c.py", "alpha = 1\ndelta = 4\nepsilon = 5\n}\n", 7)
+    got = dev_quality.churn(churned, now)
+    check("churn: lines added in the window, and the ones rewritten within 14 days",
+          (got["added"], got["churned"]), (6, 2))
+    check("churn: outside a repository there is no figure",
+          dev_quality.churn(os.path.join(root, "nowhere"), now), None)
+
 
 def at(hours):
     return datetime(2026, 10, 20, 9, tzinfo=timezone.utc) + timedelta(hours=hours)

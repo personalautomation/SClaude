@@ -96,8 +96,22 @@ for key, node in reviews.items():
 PY
   )
 
+  # Our own comment (issue_summary_comment). A read that failed before
+  # finding ours leaves the summary to the next sync rather than posting a
+  # second. Read before the summary is written: the audit trail's head it
+  # showed is what the new one is checked against.
+  local found published
+  if ! found="$(issue_summary_comment "$repo" "$issue" "$(state_get "$state" feature)")" \
+       && [[ -z "$found" ]]; then
+    warn "  could not read the comments of issue #$issue — the summary waits"
+    return 0
+  fi
+  id="${found%%$'\n'*}"
+  # On stdin: the comment may hold more than one environment string can.
+  published="$(python3 "${STATE_CORE:-${LIB:-}/core}/audit.py" head <<<"${found#*$'\n'}" || true)"
+
   body="$(SCLAUDE_STEPS="$spec" SCLAUDE_FIXES="$fixes" SCLAUDE_TOTAL="$(cycle_total)" \
-    PYTHONPATH="${STATE_CORE:-${LIB:-}/core}" python3 - "$state" <<'PY' 2>/dev/null
+    SCLAUDE_AUDIT_PUBLISHED="$published" PYTHONPATH="${STATE_CORE:-${LIB:-}/core}" python3 - "$state" <<'PY' 2>/dev/null
 import datetime, json, os, sys
 import state_file
 
@@ -786,23 +800,21 @@ out += [
     "<sub>Written by <code>sclaude</code>. Session ids resume with "
     "<code>claude --resume &lt;id&gt;</code> on the machine that ran them.</sub>",
 ]
+# The feature's audit trail's head, published: GitHub keeps every version
+# of this comment, so a trail rewritten later no longer ends where it said,
+# and the head outlives the tree the trail goes with. The head the summary
+# showed before, when it is no longer a line of the trail, stays and the
+# line says the trail is broken (audit.summary).
+import audit
+line = audit.summary(audit.tree_of(sys.argv[1]), slug,
+                     os.environ.get("SCLAUDE_AUDIT_PUBLISHED") or None)
+if line:
+    out.append(line)
+
 print("\n".join(out))
 PY
 )" || return 0
   [[ -n "$body" ]] || return 0
-
-  # Our own comment by its marker, through gh's own jq. --paginate runs the
-  # filter on each page, so it streams ids and the first is taken (`.[0]`
-  # would answer once per page). A read that failed before finding ours
-  # leaves the summary to the next sync rather than posting a second.
-  local found
-  if ! found="$(gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate \
-        --jq ".[] | select((.body // \"\") | startswith(\"${body%%$'\n'*}\")) | .id" \
-        2>/dev/null)" && [[ -z "$found" ]]; then
-    warn "  could not read the comments of issue #$issue — the summary waits"
-    return 0
-  fi
-  id="${found%%$'\n'*}"
 
   if [[ -n "$id" ]]; then
     gh api --silent -X PATCH "repos/$repo/issues/comments/$id" \
@@ -814,4 +826,37 @@ PY
       || warn "  could not comment on issue #$issue"
   fi
   return 0
+}
+
+# The head of the feature's audit trail as its issue's summary last published
+# it (issue_sync, above) — the last good one, when the summary says the trail
+# is broken: `sclaude audit` looks for it in the trail, which catches lines
+# cut from its end — a shorter chain still holds. Prints the head; with none
+# to compare against, prints why and returns 1.
+#
+#   issue_audit_head <tree> <slug>
+issue_audit_head() {
+  local issue repo bodies
+  issue="$(state_get "$1/.sclaude/local/feature/state.json" issue || true)"
+  [[ -n "$issue" && "$issue" != null ]] || { echo "the feature has no issue"; return 1; }
+  command -v gh >/dev/null 2>&1 || { echo "gh is not installed"; return 1; }
+  repo="$(gh_repo)"
+  [[ -n "$repo" ]] || { echo "the repository on GitHub is not known"; return 1; }
+  bodies="$(issue_summary_comment "$repo" "$issue" "$2")" \
+    || { echo "the comments of issue #$issue could not be read"; return 1; }
+  python3 "${STATE_CORE:-${LIB:-}/core}/audit.py" head <<<"${bodies#*$'\n'}" \
+    || { echo "issue #$issue names no head yet"; return 1; }
+}
+
+# The feature's summary comment on its issue, by its marker (the summary's
+# first line), through gh's own jq: its id, then its body. --paginate runs
+# the filter on each page, so it streams them and the first id is taken
+# (`.[0]` would answer once per page). Fails when the comments could not be
+# read.
+#
+#   issue_summary_comment <repo> <issue> <slug>
+issue_summary_comment() {
+  gh api "repos/$1/issues/$2/comments?per_page=100" --paginate \
+    --jq ".[] | select((.body // \"\") | startswith(\"<!-- sclaude:$3 -->\")) | \"\\(.id)\\n\\(.body)\"" \
+    2>/dev/null
 }

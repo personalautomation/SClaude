@@ -215,17 +215,19 @@ demo_session() {
   # which scenario of which recording plays, said as it goes — headless,
   # it ran for up to forty minutes with nothing on the screen.
   : >"$log"
-  ( cd "$wt" && dev_env_load "$wt" && SCLAUDE_SESSION="${SCLAUDE_SESSION:-sclaude}" SCLAUDE_DEMO_STAGE="$stage" \
-      SCLAUDE_DEMO_HOLD=1 timeout "$DEMO_REFRESH_LIMIT" \
-      claude -p "$prompt" \
+  local -a launch=(-p "$prompt" \
       --session-id "$session" --output-format stream-json --verbose \
       --model "$(step_model code)" --permission-mode dontAsk \
       --allowedTools "Read" "Grep" "Glob" "Skill" "Edit(/$wt/.sclaude/local/demo/**)" \
         "Bash(python3 $tool:*)" "Bash(python3 ~/.claude/skills/sdemo/demo.py:*)" \
         "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
-      --disallowedTools "NotebookEdit" "Bash(gh:*)" "Bash(git push:*)" "Bash(git commit:*)" \
-      2>&1 </dev/null ) | demo_progress "$wt" "$log"
+      --disallowedTools "NotebookEdit" "Bash(gh:*)" "Bash(git push:*)" "Bash(git commit:*)")
+  SCLAUDE_STEP_KIND=demo audit_session "$wt" start "$session" "${launch[@]}"
+  ( cd "$wt" && dev_env_load "$wt" && SCLAUDE_SESSION="${SCLAUDE_SESSION:-sclaude}" SCLAUDE_DEMO_STAGE="$stage" \
+      SCLAUDE_DEMO_HOLD=1 timeout "$DEMO_REFRESH_LIMIT" \
+      claude "${launch[@]}" 2>&1 </dev/null ) | demo_progress "$wt" "$log"
   rc="${PIPESTATUS[0]}"
+  audit_session "$wt" end "$session" "$rc"
   if [[ -f "$state" ]]; then
     # Whether a conversation took place, by its transcript, as for the
     # epilogue: a claude that died at the door leaves no session to name.

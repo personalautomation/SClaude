@@ -330,6 +330,8 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
     done = [r for r in records if r.get("outcome") == "done"]
     dropped = [r for r in records if r.get("outcome") == "dropped"]
     done_names = {r.get("feature") for r in done}
+    # A name given again to a later feature that finished is that one's.
+    dropped_names = {r.get("feature") for r in dropped} - done_names
     feature_costs = [by_feature[f] for f in done_names if by_feature.get(f)]
 
     merged = [p for p in pulls.values() if dora_sources.when(p.get("merged")) and dora_sources.when(p["merged"]) >= since]
@@ -375,6 +377,9 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
     cycles_secs = [sum(cycle_parts(r).values()) for r in done]
     cycles_secs = [x for x in cycles_secs if x]
 
+    # The features finished in the window: what the spend bought.
+    done_recent = [r for r in done if dora_sources.when(r.get("ended"))
+                   and dora_sources.when(r["ended"]) >= since]
     return {
         "since": first,
         "sessions": len(mains), "subagents": len(sessions) - len(mains),
@@ -392,6 +397,11 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
                            tok_all["input"] + tok_all["cache_read"] + tok_all["cache_write"]),
         "thinking_share": ratio(tok_all["thinking"], tok_all["output"]),
         "per_feature": median(feature_costs) if feature_costs else None,
+        # Everything spent over what was finished: the dropped features, the
+        # retries and the sessions on main included — what a result really costs.
+        "all_in": ratio(window_cost, len(done_recent)),
+        "dropped_spend": ratio(cost(s for s in recent if s.get("feature") in dropped_names), window_cost),
+        "churn": dev_quality.churn(repo, now, WINDOW),
         "per_deploy": ratio(window_cost, len(window_deploys)),
         "per_pr": ratio(window_cost, len(merged)),
         "per_kloc": ratio(window_cost, changed / 1000) if changed else None,
@@ -404,8 +414,7 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
         "compactions": sum(s.get("compactions") or 0 for s in sessions),
         "api_errors": sum(s.get("api_errors") or 0 for s in sessions),
         # Delivery.
-        "shipped": sum(1 for r in done if "prod" in (r.get("deployed") or [])
-                       and dora_sources.when(r.get("ended")) and dora_sources.when(r["ended"]) >= since),
+        "shipped": sum(1 for r in done_recent if "prod" in (r.get("deployed") or [])),
         "shipped_weeks": shipped_weeks,
         "done": len(done), "dropped": len(dropped),
         "cycle": median(cycles_secs) if cycles_secs else None,

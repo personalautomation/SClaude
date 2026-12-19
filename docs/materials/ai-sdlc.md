@@ -1,6 +1,6 @@
 # AI SDLC: what it is, maturity levels and how to start
 
-https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-07
+https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-19
 
 Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.
 
@@ -16,7 +16,7 @@ Take a small but painful bug: a subscription renewal is billed a day early for c
 
 Agents make writing code faster, and almost every team now uses them. The [2025 DORA report](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report) found that 90% of nearly 5,000 respondents use AI at work, and that AI adoption now goes with higher delivery throughput but still with lower delivery stability. DORA's framing is that AI is an amplifier: it [magnifies an organization's existing strengths and weaknesses](https://dora.dev/research/2025/dora-report/). A team with fast tests, small changes and clear requirements gets faster; a team without them gets more of what it already struggled with. The same research names [seven capabilities](https://dora.dev/research/ai/ai-capabilities-model) that turn AI use into results, among them a clear stance on AI, AI access to internal data, working in small batches and a quality internal platform: process, not tools.
 
-The reason is that coding was rarely the slowest step. When it speeds up, the queue moves to the next step. [Faros AI's 2025 telemetry](https://www.faros.ai/blog/ai-productivity-paradox-report-2025) of more than 10,000 developers shows the shape: teams with high AI adoption merged 98% more pull requests, while review time grew 91% and the average pull request grew 154%, and no significant link appeared between AI adoption and company-level delivery or quality.
+The reason is that coding was rarely the slowest step. When it speeds up, the queue moves to the next step. [Faros AI's 2025 telemetry](https://www.faros.ai/blog/ai-productivity-paradox-report-2025) of more than 10,000 developers shows the shape: teams with high AI adoption merged 98% more pull requests, while review time grew 91% and the average pull request grew 154%, and no significant link appeared between AI adoption and company-level delivery or quality. A year on, [Faros AI's September 2026 report](https://www.faros.ai/blog/ai-speed-trap-takeaways), on 22,000 developers in 4,000 teams, found the queue moved again: time in QA up 300.6%, the largest change among the flow measures it tracks, monthly incidents up 125.4%, and pull requests merged without any review up 76.3%.
 
 The common places where the gain gets stuck:
 

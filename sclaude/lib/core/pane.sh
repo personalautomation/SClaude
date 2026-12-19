@@ -117,6 +117,10 @@ claude_args_session() {
 #
 claude_launch() {
   local session status
+  # The launch as it was asked for, for its audit entry: below, a long
+  # prompt moves to a file deleted after the session and a resume picks a
+  # session, and neither is what was launched.
+  local -a launched=("$@")
   session="$(claude_args_session "$@")"
   # The kind's emoji goes into the name itself (named_with_icon): claude sets
   # the tab title from the session name, over whatever wt.exe was given.
@@ -158,9 +162,11 @@ claude_launch() {
   # below — is not this launch's to reopen.
   local ctl; ctl="$(session_ctl_file "$session")"
   [[ -n "$session" && "$(cat "$ctl" 2>/dev/null)" == restart* ]] && rm -f "$ctl"
+  audit_session "$PWD" start "$session" "${launched[@]}"
   claude_launch_once "$@"
   claude_launch_resumes "$session" "$?" "$@"
   status=$?
+  audit_session "$PWD" end "$session" "$status"
   # What it changed in sclaude, in the tree's workshop: published, or the
   # session offered back to finish it.
   [[ -n "$session" ]] && declare -F workshop_after_session >/dev/null \
@@ -174,6 +180,38 @@ claude_launch() {
   [[ -n "$session" ]] && pane_mark "$session" "$SCLAUDE_IN_PANE"
   [[ -n "$PROMPT_REST_FILE" ]] && rm -f -- "$PROMPT_REST_FILE"
   return "$status"
+}
+
+# A session on its feature's audit trail (audit.py): at its start the
+# sha256 of its whole launch — the prompt and the flags, as the caller was
+# given them — with its model; at its end the sha256 and size of its
+# transcript, which holds every tool call it made (a resume grows the same
+# file: the size is recorded so that an earlier end's hash can be checked by
+# hand against that many first bytes), and the Claude Code version the
+# transcript names (not `claude --version`: a launch runs no claude of its
+# own beside the session's). Only in a feature's tree, where the trail
+# lives. Called by claude_launch for every session it starts there (the
+# steps', the fixes', the retrospective, the friction reviews, the sync, the
+# outcome), and around the local review's passes (local_review_run) and the
+# demo's session (demo_session), which run `claude -p` themselves. Helper
+# sessions that decide no code — the cut of the review blocks, auto mode's
+# ordering — the deferred review, which runs in a worktree of its own, and a
+# workshop's session, which changes sclaude, are not recorded. The step is
+# SCLAUDE_STEP_KIND's.
+#
+#   audit_session <tree> start <session> <the launch's arguments…>
+#   audit_session <tree> end <session> <exit status>
+audit_session() {
+  local tree="$1" op="$2" session="$3"
+  shift 3
+  [[ -n "$session" && -d "$tree/.sclaude/local/feature" ]] || return 0
+  if [[ "$op" == start ]]; then
+    printf '%s\0' "$@" \
+      | python3 "$STATE_CORE/audit.py" session-start "$tree" "$session" "${SCLAUDE_STEP_KIND:-}"
+  else
+    python3 "$STATE_CORE/audit.py" session-end "$tree" "$session" "${1:-}" \
+      "$(session_transcript "$tree" "$session" 2>/dev/null)"
+  fi 2>/dev/null || true
 }
 
 # The most of one argument claude is handed, in bytes. Linux refuses to start

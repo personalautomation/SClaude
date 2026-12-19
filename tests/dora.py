@@ -207,6 +207,18 @@ def run_checks(root):
     check("pr size: the median of merged pulls, with features sized",
           dora_numbers.more(repo, two, [], NOW)["pr_size"], 15)
 
+    # A result's whole price: every session's spend over the features
+    # finished, and the share that went to a dropped one.
+    started = (NOW - timedelta(days=2)).isoformat()
+    priced = {"records": [{"feature": "a", "outcome": "done", "ended": merged_at},
+                          {"feature": "c", "outcome": "dropped", "ended": merged_at}],
+              "sessions": [{"feature": "a", "step": "code", "start": started, "cost": 3.0},
+                           {"feature": "c", "step": "code", "start": started, "cost": 4.0},
+                           {"feature": "main", "step": "manual", "start": started, "cost": 1.0}]}
+    m = dora_numbers.more(repo, priced, [], NOW)
+    check("cost per finished feature, all in, and spend on dropped ones",
+          (m["per_feature"], m["all_in"], m["dropped_spend"]), (3.0, 8.0, 0.5))
+
     # --- the page ---------------------------------------------------------------
     data = {"deploys": deploys, "pulls": pulls, "incidents": gh_found,
             "records": [], "notes": ["Vercel could not be asked."], "github": "o/r"}

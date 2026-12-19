@@ -464,19 +464,23 @@ local_review_run() {
     # a pipe: exec'ed alone, claude is the process $! names, which a stop
     # kills; at the end of a pipe it outlived the subshell and went on.
     local log_at; log_at="$(stat -c %s "$rlog" 2>/dev/null || echo 0)"
-    ( cd "$wt" && exec claude -p --session-id "$pass_session" \
+    local -a launch=(-p --session-id "$pass_session" \
              --model "$LOCAL_REVIEW_MODEL" \
              --allowedTools "Read" "Grep" "Glob" "Skill" "Agent" \
                "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git blame:*)" \
              --disallowedTools "Edit" "Write" "NotebookEdit" "Bash(gh:*)" \
-               "Bash(git push:*)" "Bash(git commit:*)" \
-             >"$answer.part" 2>>"$rlog" <<<"$text" ) &
+               "Bash(git push:*)" "Bash(git commit:*)")
+    # On the feature's audit trail as every session that does its work: the
+    # launch's hash takes the prompt on stdin as its last argument.
+    SCLAUDE_STEP_KIND=local-review audit_session "$wt" start "$pass_session" "${launch[@]}" "$text"
+    ( cd "$wt" && exec claude "${launch[@]}" >"$answer.part" 2>>"$rlog" <<<"$text" ) &
     local pid=$!
     # The end told here too, the pass stopped first.
     trap 'kill -TERM "$pid" 2>/dev/null; local_review_mark "$wt" null; stty echo < /dev/tty 2>/dev/null; printf '"'"'\033[?25h'"'"' >&2; ask_feed say "$(phase_line ended local-review "${LOCAL_REVIEW_TOLD[@]}") · stopped"; exit 130' INT TERM HUP
-    local stopped=0
+    local stopped=0 LOCAL_REVIEW_EXIT=
     local_review_wait "$wt" "$pid" "$pass" "$began" "$verify" "$round" || stopped=1
     trap "$between" INT TERM HUP
+    audit_session "$wt" end "$pass_session" "$( ((stopped)) && echo stopped || echo "${LOCAL_REVIEW_EXIT:-?}")"
     local_review_cli_warning "$rlog" "$log_at"
     if [[ "$stopped" -eq 1 ]]; then
       rm -f "$answer.part"
@@ -689,7 +693,8 @@ local_review_wait() {
     esac
     armed=0
   done
-  wait "$pid" 2>/dev/null
+  # claude's own exit status, for the pass's end on the audit trail.
+  wait "$pid" 2>/dev/null; LOCAL_REVIEW_EXIT=$?
   [[ -n "$tty" ]] && { printf '\r\033[2K\033[?25h' >&2; stty echo < /dev/tty 2>/dev/null; }
   return 0
 }

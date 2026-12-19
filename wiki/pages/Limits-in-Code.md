@@ -88,6 +88,20 @@ Refused at the moment a session tries them:
 These rules catch mistakes, not a session determined to get round them. Turn on
 branch protection for `main` as well where your GitHub plan offers it.
 
+### An audit trail nobody can quietly edit
+
+Every refusal, step, gate, deploy and answer of yours, and every session
+that works on the feature in its tree — a step's, a fix, a local review pass,
+the demo, the retrospective, a friction review, the sync, the outcome —
+goes on the feature's trail. A session's line holds the
+sha256 of its prompt, and once it ends, of its transcript, which holds every
+tool call it made. Each line carries the hash of the one before it. A line
+changed, removed or slipped in afterwards breaks the chain. The issue's
+summary publishes the last hash on every update, which catches lines cut
+from the end: once that hash is no longer in the trail, the summary says the
+trail is broken and keeps the old hash. `sclaude audit` checks the chain against that hash and lists a
+feature's entries. No session may write the trail: the hooks refuse it.
+
 ## Rules come in layers
 
 | layer | what it holds |

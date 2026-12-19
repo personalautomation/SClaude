@@ -370,6 +370,8 @@ workshop_relaunch() {
     session_watch_start "${watch[@]}"
     mine=1
   fi
+  # Not on the feature's audit trail (audit_session): the session changes
+  # sclaude in its workshop, not the product.
   claude_launch_once "${args[@]}"
   claude_launch_resumes "$session" "$?" "${args[@]}"
   status=$?

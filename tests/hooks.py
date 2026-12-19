@@ -994,6 +994,27 @@ def main():
                   env={"CLAUDE_PROJECT_DIR": PRODUCT})
         if got != want:
             failures.append(("core-open", command, want, got))
+    # The feature's audit trail is sclaude's to write, at every step: not
+    # through the file, not through audit.py add; reading it is free.
+    trail = os.path.join(PRODUCT, ".sclaude", "local", "feature", "audit.jsonl")
+    audit_cases = (
+        ("forbidden-commands.py", "Bash", {"command": "python3 /x/sclaude/lib/core/audit.py add . '{}'"}, DENY),
+        ("forbidden-commands.py", "Bash", {"command": "cd sub && python3 audit.py add . x"}, DENY),
+        ("forbidden-commands.py", "Bash", {"command": "python3 audit.py session-end . s 0 x"}, DENY),
+        ("forbidden-commands.py", "Bash", {"command": "printf 'x\\0' | python3 audit.py session-start . s code"}, DENY),
+        ("forbidden-commands.py", "Bash", {"command": "python3 audit.py verify ."}, ALLOW),
+        ("write-guard.py", "Write", {"file_path": trail, "content": "{}"}, DENY),
+        ("write-guard.py", "Edit", {"file_path": ".sclaude/local/feature/audit.jsonl"}, DENY),
+        ("write-guard.py", "Bash", {"command": "echo '{}' >> .sclaude/local/feature/audit.jsonl"}, DENY),
+        ("write-guard.py", "Bash", {"command": "cat .sclaude/local/feature/audit.jsonl"}, ALLOW),
+        ("write-guard.py", "Write", {"file_path": ".sclaude/local/feature/notes.md"}, ALLOW),
+    )
+    for hook, tool, given_input, want in audit_cases:
+        got = run(hook, None, step="code", tool=tool, tool_input=given_input, cwd=PRODUCT,
+                  env={"CLAUDE_PROJECT_DIR": PRODUCT},
+                  extra=("--lenient",) if hook == "write-guard.py" else ())
+        if got != want:
+            failures.append(("audit", "%s %s" % (tool, given_input), want, got))
     # Step 1's refusal of them says why, not "writing is forbidden", and ends
     # as the hook's own; a write in the same command keeps the write's reason.
     for command, core in (("sclaude core-send", True),
@@ -1554,7 +1575,7 @@ def main():
     total = len(PLANNING) + len(FORBIDDEN) + len(BY_STEP) + 2 + len(workdir_cases) + \
         len(shared_cases) + 1 + 1 + 3 + len(plan_cases) + 3 + \
         len(const("collect-denials.py", "OWN_MARKERS")) + 1 + len(compound_cases) + len(branch_cases) + \
-        len(denial_cases) + len(broken_cases) + len(nested_cases)
+        len(denial_cases) + len(broken_cases) + len(nested_cases) + len(audit_cases)
     for step, command, want, got in failures:
         print("FAIL [%s] %s — expected %s, got %s" % (step, command, want, got))
     print("%d/%d passed" % (total - len(failures), total))

@@ -60,6 +60,10 @@ is actually better at — planning, writing and reviewing code.
 - **Rules come in layers** — sclaude's core that nobody lifts, presets for the
   stack (Vercel, Supabase), the team's, the developer's. Tight by default,
   loosened by evidence: every refusal is logged and reviewed.
+- **An audit trail that shows any edit.** Every refusal, gate, deploy, answer
+  and working session goes on a hash-chained trail per feature, with the hashes of
+  each session's prompt and transcript. A line changed afterwards breaks the
+  chain, and the issue publishes its last hash.
 - **Keys by rights, not by trust.** A product's tokens are kept apart from
   the machine's own logins. A session reaches Vercel and Supabase through
   a broker that picks the key its step may use: a step that only reads

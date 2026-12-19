@@ -23,6 +23,10 @@
 #                   write).
 #   --step          the session is a step's, which may not open the workshop:
 #                   the refusal points it at the friction log instead.
+#   (always)        a feature's audit trail (.sclaude/local/feature/audit.jsonl,
+#                   audit.py) is sclaude's to write, never a session's: a
+#                   session that rewrote it would rewrite the record of what it
+#                   did. forbidden-commands.py refuses its writers (`AUDIT_WRITES`).
 #   --lenient       what cannot be told — a target in a variable, a directory
 #                   that is not known — is refused only when the command names
 #                   a read-only place at all. sclaude passes it for every
@@ -57,6 +61,10 @@ from _shell import (GIT_VALUED, KEYWORDS, QUOTED, closing_at, inner_command, sca
                     substitutions, tokenize, ungroup)
 
 TEAM = re.compile(r"(^|/)\.sclaude/team(/|$)")
+AUDIT = ".sclaude/local/feature/audit.jsonl"
+AUDIT_REASON = ("the feature's audit trail (.sclaude/local/feature/audit.jsonl) is written by "
+                "sclaude alone: it records what this session did. Leave it as it is and carry "
+                "on with the step's own work.")
 # Said of every path the session may not write. With a workshop the way to
 # change sclaude is named: the workshop for the reviews, the friction log for
 # a step, which may not open it (forbidden-commands.py CORE_OPEN_NO); without
@@ -600,8 +608,14 @@ def refuses(payload, team, readonly, depth=0, allow=(), lenient=False, why=None)
         full = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
         return team and TEAM.search(full) is not None
 
+    def is_audit(path, base=None):
+        full = os.path.normpath(os.path.join(base or cwd, os.path.expanduser(path)))
+        return full.endswith(os.sep + AUDIT)
+
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         path = str(data.get("file_path") or data.get("notebook_path") or "")
+        if path and is_audit(path):
+            return AUDIT_REASON
         if readonly and path and inside(path):
             return reason
         if is_team(path):
@@ -643,6 +657,9 @@ def refuses(payload, team, readonly, depth=0, allow=(), lenient=False, why=None)
             if found_reason:
                 return found_reason
         targets = write_targets(command, cwd)
+        if targets and any(is_audit(word, base) for word, base in targets
+                           if "$" not in word and "`" not in word):
+            return AUDIT_REASON
         if targets is None:
             # Unparsable: refused only where it names a guarded place at all.
             if readonly and named():

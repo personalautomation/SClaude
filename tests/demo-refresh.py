@@ -242,6 +242,8 @@ INSTRUMENTS=%(root)s
 LIB=%(lib)s
 source %(lib)s/tree/worktree.sh
 source %(lib)s/tree/featuredb.sh
+source %(lib)s/core/state.sh
+source %(lib)s/core/pane.sh
 source %(lib)s/ship/demo.sh
 BOLD=""; OFF=""
 info() { :; }
@@ -259,6 +261,12 @@ demo_refresh %(wt)s epilogue
     got = open(seen).read() if os.path.exists(seen) else "(claude never started: %s)" % done.stderr[-300:]
     check("refresh: the session gets the feature's own database from db.env",
           got, "postgresql://feature-own:1/db")
+    # The session is on the feature's audit trail, its start and its end.
+    with open(os.path.join(wt, ".sclaude", "local", "feature", "audit.jsonl")) as fh:
+        sessions = [json.loads(line) for line in fh if '"kind":"session"' in line]
+    check("refresh: the session is on the audit trail",
+          [(r["op"], r["session"], r.get("step")) for r in sessions],
+          [("start", "s-refresh", "demo"), ("end", "s-refresh", None)])
     # The session recorded nothing: said with why, and what QA is shown instead.
     check("refresh failed: the session's error is the reason",
           "the demo was not recorded again: the session ended with an error: could not sign in" in done.stdout, True)

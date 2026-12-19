@@ -1,6 +1,6 @@
 # Bringing AI agents into development: a 13-week plan
 
-https://sclaude.dev/materials/adoption-plan.html · updated 2026-12-14
+https://sclaude.dev/materials/adoption-plan.html · updated 2026-12-19
 
 Licenses alone do not make a team faster. This plan takes one team from a readiness check to a measured result in thirteen weeks: what to decide first, what to do each week, what failure looks like early, and how to decide on the next team.
 
@@ -13,7 +13,9 @@ The studies disagree on the size of the effect because they measure different th
 | [Cui et al., three field experiments](https://papers.ssrn.com/abstract=4945566) | 4,867 developers at three companies, GitHub Copilot | 26% more completed tasks (with a wide error); less experienced developers gained most. |
 | [Google, randomized trial](https://arxiv.org/abs/2410.12944) | 96 Google engineers, one enterprise task | About 21% less time, with a large confidence interval. |
 | [METR, 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/) | 16 experienced developers, 246 tasks in their own open-source repositories | 19% slower with AI allowed. They expected to be 24% faster and afterwards still believed they had been 20% faster. |
-| [METR, February 2026 update](https://metr.org/blog/2026-02-24-uplift-update/) | A later round with newer tools | The new data lean toward a speed-up, but the authors call it weak evidence: developers who expect big gains increasingly refuse to work without AI. |
+| [METR, February 2026 update](https://metr.org/blog/2026-02-24-uplift-update/) | 57 developers, over 800 tasks, from August 2025 | The original developers came out about 18% faster and the new ones about 4%, neither result statistically significant. The authors call it weak evidence: developers who expect big gains increasingly refuse to work without AI. |
+| [Faros AI, September 2026](https://www.faros.ai/blog/ai-speed-trap-takeaways) | A year of telemetry from 22,000 developers in 4,000 teams | With adoption deepening, time in QA rose 300.6%, pull requests grew 71.8% and monthly incidents 125.4%; pull requests merged without review rose 76.3%. |
+| [LinearB, 2026](https://linearb.io/blog/8-million-prs-engineering-productivity) | 8.1 million pull requests from 4,800 teams | Pull requests written by AI waited over 16 hours for a reviewer to start, against about 200 minutes for the others; 32.7% of them merged within 30 days, against about 84.5%. |
 | [Faros AI, 2025](https://www.faros.ai/blog/ai-productivity-paradox-report-2025) | Telemetry from over 10,000 developers in 1,255 teams | High-adoption teams completed 21% more tasks and merged 98% more pull requests; review time rose 91% and pull requests grew 154%. No significant link to company-level delivery or quality. |
 | [DORA, 2024](https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report) | Survey of delivery performance | As AI adoption rose, estimated throughput fell 1.5% and stability fell 7.2%. |
 | [DORA, 2025](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report) | Nearly 5,000 professionals | 90% use AI at work. AI adoption now goes with higher throughput, but still with lower stability. |

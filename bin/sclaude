@@ -70,6 +70,7 @@
 #   sclaude core-ready [--review "<how>"]
 #                           run by a session: its change there is reviewed,
 #                           and is published when the session ends
+#   sclaude audit <name>    whether a feature's audit trail holds, and its entries
 #   sclaude review-stats    what this product's review sessions cost in context
 #   sclaude review-report <name>
 #                           whether the review is still worth it: rounds,
@@ -250,6 +251,7 @@ ${BOLD}$SELF${OFF} — an orchestrator for the feature development cycle
   $SELF regression <name> prod   production's suite again; green lifts a hold
   $SELF friction <name> review what got in the step's way and fix the tooling
   $SELF deferred        the monthly review of the friction put off (offered by itself)
+  $SELF audit <name>    whether a feature's audit trail holds, and its entries
   $SELF review-stats    what review sessions cost in context, to set the threshold
                         at which a round goes to a fresh session
   $SELF review-report <name>
@@ -411,6 +413,17 @@ main() {
     # The product's vault (secrets.via): its status and audit through the
     # seam, the root commands that install and fill it printed (vault.sh).
     vault)         shift; cmd_vault "$@" ;;
+    # A feature's audit trail (audit.py): whether its chain holds and ends
+    # past the head its issue published (issue_audit_head), and its entries.
+    # A broken chain is the exit code. A report: quiet, no history row.
+    audit)         shift; [[ -n "${1:-}" ]] || die "usage: $SELF audit <name>"
+                   _slug="$(slugify "$1")"
+                   _tree="$(feature_worktree "$_slug" quiet)" \
+                     || die "no such feature: $1 (list them with: $SELF status)"
+                   if _head="$(issue_audit_head "$_tree" "$_slug")"; then _how=--published
+                   else _how=--unpublished; fi
+                   python3 "$LIB/core/audit.py" report "$_tree" "$_how" "$_head"
+                   exit $? ;;
     review-stats)  cmd_review_stats ;;
     review-report) shift; cmd_review_report "$(slugify "${1:-}")" ;;
     # The verdict is the exit code (see wait_checks): no `|| true` here.

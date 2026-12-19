@@ -400,6 +400,15 @@ GUIDE = {
         "None.",
         "Commits on main in the last 30 days whose subject starts with Revert.",
         lower(0, 2)),
+    "Code churn": (
+        "Code that reached main and was rewritten within two weeks was not finished when it "
+        "merged. High: the plan or the review missed something the next feature found — read "
+        "which files churn, and whether their acceptance criteria said enough.",
+        "Under 5%.",
+        "Source lines added on main 14 to 44 days ago; the share of them deleted or changed "
+        "again within 14 days of their commit. A line is matched by its file and its text, "
+        "renames followed; lines with no letter or digit are left out.",
+        lower(0.05, 0.10)),
     "Migrations": (
         "Schema changes are the riskiest to roll back. Many: check the rollback figures and the "
         "down blocks.",
@@ -737,6 +746,19 @@ GUIDE = {
         "Falling over time.",
         "The spend of all sessions in a finished feature's worktree; the median. Per "
         "complexity, divided by the feature's size first.", None),
+    "Per finished feature, all in": (
+        "What a result costs once everything is paid for: the features dropped on the way, "
+        "the sessions on main, the retrospectives and the reviews of the process. Read it beside "
+        "the figure above: the gap between the two is the price of the work that did not ship.",
+        "Falling over time.",
+        "Spend of every session started in the last 30 days over the features finished in "
+        "them.", None),
+    "Spent on dropped features": (
+        "Money spent on features that were dropped rather than finished. High: features are "
+        "started before they are clear — spend longer on the plan, or drop earlier.",
+        "Under 10%.",
+        "Spend of the last 30 days' sessions in features that ended dropped, over all spend "
+        "then.", lower(0.10, 0.25)),
     "Per production deploy": (
         "Spend for each release.",
         "Falling over time.",

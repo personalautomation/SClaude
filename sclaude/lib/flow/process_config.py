@@ -464,6 +464,7 @@ COMMANDS = [
     ("sclaude drop <name>", "drop", "always", "abandon the feature, each trace asked about", ("cleanup", "end")),
     ("sclaude epilogue [name]", "", "an epilogue broken off", "write the status into the issue", "epilogue"),
     ("sclaude deferred", "", "monthly, offered", "the review of the friction put off", "f_monthly"),
+    ("sclaude audit <name>", "", "always", "whether the feature's audit trail holds, and its entries: steps, answers, refusals, sessions with their hashes", ""),
     ("sclaude review-stats", "", "always", "what review sessions cost in context", "review"),
     ("sclaude review-report <name>", "", "with review rounds", "is the review still worth it", "review"),
     ("sclaude checks [pr]", "", "in a session", "wait for the checks of the pushed head", "review_close"),

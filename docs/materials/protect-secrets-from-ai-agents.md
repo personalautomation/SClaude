@@ -679,4 +679,6 @@ No. It makes them the only way in. A destructive change that was reviewed and me
 - tj-actions/changed-files, March 2025: [CISA's alert](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066), [Unit 42](https://unit42.paloaltonetworks.com/github-actions-supply-chain-attack/).
 - Replit and SaaStr, July 2025: The Register on [the incident](https://www.theregister.com/software/2025/07/21/vibe_coding_service_replit_deleted_production_database/719783) and [the response](https://www.theregister.com/2025/07/22/replit_saastr_response/); [Fortune](https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/). The account rests on the founder's posts.
 
+Working in a regulated industry, under ISO 26262, ISO 27001, PCI DSS, SOC 2 or GxP? The same limits are part of what an auditor asks for, with an audit trail beside them: [AI coding in regulated industries](https://sclaude.dev/materials/iso-26262-ai-coding-agents.html).
+
 Give the AI your work, not your keys.

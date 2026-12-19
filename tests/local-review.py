@@ -187,7 +187,7 @@ try:
     def run_bash(script, env_extra=None):
         body = "set -uo pipefail\n"
         body += 'BOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""; SELF=sclaude\n'
-        for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "review/local_review"):
+        for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "core/pane", "review/local_review"):
             body += 'source "%s/%s.sh"\n' % (LIB, name)
         body += 'LIB="%s"\nwarn() { echo "$*" >&2; }\ninfo() { echo "$*"; }\n' % LIB
         body += script
@@ -311,6 +311,13 @@ try:
     out, err, rc = review("### a.txt:1 — b is wrong\nWith a, b comes out.\n\n"
                           "### a.txt:1 — another\nAnd so on.\n\nFINDINGS: 2\n")
     check("first-count", (out.strip(), rc), ("2", 0))
+    # The pass is on the feature's audit trail, its start and its end.
+    trail = os.path.join(repo, ".sclaude", "local", "feature", "audit.jsonl")
+    with open(trail) as fh:
+        passes = [json.loads(line) for line in fh if '"session"' in line]
+    check("pass-on-the-audit-trail",
+          [(r["op"], r.get("step"), r.get("status")) for r in passes if r.get("kind") == "session"],
+          [("start", "local-review", None), ("end", None, "0")])
     # The status line and the indented lines stay in the terminal; the topic
     # hears that the review started and how it ended.
     check("first-told", told(), ["🔍 Local review started: PR #7, round 1",
@@ -835,7 +842,7 @@ try:
     posted_before = len(threads())
     body = "set -uo pipefail\n"
     body += 'BOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""; SELF=sclaude\n'
-    for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "review/local_review"):
+    for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "core/pane", "review/local_review"):
         body += 'source "%s/%s.sh"\n' % (LIB, name)
     body += 'LIB="%s"\nwarn() { echo "$*" >&2; }\ninfo() { echo "$*"; }\n' % LIB
     # No real night reaches the box: auto draws as auto ☐ here.
@@ -921,7 +928,7 @@ try:
     phone = os.path.join(ask_dir, "ask", "feat")
     body = "set -uo pipefail\n"
     body += 'BOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""; SELF=sclaude\n'
-    for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "review/local_review"):
+    for name in ("core/io", "core/ui", "core/state", "core/steps", "core/project", "core/picker", "core/pane", "review/local_review"):
         body += 'source "%s/%s.sh"\n' % (LIB, name)
     body += 'LIB="%s"\nwarn() { echo "$*" >&2; }\ninfo() { echo "$*"; }\n' % LIB
     body += 'ASK_DIR=%s; ASK_SLUG=feat\n' % ask_dir
@@ -1081,6 +1088,6 @@ with open(os.path.join(ROOT, "skills", "sreview", "SKILL.md"), encoding="utf-8")
 with open(os.path.join(LIB, "review", "local_review.sh"), encoding="utf-8") as fh:
     src = fh.read()
 check_true("pass-claude-is-the-killed-process",
-           "exec claude -p --session-id" in src and "| exec claude" not in src)
+           'exec claude "${launch[@]}" >' in src and "| exec claude" not in src)
 
 finish()

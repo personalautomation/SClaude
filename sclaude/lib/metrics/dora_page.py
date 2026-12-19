@@ -11,6 +11,7 @@ import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 import page_asset  # noqa: E402
 import metrics_extra  # noqa: E402
 
+import dev_quality  # noqa: E402
 import dora_charts, dora_numbers, dora_team
 
 
@@ -339,6 +340,7 @@ def render(repo, data, m):
                            {"fixed": "Fixed", "declined": "Closed without a fix", "open": "Still open"},
                            lambda v: "%.0f" % v, "Threads by fate per standard feature"), "")))
 
+    churn = x["churn"] or {}
     defects = section(
         "defects", "Defects and rework", "What broke, how fast it was mended, and what had to be done again.",
         tiles(
@@ -348,7 +350,11 @@ def render(repo, data, m):
             ("Reopened issues", dora_charts.share(sw["reopened"]), "%d of the closed ones" % sw["reopened_n"], sw["reopened"]),
             ("Rollback ratio", "—" if cur["failure"] is None else "%d%%" % round(cur["failure"] * 100),
              "production deploys rolled back", cur["failure"]),
-            ("Reverts", dora_charts.compact(hist.get("reverts")), "commits that undid one on main", hist.get("reverts"))))
+            ("Reverts", dora_charts.compact(hist.get("reverts")), "commits that undid one on main", hist.get("reverts")),
+            ("Code churn", dora_charts.share(churn.get("share")),
+             "%s of %s new source lines rewritten within %d days"
+             % (dora_charts.compact(churn.get("churned")), dora_charts.compact(churn.get("added")),
+                dev_quality.CHURN_DAYS), churn.get("share"))))
 
     mix = section(
         "mix", "Work mix", "What the changes were: new value, upkeep or tidying, and whether they were planned.",
@@ -465,6 +471,10 @@ def render(repo, data, m):
             ("Spend, last %d days" % dora_numbers.WINDOW, dora_charts.money(x["cost_recent"]), "%s all time" % dora_charts.money(x["cost"])),
             {"abs": ("Per finished feature", dora_charts.money(x["per_feature"]), "median of its sessions' spend"),
              "norm": ("Per finished feature", dora_charts.money(nm["cost"]), "median per standard feature")},
+            ("Per finished feature, all in", dora_charts.money(x["all_in"]),
+             "all spend over features finished, last %d days" % dora_numbers.WINDOW),
+            ("Spent on dropped features", dora_charts.share(x["dropped_spend"]),
+             "of the last %d days' spend" % dora_numbers.WINDOW, x["dropped_spend"]),
             ("Per production deploy", dora_charts.money(x["per_deploy"]), "last %d days" % dora_numbers.WINDOW),
             ("Per merged pull request", dora_charts.money(x["per_pr"]), "last %d days" % dora_numbers.WINDOW),
             ("Per 1,000 lines changed", dora_charts.money(x["per_kloc"]), "on main, last %d days" % dora_numbers.WINDOW),

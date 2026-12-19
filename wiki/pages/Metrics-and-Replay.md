@@ -15,7 +15,11 @@ that helps the developer, not one that watches them.
 - **Per feature**: time per step, test attempts and what failed, friction and
   what each review decided, review findings and responses, how far it shipped.
 - **Tokens and cost**: per feature, per step, per review pass, and the cache
-  hit rate — the one that saves the most.
+  hit rate — the one that saves the most. A finished feature is priced twice:
+  by its own sessions, and all in, with the dropped features and the sessions
+  on main paid for.
+- **Code churn**: the share of new lines rewritten within two weeks of
+  reaching main — work that looked done and was not.
 - **How autonomous Claude was**: how many manual interventions a feature
   needed, and the share of commits Claude wrote.
 

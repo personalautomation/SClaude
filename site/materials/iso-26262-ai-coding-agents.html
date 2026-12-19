@@ -1,0 +1,211 @@
+<!--{
+  "title": "AI coding in regulated industries: ISO 26262, IEC 61508, ISO 27001 and an audit trail",
+  "short": "AI coding in regulated industries",
+  "tab": "AI coding in regulated industries: ISO and audit",
+  "description": "AI coding agents under ISO 26262, IEC 61508, GxP and 21 CFR Part 11, ISO 27001, PCI DSS: why vibe coding fails an audit, and how a fixed process passes.",
+  "published": "2026-11-19",
+  "group": "Practices",
+  "order": 11,
+  "updated": "2026-11-19",
+  "minutes": 23,
+  "lede": "Safety and security standards were written before AI agents wrote code. They still answer the question, if you read them as they are: a tool you cannot trust is allowed when nothing it gets wrong can pass unnoticed, and when you can prove it. If we cannot standardize the AI, we can standardize the process and the checks.",
+  "art": "media/notes/regulated-certified.webp",
+  "artSize": [900, 594],
+  "artAlt": "A cartoon. A smiling wizard holds a wrench and a clipboard stamped VALIDATED. Beside him a steel tank with a glass column holds a glowing, swirling green substance, the AI, alive and never the same shape. The tank's base carries a gold seal, CERTIFIED. Pipes lead out through valves tagged CERTIFIED, TESTED and VALIDATED to a car, a pill and a bank, each with a green tick, and into a box marked AUDIT READY.",
+  "related": ["hooks-as-guardrails", "protect-secrets-from-ai-agents", "ai-code-review", "llm-gateway"]
+}-->
+<h2>What ISO 26262 asks of a software tool</h2>
+<p>Functional safety has the most precise rules for tools, so it is the best place to start. Even teams outside automotive can borrow the reasoning. <a href="https://www.iso.org/standard/68390.html">ISO 26262-8</a>, clause 11, does not ask whether a tool is good. It asks two things.</p>
+<ul>
+  <li><strong>Tool impact (TI).</strong> Can a fault in the tool put an error into the product, or hide one? If it cannot, the tool is TI1. If it can, it is TI2.</li>
+  <li><strong>Tool error detection (TD).</strong> How sure are you that such an error is prevented or caught before release? High confidence is TD1, medium is TD2, anything less is TD3.</li>
+</ul>
+<p>The two together give the tool confidence level (TCL):</p>
+<table>
+  <thead><tr><th></th><th>TD1: errors caught with high confidence</th><th>TD2: medium</th><th>TD3: low or unknown</th></tr></thead>
+  <tbody>
+    <tr><td>TI1: cannot introduce or hide an error</td><td>TCL1</td><td>TCL1</td><td>TCL1</td></tr>
+    <tr><td>TI2: can</td><td>TCL1</td><td>TCL2</td><td>TCL3</td></tr>
+  </tbody>
+</table>
+<p>A TCL1 tool needs no qualification. A TCL2 or TCL3 tool does, by one of four methods: increased confidence from use, evaluation of the tool's development process, validation of the tool, or development of the tool to a safety standard. The higher the ASIL, the fewer of these the standard highly recommends.</p>
+<p><a href="https://webstore.iec.ch/en/publication/5517">IEC 61508-3</a>, clause 7.4.4, sorts tools the same way, into three classes. A T1 tool produces nothing that reaches the executable code. A T2 tool supports testing or verification: it can miss a defect, but it cannot create one. A T3 tool produces output that can, directly or indirectly, become part of the executable code. A T3 tool needs evidence that it is fit, or that its errors are caught.</p>
+
+<h2>Can an AI agent be qualified?</h2>
+<p>An agent writes code. So a fault in it can put an error into the product: it is TI2 in ISO 26262 and T3 in IEC 61508. There is no argument about this part. The open question is whether the agent itself can earn enough confidence to be trusted, the way a compiler is.</p>
+<p>The four methods were written for tools that stay the same. An agent strains each of them, but none is closed:</p>
+<ul>
+  <li><strong>Confidence from use</strong> needs a history of the same version in similar use. A model changes every few weeks. A team can pin a model version and build a history for it, but each upgrade starts that history again.</li>
+  <li><strong>Validation</strong> needs tests that show the tool does its job correctly. For an agent, these tests are <em>evals</em>, and this is where the real work is today (below).</li>
+  <li><strong>Evaluating the development process</strong> or <strong>developing to a safety standard</strong> would have to cover how the model was built and trained. A team that buys a model cannot produce that, though vendors publish more about their testing every year.</li>
+</ul>
+
+<h3>How regulated teams test an AI agent before they use it</h3>
+<p>Teams that take this seriously do not trust a public benchmark score. They test the agent on their own work, the way any tool is validated for its intended use:</p>
+<ul>
+  <li><strong>An eval set from their own history.</strong> Past changes with known good outcomes: the requirement, the code a person accepted, the tests that had to pass. The agent gets the same requirement, and its result is checked by the same tests and reviewed against the same rules. Public benchmarks such as SWE-bench show the method; a team's own set shows whether it holds on their code, language and coding rules.</li>
+  <li><strong>Known traps.</strong> Cases built to catch the errors that matter in the domain: an unchecked return value, an integer overflow, a missed boundary, a secret written into code, a test weakened so it passes. The question is not only "does it solve the task" but "what does it get wrong, and is that caught".</li>
+  <li><strong>Repeated runs.</strong> The same task run many times, because the agent's output varies. The spread of results matters as much as the average.</li>
+  <li><strong>A pinned version, tested again on change.</strong> The model, its version, the instructions and the tools it may use are fixed and recorded. A new model version is treated as a new tool: the evals run again before it is used.</li>
+  <li><strong>Monitoring in use.</strong> After release, the same measures keep running on real work: how often its changes are reworked, rolled back or rejected in review.</li>
+</ul>
+<p>Finance has done this for years under another name. Banks validate every model they rely on under model risk management rules, such as the US Federal Reserve's SR 11-7: an independent check of what the model is for, tests of its results against outcomes, and ongoing monitoring. Many now apply the same discipline to AI tools. In pharma, risk-based validation under GAMP 5 and the FDA's Computer Software Assurance approach asks the same question: what is this tool used for, and how much testing does that risk call for?</p>
+<p>Evals give real evidence. They show how a specific version behaves on a specific kind of work, and they tell a team where the agent is weak, so the checks after it can be aimed there. What they cannot do is cover the request nobody foresaw, and an agent meets those every day. That is why, in practice, evals support the argument, and the checks after the agent carry it. A team that rests the whole safety case on the agent's eval score will find an assessor asking about the cases the evals did not cover.</p>
+<p>So the answer to the question is: the agent, partly. But the development process around it and the result it produces can be qualified and validated in full, and that is what the rest of this article is about.</p>
+
+<h2>The way that works: standardize the process and the checks</h2>
+<p>The TCL table has one more way to TCL1, and it is the one that holds up. A TI2 tool is TCL1 when its errors are caught with high confidence: TD1. The standard does not care where that confidence comes from. It can come from the checks that every change goes through after the tool is done.</p>
+<aside class="note"><p><strong>If we cannot standardize the AI, we can standardize the process and the checks.</strong> The agent stays a tool you do not trust. What you trust is the path every change it makes has to take, and the record that it took it.</p></aside>
+<p>This is how code generators are usually handled already. Their output is not trusted because the generator is qualified. It is trusted because it passes the same review, analysis and tests as code a person wrote. An AI agent fits the same pattern. Practitioners describe the same route: decide the tool's level explicitly for each workflow, and make the independent checks strong enough to claim TD1.</p>
+<p>Two consequences follow, and both matter to the plan:</p>
+<ul>
+  <li><strong>The level belongs to the workflow, not the tool.</strong> The same agent can be TCL1 in a project where every change is reviewed, analysed and tested, and TCL3 in one where its output goes in on trust. Vibe coding on its own sits at TCL3; the same agent inside a checked workflow reaches TCL1.</li>
+  <li><strong>The checks must not depend on the agent.</strong> A test the agent wrote and then made pass, or a review by the same conversation that wrote the code, is not independent detection. It is the tool checking itself. An instruction that tells the agent to check its work is the same thing.</li>
+</ul>
+<p>AI-written code also gets no special treatment from coding rules. Allowances some guidelines make for generated code were written for model-based generators, whose output is predictable from the model. An agent's output is not. Treat its code as if a person wrote it: the full MISRA or project rule set, the full analysis.</p>
+
+<h2>Three ways a team can work with AI agents</h2>
+<p>The standards are one side. The other is what an auditor actually meets. Teams use agentic coding, AI-assisted development with agents that write and run code, in one of three ways, and one of them is built for an audit.</p>
+<ul>
+  <li><strong>Vibe coding.</strong> A developer asks, the agent writes, the developer accepts what looks right. Fast, and fine for a prototype. On its own it gives a regulated product no requirement before the code, no independent check and no record beyond the commit: those have to be added around it.</li>
+  <li><strong>An SDLC written in instructions.</strong> The team writes its process into the agent's instructions: CLAUDE.md, AGENTS.md, a set of skills. "Always write tests. Never push to main. Ask before deploying." This is better, and it is where most teams stop. But an instruction is a request. A model under pressure, in a long session, after its context was compacted, can skip it, and nothing records that it did.</li>
+  <li><strong>An SDLC the tooling enforces.</strong> The process lives outside the agent, in a harness around it: scripts, hooks and quality gates that are deterministic and run whatever the model decides. The agent cannot merge, because the command is refused. A step does not close because the agent says "done", but because the tests are green. And every step leaves a record.</li>
+</ul>
+<table>
+  <thead><tr><th></th><th>Vibe coding</th><th>SDLC in instructions</th><th>SDLC the tooling enforces</th></tr></thead>
+  <tbody>
+    <tr><td>Requirement fixed before the code</td><td>No</td><td>If the agent follows the instruction</td><td>Yes: approved by a person, code refused until then</td></tr>
+    <tr><td>Who can merge and deploy</td><td>Whoever runs the agent</td><td>The agent, if it ignores the rule</td><td>A person; the agent's command is refused</td></tr>
+    <tr><td>Independent review</td><td>The author's glance</td><td>Often the same session reviewing itself</td><td>A separate review with a clean context</td></tr>
+    <tr><td>Tests as evidence</td><td>Whatever ran</td><td>The agent's report that they passed</td><td>Run by scripts; the gate reads the result</td></tr>
+    <tr><td>Access to production keys</td><td>The developer's own</td><td>The developer's own</td><td>Per step; production keys outside the agent's reach</td></tr>
+    <tr><td>What the agent did</td><td>Lost</td><td>In a transcript nobody keeps</td><td>Kept, with hashes</td></tr>
+    <tr><td>Proof the record was not edited</td><td>None</td><td>None</td><td>A hash chain, its head published outside</td></tr>
+  </tbody>
+</table>
+<p>An auditor does not need to understand AI to read this table. The first two columns rest on trust in a person or a model. The third rests on controls, which is what every standard below asks for.</p>
+
+<h2>Pharma: audit trails were always the rule</h2>
+<p>SClaude's author, Ilia Poliakov, spent six years building software in pharma, and before that worked in the financial sector. In both, the same lesson held: nobody asks you to trust a tool. They ask you to show what happened, who approved it, and that the record was not changed. That is why SClaude keeps an audit trail at all.</p>
+<p>Pharma made this a formal rule long before AI. Software that touches regulated data or processes is validated under GxP, usually by the risk-based approach of <a href="https://ispe.org/publications/guidance-documents/gamp-5-guide-2nd-edition">ISPE's GAMP 5</a>, whose 2022 second edition added guidance on AI and machine learning. Its records fall under the FDA's <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11">21 CFR Part 11</a> and, in the EU, under <a href="https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en">GMP Annex 11</a>.</p>
+<ul>
+  <li><strong>21 CFR Part 11</strong>, section 11.10(e), asks for "secure, computer-generated, time-stamped audit trails" of every action that creates, changes or deletes a record, and says a change "shall not obscure previously recorded information".</li>
+  <li><strong>Data integrity</strong> is judged by ALCOA+: a record is attributable, legible, contemporaneous, original and accurate, and also complete, consistent, enduring and available.</li>
+  <li><strong>Computer system validation</strong> asks for the intended use, the risk, and evidence that the system does what it should, before and after every change.</li>
+</ul>
+<p>Apply this to AI-written code and the answer is clear. The agent is a tool that changes regulated software. Its changes need the same change control as anybody's. The record of what it did must be attributable to a session, made at the time, original, and impossible to change without a trace. A transcript nobody keeps fails ALCOA+. A hash-chained trail with each session's model, prompt hash and transcript hash is close to what an inspector expects.</p>
+
+<h2>Banks and finance: the same answer in other words</h2>
+<p>Financial firms rarely speak of tool qualification. They speak of compliance, AI governance, change management, segregation of duties and evidence. The question is the same, and so is the answer.</p>
+<ul>
+  <li><strong><a href="https://www.iso.org/standard/27001">ISO/IEC 27001:2022</a></strong> asks for a secure development life cycle, secure coding, security testing and change management (Annex A controls 8.25, 8.28, 8.29 and 8.32). An agent's change is a change: it needs the same approval, testing and record.</li>
+  <li><strong>PCI DSS v4</strong>, requirement 6, asks that custom software is reviewed before it reaches production, by someone other than its author. An agent reviewing its own code does not meet that.</li>
+  <li><strong>SOC 2</strong> (change management, CC8.1) and <strong>SOX</strong> IT general controls ask that changes are authorised, tested and approved, and that the person who writes a change is not the one who ships it.</li>
+  <li><strong>The EU's Digital Operational Resilience Act</strong> (Regulation 2022/2554, applied since 17 January 2025) asks financial entities for documented ICT change management with controlled, recorded changes.</li>
+</ul>
+<p>Not one of these forbids AI-written code. Each of them rests on separation of duties and records, so the same agent meets them once those are added around it. An SDLC written in instructions is a good start, and it becomes defensible once controls enforce it and records show they ran. What passes is a process where the agent writes, something independent checks, a person approves, and the record shows all three.</p>
+
+<h2>The evidence an auditor will want to see</h2>
+<p>An argument is only as good as its records. Whatever the sector, a team should be able to show this for any change an agent made:</p>
+<ol class="steps">
+  <li><b>A classification</b><span>For each workflow the agent is used in: what it can affect, the checks that catch its errors, the resulting level, and why.</span></li>
+  <li><b>The requirement</b><span>Which requirement the change serves, written and approved before the code, so the code cannot redefine it.</span></li>
+  <li><b>The tool's configuration</b><span>Which model and version, with which instructions, made which change.</span></li>
+  <li><b>What the agent did</b><span>The commands it ran and the files it changed, kept as they happened.</span></li>
+  <li><b>Independent review</b><span>A record of review by someone, or something, that did not write the code.</span></li>
+  <li><b>Analysis and tests</b><span>Static analysis results, the tests run, their results and their coverage, on the code as merged.</span></li>
+  <li><b>Approval and separation of duties</b><span>Who approved the merge and the release, and proof the agent could not do it alone.</span></li>
+  <li><b>Records that cannot change quietly</b><span>Evidence that the records above were not edited after the fact.</span></li>
+</ol>
+<p>Most of this is what a regulated process asks for anyway. What is new is points 3, 4 and 8: the tool itself is now part of what must be traced.</p>
+
+<h2>The question an auditor will ask</h2>
+<p>Regulated teams want the same speed from AI agents as everyone else. A bank, a car maker, a hospital supplier or a rail signalling company can see what agents do for a startup. But their code goes to an auditor or an assessor. And the first question will be: how do you know you can trust the tool that wrote this code, and how do you prove what it did?</p>
+<p>This matters in every sector where a software change has to be justified, not only made:</p>
+<table>
+  <thead><tr><th>Sector</th><th>What governs the code</th></tr></thead>
+  <tbody>
+    <tr><td>Automotive</td><td>ISO 26262 (functional safety), ISO/SAE 21434 (cybersecurity), Automotive SPICE (development process), ISO/PAS 8800 (AI in vehicles)</td></tr>
+    <tr><td>Industrial control, energy, process plants</td><td>IEC 61508, IEC 61511, IEC 62443 (secure development of industrial products)</td></tr>
+    <tr><td>Rail</td><td>EN 50716, which replaced EN 50128</td></tr>
+    <tr><td>Pharma and life sciences</td><td>GxP, GAMP 5, FDA 21 CFR Part 11, EU GMP Annex 11</td></tr>
+    <tr><td>Medical devices and health software</td><td>IEC 62304, the FDA's and the EU MDR's expectations</td></tr>
+    <tr><td>Aviation and space</td><td>DO-178C with DO-330 for tools</td></tr>
+    <tr><td>Banks, payments, insurance</td><td>ISO/IEC 27001, PCI DSS, SOC 2, SOX change controls, the EU's Digital Operational Resilience Act, Basel's BCBS 239 for risk data</td></tr>
+    <tr><td>Public sector and critical infrastructure</td><td>ISO/IEC 27001, NIST's Secure Software Development Framework (SP 800-218), national security baselines, NIS2 in the EU</td></tr>
+  </tbody>
+</table>
+<p>None of these standards names AI coding agents. That does not leave a gap. Each already has rules for the tools used in development, for how a change is reviewed, and for the records of it. An AI agent is a tool. Its changes are changes. The rules apply as they are.</p>
+
+<h2>Where SClaude stands</h2>
+<p>SClaude is built on the same idea the standards point to: the agent is not trusted, the path is. It is an open-source harness and orchestrator for Claude Code: an AI SDLC, a software development life cycle the tooling enforces, the third column of the table above. That makes it a strong step toward the evidence an auditor wants. Each change an agent makes goes the same fixed way, and each gate closes on a result, not on the agent saying "done".</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>The requirement before the code.</strong> Step 1 writes a plan and acceptance criteria into the issue, and a person approves them before any code exists. In planning, a hook refuses every attempt to write code.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Rules enforced at the moment of action: policy as code.</strong> Hooks refuse merging a pull request, pushing to the main branch, force-pushing, skipping a git hook, promoting migrations to production and deploying to production without a person's yes. The refusal happens as the command is tried, whatever the conversation said before. Every refusal is logged and reviewed. See <a href="hooks-as-guardrails.html">hooks as guardrails</a>.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Independent checks.</strong> The review runs as its own session with a clean context, apart from the one that wrote the code, round by round until it finds nothing substantive. The tests run as scripts, quality gates in the Definition-of-Done sense, at up to four points: locally, on a preview, on production and after a rollback. A person accepts the work on a preview, with a recorded demo of it. Merging and shipping to production stay a person's decision: a human in the loop at merge and release.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Least privilege, and isolation.</strong> Each step gets only the keys its rights allow, through a key broker. Production keys can live in a vault under a user of their own, or in the product's GitHub Actions, where no session can read them: production then ships only the protected branch's head. Each feature runs in its own copy of the repository, with its own dev server, its own preview and, where the product supports it, its own database: a migration written for one feature cannot reach another's data. See <a href="protect-secrets-from-ai-agents.html">protecting secrets from AI agents</a>.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>A tamper-evident audit trail.</strong> Every feature keeps an audit trail, the provenance of every change, chained by hash: every step and gate, every refusal, every answer to the process's questions, and every agent session that works on the feature, review passes included, with its model, the SHA-256 hash of its full prompt and, when it ends, the hash of its transcript, which holds every command it ran and every answer the person gave inside it. Each line carries the hash of the line before it, so a line changed, removed or slipped in afterwards breaks the chain. The trail's last hash is published on the issue each time the issue's summary is updated, so lines cut from the end are caught too. <code>sclaude audit</code> checks both.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Measured, not claimed.</strong> The four DORA metrics, rework, code churn, review threads and their fate, and what every feature cost, collected from the process itself with no form to fill. A rollback is found and counted by itself. An auditor asking "how often do changes fail?" gets a number.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>A written process that matches the running one.</strong> Auditors often find that the documented procedure and the real one have drifted apart. SClaude's process map is built from a model in its code, and its tests fail when the code gains a command, a step or a way back that the map does not show. The process you show an auditor is the process that runs. See <a href="ai-development-process-bpmn.html">the process as BPMN</a>.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Deviations recorded and reviewed.</strong> Every refusal by a hook and every obstacle a session hits goes into a friction log. After each step a friction review decides what to do with it: fixed, put off, or deliberate, and the issue shows the verdict. After each feature a retrospective improves the process itself. Pharma calls this deviation management and CAPA; banks call it continuous improvement of controls.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Four eyes on production.</strong> With production run through GitHub Actions, the <code>production</code> environment's required reviewers make every production operation wait for a person's yes in GitHub's app. The keys are not forbidden to the agent's session; they are not there at all. That is separation of duties an auditor can check in the repository's settings.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Rollback as a controlled event.</strong> A rollback can only take an earlier production deployment. The tests run again after it, an incident comment goes on the issue, and the metrics count it as a failed change by themselves. That is the record an ICT incident needs under the EU's Digital Operational Resilience Act.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>Acceptance you can watch.</strong> The demo a person accepts is recorded: one video per scenario, the steps beside it, a link to any second of it, and steps to try by hand. An auditor sees what was accepted, not only that something was. Steps a person must run by hand after a deploy are written into the plan, and SClaude says them when production goes live, so none is forgotten.</p></aside>
+<aside class="in-sclaude"><h4>In SClaude</h4><p><strong>The rules in force, versioned with the code.</strong> The team's rules for agent sessions, its bans and its prompt additions, live in the product's own repository, in <code>.sclaude/team/</code>, and change through commits like the code. For any change you can see which rules applied when it was made.</p></aside>
+<p>SClaude runs on your own machines and talks only to the services you already use, under your own logins. It has no telemetry. Where data may not leave the company, Claude Code can be pointed at a model behind your own <a href="llm-gateway.html">LLM gateway</a>.</p>
+<p>The team brings the parts that belong to its own product: the level of each workflow, its static analyser, its coding rules and its coverage targets. SClaude runs the commands the team names in the product's config at each gate, and keeps the record that they ran.</p>
+<h3>And can you trust SClaude itself?</h3>
+<p>SClaude is a tool in the chain too, so an assessor will ask the same question about it. It is built to answer it:</p>
+<ul>
+  <li><strong>Open source.</strong> The whole tool can be read: an assessor or the team's own engineers can see exactly what each gate does. This is what the method "evaluation of the tool's development process" needs, and a closed tool cannot give.</li>
+  <li><strong>Tested.</strong> SClaude has its own suite of 139 test benches. A change to it does not go out with a red one.</li>
+  <li><strong>Every change recorded.</strong> Each release carries the notes of every commit in it. The ship workflow in a product's repository pins SClaude by a full commit hash, not a moving branch. The vault's release archive is signed, and the outside tools it runs are pinned by their SHA-256 hashes.</li>
+  <li><strong>The same version, used again and again.</strong> A pinned version, used feature after feature, builds the history the method "increased confidence from use" asks for.</li>
+</ul>
+
+
+<h2>Traceability from requirement to production, in one issue</h2>
+<p>Traceability is where most AI coding setups are weakest and where auditors look first. A regulated process has to answer the same chain of questions for every change: what was asked, what was agreed, how it was built, who checked it, who accepted it, and where it went. With vibe coding the chain has to be rebuilt by hand afterwards. With an SDLC written in instructions, each link depends on the agent remembering to write it down.</p>
+<p>Automotive SPICE asks for exactly this: bidirectional traceability from requirements to code, tests and release. In SClaude the chain is written by the process itself, into the feature's GitHub issue, as the work happens: a traceability matrix nobody fills in by hand. One issue holds the whole story:</p>
+<table>
+  <thead><tr><th>The auditor's question</th><th>Where the issue answers it</th></tr></thead>
+  <tbody>
+    <tr><td>What was asked?</td><td>The issue's description, as the person wrote it, and a <strong>User request</strong> comment that restates it, with every addition marked as the owner's and every change from the description named.</td></tr>
+    <tr><td>What was agreed before the code?</td><td>Numbered <strong>acceptance criteria</strong> (AC1, AC2…), written in planning and approved by a person before any code exists. Each one is ticked when it is met.</td></tr>
+    <tr><td>How was it built?</td><td>A <strong>Sessions and progress</strong> table: every step and every agent session, with its id, start and end; each review session with how many findings it raised and how many rounds it took; each fix after a red test run; the branch and the pull request.</td></tr>
+    <tr><td>Who checked it?</td><td>Each review round in the same table, the review threads on the pull request, and the test results at each stage: local, preview, production.</td></tr>
+    <tr><td>Did a person accept the AI's result?</td><td>The developer accepts the work in step 2, after a recorded <strong>demo</strong> posted to the issue: one video per scenario, with steps to try by hand. QA leaves a <strong>QA Accepted</strong> comment. Where QA was set to automatic, the comment says so in plain words: nobody looked.</td></tr>
+    <tr><td>Where and how was it deployed?</td><td>Labels <code>deployed-preview</code> and <code>deployed-prod</code>, the preview's address, the regression result at each stage, and a <strong>Current status</strong> comment: merged, in production as of which commit, how many criteria are ticked.</td></tr>
+    <tr><td>What does the product do now?</td><td>A <strong>Current behaviour</strong> section, which says where the shipped product differs from the original description.</td></tr>
+    <tr><td>Was any of this changed afterwards?</td><td>The head of the feature's hash-chained <strong>audit trail</strong>, published in the summary.</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="../media/notes/issue-traceability.jpg" alt="Parts of one feature's GitHub issue: the Sessions and progress table with every step, session and review round; the ticked acceptance criteria; the deployed-preview and deployed-prod labels and the Current status comment" width="915" height="1477" loading="lazy">
+  <figcaption>One feature's issue, three parts of it: how it was built, what was agreed, where it went. The process wrote all of it as the work happened.</figcaption>
+</figure>
+<p>Beyond the issue, SClaude also records where the person stepped in, and how often. Every answer a person gives to the process's questions is a line in the feature's history and its audit trail, and every answer given inside an agent session is in that session's transcript, whose hash the trail keeps. The metrics page counts the interventions per feature, how far the agent ran between two of them, and the share of sessions nobody had to step into. That answers a question regulated teams are starting to hear: how much of this was the machine's decision, and how much a person's?</p>
+<p>The process map replays any feature's history step by step, so a reviewer who is not a developer can see the path it took, including every way back: a failed test, a review round, a remark from the person.</p>
+
+<h2>What is coming in the standards</h2>
+<p>The standards are catching up, slowly, and a team should know where they are heading.</p>
+<ul>
+  <li><strong><a href="https://www.iso.org/standard/81283.html">ISO/IEC TR 5469:2024</a></strong>, functional safety and AI systems. A technical report: informative, nothing to certify against. Its scope includes the use of AI systems to design and develop safety-related functions, which is exactly the case of a coding agent.</li>
+  <li><strong><a href="https://www.iso.org/standard/83303.html">ISO/PAS 8800:2024</a></strong>, road vehicles, safety and AI. It is about AI inside the vehicle. For the tools around it, it points back to ISO 26262-8 clause 11.</li>
+  <li><strong><a href="https://www.iso.org/standard/89535.html">ISO/IEC TS 22440</a></strong>, functional safety and AI systems, requirements. Still a draft. It is the first that will set requirements, including for the use of AI to design, develop and verify safety-related functions.</li>
+  <li><strong><a href="https://www.iso.org/standard/81230.html">ISO/IEC 42001:2023</a></strong>, the AI management system. A company that only uses AI tools can certify against it too. Its controls ask for an AI policy, defined responsibilities, records of how AI is used, and checks on the AI supplier.</li>
+</ul>
+<p>None of them is likely to let an agent be qualified on evals alone. Everything points the same way: the process around the AI is what gets assessed.</p>
+
+<h2>Questions</h2>
+<details class="faq"><summary>Does ISO 26262 forbid code written by AI?</summary><p>No. It has no rule about who or what writes the code. It asks how far you can trust the tools you use, and an AI agent is one of them. Code an agent wrote is allowed when the errors it may contain are caught with high confidence.</p></details>
+<details class="faq"><summary>Can an AI coding agent be qualified or validated?</summary><p>Partly. The good news is that the SDLC process the agent works inside, and the result it produces, can be qualified and validated. For the agent itself, the well-known practice is evals on the team's own past work, with a pinned model version and repeated runs: they give real evidence of how it behaves and where it is weak, but they cannot cover every request it will meet. What sets SClaude apart from similar tools is the process: it is fixed, enforced and recorded, so it can be assessed. The result goes through the same review, analysis and tests as code a person wrote, with the evidence kept. That is what makes the agent TCL1 (TD1) for the workflow, and it is the argument an assessor can accept.</p></details>
+<details class="faq"><summary>Can pharma use AI coding agents under GxP and 21 CFR Part 11?</summary><p>Yes, as a tool inside a validated process. The agent itself is not validated; the process around it is: requirements before the code, risk-based testing, independent review, change control, and an audit trail that is attributable, contemporaneous and cannot be changed without a trace. With that in place, code an agent wrote is held to the same standard as any other code in a GxP system, and can meet it.</p></details>
+<details class="faq"><summary>Can a bank use AI coding agents under ISO 27001, PCI DSS or SOC 2?</summary><p>Yes. None of them forbids AI-written code. They ask that every change is approved, tested, reviewed by someone other than its author, and recorded. An agent fits when the process around it does that and keeps the evidence. The agent a developer already uses fits too, once the separation of duties and the record are added around it.</p></details>
+<details class="faq"><summary>Is vibe coding allowed in a regulated industry?</summary><p>For prototypes and internal experiments that never reach production, usually yes. For production code, only if its output goes through a controlled SDLC: a requirement fixed before the code, an independent check, and a record of what the tool did. The same agent and the same speed; what changes is the path the code takes.</p></details>
+<details class="faq"><summary>Is an SDLC written into CLAUDE.md or AGENTS.md enough for an audit?</summary><p>It is a good first step. To pass an audit, add what an instruction alone cannot give: an instruction is a request the model can skip, and nothing records whether it was followed. An auditor wants controls that cannot be skipped, such as hooks that refuse a command and gates that read test results, and records that show they ran.</p></details>
+<details class="faq"><summary>What about IEC 61508, IEC 62304 and DO-178C?</summary><p>An agent is a T3 tool under IEC 61508: its output becomes executable code. The route is the same: show that its errors are caught by independent verification. Medical software under IEC 62304 and aviation under DO-178C lead to the same answer: the output is verified as fully as hand-written code, and the process keeps the records.</p></details>
+<details class="faq"><summary>Is a test written by the agent independent?</summary><p>Not on its own. If the agent wrote both the code and its test, the test can share the code's mistake. Keep requirements and acceptance criteria fixed before the code, review the tests themselves, and add analysis and tests the agent did not write.</p></details>
+<details class="faq"><summary>How do you keep requirements traceability with AI coding agents?</summary><p>Fix the requirement and its acceptance criteria before the code, and have the process, not the agent, write each later link: the sessions that built it, the review rounds, the test results at each stage, the person's acceptance, and where it was deployed. In SClaude all of it lands in the feature's issue, from the request to the commit in production.</p></details>
+<details class="faq"><summary>What should an audit trail for AI-generated code contain?</summary><p>For each change: the requirement, the model and version, the instructions it was given, what it ran, who reviewed and approved it, the test and analysis results, and proof none of it was edited afterwards. Hashing the prompt and the transcript, and chaining the records by hash, gives that proof while the prompts and transcripts themselves stay where they are, out of the trail.</p></details>
+<details class="faq"><summary>Does the EU AI Act make coding agents high-risk?</summary><p>No. Coding assistants are not among the high-risk uses the Act lists. Using one to build a safety component does not change that: what ships is ordinary code, and the safety and security standards above are what govern it.</p></details>
+<p>SClaude's author has spent a long career in regulated industries: six years in pharma, and finance before that. If you want to bring this way of working into your own process, with your standards, your tools and your auditors, we can help you adapt it: <a href="../contact.html">write to us</a>.</p>

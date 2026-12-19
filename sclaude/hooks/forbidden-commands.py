@@ -772,6 +772,23 @@ def core_send_refused(command):
     return None
 
 
+# A feature's audit trail (audit.py) is sclaude's to write: an entry a
+# session added by hand would stand in the record of what it did as
+# sclaude's. write-guard.py refuses the file itself.
+AUDIT_WRITES = ("add", "session-start", "session-end")
+AUDIT_ADD_NO = ("`audit.py add`, `session-start` and `session-end` write the feature's audit trail, which sclaude alone keeps: "
+                "it records what this session did.")
+
+
+def audit_add_refused(command):
+    """Why no session may add to the audit trail, or None."""
+    for words in segments(command) or []:
+        if any(os.path.basename(w) == "audit.py" and words[i + 1:i + 2] and words[i + 1] in AUDIT_WRITES
+               for i, w in enumerate(words)):
+            return AUDIT_ADD_NO
+    return None
+
+
 TAIL = _failsafe.TAIL
 
 # A line the hook cannot read is no ban, and nothing waits on the person: the
@@ -1619,6 +1636,8 @@ if payload.get("tool_name") == "Bash":
         deny(CORE_OPEN_NO, step, command, CORE_OPEN_TAIL)
     if not reason and core_send_refused(command):
         deny(CORE_SEND_NO, step, command, CORE_OPEN_TAIL)
+    if not reason and audit_add_refused(command):
+        deny(AUDIT_ADD_NO, step, command, CORE_OPEN_TAIL)
     if reason:
         deny(reason, step, command, tail_for(reason))
     note_bypass(command, step)

@@ -292,6 +292,9 @@ if os.path.basename(path) == "state.json":
     row.update(part_of(data))
     with open(os.path.join(os.path.dirname(path), "history.jsonl"), "a") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    # And on the feature's audit trail (audit.py), beside it.
+    import audit
+    audit.add(audit.tree_of(path), dict(row, kind="history"))
 PYRUN
 }
 
@@ -344,8 +347,14 @@ history_add() {
     value="${value//\\/\\\\}"; value="${value//\"/\\\"}"; value="${value//[[:cntrl:]]/ }"
     extra+=", \"${kv%%=*}\": \"$value\""
   done
-  printf '{"at": "%s", "what": "%s", "op": "%s"%s}\n' "$(date -Iseconds)" "$what" "$op" "$extra" \
-    >> "${state%/*}/history.jsonl" 2>/dev/null
+  local row
+  row="$(printf '{"at": "%s", "what": "%s", "op": "%s"%s}' "$(date -Iseconds)" "$what" "$op" "$extra")"
+  printf '%s\n' "$row" >> "${state%/*}/history.jsonl" 2>/dev/null
+  # And on the feature's audit trail (audit.py), beside it; a
+  # way taken on a map is the map's, not a thing that happened.
+  [[ "$what" == edge ]] \
+    || python3 "$STATE_CORE/audit.py" add "${state%/*}/../../.." \
+         "${row%\}}, \"kind\": \"history\"}" 2>/dev/null
   return 0
 }
 

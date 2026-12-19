@@ -1,12 +1,14 @@
 # AI code review: agents reviewing code inside the team's process
 
-https://sclaude.dev/materials/ai-code-review.html · updated 2026-10-21
+https://sclaude.dev/materials/ai-code-review.html · updated 2026-12-19
 
 Agents write code faster than people can read it, so review becomes the queue everything waits in. This guide shows how to split review between tools, a reviewing agent and people, how to write the agent's rules, and how to measure whether the arrangement works.
 
 ## Why review becomes the bottleneck
 
 When agents start writing most of a change, the time spent typing code shrinks and the time a pull request waits for a reader grows. Nothing else in the cycle got faster, so the review queue absorbs the difference. Teams notice it as pull requests that sit for days, reviewers who skim, and a growing habit of approving large diffs on trust.
+
+The queue shows in the data. [LinearB's 2026 benchmarks](https://linearb.io/blog/8-million-prs-engineering-productivity), drawn from 8.1 million pull requests of 4,800 teams, found that pull requests written by AI waited over 16 hours on average before a reviewer started them, against roughly 200 minutes for pull requests written without AI. Only 32.7% of the AI ones were merged within 30 days, against about 84.5% of the others. A change nobody reads is not delivered, however fast it was written.
 
 Agent-written code makes the problem worse in a specific way: it looks finished. It is formatted, named sensibly and commented. The errors it carries are rarely in style. They are in logic and in what was left out: a boundary case nobody listed, a requirement read one way when it meant another, a shortcut around an agreed architecture, an error that is caught and swallowed. A tired human reader is bad at exactly those.
 

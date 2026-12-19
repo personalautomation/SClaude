@@ -23,7 +23,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 
+from datetime import timedelta
 from difflib import SequenceMatcher
 
 import sys
@@ -31,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from issue_comments import AC_CLOSE, AC_OPEN, REQUEST
 from metrics import STAGES, STEPS
-from metrics_extra import TEST_PATH
+from metrics_extra import SOURCE, TEST_PATH
 import dora_sources
 import dora_store
 
@@ -205,6 +207,100 @@ def history(repo, since):
     if created is not None:
         out["migrations"] = sum(1 for p in created.splitlines() if MIGRATION_PATH.search(p))
     return out
+
+
+# --- code churn ---------------------------------------------------------------
+#
+# Lines that reached main and were deleted or rewritten again within two weeks:
+# work that looked done and was not. Read from main's own diffs: a line added by
+# one commit and the same line (same file, same text) deleted by a later one
+# within CHURN_DAYS. Main alone is walked (--first-parent), a merge read as
+# its diff against main before it (-m, with log.diffMerges set to separate so
+# a user's own setting cannot turn it into a combined diff — the a/ and b/
+# prefixes the parser reads are asked for for the same reason — and --first-parent
+# limiting it to that
+# diff on every git; --diff-merges needs 2.31), so what a branch rewrote before it merged
+# is no churn, and a squash merge is the one commit it is. Text is matched,
+# not tracked, so a line moved within its file counts as churn and one moved
+# to another file as a deletion here and an addition there; renames are
+# followed (-M): a renamed file is no churn, and a line added before the
+# rename and deleted after it is.
+# Only source files count (SOURCE), and only lines with something in them: a
+# brace or a blank line matches anything.
+CHURN_DAYS = 14
+CHURN_LINE = re.compile(r"[A-Za-z0-9]")
+
+
+def churn(repo, now, window_days=30):
+    """{added, churned, share} over the source lines main gained between
+    `window_days` + CHURN_DAYS and CHURN_DAYS days ago — each one watched for
+    a full CHURN_DAYS — or None outside a repository."""
+    start = now - timedelta(days=window_days + CHURN_DAYS)
+    end = now - timedelta(days=CHURN_DAYS)
+    # Bytes decoded leniently: a source file in another encoding is no reason
+    # to lose the figure. Only source files are asked for, by extension.
+    try:
+        done = subprocess.run(
+            ["git", "-C", repo, "-c", "log.diffMerges=separate", "-c", "core.quotePath=false", "log", "--reverse", "--first-parent",
+             "-m", "-M", "-p", "-U0", "--src-prefix=a/", "--dst-prefix=b/",
+             "--no-color", "--no-ext-diff", "--since=" + start.isoformat(), "--format=@@%ct",
+             "--"] + ["*" + ext for ext in SOURCE],
+            capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    raw = done.stdout.decode("utf-8", "replace")
+    born = {}            # path → {text → [times it was added, oldest first]}
+    added = churned = 0
+    at, path, header, old, moved = 0, None, False, None, None
+    for line in raw.splitlines():
+        if line.startswith("@@") and line[2:].isdigit():
+            at, path = int(line[2:]), None
+            continue
+        # A file's header runs from `diff --git` to its first hunk: only there
+        # is `--- ` a header and not a deleted line that began with `-- `.
+        if line.startswith("diff --git "):
+            header, path, old, moved = True, None, None, None
+            continue
+        if header:
+            # A rename takes the lines added under the old name along.
+            if line.startswith("rename from "):
+                moved = line[12:]
+            elif line.startswith("rename to ") and moved in born:
+                into = born.setdefault(line[10:], {})
+                for text, times in born.pop(moved).items():
+                    into[text] = sorted(into.get(text, []) + times)
+            elif line.startswith("--- "):
+                old = line[6:].rstrip("\t") if line.startswith("--- a/") else None
+            elif line.startswith("+++ "):
+                # A deleted file is named on its `---` line alone.
+                path = line[6:].rstrip("\t") if line.startswith("+++ b/") else old
+                if path and not SOURCE.get(os.path.splitext(path)[1].lower()):
+                    path = None
+            elif line.startswith("@@ "):
+                header = False
+            continue
+        if not path or line[:1] not in ("+", "-"):
+            continue
+        text = line[1:].strip()
+        if not CHURN_LINE.search(text):
+            continue
+        if line[0] == "+":
+            if start.timestamp() <= at < end.timestamp():
+                added += 1
+                born.setdefault(path, {}).setdefault(text, []).append(at)
+            continue
+        times = born.get(path, {}).get(text)
+        # The oldest copy still within reach goes: a copy past CHURN_DAYS
+        # lived its two weeks and is no churn.
+        while times and at - times[0] > CHURN_DAYS * 86400:
+            times.pop(0)
+        if times:
+            times.pop(0)
+            churned += 1
+    return {"added": added, "churned": churned,
+            "share": churned / added if added else None}
 
 
 # --- how the requirements moved ----------------------------------------------

@@ -25,6 +25,10 @@
 # outlive the feature.
 import datetime
 import os
+import sys
+
+# sclaude's core modules, for the audit trail (audit.py).
+CORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib", "core")
 
 # Whether this process is a call from Claude Code: None until the hook has
 # read its payload (heard()). Claude Code always names the event it runs a hook
@@ -73,8 +77,10 @@ def log_path(start=None):
         here = parent
 
 
-def note(step, source, subject, reason):
-    """Append an entry. Silently does nothing if there can be no log.
+def note(step, source, subject, reason, at=None):
+    """Append an entry. Silently does nothing if there can be no log. `at`,
+    an ISO time, is when it happened, where that was before now: a refusal
+    read from a transcript after the session.
 
     Errors are swallowed deliberately: the log is a side benefit, and bringing
     the hook down for its sake would mean trading a working ban for statistics
@@ -94,7 +100,13 @@ def note(step, source, subject, reason):
         path = log_path()
         if not path:
             return
-        stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        when = datetime.datetime.now()
+        if at:
+            try:
+                when = datetime.datetime.fromisoformat(at.replace("Z", "+00:00"))
+            except ValueError:
+                pass
+        stamp = when.astimezone().isoformat(timespec="seconds")
         # Tabs in the fields would break the parsing, newlines the
         # paragraph.
         clean = lambda s: " ".join(str(s).split())
@@ -103,5 +115,12 @@ def note(step, source, subject, reason):
                 stamp, clean(step) or "?", clean(source), clean(subject),
                 clean(reason),
             ))
+        # And on the feature's audit trail (audit.py).
+        if CORE not in sys.path:
+            sys.path.insert(0, CORE)
+        import audit
+        audit.add(audit.tree_of(path), {
+            "kind": "refused", "at": stamp, "step": clean(step) or "?",
+            "source": clean(source), "subject": clean(subject), "reason": clean(reason)})
     except Exception:
         pass

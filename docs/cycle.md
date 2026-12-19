@@ -53,6 +53,27 @@ sclaude refuses these commands at the moment a session tries them:
 These rules catch mistakes, not a session determined to get round them: a
 command written to a file and run from there is beyond what they can see.
 
+**An audit trail.** Every refusal, every step begun and ended, every gate
+passed, deploy and answer you gave, and every session that works on the
+feature in its tree — the steps', the fixes', the local review's passes, the
+demo's, the retrospective, the reviews of friction, the sync, the outcome — with the sha256 of its prompt and, when it ends, of
+its transcript, which holds each tool call it made — goes on the feature's
+trail, in its tree's
+`.sclaude/local/feature/audit.jsonl`, and goes with the tree. Each line
+carries the hash of the line before it, so a line changed, removed or slipped
+in afterwards breaks the chain from there on. Lines cut from the end leave a
+shorter chain that still holds; those are caught against the issue: its
+summary names the trail's last hash on every update, and GitHub keeps each
+version of that comment, after the tree is gone too. When the hash the
+summary showed is no longer a line of the trail, or the chain breaks, the
+next update says the trail is broken and keeps that last good hash rather
+than publishing a new one. `sclaude audit <name>` says whether the chain
+holds, whether the last hash the issue published is still a line of it, and
+lists the feature's entries. Sessions that only help sclaude — the cut of the
+review into blocks, auto mode's ordering of the issues — and the workshop,
+which changes sclaude rather than the product, are not on the trail. No
+session may write the trail: the hooks refuse it.
+
 **Who ships.** By default sclaude itself runs the deploys, the migrations and
 the rollbacks, with the product's keys from a file on your machine. A product
 that names `secrets.via` (a preview; [setup](setup.md#keeping-a-products-keys-outside-your-user-a-preview))
@@ -181,11 +202,14 @@ the four DORA keys with rework and hotfix rates and lead time by stage; a pull
 request's way — coding, pickup, review, merge and deploy time, maturity;
 features shipped, cycle time, time to market, flow efficiency; software
 quality — escaped defects, reopened issues, work by commit type, regression
-green first time, review threads, acceptance criteria; code health and
+green first time, review threads, acceptance criteria, code churn (new lines
+rewritten within two weeks); code health and
 project hygiene; and Claude's own work — sessions, autonomy (tool calls per
 human input), what of Claude Code is used, when the work happens, the share
 of commits it wrote, and what a feature, a deploy or a pull request cost,
-week by week. The review is counted per feature, over all its pull requests:
+week by week — a finished feature both by its own sessions and all in, with
+the dropped features and the sessions on main paid for, and the share of the
+spend that went to features dropped. The review is counted per feature, over all its pull requests:
 rounds (runs of the review, not sessions), threads, and the share closed
 without a fix or still open. The requirements are read from each issue's
 history: how many features had theirs change significantly after the plan was

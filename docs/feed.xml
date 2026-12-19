@@ -4,8 +4,32 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-17T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>AI SDLC: what it is, maturity levels and how to start</title>
+    <link href="https://sclaude.dev/materials/ai-sdlc.html"/>
+    <id>https://sclaude.dev/materials/ai-sdlc.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</summary>
+    <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>AI code review: agents reviewing code inside the team's process</title>
+    <link href="https://sclaude.dev/materials/ai-code-review.html"/>
+    <id>https://sclaude.dev/materials/ai-code-review.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</summary>
+    <category term="Practices"/>
+  </entry>
+  <entry>
+    <title>Bringing AI agents into development: a 13-week plan</title>
+    <link href="https://sclaude.dev/materials/adoption-plan.html"/>
+    <id>https://sclaude.dev/materials/adoption-plan.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>How to roll out AI agents in a development team: a 13-week pilot plan with goals, the pilot team, roles, policy, tools, measurement and failure modes.</summary>
+    <category term="Adoption"/>
+  </entry>
   <entry>
     <title>Unattended agent work: nights, backlogs and demos you watch later</title>
     <link href="https://sclaude.dev/materials/unattended-agent-work.html"/>
@@ -55,14 +79,6 @@
     <category term="Approach"/>
   </entry>
   <entry>
-    <title>Bringing AI agents into development: a 13-week plan</title>
-    <link href="https://sclaude.dev/materials/adoption-plan.html"/>
-    <id>https://sclaude.dev/materials/adoption-plan.html</id>
-    <updated>2026-12-14T00:00:00Z</updated>
-    <summary>How to roll out AI agents in a development team: a 13-week pilot plan with goals, the pilot team, roles, policy, tools, measurement and failure modes.</summary>
-    <category term="Adoption"/>
-  </entry>
-  <entry>
     <title>How to protect secrets from AI coding agents: five maturity levels</title>
     <link href="https://sclaude.dev/materials/protect-secrets-from-ai-agents.html"/>
     <id>https://sclaude.dev/materials/protect-secrets-from-ai-agents.html</id>
@@ -103,14 +119,6 @@
     <category term="Notes"/>
   </entry>
   <entry>
-    <title>AI SDLC: what it is, maturity levels and how to start</title>
-    <link href="https://sclaude.dev/materials/ai-sdlc.html"/>
-    <id>https://sclaude.dev/materials/ai-sdlc.html</id>
-    <updated>2026-12-07T00:00:00Z</updated>
-    <summary>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
     <title>Pilot templates: git baseline script, baseline table, AI policy, task spec, edit log, launch letter</title>
     <link href="https://sclaude.dev/materials/pilot-templates.html"/>
     <id>https://sclaude.dev/materials/pilot-templates.html</id>
@@ -141,6 +149,14 @@
     <updated>2026-11-20T00:00:00Z</updated>
     <summary>Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.</summary>
     <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>AI coding in regulated industries: ISO 26262, IEC 61508, ISO 27001 and an audit trail</title>
+    <link href="https://sclaude.dev/materials/iso-26262-ai-coding-agents.html"/>
+    <id>https://sclaude.dev/materials/iso-26262-ai-coding-agents.html</id>
+    <updated>2026-11-19T00:00:00Z</updated>
+    <summary>AI coding agents under ISO 26262, IEC 61508, GxP and 21 CFR Part 11, ISO 27001, PCI DSS: why vibe coding fails an audit, and how a fixed process passes.</summary>
+    <category term="Practices"/>
   </entry>
   <entry>
     <title>LLM gateway and on-premise models: a closed circuit for AI agents</title>
@@ -191,14 +207,6 @@
     <category term="Decks"/>
   </entry>
   <entry>
-    <title>AI code review: agents reviewing code inside the team's process</title>
-    <link href="https://sclaude.dev/materials/ai-code-review.html"/>
-    <id>https://sclaude.dev/materials/ai-code-review.html</id>
-    <updated>2026-10-21T00:00:00Z</updated>
-    <summary>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</summary>
-    <category term="Practices"/>
-  </entry>
-  <entry>
     <title>Context engineering: giving an agent the context it needs</title>
     <link href="https://sclaude.dev/materials/context-engineering.html"/>
     <id>https://sclaude.dev/materials/context-engineering.html</id>
@@ -236,14 +244,6 @@
     <id>https://sclaude.dev/materials/harness-engineering.html</id>
     <updated>2026-09-18T00:00:00Z</updated>
     <summary>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Agentic development: how a team works with AI agents</title>
-    <link href="https://sclaude.dev/materials/agentic-development.html"/>
-    <id>https://sclaude.dev/materials/agentic-development.html</id>
-    <updated>2026-09-11T00:00:00Z</updated>
-    <summary>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</summary>
     <category term="Approach"/>
   </entry>
 </feed>

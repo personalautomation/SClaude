@@ -300,8 +300,9 @@ ask_log() {
   printf '%s pid=%s from=%s tty=%s reply=%q prompt=%q\n' \
     "$(date -Iseconds)" "$$" "${2:-none}" "${4:-closed}" "$3" "$q" \
     >> "$dir/answers.log" 2>/dev/null || true
-  # And in the feature's history, as one more time the person had to step in
-  # (process.py counts them on its map) — from the terminal or the phone; a
+  # And in the feature's history, with the reply, as one more time the person
+  # had to step in (process.py counts them on its map; the audit trail keeps
+  # what was answered) — from the terminal or the phone; a
   # reply piped in is a script's. The tree is looked up once per feature in
   # this process: the person waits on this line.
   if [[ -n "${ASK_SLUG:-}" && "$ASK_SLUG" != "${ASK_ENDED:-}" && "${2:-}" != stdin ]] \
@@ -315,7 +316,7 @@ ask_log() {
     fi
     [[ "${ASK_TREE_OF:-}" == "$ASK_SLUG" ]] \
       && history_add "$ASK_TREE/.sclaude/local/feature/state.json" ask answered from="${2:-none}" \
-           ${5:+waited="$5"}
+           reply="$(clean_reply "$3")" ${5:+waited="$5"}
   fi
 }
 

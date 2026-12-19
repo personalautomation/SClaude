@@ -240,7 +240,8 @@ def tool_calls(path):
 
 
 def denials(path, step=""):
-    """The refusals from a transcript: a list of (source, subject, reason)."""
+    """The refusals from a transcript: a list of (source, subject, reason,
+    the time it was refused, or None)."""
     calls = tool_calls(path)
     wont_note = known_denials()
     prefixes, tools = policy_denials(step)
@@ -279,7 +280,7 @@ def denials(path, step=""):
             if any(known in subject for known in wont_note) \
                     or runs_banned(subject, prefixes, tools):
                 continue
-            out.append((source, subject or "—", reason))
+            out.append((source, subject or "—", reason, entry.get("timestamp")))
     return out
 
 
@@ -290,8 +291,8 @@ def main(argv):
     for path in paths:
         # The rules the session ran under, when not its step's own (a sync
         # runs under the review step's, sync.sh).
-        for source, subject, reason in denials(path, os.environ.get("SCLAUDE_POLICY_STEP") or step):
-            note(step, source, subject, reason)
+        for source, subject, reason, at in denials(path, os.environ.get("SCLAUDE_POLICY_STEP") or step):
+            note(step, source, subject, reason, at if isinstance(at, str) else None)
     return 0
 
 

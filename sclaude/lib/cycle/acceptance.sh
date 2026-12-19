@@ -119,23 +119,38 @@ reword_shared() {
 # rewords the criterion in the plan (prompts/review.md). The issue keeps the old
 # text — extend_acceptance writes only new criteria — and QA, or the automatic
 # acceptance, then ticked a behaviour nobody built any more. Asked rather than
-# written: a criterion the person reworded in GitHub reads differently from the
-# plan too, and there the issue is right. A "no" is remembered for that same
-# difference, so the question does not come back with every round.
+# written (acceptanceReword: ask, the default): a criterion the person
+# reworded in GitHub reads differently from the plan too, and there the issue
+# is right. A "no" is remembered for that same difference, so the question
+# does not come back with every round. With acceptanceReword: write the plan
+# wins without a question, here and as each step 4 session ends
+# (reword_after_session).
 #
 #   reword_acceptance <wt>
 reword_acceptance() {
   local wt="$1" state="$1/.sclaude/local/feature/state.json" plan="$1/.sclaude/local/feature/plan.md"
-  local ac_issue out word details mark kept answer cid have want
+  local ac_issue out word details mark kept answer cid have want mode
   ac_issue="$(state_get "$state" issue 2>/dev/null || true)"
   [[ -n "$ac_issue" && "$ac_issue" != "null" && -f "$plan" ]] || return 0
   out="$(python3 "$LIB/cycle/acceptance.py" --reworded "$ac_issue" "$plan" "$wt" 2>/dev/null || true)"
   word="${out%%$'\n'*}"
   [[ "$word" == differs || "$word" == body ]] || return 0
   details="$(tail -n +2 <<<"$out")"
-  mark="$(printf '%s' "$details" | sha1sum | cut -c1-16)"
+  # The word too: a no about a difference and a warning about criteria kept
+  # in the description are different things to have said once.
+  mark="$(printf '%s\n%s' "$word" "$details" | sha1sum | cut -c1-16)"
   kept="$(state_get "$state" acceptance.kept 2>/dev/null || true)"
-  [[ "$kept" == "$mark" ]] && return 0
+  mode="$(project_reword_mode "$wt")"
+  # A no is the ask mode's: under write the plan wins, an old no included.
+  [[ "$kept" == "$mark" && "$mode" != write ]] && return 0
+  local ids="" id
+  while IFS=$'\t' read -r id _; do ids+="${ids:+, }$id"; done <<<"$details"
+  # Written without a question: one line says which, the plan above it
+  # having just shown the new wording.
+  if [[ "$word" == differs && "$mode" == write ]]; then
+    reword_write "$ac_issue" "$plan" "$wt" "$ids"
+    return 0
+  fi
   # The question carries only what explains it: whatever the terminal printed
   # since the last question (a whole step's checks, once) went to the phone
   # with it, and the phone's copy, cut in the middle, lost the wording itself.
@@ -144,8 +159,6 @@ reword_acceptance() {
   # The phone gets the criteria by number, the terminal their wording too:
   # the wording of a few criteria ran past what a message holds, and the
   # phone's copy, cut in the middle, lost the question at its end.
-  local ids="" id
-  while IFS=$'\t' read -r id _; do ids+="${ids:+, }$id"; done <<<"$details"
   warn "  The plan words ${ids} otherwise than issue #$ac_issue:"
   local cut
   while IFS=$'\t' read -r cid have want; do
@@ -176,11 +189,47 @@ reword_acceptance() {
     warn "  No answer: issue #$ac_issue keeps its wording, and this is asked again as the review next closes."
     return 0
   fi
-  out="$(python3 "$LIB/cycle/acceptance.py" --reword "$ac_issue" "$plan" "$wt" 2>/dev/null || true)"
+  reword_write "$ac_issue" "$plan" "$wt" "$ids"
+}
+
+# The plan's wording of the criteria that differ, written into the issue.
+#
+#   reword_write <issue> <plan> <wt> <ids>
+reword_write() {
+  local out
+  out="$(python3 "$LIB/cycle/acceptance.py" --reword "$1" "$2" "$3" 2>/dev/null || true)"
   case "${out%%$'\n'*}" in
-    reworded) info "  Issue #$ac_issue now reads as the plan, those boxes empty again." ;;
-    *)        warn "  Could not write issue #$ac_issue — edit those criteria in GitHub before QA." ;;
+    reworded) info "  Issue #$1 now reads as the plan: $4 — those boxes empty again." ;;
+    *)        warn "  Could not write $4 into issue #$1 — edit them in GitHub before QA." ;;
   esac
+}
+
+# Under acceptanceReword: write, a criterion a step 4 session just reworded
+# in the plan reaches the issue as the session ends, not after the close's
+# regression. `ask` keeps its question for the close: asked here, it would
+# hold the rounds that go on by themselves (night, [g]) mid-review. Only a
+# session that ended on its done marker (SESSION_AUTO_CLOSED) and was not
+# left for later: one the person stopped (/exit, Ctrl-C, [R]) may leave its
+# plan half written. Never on a merged pull request, whose QA is done (the
+# close's own guard), the branch read from the state as there.
+# Criteria kept in the issue's description are the close's to say, the last
+# word before QA: said at every session's end too, it came again and again.
+# GitHub is asked about the pull request only once there is something to write.
+#
+#   reword_after_session <wt> <said key>
+reword_after_session() {
+  local wt="$1" state="$1/.sclaude/local/feature/state.json" plan="$1/.sclaude/local/feature/plan.md"
+  local ac_issue out branch ids="" id
+  [[ -n "${SESSION_AUTO_CLOSED:-}" && "$2" != later ]] || return 0
+  [[ "$(project_reword_mode "$wt")" == write ]] || return 0
+  ac_issue="$(state_get "$state" issue 2>/dev/null || true)"
+  [[ -n "$ac_issue" && "$ac_issue" != "null" && -f "$plan" ]] || return 0
+  out="$(python3 "$LIB/cycle/acceptance.py" --reworded "$ac_issue" "$plan" "$wt" 2>/dev/null || true)"
+  [[ "${out%%$'\n'*}" == differs ]] || return 0
+  branch="$(state_get "$state" branch 2>/dev/null || true)"
+  [[ -n "$branch" && "$(branch_pr_state "$branch")" != MERGED ]] || return 0
+  while IFS=$'\t' read -r id _; do ids+="${ids:+, }$id"; done <<<"$(tail -n +2 <<<"$out")"
+  reword_write "$ac_issue" "$plan" "$wt" "$ids"
 }
 
 # A line of a criterion's wording, for this terminal alone: not kept for the

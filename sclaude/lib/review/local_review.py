@@ -36,7 +36,9 @@
 #                                                 post the run's new findings, resolve
 #                                                 the ones it judged fixed, print how
 #                                                 many are open, how many it posted,
-#                                                 and 1 when it found the cap (more left);
+#                                                 1 when it found the cap (more left),
+#                                                 and how many of the open are
+#                                                 conversation comments;
 #                                                 exit 1 when the answer
 #                                                 has no count or nothing could be posted
 #   local_review.py open <cwd> <pr> <repo> <journal>  post what waits to be posted,
@@ -542,7 +544,9 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
     # Open: the threads, the findings still waiting to be posted, and the ones
     # posted to the conversation now, which have no thread to count them.
     still = open_count(cwd, after if after is not None else before)
-    print("%d %d %d" % (still + waiting + len(lost) + talked, posted, 1 if row["more"] else 0))
+    # Last, how many of the open are those conversation comments: the topic
+    # says them apart, the fix session's brief counting threads alone.
+    print("%d %d %d %d" % (still + waiting + len(lost) + talked, posted, 1 if row["more"] else 0, talked))
     return 0
 
 

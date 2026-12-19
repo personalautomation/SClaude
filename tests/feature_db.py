@@ -574,8 +574,8 @@ def ensure_cases():
         with open(_cfg(os.path.join(repo, ".sclaude/config.json")), "w") as fh:
             json.dump({"database": {"local": {"sweep": 'touch %s' % swept}}}, fh)
         out = bash(root, 'list_features() { :; }; db_sweep')
-        check("a silent sweep is said to have said nothing, not shown its log's header",
-              ("database: the sweep said nothing" in out, os.path.exists(swept)), (True, True))
+        check("a silent sweep runs and says nothing, not even its log's header",
+              (out.strip(), os.path.exists(swept)), ("", True))
         os.remove(swept)
         # A feature's stack the removal left behind, written down by db_left:
         # no sweep until the person removes it and its line.

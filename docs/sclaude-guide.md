@@ -51,7 +51,8 @@ topic is: `<slug> · <repo>`.
 get every action for a feature in one list instead of remembering commands.
 
 Before the menu, sclaude lists the branches in progress and offers to delete
-the ones with nothing left to hold — their pull request merged. A worktree you
+the ones with nothing left to hold — their pull request merged, or their
+content already on main under another branch's name. A worktree you
 opened yourself, beside sclaude's, is among them once main holds its merged
 pull request and nothing in it is uncommitted; deleting it takes its ignored
 files (build caches, a copied `.env`) with it. One answer covers the whole

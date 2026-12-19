@@ -70,6 +70,7 @@ the default.
 | `demo` | `on`, `off` | `on` |
 | `demoVoice` | `on`, `off` | `on` |
 | `simplify` | `on`, `off` | `on` |
+| `acceptanceReword` | `ask`, `write` | `ask` |
 | `partAccept` | `whole`, `each` | `whole` |
 | `sleep_mode` | `auto`, `on`, `off` | `auto` |
 | `metricsTeam` | `real`, `demo` | `real` |
@@ -190,6 +191,21 @@ code, efficiency. The review in step 4 looks for bugs, not for this.
   changed since step 2's `/simplify` (the whole pull request when that point
   is not known); with nothing changed since, there is no polish round.
 - `off` — no `/simplify`, and no polish round.
+
+### acceptanceReword
+
+What becomes of an acceptance criterion the review reworded in the plan: QA
+ticks the issue's wording, so a criterion left worded the old way there is
+ticked as it was.
+
+- `ask` — as the review closes, the plan's wording is shown beside the
+  issue's, and written into the issue at your yes, its box emptied; a no is
+  kept for that difference, so it is not asked again.
+- `write` — written into the issue without a question as a step 4 session
+  ends on its own (its done marker; one you stop with /exit leaves it to the
+  close), and once more as the review closes. A criterion someone reworded in
+  GitHub alone, the plan left as it was, is overwritten by the plan's wording
+  too.
 
 ### demoVoice
 
@@ -573,7 +589,8 @@ Docker, removed with the feature:
 - `sweep` — a command run in the main checkout when no feature is in progress
   and no removed feature's stack is left on the machine, for five minutes at
   most: for what the local databases left outside themselves that a teardown
-  could not tell was its own.
+  could not tell was its own. Its last line is shown; a sweep with nothing to
+  say prints nothing, and nothing is shown.
 
 `sclaude dev --rebuild-db` resets a feature's stack and fills it the same way
 again.

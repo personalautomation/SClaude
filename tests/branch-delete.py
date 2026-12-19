@@ -15,6 +15,8 @@
 #   * commits past the head whose change main already holds: deleted;
 #   * commits past the head that main lacks, or that conflict with it: kept;
 #   * no merged pull request: kept;
+#   * squash-merged from a branch of another name, main holding the tip's
+#     very tree: offered and deleted; with a commit past it: kept;
 #   * `done` and the branch review both use it;
 #   * the branch review keeps a feature's part branches, and says a pushed
 #     branch is pushed without guessing at its pull request;
@@ -178,6 +180,20 @@ try:
         git(repo, "switch", "-q", "-c", "feat/" + name, "main")
         commit(repo, name)
         git(repo, "update-ref", "refs/remotes/origin/feat/" + name, "HEAD")
+    # A pull request opened from a branch of another name (a fork's branch
+    # fetched under a name of its own), squash-merged: no pull request is
+    # found by the local name, yet main has the tip's very tree. One with a
+    # commit past it still holds work of its own.
+    git(repo, "switch", "-q", "-c", "copy/held", "main")
+    commit(repo, "held-1")
+    commit(repo, "held-2")
+    git(repo, "switch", "-q", "main")
+    git(repo, "merge", "-q", "--squash", "copy/held")
+    git(repo, "commit", "-q", "-m", "held (#6)")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "branch", "copy/more", "copy/held")
+    git(repo, "switch", "-q", "copy/more")
+    commit(repo, "more")
     git(repo, "switch", "-q", "main")
     script = ('REPO=%s; source "%s/tree/branches.sh"\n'
               'state_get() { [[ "$1" == */wtu/* ]] && echo feat/u || echo feat/p; }\n'
@@ -193,6 +209,13 @@ try:
     check("an empty branch of nobody's: offered", said.get("feat/idle"), ("drop", "no commits, no remote branch"))
     check("pushed, said without asking", (said.get("feat/pushed"), said.get("feat/open")),
           (("keep", "has commits, pushed"), ("keep", "has commits, pushed")))
+    squash = git(repo, "rev-parse", "--short=8", "main")
+    check("squash-merged under another name: offered, with main's commit",
+          said.get("copy/held"), ("drop", "its content is in main as " + squash))
+    check("the same with a commit past it: kept", said.get("copy/more"),
+          ("keep", "never pushed — the commits live only here"))
+    check("squash-merged under another name: deleted", delete(repo, "copy/held", ""), ("RC 2", False))
+    check("the same with a commit past it: not deleted", delete(repo, "copy/more", ""), ("RC 1", True))
 
     # `done` deletes the parts' branches with the feature's: the ones the
     # feature's branch holds go, one carrying more stays.

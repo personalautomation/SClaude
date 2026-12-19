@@ -1016,7 +1016,9 @@ db_stop() {
 # feature's tree on the machine the main local database is the only one left,
 # which is when the project can tell what nobody uses. Run by the menu at
 # that moment, and by `sclaude done` once it has removed a feature's tree;
-# what the sweep says goes to its log and its last line here.
+# what the sweep says goes to its log and its last line here — nothing here
+# when it said nothing: a sweep with nothing to remove has nothing to tell,
+# and a line saying so stood above the menu at every start.
 # Not fatal either way: a sweep that refuses (a database that does not
 # answer) leaves things as they were.
 #
@@ -1043,7 +1045,7 @@ db_sweep() {
   out="$(cd "$REPO" && timeout "$limit" bash -c "$sweep" 2>&1 </dev/null)" || rc=$?
   last="$(tail -1 <<< "$out" | sed 's/^ *//')"
   if (( rc == 0 )); then
-    info "  database: ${last:-the sweep said nothing}"
+    [[ -z "$last" ]] || info "  database: $last"
   elif (( rc == 124 && SECONDS - began >= limit )); then
     # Stopped by the limit, not a 124 of the sweep's own.
     info "  database: the sweep was stopped after ${limit}s, perhaps part done — ${last:-no answer} (.sclaude/local/sweep.log)"

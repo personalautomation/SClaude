@@ -1053,6 +1053,15 @@ otherwise beside the issue's text, and writes the plan's wording there at the
 person's yes, its box emptied (`reword_acceptance`, `acceptance.py --reword`).
 Asked, not written: a criterion the person reworded in GitHub differs from the
 plan too, and there the issue is right; a no is kept for that same difference.
+`acceptanceReword: write` writes the plan's wording without the question, one
+line naming the criteria, as each step 4 session ends, right under its "Plan
+changed" — asked only at the close, the question waited behind the close's
+regression with nobody at the screen — and once more as the review closes; a
+criterion reworded in GitHub alone is then overwritten, an earlier no too. The
+question of `ask` stays at the close, after its regression, a wait accepted:
+asked at a session's end, it would hold the review rounds that go on by
+themselves. Only a session that ended on its done marker writes there; one
+the person stopped may leave its plan half written.
 
 Each criterion is identified `AC1`, `AC2`, and the identifier is what the rest
 of the cycle points at:
@@ -1789,8 +1798,11 @@ nothing.
 
 **The branches are sorted out at every launch** — in the menu and in
 `sclaude status`, before choosing what to do. Deletion is offered only for what
-has nothing left to hold: a branch with a merged PR and a branch whose remote
-copy is gone (GitHub removes it after the merge). Everything else is shown as a
+has nothing left to hold: a branch with a merged PR, a branch whose remote
+copy is gone (GitHub removes it after the merge), and a branch whose tip has
+the very content of a commit on main — a squash-merged pull request opened
+from a branch of another name, such as a contributor's fork fetched here
+under a name of its own, which the branch's name alone does not find. Everything else is shown as a
 list with no offer — unpushed commits, a PR closed without a merge, a feature
 with a live worktree, and every branch of one built in parts, its own included
 while the worktree is on a part's. While any worktree is missing (deleted, or

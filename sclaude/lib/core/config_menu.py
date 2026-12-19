@@ -109,6 +109,14 @@ CHOICES["demoVoice"] = [
     ("off", "the demo videos are silent; the captions say it all"),
 ]
 
+CHOICES["acceptanceReword"] = [
+    ("ask", "a criterion the review reworded in the plan is shown beside the "
+            "issue's wording as the review closes, and written there at your yes"),
+    ("write", "written into the issue without a question, as the session that "
+              "reworded it ends on its own (or at the close); a criterion "
+              "reworded in GitHub alone is overwritten by the plan's"),
+]
+
 CHOICES["partAccept"] = [
     ("whole", "a feature built in parts is shown once, whole, when every part "
               "is built; the parts' reviews follow"),

@@ -335,7 +335,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "everything about migrations; leave it out if there are none. A rollback reads production's database URL from its .env file (environments) and never prints it. historyTable is where the migration tool records what it has applied; a reverted migration's row is deleted with it, or the next promote refuses. Name it only if you know it: a guessed table that a rollback deletes from is worse than a row left behind. `local` gives a feature on the local environment a Supabase stack of its own: `environment` names that environment, `exclude` the containers a feature does not need, `setup` the command that fills a new stack, and `env` maps each of your variables to the `supabase status -o env` key that fills it. `cli` overrides how the CLI is run (npx --yes supabase). `copyFromMain` fills a new stack with a copy of the main local database's data instead of `setup`, when that stack is up. `teardown` runs before a removed feature's stack goes, with its env loaded and SCLAUDE_DB_FILLED set to when it was filled: for what the database owned outside itself. `sweep` runs in the main checkout when sclaude starts with no feature in progress, or `sclaude done` removed the last one, and no removed feature's stack is left on the machine, for five minutes at most: for what the local databases left outside themselves that a teardown could not tell was its own. `sclaude dev --rebuild-db` resets a feature's stack and fills it the same way again; a session is sent there rather than resetting it alone, which leaves it empty."
+      "description": "everything about migrations; leave it out if there are none. A rollback reads production's database URL from its .env file (environments) and never prints it. historyTable is where the migration tool records what it has applied; a reverted migration's row is deleted with it, or the next promote refuses. Name it only if you know it: a guessed table that a rollback deletes from is worse than a row left behind. `local` gives a feature on the local environment a Supabase stack of its own: `environment` names that environment, `exclude` the containers a feature does not need, `setup` the command that fills a new stack, and `env` maps each of your variables to the `supabase status -o env` key that fills it. `cli` overrides how the CLI is run (npx --yes supabase). `copyFromMain` fills a new stack with a copy of the main local database's data instead of `setup`, when that stack is up. `teardown` runs before a removed feature's stack goes, with its env loaded and SCLAUDE_DB_FILLED set to when it was filled: for what the database owned outside itself. `sweep` runs in the main checkout when sclaude starts with no feature in progress, or `sclaude done` removed the last one, and no removed feature's stack is left on the machine, for five minutes at most: for what the local databases left outside themselves that a teardown could not tell was its own. Its last line is shown; a sweep that has nothing to say prints nothing, and nothing is shown. `sclaude dev --rebuild-db` resets a feature's stack and fills it the same way again; a session is sent there rather than resetting it alone, which leaves it empty."
     },
     "board": {
       "type": "object",
@@ -615,6 +615,19 @@
       ],
       "default": "on",
       "description": "whether /simplify (Claude Code's own skill: reuse, simpler code, efficiency) cleans the feature: \"on\" (step 2 runs it before its question, each part's session over its part; step 4 runs it once more, over what changed since step 2's, in a polish round once the review has nothing left open; the default) or \"off\" (no /simplify, and no polish round)."
+    },
+    "acceptanceReword": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "write"
+      ],
+      "enumDescriptions": [
+        "a criterion the review reworded in the plan is shown beside the issue's wording as the review closes, and written there at your yes",
+        "written into the issue without a question, as the session that reworded it ends on its own (or at the close); a criterion reworded in GitHub alone is overwritten by the plan's"
+      ],
+      "default": "ask",
+      "description": "an acceptance criterion the review reworded in the plan, against the issue's wording QA ticks: \"ask\" (shown beside the issue's text as the review closes, and written into the issue at the person's yes; a no is kept for that difference; the default) or \"write\" (written there without a question as a review session ends on its own, or at the close — a criterion reworded in GitHub alone is then overwritten by the plan's)."
     },
     "partAccept": {
       "type": "string",

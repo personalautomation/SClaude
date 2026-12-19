@@ -430,6 +430,10 @@ try:
         said = json.load(fh)["conversation"][-1]
     check_true("outside-pr-in-conversation", "`elsewhere:4` (not in this pull request's diff)" in said)
     check("outside-pr-not-signed", pr_context.signed_locally(said), False)
+    # The topic says it apart from the threads, which the fix session's
+    # brief counts alone: "N open" there, then one fewer, read as one lost.
+    check_true("outside-pr-told-apart",
+               any(line.endswith("· %d open + 1 comment" % open_before) for line in told()))
     # And its run records it, for the report to count it found (unthreaded).
     with open(journal) as fh:
         last_row = [json.loads(line) for line in fh if line.strip()][-1]

@@ -3,7 +3,8 @@
 # reword_acceptance in acceptance.sh: as the review closes, a criterion the plan words
 # otherwise than the issue is shown and offered to the issue. A yes writes it
 # (acceptance.py --reword), a no is remembered for that same difference, and a
-# new difference asks again.
+# new difference asks again. With acceptanceReword: write it is written
+# without a question, and step 4 runs it as each of its sessions ends.
 #
 # acceptance.py is stood in for by a script that answers from files, so that
 # no issue is read or written; the question is answered from a file too.
@@ -30,7 +31,7 @@ def function(source, name):
 
 with open(os.path.join(LIB, "cycle", "acceptance.sh")) as fh:
     SOURCE = fh.read()
-BODY = function(SOURCE, "reword_shared") + function(SOURCE, "reword_here") + function(SOURCE, "reword_acceptance")
+BODY = function(SOURCE, "reword_shared") + function(SOURCE, "reword_here") + function(SOURCE, "reword_acceptance") + function(SOURCE, "reword_write")
 EXTEND = function(SOURCE, "acceptance_differs") + function(SOURCE, "extend_acceptance")
 with open(os.path.join(LIB, "core", "ui.sh")) as fh:
     UI = fh.read()
@@ -67,14 +68,15 @@ try:
     with open(os.path.join(feature, "plan.md"), "w") as fh:
         fh.write("## Acceptance criteria\n\n- AC1. From three letters.\n")
 
-    def run(differs, answer):
+    def run(differs, answer, mode="ask"):
         with open(os.path.join(lib, "differs"), "w") as fh:
             fh.write(differs)
         script = ('source "%s/core/state.sh"\nLIB="%s"\nBOLD=""; OFF=""\n'
                   'info() { printf "INFO %%s\\n" "$*"; }\nwarn() { printf "WARN %%s\\n" "$*"; }\n'
                   'ask_forget() { echo FORGOT; }\n'
-                  'ask() { echo ASKED; printf -v "$2" "%%s" "%s"; }\n%s\n%s\n'
-                  'reword_acceptance "%s"\n') % (os.path.abspath(LIB), lib, answer,
+                  'ask() { echo ASKED; printf -v "$2" "%%s" "%s"; }\n'
+                  'project_reword_mode() { echo %s; }\n%s\n%s\n'
+                  'reword_acceptance "%s"\n') % (os.path.abspath(LIB), lib, answer, mode,
                                                   IS_YES, BODY, wt)
         return subprocess.run(["bash", "-c", script], capture_output=True,
                               text=True).stdout
@@ -140,6 +142,61 @@ try:
     check("a new difference asks again", "ASKED" in out, True)
     check("a yes writes the issue", written(), 1)
     check("and says so", "now reads as the plan" in out, True)
+
+    # acceptanceReword: write — no question, one line naming the criteria.
+    out = run("differs\nAC8\tOld.\tNew.\n", "n", "write")
+    check("write: not asked", "ASKED" in out, False)
+    check("write: the issue is written", written(), 2)
+    check("write: one line says which",
+          [l for l in out.splitlines() if l.strip()],
+          ["INFO   Issue #7 now reads as the plan: AC8 — those boxes empty again."])
+    body = "body\nAC9\tOld.\tNew.\n"
+    out = run(body, "y", "write")
+    check("write: criteria in the description are still left to the person",
+          ("edit them there" in out, written()), (True, 2))
+    check("write: ...said again at the next close, the last word before QA",
+          "edit them there" in run(body, "y", "write"), True)
+    # A no given under ask does not hold the plan back under write.
+    ten = "differs\nAC10\tOld.\tNew.\n"
+    run(ten, "n")
+    out = run(ten, "n", "write")
+    check("write: an earlier no is written over", (written(), "now reads as the plan" in out), (3, True))
+
+    # Under write, step 4 brings the issue up to the plan as each session
+    # ends on its done marker, not only after the close's regression; never
+    # for a session the person stopped or left for later, nor on a merged
+    # pull request; ask keeps its question for the close.
+    AFTER = function(SOURCE, "reword_after_session")
+
+    def after(mode, auto, key, pr_state, branch="feat/x", differs=one):
+        with open(os.path.join(lib, "differs"), "w") as fh:
+            fh.write(differs)
+        script = ('LIB="%s"\n'
+                  'state_get() { [[ "$2" == branch ]] && echo %s || echo 7; }\n'
+                  'project_reword_mode() { echo %s; }\n'
+                  # The state's branch is the one asked about: any other
+                  # (a detached HEAD's empty name) reads as not merged.
+                  'branch_pr_state() { [[ "$1" == feat/x ]] && echo %s || echo OPEN; }\n'
+                  'reword_write() { echo "WRITTEN $4"; }\nwarn() { echo "WARN $*"; }\n'
+                  'SESSION_AUTO_CLOSED=%s\n%s\n'
+                  'reword_after_session "%s" "%s"\n') % (lib, branch, mode, pr_state, auto, AFTER, wt, key)
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout.strip()
+
+    check("after a session: write, done marker, open PR — written", after("write", "1", "", "OPEN"), "WRITTEN AC1")
+    check("after a session: ask — left to the close", after("ask", "1", "", "OPEN"), "")
+    check("after a session: stopped by the person — not written", after("write", "", "", "OPEN"), "")
+    check("after a session: left for later — not written", after("write", "1", "later", "OPEN"), "")
+    check("after a session: merged — not written", after("write", "1", "", "MERGED"), "")
+    check("after a session: no branch in the state — not written", after("write", "1", "", "OPEN", '""'), "")
+    check("after a session: criteria in the description — nothing said, the close says it",
+          after("write", "1", "", "OPEN", differs=body), "")
+    check("after a session: nothing differs — nothing", after("write", "1", "", "OPEN", differs="unchanged\n"), "")
+    with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
+        RUN = fh.read()
+    at = RUN.index('  plan_report "$wt" "$step"\n')
+    check("each step 4 session's end runs it",
+          'if [[ "$step" == "review" ]]; then\n    reword_after_session "$wt" "$said_key" || true\n'
+          in RUN[at:at + 300], True)
 
     # extend_acceptance lists what it wrote under "updated", and a criterion
     # the plan words otherwise apart from it: listed among the additions, it

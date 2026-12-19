@@ -719,7 +719,10 @@ session_ended() {
     session_report "$wt" "$session"
   fi
   plan_report "$wt" "$step"
-  [[ "$step" == "review" ]] && { review_yours_report "$wt" "$pr" || true; }
+  if [[ "$step" == "review" ]]; then
+    reword_after_session "$wt" "$said_key" || true
+    review_yours_report "$wt" "$pr" || true
+  fi
   # The review's table — unless a pass on this machine reads the session's
   # push next: its table, made after this session, carries the session's row
   # too, and printed here as well the two stood one under the other with a

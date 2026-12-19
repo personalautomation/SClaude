@@ -407,6 +407,13 @@ project_simplify_mode() {
   [[ "$(project_get simplify "${1:-}" 2>/dev/null || true)" == off ]] && echo off || echo on
 }
 
+# What becomes of a criterion the review reworded in the plan
+# (reword_acceptance in acceptance.sh): `ask`, the default, or `write`.
+# Read like `demo`.
+project_reword_mode() {
+  [[ "$(project_get acceptanceReword "${1:-}" 2>/dev/null || true)" == write ]] && echo write || echo ask
+}
+
 # Whether a feature built in parts is shown to the person after each part
 # (parts.sh): `whole`, the default — the person accepts the whole feature
 # once every part is built — or `each`, where every part's session ends on

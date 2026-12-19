@@ -272,6 +272,11 @@ criteria are the check).
 code in step 2 before its question, each part's session over its part, and
 once more in step 4's polish round, over what changed since step 2's) and `off` (no
 `/simplify`, and no polish round).
+`acceptanceReword` takes `ask` (the default: a criterion the review reworded in
+the plan is shown beside the issue's wording as the review closes, and written
+into the issue at your yes) and `write` (written without the question as a
+review session ends on its own, or at the close; a criterion reworded in GitHub alone is then overwritten
+by the plan's).
 `demoVoice` takes `on` (the default: the demo's videos are spoken, in English,
 by a model run on the machine's CPU — see [skills/sdemo](tools.md#skillssdemo))
 and `off` (silent videos, the captions alone).

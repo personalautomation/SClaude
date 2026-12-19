@@ -11,8 +11,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/../core/procinfo.sh"
 # --- branches with nothing left to hold --------------------------------------
 #
 # Branches pile up: the PR is merged, the work is in main, and the local branch
-# stays hanging around. Two things say there is nothing left to hold — a merged
-# PR and a remote branch that is gone (GitHub deletes it after a merge).
+# stays hanging around. Three things say there is nothing left to hold — a
+# merged PR, a remote branch that is gone (GitHub deletes it after a merge),
+# and a tip whose very tree main has (branch_tree_on_main).
 # Everything else is a question for the human rather than the script, so it is
 # only displayed.
 
@@ -62,9 +63,29 @@ merged_pr_head() {
 branch_delete_merged() {
   local branch="$1"
   git -C "$REPO" branch -d "$branch" >/dev/null 2>&1 && return 0
-  branch_squash_held "$branch" || return 1
+  branch_squash_held "$branch" \
+    || branch_tree_on_main "refs/heads/$branch" >/dev/null || return 1
   git -C "$REPO" branch -D "$branch" >/dev/null 2>&1 && return 2
   return 1
+}
+
+# The commit of main whose tree is a branch tip's very tree, or nothing.
+# A pull request opened from a branch of another name — a contributor's
+# fork fetched here under a name of its own — is not found by the local
+# branch's name, and its squash merge leaves the branch's commits out of
+# main, so the branch read as never pushed and stayed for good. A squash of
+# a tip up to date with main gives main that very tree: nothing the branch
+# holds is lost. Only commits main made after the branch left it count: a
+# branch whose commits undo themselves has the tree it started from, which
+# says nothing about a merge. Looked for among the last BRANCH_TREE_DEPTH.
+#
+#   branch_tree_on_main <tip>  → prints the commit, 0; 1 when there is none
+branch_tree_on_main() {
+  local tree base
+  tree="$(git -C "$REPO" rev-parse -q --verify "$1^{tree}" 2>/dev/null)" || return 1
+  base="$(git -C "$REPO" merge-base "$1" origin/main 2>/dev/null)" || return 1
+  git -C "$REPO" log -n "${BRANCH_TREE_DEPTH:-500}" --format='%T %H' "$base..origin/main" 2>/dev/null \
+    | awk -v t="$tree" '$1 == t { print $2; found = 1; exit } END { exit !found }'
 }
 
 # Whether main holds everything a branch carries by way of its merged pull
@@ -210,7 +231,7 @@ branch_align_merged() {
 #
 # main and the current branch are not considered at all.
 classify_branches() {
-  local current merged_list branch state has_own wt tree st part wt_status umbrella missing=""
+  local current merged_list branch state has_own wt tree st part wt_status umbrella held missing=""
   local -A parts_of=() umbrellas=()
   # Without --prune the local refs/remotes/origin/* outlive branches that have
   # long been gone from GitHub, and the whole "the remote branch is gone" check
@@ -338,8 +359,14 @@ classify_branches() {
       # There never was a PR (or gh is silent). No commits of its own means
       # nothing to hold; if there are, they exist only here, and that is for
       # the human.
+      # A tip whose tree main has already (branch_tree_on_main) went in
+      # through a pull request of another branch name.
       *)      if [[ "$has_own" -ne 0 ]]; then
-                printf 'keep\t%s\t%s\n' "$branch" "never pushed — the commits live only here"
+                if held="$(branch_tree_on_main "refs/heads/$branch")"; then
+                  printf 'drop\t%s\t%s\n' "$branch" "its content is in main as ${held:0:8}"
+                else
+                  printf 'keep\t%s\t%s\n' "$branch" "never pushed — the commits live only here"
+                fi
               elif [[ -n "$missing" ]]; then
                 printf 'keep\t%s\t%s\n' "$branch" "no commits, but may belong to a missing worktree — for each one that is gone: $missing"
               else

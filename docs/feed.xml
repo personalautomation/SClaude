@@ -4,15 +4,39 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-19T00:00:00Z</updated>
+  <updated>2026-12-20T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
   <entry>
-    <title>AI SDLC: what it is, maturity levels and how to start</title>
+    <title>AI SDLC: what it is, maturity levels and how to start (free PDF guide)</title>
     <link href="https://sclaude.dev/materials/ai-sdlc.html"/>
     <id>https://sclaude.dev/materials/ai-sdlc.html</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary>What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.</summary>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary>What an AI SDLC is, why AI coding agents alone don't speed up releases, four maturity levels and where to start. Plus a free 13-chapter PDF guide.</summary>
     <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>Spec-driven development with AI agents</title>
+    <link href="https://sclaude.dev/materials/spec-driven-development.html"/>
+    <id>https://sclaude.dev/materials/spec-driven-development.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</summary>
+    <category term="Approach"/>
+  </entry>
+  <entry>
+    <title>How to protect secrets from AI coding agents: five maturity levels</title>
+    <link href="https://sclaude.dev/materials/protect-secrets-from-ai-agents.html"/>
+    <id>https://sclaude.dev/materials/protect-secrets-from-ai-agents.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Is AI coding safe for your company? Where an AI agent finds your tokens, why the usual advice is not enough, and five levels of keeping keys away from it.</summary>
+    <category term="Practices"/>
+  </entry>
+  <entry>
+    <title>CLAUDE.md: Claude Code instructions in a team repository</title>
+    <link href="https://sclaude.dev/materials/claude-md.html"/>
+    <id>https://sclaude.dev/materials/claude-md.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.</summary>
+    <category term="Practices"/>
   </entry>
   <entry>
     <title>AI code review: agents reviewing code inside the team's process</title>
@@ -20,6 +44,14 @@
     <id>https://sclaude.dev/materials/ai-code-review.html</id>
     <updated>2026-12-19T00:00:00Z</updated>
     <summary>Where a reviewing agent fits next to linters and people, how to write its rules, the review-fix loop, and how to tell whether it pays off.</summary>
+    <category term="Practices"/>
+  </entry>
+  <entry>
+    <title>AGENTS.md: writing instructions for AI agents</title>
+    <link href="https://sclaude.dev/materials/agents-md.html"/>
+    <id>https://sclaude.dev/materials/agents-md.html</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</summary>
     <category term="Practices"/>
   </entry>
   <entry>
@@ -77,14 +109,6 @@
     <updated>2026-12-14T00:00:00Z</updated>
     <summary>The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.</summary>
     <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>How to protect secrets from AI coding agents: five maturity levels</title>
-    <link href="https://sclaude.dev/materials/protect-secrets-from-ai-agents.html"/>
-    <id>https://sclaude.dev/materials/protect-secrets-from-ai-agents.html</id>
-    <updated>2026-12-11T00:00:00Z</updated>
-    <summary>Is AI coding safe for your company? Where an AI agent finds your tokens, why the usual advice is not enough, and five levels of keeping keys away from it.</summary>
-    <category term="Practices"/>
   </entry>
   <entry>
     <title>Agent hooks as guardrails: refusing at the moment of action</title>
@@ -212,30 +236,6 @@
     <id>https://sclaude.dev/materials/context-engineering.html</id>
     <updated>2026-10-14T00:00:00Z</updated>
     <summary>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>CLAUDE.md: Claude Code instructions in a team repository</title>
-    <link href="https://sclaude.dev/materials/claude-md.html"/>
-    <id>https://sclaude.dev/materials/claude-md.html</id>
-    <updated>2026-10-07T00:00:00Z</updated>
-    <summary>Where Claude Code looks for instructions, how CLAUDE.md lives beside AGENTS.md, path-scoped rules, and which rules belong in hooks and CI instead.</summary>
-    <category term="Practices"/>
-  </entry>
-  <entry>
-    <title>AGENTS.md: writing instructions for AI agents</title>
-    <link href="https://sclaude.dev/materials/agents-md.html"/>
-    <id>https://sclaude.dev/materials/agents-md.html</id>
-    <updated>2026-10-02T00:00:00Z</updated>
-    <summary>What AGENTS.md is, which agents read it, what to put in it, how nested files work in a monorepo, and how to keep it true.</summary>
-    <category term="Practices"/>
-  </entry>
-  <entry>
-    <title>Spec-driven development with AI agents</title>
-    <link href="https://sclaude.dev/materials/spec-driven-development.html"/>
-    <id>https://sclaude.dev/materials/spec-driven-development.html</id>
-    <updated>2026-09-25T00:00:00Z</updated>
-    <summary>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</summary>
     <category term="Approach"/>
   </entry>
   <entry>

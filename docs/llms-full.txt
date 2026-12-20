@@ -534,11 +534,15 @@ The permitted tools, the data that must never go to an external model, who answe
 
 ---
 
-# AI SDLC: what it is, maturity levels and how to start
+# AI SDLC: what it is, maturity levels and how to start (free PDF guide)
 
-https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-19
+https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-20
 
-Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.
+Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, and how to take the first step. The full method is in a free PDF guide of 13 chapters.
+
+An AI SDLC goes by several names: AI-powered SDLC, agentic SDLC, AI-native software development. They all mean the same shift: AI coding agents work at every step of the software development life cycle, not only in the editor, and people decide at checkpoints. This article covers the idea, the maturity levels and the first steps. The details are in **The AI SDLC guide**, a free PDF of 13 chapters. It follows a change from issue to production: specs, guardrails, tests, AI code review, security, token cost and DORA metrics.
+
+[Download the AI SDLC guide (free PDF)](https://sclaude.dev/media/ai-sdlc-guide.pdf)
 
 ## What an AI SDLC is
 
@@ -648,6 +652,30 @@ Two things surprise teams once the cycle runs end to end. The first is cost: age
 
 ## Questions
 
+**What is an AI-powered SDLC?**
+
+A software development life cycle in which AI agents work at every step, not only in the editor, and the steps are joined into one process. A requirement becomes a spec with acceptance criteria; agents plan, code, test and review; people approve the plan, accept the result and decide on merge and release.
+
+**Is an agentic SDLC or an AI-native SDLC the same thing as an AI SDLC?**
+
+In practice, yes: the names differ, the idea is the same. The process is designed around agents: what an agent gets at each step, what it may not do, what counts as done, and where a person must say yes.
+
+**What are the AI SDLC maturity levels?**
+
+Four: AI assistant, agentic development, AI SDLC, and AI across the company. Most teams are at level 1 or 2, and skipping a level rarely works, because a gated process needs the shared agent rules of the level before it.
+
+**What is a harness in AI-assisted development?**
+
+The environment that makes agent work repeatable: specs with testable criteria, rules for agents (AGENTS.md, CLAUDE.md), separate steps, quality gates, enforced boundaries and a feedback loop. It is the same set of parts whatever tools a team picks.
+
+**Can I build an AI SDLC with Claude Code?**
+
+Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use.
+
+**Will an AI SDLC replace developers?**
+
+No. People stay in the loop where a mistake is expensive: they approve the plan, accept the behavior and make the merge and release calls. What changes is where their time goes: from writing every line to specifying, checking and deciding.
+
 **How is an AI SDLC different from giving everyone Copilot or Cursor?**
 
 An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team.
@@ -666,7 +694,7 @@ DORA's delivery metrics against a baseline taken before the change, rework, and 
 
 **Why didn't AI speed up our releases?**
 
-Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's [2024 report](https://dora.dev/research/2024/dora-report/) found AI adoption going together with lower delivery throughput and stability. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.
+Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's [2024 report](https://dora.dev/research/2024/dora-report/) found AI adoption going together with lower delivery throughput and stability; in 2025 throughput rose, and stability still fell. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.
 
 **How can AI help in software delivery, not only in coding?**
 
@@ -1229,7 +1257,7 @@ A first version takes days. Making it work for a team, with owners, measured res
 
 # Spec-driven development with AI agents
 
-https://sclaude.dev/materials/spec-driven-development.html · updated 2026-09-25
+https://sclaude.dev/materials/spec-driven-development.html · updated 2026-12-19
 
 An agent that works from a chat message fills every gap with a guess. A short, checkable specification in the repository moves those guesses into questions a person answers before any code exists. Here is what to write, how the process runs, and where it stops paying off.
 
@@ -1249,6 +1277,8 @@ The agent understands the words. It does not know which of the ten reasonable re
 - **Review gets shorter.** The reviewer, person or agent, checks the change against numbered criteria rather than reconstructing the intent from the diff.
 - **Defects become traceable.** When something breaks you can tell whether the spec was wrong (fix the spec and its template) or the spec was right and the code was wrong (fix the rules and checks in the [harness](https://sclaude.dev/materials/harness-engineering.html)).
 - **Work can be handed over.** The spec separates *what* from *how*, so the planning, the coding and the review can be done by different sessions, or different people, without losing the decisions in between.
+
+Margaret-Anne Storey gives the last point a name. In [her model of software health](https://arxiv.org/abs/2603.22106), technical debt sits in the code, cognitive debt in people, as a team's shared understanding wears away, and intent debt in what was never written down: the reasons that developers and agents need to change the code safely. AI writes code faster than a team can understand it, so the last two grow. A spec kept with the change pays down intent debt as it is written.
 
 ## How the process runs
 
@@ -1273,7 +1303,7 @@ Six sections cover almost every change. Leave a section empty rather than paddin
 | Context | Why the change is needed, in two or three sentences, with a link to the issue. |
 | Requirements | Numbered statements of behavior. One behavior per line. |
 | Acceptance criteria | Given / When / Then, each tied to the test that proves it. See [AI test generation](https://sclaude.dev/materials/ai-test-generation.html). |
-| Out of scope | What the agent must not do, even if it looks helpful. This line prevents more scope creep than any other. |
+| Out of scope | What the agent must not do or touch, even if it looks helpful. This line prevents more scope creep than any other: a password reset rebuilt the shortest way can take two-factor sign-in with it, unless the spec says it stays. |
 | Constraints | Performance, security, compatibility, modules that must not change. |
 | Open questions | The agent appends them during clarify; a person answers in place. |
 
@@ -1890,7 +1920,7 @@ The idea is not: the path, the gates and the record are code around any agent th
 
 # AGENTS.md: writing instructions for AI agents
 
-https://sclaude.dev/materials/agents-md.html · updated 2026-10-02
+https://sclaude.dev/materials/agents-md.html · updated 2026-12-19
 
 AGENTS.md is the one file every coding agent in your repository reads before it starts. This guide covers what belongs in it, what does not, and how a team keeps it short and true as the code changes.
 
@@ -1993,7 +2023,7 @@ Tools do not all merge files the same way. Claude Code, for example, concatenate
 ## Common mistakes
 
 1. **A copy of the README.** The agent already reads the README if it needs to. Duplicated text drifts apart, and the agent gets two versions of the truth.
-2. **Too long.** Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into `docs/` and link to it. See [context engineering](https://sclaude.dev/materials/context-engineering.html) for why more is not better.
+2. **Too long.** Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into `docs/` and link to it. See [context engineering](https://sclaude.dev/materials/context-engineering.html) for why more is not better. [A 2026 study](https://arxiv.org/abs/2602.11988) found that generated context files lowered agents' success rate on real tasks, and every context file it tried raised the cost by more than 20%.
 3. **Vague.** "Handle dates carefully" changes nothing. "Renewal dates are computed in the customer's time zone, stored in UTC" changes the code an agent writes.
 4. **Rules a tool should enforce.** Indentation, import order and quote style belong to the formatter and the linter, which never forget. A line in AGENTS.md is a request; a failing check is a fact.
 5. **Never updated.** A command renamed six months ago, a folder that no longer exists: the agent follows them faithfully and fails. Stale instructions are worse than none.
@@ -2449,7 +2479,7 @@ Recent Claude Code versions read AGENTS.md directly when the repository has no C
 
 # CLAUDE.md: Claude Code instructions in a team repository
 
-https://sclaude.dev/materials/claude-md.html · updated 2026-10-07
+https://sclaude.dev/materials/claude-md.html · updated 2026-12-19
 
 CLAUDE.md is how a team tells Claude Code what it would otherwise explain again in every session. This guide covers where the files go, how they combine with AGENTS.md, and which rules should never rely on a Markdown file at all.
 
@@ -2530,6 +2560,8 @@ Three properties decide whether Claude follows a line:
 - **Consistent.** Two contradicting instructions leave Claude to choose. Review CLAUDE.md, nested files and rules together from time to time; recent versions offer `/doctor prompt-audit` to find outdated or conflicting lines.
 
 `/init` drafts a CLAUDE.md from the repository. Treat the draft as raw material: keep what Claude could not have worked out by reading the code, and cut the rest.
+
+A 2026 study measured why the cut matters. [Gloaguen and co-authors](https://arxiv.org/abs/2602.11988) ran several coding agents on real tasks with and without a repository's context file. Files generated by a model lowered the success rate. Files written by developers raised it only slightly. Both raised the cost by more than 20%, because the agents explored, tested and reasoned more to follow them. Their advice: write only the minimal requirements.
 
 > #### In SClaude
 >
@@ -2642,6 +2674,8 @@ Where the line between the second and third layer falls depends on what a mistak
 A model reviewing code it just wrote, in the same conversation, tends to agree with itself. It remembers why it made each choice, and those reasons read as justification rather than as claims to check. The reviewer should start fresh: a separate session, its own context, given the diff, the spec and the rules, and nothing of the author's reasoning.
 
 A different model, or the same model at a different effort level, adds more independence, but the bigger gain is the clean context. A reviewer that sees only what a human reviewer would see reads the code the way the next maintainer will.
+
+Tests the author wrote are no substitute either. In February 2026 [Cloudflare had an AI agent rebuild most of Next.js](https://blog.cloudflare.com/vinext/) in under a week, with over 1,700 unit tests and 380 end-to-end tests. A [security audit](https://www.hacktron.ai/blog/hacking-cloudflare-vinext) then found four critical flaws in it, among them one user's data leaking into another user's response. Every test passed: they sent one request at a time. The tests shared the author's blind spot. A reviewer that did not write the code is there to have a different one.
 
 The same thinking applies to the reviewer's instructions. If the review reads its rules from the branch under review, a pull request can change the rules it is judged by. Read the rules from the base branch. Anthropic's Code Review does this for its `REVIEW.md`, taking it from the base or default branch and never from the pull request's own changes ([Code Review docs](https://code.claude.com/docs/en/code-review)).
 
@@ -3308,7 +3342,7 @@ Yes. Every provider charges for the context sent, most offer some form of prompt
 
 # How to protect secrets from AI coding agents: five maturity levels
 
-https://sclaude.dev/materials/protect-secrets-from-ai-agents.html · updated 2026-12-11
+https://sclaude.dev/materials/protect-secrets-from-ai-agents.html · updated 2026-12-19
 
 An AI coding agent runs as you, so every token you can read, it can read, and so can everything it installs. Taking its access away removes the reason to have an AI transformation. So the question for a company is not whether to give access, but how. This article shows where your tokens and passwords really are, why the usual advice is not enough, and five maturity levels that let the agent use production credentials without being able to read them. Each level comes with its limits, and with examples your engineers can run.
 
@@ -3607,7 +3641,7 @@ No tool removes every risk. These four stay with you, and it is better to know t
 - **The administrator of the place where the keys live.** Every level moves the keys to a place with fewer administrators. Somebody is always the administrator there, so choose who.
 - **Merge rights.** Whoever can merge can ship. The levels guarantee there is no way around the review, not that the review is right.
 - **What the product's own code needs on a developer's machine.** A dev server's `.env.local` is not covered. Keep those keys worthless: a local database per feature, test-mode payment keys, nothing that opens production.
-- **The data the agent reads.** This article is about keys. What an agent may see in logs and databases, and what it sends to a model provider, is a separate question ([an LLM gateway](https://sclaude.dev/materials/llm-gateway.html) answers that one).
+- **The data the agent reads.** This article is about keys. What an agent may see in logs and databases, and what it sends to a model provider, is a separate question ([an LLM gateway](https://sclaude.dev/materials/llm-gateway.html) answers that one). One part of it SClaude does cover: what a person sends a session. A pasted log can carry a key, and once sent it stays in the session's context and transcript; only changing the key takes it back. So a hook reads every message to a step's session first, and stops one that holds a value of the product's secrets file or a key that says what it is, such as a GitHub token, an AWS key or a private key.
 
 ## How to adopt AI coding safely: eight rules for any team
 
@@ -4120,6 +4154,8 @@ Two consequences follow, and both matter to the plan:
 - **The level belongs to the workflow, not the tool.** The same agent can be TCL1 in a project where every change is reviewed, analysed and tested, and TCL3 in one where its output goes in on trust. Vibe coding on its own sits at TCL3; the same agent inside a checked workflow reaches TCL1.
 - **The checks must not depend on the agent.** A test the agent wrote and then made pass, or a review by the same conversation that wrote the code, is not independent detection. It is the tool checking itself. An instruction that tells the agent to check its work is the same thing.
 
+A public case shows why. In February 2026 [Cloudflare rebuilt most of Next.js](https://blog.cloudflare.com/vinext/) in under a week, with one engineer directing an AI agent, for about $1,100 in tokens. Almost every line was written by AI, and the project had over 1,700 unit tests and 380 end-to-end tests. Days later a [security audit](https://www.hacktron.ai/blog/hacking-cloudflare-vinext) found two dozen problems, four of them critical: one user's data could end up in another user's response, and a URL encoded twice got past the access check. All tests passed. They sent one request at a time, and nobody had written a test for what nobody had thought of. Tests written with the code check the code against its author's idea of it. Independent detection has to come from somewhere else.
+
 AI-written code also gets no special treatment from coding rules. Allowances some guidelines make for generated code were written for model-based generators, whose output is predictable from the model. An agent's output is not. Treat its code as if a person wrote it: the full MISRA or project rule set, the full analysis.
 
 ## Three ways a team can work with AI agents
@@ -4180,6 +4216,8 @@ An argument is only as good as its records. Whatever the sector, a team should b
 
 Most of this is what a regulated process asks for anyway. What is new is points 3, 4 and 8: the tool itself is now part of what must be traced.
 
+Point 7 is where today's agent tools are weakest. [A 2026 study](https://arxiv.org/abs/2608.15678) read the documentation of four agentic coding tools against eighteen policy documents from seven providers. The terms make the user responsible for checking what the agent produced. Nothing the tools record shows that the check took place. Source control tells you who committed. An auditor wants to know who decided.
+
 ## The question an auditor will ask
 
 Regulated teams want the same speed from AI agents as everyone else. A bank, a car maker, a hospital supplier or a rail signalling company can see what agents do for a startup. But their code goes to an auditor or an assessor. And the first question will be: how do you know you can trust the tool that wrote this code, and how do you prove what it did?
@@ -4191,6 +4229,8 @@ This matters in every sector where a software change has to be justified, not on
 | Automotive | ISO 26262 (functional safety), ISO/SAE 21434 (cybersecurity), Automotive SPICE (development process), ISO/PAS 8800 (AI in vehicles) |
 | Industrial control, energy, process plants | IEC 61508, IEC 61511, IEC 62443 (secure development of industrial products) |
 | Rail | EN 50716, which replaced EN 50128 |
+| Machinery | ISO 13849 and IEC 62061 (safety-related control systems) |
+| Nuclear power | IEC 60880 (software for safety functions) |
 | Pharma and life sciences | GxP, GAMP 5, FDA 21 CFR Part 11, EU GMP Annex 11 |
 | Medical devices and health software | IEC 62304, the FDA's and the EU MDR's expectations |
 | Aviation and space | DO-178C with DO-330 for tools |
@@ -4205,7 +4245,7 @@ SClaude is built on the same idea the standards point to: the agent is not trust
 
 > #### In SClaude
 >
-> **The requirement before the code.** Step 1 writes a plan and acceptance criteria into the issue, and a person approves them before any code exists. In planning, a hook refuses every attempt to write code.
+> **The requirement before the code.** Step 1 writes a plan and acceptance criteria into the issue, and a person approves them before any code exists. In planning, a hook refuses every attempt to write code. The plan also names what the change must leave as it is, such as a check, a permission or a flow others rely on. The coding session asks before touching it, and the review reads the change against it.
 
 > #### In SClaude
 >
@@ -4217,11 +4257,11 @@ SClaude is built on the same idea the standards point to: the agent is not trust
 
 > #### In SClaude
 >
-> **Least privilege, and isolation.** Each step gets only the keys its rights allow, through a key broker. Production keys can live in a vault under a user of their own, or in the product's GitHub Actions, where no session can read them: production then ships only the protected branch's head. Each feature runs in its own copy of the repository, with its own dev server, its own preview and, where the product supports it, its own database: a migration written for one feature cannot reach another's data. See [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html).
+> **Least privilege, and isolation.** Each step gets only the keys its rights allow, through a key broker. Production keys can live in a vault under a user of their own, or in the product's GitHub Actions, where no session can read them: production then ships only the protected branch's head. Each feature runs in its own copy of the repository, with its own dev server, its own preview and, where the product supports it, its own database: a migration written for one feature cannot reach another's data. What a person sends a session is checked too: a message that holds a key from the product's secrets file, or a key that says what it is, is stopped before it leaves the machine. See [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html).
 
 > #### In SClaude
 >
-> **A tamper-evident audit trail.** Every feature keeps an audit trail, the provenance of every change, chained by hash: every step and gate, every refusal, every answer to the process's questions, and every agent session that works on the feature, review passes included, with its model, the SHA-256 hash of its full prompt and, when it ends, the hash of its transcript, which holds every command it ran and every answer the person gave inside it. Each line carries the hash of the line before it, so a line changed, removed or slipped in afterwards breaks the chain. The trail's last hash is published on the issue each time the issue's summary is updated, so lines cut from the end are caught too. `sclaude audit` checks both.
+> **A tamper-evident audit trail.** Every feature keeps an audit trail, the provenance of every change, chained by hash: every step and gate, every refusal, every answer to the process's questions with the question and who gave it, and every agent session that works on the feature, review passes included, with who it was opened for, its model, the SHA-256 hash of its full prompt and, when it ends, the hash of its transcript, which holds every command it ran and every answer the person gave inside it. Each line carries the hash of the line before it, so a line changed, removed or slipped in afterwards breaks the chain. The trail's last hash is published on the issue each time the issue's summary is updated, so lines cut from the end are caught too. `sclaude audit` checks both.
 
 > #### In SClaude
 >

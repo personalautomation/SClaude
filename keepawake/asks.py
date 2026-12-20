@@ -172,7 +172,17 @@ def option_label(options, reply):
     return ""
 
 
-def answer_ask(channel, reply, want=None):
+def who(user):
+    """A Telegram user as the audit trail names who answered: the name, the
+    @username and the id, the one that stays when the others change."""
+    user = user or {}
+    name = " ".join(str(user.get(k) or "") for k in ("first_name", "last_name")).strip()
+    handle = "(@%s)" % user["username"] if user.get("username") else ""
+    ident = "telegram:%s" % user["id"] if user.get("id") else ""
+    return " ".join(p for p in (name, handle, ident) if p)
+
+
+def answer_ask(channel, reply, want=None, by=""):
     # The answer to the orchestrator. We write through a temporary file and
     # rename: the reading side must not see half an answer.
     #
@@ -192,14 +202,19 @@ def answer_ask(channel, reply, want=None):
     # want: the id of the question the caller checked. The question read here
     # can already be the next one, and the answer is then refused rather than
     # stamped with that one's id.
+    #
+    # by: who answered (`who`), which ask_log in io.sh puts into the feature's
+    # history and its audit trail; a phone's answer without it is "phone".
     question = pending_ask(channel)
     if not question or (want and (question.get("id") or "") != want):
         return False
     d = channel
     try:
         os.makedirs(d, exist_ok=True)
-        notices.write_whole(os.path.join(d, "answer.json"),
-                            {"reply": reply, "id": question.get("id") or ""})
+        rec = {"reply": reply, "id": question.get("id") or ""}
+        if by:
+            rec["by"] = by
+        notices.write_whole(os.path.join(d, "answer.json"), rec)
     except OSError as exc:
         log.warning("the answer was not written to the channel: %s", exc)
         return False

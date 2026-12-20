@@ -53,11 +53,23 @@ sclaude refuses these commands at the moment a session tries them:
 These rules catch mistakes, not a session determined to get round them: a
 command written to a file and run from there is beyond what they can see.
 
+**A key in what you send.** A message to any session sclaude opens (not one you resume by hand with `claude --resume`; in a workshop or a review of friction, outside the product's tree, only the shapes of keys are known) that holds one of
+the keys sclaude holds for the product (its Vercel and Supabase keys) or a
+key that says what it is — a GitHub, Anthropic or Stripe token, an AWS key,
+a private key — is stopped before it
+leaves your machine: a key once sent stays in the session's context and
+transcript, and only changing the key takes it back. You are told which one
+to take out. A key in what sclaude itself opens a step with — gathered from
+the issue, a review thread or a log — is not stopped, or the step would start
+with nothing to do: you are warned instead, to change the key if it is real.
+
 **An audit trail.** Every refusal, every step begun and ended, every gate
-passed, deploy and answer you gave, and every session that works on the
+passed and deploy, every answer you gave — with its question and who gave it,
+by the name your git config or your Telegram account gives — and every session that works on the
 feature in its tree — the steps', the fixes', the local review's passes, the
-demo's, the retrospective, the reviews of friction, the sync, the outcome — with the sha256 of its prompt and, when it ends, of
-its transcript, which holds each tool call it made — goes on the feature's
+demo's, the retrospective, the reviews of friction, the sync, the outcome — with who it was opened for, the sha256 of its prompt and, when it ends, of
+its transcript, which holds each tool call it made and each decision you took
+in it — goes on the feature's
 trail, in its tree's
 `.sclaude/local/feature/audit.jsonl`, and goes with the tree. Each line
 carries the hash of the line before it, so a line changed, removed or slipped

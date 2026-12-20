@@ -372,7 +372,7 @@ def question_screen(key, question):
     return text, rows + [back]
 
 
-def answer_page(key, qid, reply):
+def answer_page(key, qid, reply, by=""):
     """Answer the feature's open question from the page, if it is still the
     one shown, and show what sclaude asks next."""
     channel = channel_of(key)
@@ -380,7 +380,7 @@ def answer_page(key, qid, reply):
     if not question or (question.get("id") or "") != qid:
         text, rows = question_screen(key, question)
         return t("page.gone") + ("\n\n" + text if question else ""), rows
-    if not asks.answer_ask(channel, reply, qid):
+    if not asks.answer_ask(channel, reply, qid, by):
         return question_screen(key, asks.pending_ask(channel))
     shown = asks.option_label(question.get("options"), reply) or reply
     log.info("the menu page answered %s: %s", key, reply)
@@ -751,7 +751,7 @@ def press(bot, user, action, context, now, home=""):
         return key
     if action.startswith("pa:"):
         _, qid, reply = action.split(":", 2)
-        bot.screen = answer_page(context, qid, reply)
+        bot.screen = answer_page(context, qid, reply, asks.who(user))
         return context
     if action.startswith("fc:") and action.count(":") == 1 and context:
         # A card button whose data had no room for the feature: the page

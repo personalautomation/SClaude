@@ -1,6 +1,6 @@
 # How to protect secrets from AI coding agents: five maturity levels
 
-https://sclaude.dev/materials/protect-secrets-from-ai-agents.html · updated 2026-12-11
+https://sclaude.dev/materials/protect-secrets-from-ai-agents.html · updated 2026-12-19
 
 An AI coding agent runs as you, so every token you can read, it can read, and so can everything it installs. Taking its access away removes the reason to have an AI transformation. So the question for a company is not whether to give access, but how. This article shows where your tokens and passwords really are, why the usual advice is not enough, and five maturity levels that let the agent use production credentials without being able to read them. Each level comes with its limits, and with examples your engineers can run.
 
@@ -299,7 +299,7 @@ No tool removes every risk. These four stay with you, and it is better to know t
 - **The administrator of the place where the keys live.** Every level moves the keys to a place with fewer administrators. Somebody is always the administrator there, so choose who.
 - **Merge rights.** Whoever can merge can ship. The levels guarantee there is no way around the review, not that the review is right.
 - **What the product's own code needs on a developer's machine.** A dev server's `.env.local` is not covered. Keep those keys worthless: a local database per feature, test-mode payment keys, nothing that opens production.
-- **The data the agent reads.** This article is about keys. What an agent may see in logs and databases, and what it sends to a model provider, is a separate question ([an LLM gateway](https://sclaude.dev/materials/llm-gateway.html) answers that one).
+- **The data the agent reads.** This article is about keys. What an agent may see in logs and databases, and what it sends to a model provider, is a separate question ([an LLM gateway](https://sclaude.dev/materials/llm-gateway.html) answers that one). One part of it SClaude does cover: what a person sends a session. A pasted log can carry a key, and once sent it stays in the session's context and transcript; only changing the key takes it back. So a hook reads every message to a step's session first, and stops one that holds a value of the product's secrets file or a key that says what it is, such as a GitHub token, an AWS key or a private key.
 
 ## How to adopt AI coding safely: eight rules for any team
 

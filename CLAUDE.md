@@ -109,7 +109,10 @@ breaks the other silently — grep before you edit:
   `sclaude/lib/ship/after_deploy.py`, which `after_deploy_tell` in
   `deploy.sh` says as the production pass ends; `tests/after-deploy.py`
   checks the prompts name what the parser reads. Renamed on one side alone,
-  the steps are written down and never said.
+  the steps are written down and never said. The plan's `## Stays as it is`
+  — what the feature must leave untouched — is named the same way in
+  `plan.md`, `code.md` and `review.md` and in `local_review_prompt`
+  (`local_review.sh`); the same test checks them.
 
   <!-- Added by Claude on 2026-12-04 at the user's request, in a
   retrospective: a step left for the person after the deploy was said only
@@ -907,6 +910,12 @@ breaks the other silently — grep before you edit:
   `review_night_offer` in `sclaude/lib/review/review_gate.sh` asks `night.py active` too, and
   ends the night with `night.py off --away <why>` on the person's yes, so the session it
   opens asks rather than decides.
+  `<if:away>` in `review.md` is set from `review_go_on` by `render_prompt`
+  (`SCLAUDE_V_AWAY` in `prompt.sh`) for the session's first round, and each
+  later round's opening says whether [g] is on (the `[g] is on`/`[g] is off`
+  lines `run_step` adds in `run.sh`, which `review.md` refers to): under it a
+  question the fix session would ask takes the night's path instead;
+  `tests/parts.py` checks both sides.
 
   <!-- Added by Claude on 2026-10-31 with sleep_mode, at the user's word. -->
 

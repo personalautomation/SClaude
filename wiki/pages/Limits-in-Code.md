@@ -88,12 +88,24 @@ Refused at the moment a session tries them:
 These rules catch mistakes, not a session determined to get round them. Turn on
 branch protection for `main` as well where your GitHub plan offers it.
 
+### A key in a message is stopped
+
+A pasted log can carry a key. A message to any session sclaude opens (not one you resume by hand with `claude --resume`; in a workshop or a review of friction, outside the product's tree, only the shapes of keys are known) that holds one of
+the keys sclaude holds for the product (its Vercel and Supabase keys), or a
+key that says what it is (a GitHub or AWS key, a private key), is stopped before it leaves the machine, and you are
+told which one to take out. Once sent, a key stays in the session's context
+and transcript, and only changing the key takes it back. A key in what
+sclaude opens a step with, gathered from an issue or a log, is warned about
+rather than stopped, so the step does not start empty.
+
 ### An audit trail nobody can quietly edit
 
-Every refusal, step, gate, deploy and answer of yours, and every session
+Every refusal, step, gate and deploy, every answer of yours with its
+question and who gave it, and every session
 that works on the feature in its tree — a step's, a fix, a local review pass,
 the demo, the retrospective, a friction review, the sync, the outcome —
-goes on the feature's trail. A session's line holds the
+goes on the feature's trail. Source control tells who committed; the trail
+tells who decided. A session's line names who it was opened for and holds the
 sha256 of its prompt, and once it ends, of its transcript, which holds every
 tool call it made. Each line carries the hash of the one before it. A line
 changed, removed or slipped in afterwards breaks the chain. The issue's

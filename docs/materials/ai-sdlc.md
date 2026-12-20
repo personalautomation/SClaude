@@ -1,8 +1,12 @@
-# AI SDLC: what it is, maturity levels and how to start
+# AI SDLC: what it is, maturity levels and how to start (free PDF guide)
 
-https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-19
+https://sclaude.dev/materials/ai-sdlc.html · updated 2026-12-20
 
-Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, why that is where the release speed comes from, and how to take the first step without betting the team on it.
+Most teams use AI agents at one step: writing code. This overview explains what changes when agents carry the whole cycle from requirement to production, and how to take the first step. The full method is in a free PDF guide of 13 chapters.
+
+An AI SDLC goes by several names: AI-powered SDLC, agentic SDLC, AI-native software development. They all mean the same shift: AI coding agents work at every step of the software development life cycle, not only in the editor, and people decide at checkpoints. This article covers the idea, the maturity levels and the first steps. The details are in **The AI SDLC guide**, a free PDF of 13 chapters. It follows a change from issue to production: specs, guardrails, tests, AI code review, security, token cost and DORA metrics.
+
+[Download the AI SDLC guide (free PDF)](https://sclaude.dev/media/ai-sdlc-guide.pdf)
 
 ## What an AI SDLC is
 
@@ -112,6 +116,30 @@ Two things surprise teams once the cycle runs end to end. The first is cost: age
 
 ## Questions
 
+**What is an AI-powered SDLC?**
+
+A software development life cycle in which AI agents work at every step, not only in the editor, and the steps are joined into one process. A requirement becomes a spec with acceptance criteria; agents plan, code, test and review; people approve the plan, accept the result and decide on merge and release.
+
+**Is an agentic SDLC or an AI-native SDLC the same thing as an AI SDLC?**
+
+In practice, yes: the names differ, the idea is the same. The process is designed around agents: what an agent gets at each step, what it may not do, what counts as done, and where a person must say yes.
+
+**What are the AI SDLC maturity levels?**
+
+Four: AI assistant, agentic development, AI SDLC, and AI across the company. Most teams are at level 1 or 2, and skipping a level rarely works, because a gated process needs the shared agent rules of the level before it.
+
+**What is a harness in AI-assisted development?**
+
+The environment that makes agent work repeatable: specs with testable criteria, rules for agents (AGENTS.md, CLAUDE.md), separate steps, quality gates, enforced boundaries and a feedback loop. It is the same set of parts whatever tools a team picks.
+
+**Can I build an AI SDLC with Claude Code?**
+
+Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use.
+
+**Will an AI SDLC replace developers?**
+
+No. People stay in the loop where a mistake is expensive: they approve the plan, accept the behavior and make the merge and release calls. What changes is where their time goes: from writing every line to specifying, checking and deciding.
+
 **How is an AI SDLC different from giving everyone Copilot or Cursor?**
 
 An assistant speeds up the person who uses it; the review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications, quality gates, enforced boundaries and a feedback loop, shared by the whole team.
@@ -130,7 +158,7 @@ DORA's delivery metrics against a baseline taken before the change, rework, and 
 
 **Why didn't AI speed up our releases?**
 
-Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's [2024 report](https://dora.dev/research/2024/dora-report/) found AI adoption going together with lower delivery throughput and stability. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.
+Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's [2024 report](https://dora.dev/research/2024/dora-report/) found AI adoption going together with lower delivery throughput and stability; in 2025 throughput rose, and stability still fell. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.
 
 **How can AI help in software delivery, not only in coding?**
 

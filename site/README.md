@@ -78,6 +78,23 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   `href="../roadmap.html"`, to the contact form `href="../contact.html"`, to a
   download `href="../tools/<file>"`. External links open as they are.
 
+## The guide and its PDF
+
+`site/guide/ai-sdlc-guide.html` is every material in one text, each idea
+once, by chapter. It is no page of the site, only the PDF's source: the AI
+SDLC article (`site/materials/ai-sdlc.html`) and the hub's first screen offer
+the PDF, and the hub lists it among the tools. `python3 site/guide_pdf.py` prints it into
+`docs/media/ai-sdlc-guide.pdf` with a headless Chromium (a cover, the contents,
+page numbers; links to the site made absolute) and keeps the hash of what it
+printed in `site/ai-sdlc-guide.sha256`. `tests/site.py` fails when the guide
+changed after its last print.
+
+**A new material, or a large change to one, goes into the guide in the same
+change:** what it adds goes into the chapter it belongs to (a chapter of its
+own only for a new subject), as briefly as the rest and without repeating what
+another chapter says; its article joins that chapter's "Read more"; then print
+the PDF again. A small fix to a material needs nothing here.
+
 ## Share cards and the stylesheet
 
 `node site/og.mjs` draws a 1200×630 share card per material (and for the

@@ -114,6 +114,10 @@ render_prompt() {
   local -x SCLAUDE_V_SIMPLIFY="" SCLAUDE_V_POLISH=""
   [[ "$step" == code && "$(project_simplify_mode "$wt")" == on ]] && SCLAUDE_V_SIMPLIFY=1
   [[ "$step" == review && -n "$wt" ]] && review_polish_is_due "$wt" && SCLAUDE_V_POLISH=1
+  # <if:away> in review.md: [g] is on (review_go_on), so the session asks nothing and takes review.md's path instead.
+  local -x SCLAUDE_V_AWAY=""
+  [[ "$step" == review && -n "$wt" ]] && declare -F review_go_on >/dev/null \
+    && review_go_on "$wt" && SCLAUDE_V_AWAY=1
   # A feature built in parts (parts.sh). <if:in-parts> while a part is built
   # (step 2): <part> of <parts>, its branch built on <part-base> — the part
   # before it, the feature's branch <umbrella> for part 1. <if:parts-built>

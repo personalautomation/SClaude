@@ -725,7 +725,8 @@ try:
                        ("status_settings", "forbidden-commands.py")):
         flags = sh('HOOKS="/opt/my tools/hooks"; BROWSER_ALLOW=x; %s' % call, repo).splitlines()
         settings = json.loads(flags[flags.index("--settings") + 1])
-        firsts = [shlex.split(h["hooks"][0]["command"])[1] for h in settings["hooks"]["PreToolUse"]]
+        firsts = [shlex.split(h["hooks"][0]["command"])[1]
+                  for event in settings["hooks"].values() for h in event]
         check("hook-path-with-space %s %s" % (call.split()[0], name),
               "/opt/my tools/hooks/" + name in firsts, True)
 finally:

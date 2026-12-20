@@ -50,6 +50,10 @@ The identifier is a prefix, not a replacement: the wording stays because the foo
 
 A commit nobody asked for carries no `Requirement:` footer.
 
+### What the plan says stays as it is
+
+What the plan lists under `## Stays as it is` is not changed. When the work cannot be done without changing it, ask me through `AskUserQuestion` before you do, with what would change and why.
+
 ### When I ask for something new
 
 A requirement that appears after planning is either a criterion we missed or a change of scope, and both are mine to decide — **so ask at once, through `AskUserQuestion`, before building it**, not in the report at the end: "a new criterion `AC<next>`" (recommended when it is something a tester would check) or "outside the criteria". A question at the end of a long report is a question I miss.

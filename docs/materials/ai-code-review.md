@@ -47,6 +47,8 @@ A model reviewing code it just wrote, in the same conversation, tends to agree w
 
 A different model, or the same model at a different effort level, adds more independence, but the bigger gain is the clean context. A reviewer that sees only what a human reviewer would see reads the code the way the next maintainer will.
 
+Tests the author wrote are no substitute either. In February 2026 [Cloudflare had an AI agent rebuild most of Next.js](https://blog.cloudflare.com/vinext/) in under a week, with over 1,700 unit tests and 380 end-to-end tests. A [security audit](https://www.hacktron.ai/blog/hacking-cloudflare-vinext) then found four critical flaws in it, among them one user's data leaking into another user's response. Every test passed: they sent one request at a time. The tests shared the author's blind spot. A reviewer that did not write the code is there to have a different one.
+
 The same thinking applies to the reviewer's instructions. If the review reads its rules from the branch under review, a pull request can change the rules it is judged by. Read the rules from the base branch. Anthropic's Code Review does this for its `REVIEW.md`, taking it from the base or default branch and never from the pull request's own changes ([Code Review docs](https://code.claude.com/docs/en/code-review)).
 
 > #### In SClaude

@@ -275,7 +275,7 @@ saved_start, saved_pending, saved_answer = (sessions.start_sclaude, asks.pending
                                             asks.answer_ask)
 QUESTION = {"id": "q1", "prompt": "What now?", "form": "pick:2", "options": ["Merge", "Drop"]}
 sessions.start_sclaude = lambda repo, args: started.append(args)
-asks.answer_ask = lambda channel, reply, want=None: answered.append(reply) or True
+asks.answer_ask = lambda channel, reply, want=None, by="": answered.append(reply) or True
 webmenu.wait_question = lambda channel, after, seconds=6: None
 try:
     asks.pending_ask = lambda channel: QUESTION

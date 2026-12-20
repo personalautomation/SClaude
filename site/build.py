@@ -69,6 +69,8 @@ HUB_ASKS = [
 ]
 
 TOOLS = [
+    ("media/ai-sdlc-guide.pdf", "📘", "The AI SDLC guide, as a PDF",
+     "Every material here in one book, each idea once: the process, the harness, specs, review, security, cost, audit, metrics and adoption. Free to pass on."),
     ("https://github.com/personalautomation/SClaude", "🧩", "SClaude",
      "The open-source harness behind all of this: a feature from issue to production on one scripted path, Claude Code doing the work, people deciding at the checkpoints. MIT."),
     ("tools/git-baseline.py", "🐍", "git-baseline.py",
@@ -416,6 +418,7 @@ def hub(materials, releases=None):
             + '<p class="lede">What an AI-driven development process is made of, how to bring it into a team without a big bang, and how to tell whether it paid off. <strong>%d guides, notes and decks, and the tools</strong>, free to use and to pass on.</p>\n' % len(materials)
             + ('<p class="lede">%s</p>\n' % " ".join(asks) if asks else "")
             + '<div class="cta"><a class="btn btn-primary" href="materials/adoption-plan.html">Start with the 13-week plan</a>'
+            + '<a class="btn btn-ghost" href="media/ai-sdlc-guide.pdf" download>The AI SDLC guide (free PDF)</a>'
             + '<a class="btn btn-ghost" href="roadmap.html#plan">Your roadmap →</a></div>\n'
             + "</div></header>\n"
             + '<section><div class="wrap groups">\n' + "\n".join(parts)

@@ -4782,6 +4782,11 @@ check("an answer meant for another question is refused",
       asks.answer_ask(_ch, "n", "q-ship"), False)
 check("and none is written", os.path.exists(os.path.join(_ch, "answer.json")), False)
 check("the checked one is answered", asks.answer_ask(_ch, "n", "q-next"), True)
+# And says who answered, for the feature's audit trail (ask_by in io.sh).
+asks.answer_ask(_ch, "y", "q-next", asks.who({"id": 42, "first_name": "Ana", "username": "ana"}))
+with open(os.path.join(_ch, "answer.json")) as fh:
+    check("the answer names who gave it", json.load(fh).get("by"), "Ana (@ana) telegram:42")
+check("a user Telegram tells nothing of is nobody", asks.who(None), "")
 shutil.rmtree(_ch)
 
 # The card's cache line: the session's last request plus the TTL it wrote,

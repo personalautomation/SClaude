@@ -15,13 +15,20 @@
 # What goes in:
 #   history   every line of the feature's history (history_add, session_runs
 #             in state.sh): steps begun and ended, gates passed, deploys,
-#             regressions, the person's answers (`ask answered`), commands
+#             regressions, the person's answers (`ask answered`: the
+#             question, the reply and `by`, who gave it, ask_by in io.sh),
+#             commands
 #   refused   every refusal of sclaude's hooks and of Claude Code's own
 #             classifier (_friction.note in sclaude/hooks)
 #   session   each Claude Code session that does the feature's work in its
 #             tree: the sha256 of its launch at its start, of its transcript
-#             at its end (`session_start`, `session_end`; which sessions,
-#             and why these hashes, at audit_session in pane.sh)
+#             at its end, and who it was opened for (`session_start`,
+#             `session_end`; which sessions, and why these hashes, at
+#             audit_session in pane.sh)
+#
+# So a decision is on record with who took it, not only who committed after
+# it: the person's answers to sclaude by name, and what was decided inside a
+# session in the transcript of a session that names whose work it is.
 #
 # The chain shows that the file was not edited; it cannot stop someone from
 # writing a new file from scratch. What anchors it is the head — the last
@@ -58,6 +65,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import datetime
 
@@ -318,17 +326,35 @@ def transcript(path):
     return h.hexdigest(), size, version
 
 
+def person(tree):
+    """Who works in the tree, as its git names them: the person at whose
+    terminal a session opens, and who answers it there."""
+    def get(key):
+        try:
+            return subprocess.run(["git", "-C", tree, "config", key], capture_output=True,
+                                  text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    name, email = get("user.name"), get("user.email")
+    return (name or os.environ.get("USER") or "?") + (" <%s>" % email if email else "")
+
+
 def session_start(tree, session, step, launch):
     """A session's start: the sha256 of its whole launch — its arguments,
-    each ended by a NUL, as bytes — and the model it names (the last
-    `--model`, which claude obeys)."""
+    each ended by a NUL, as bytes — the model it names (the last
+    `--model`, which claude obeys) and whose work it is (`for`), the person
+    the tree's git names. A decision taken in its dialogs is in its
+    transcript, hashed at its end: an answer typed there is that person's;
+    a headless session's, or one auto mode or a night decided, is the
+    session's own, and the history says which."""
     words = launch.split(b"\0")
     model = ""
     for a, b in zip(words, words[1:]):
         if a == b"--model":
             model = b.decode("utf-8", "replace")
     return add(tree, {"kind": "session", "op": "start", "session": session, "step": step,
-                      "model": model, "launch_sha256": hashlib.sha256(launch).hexdigest()})
+                      "model": model, "for": person(tree),
+                      "launch_sha256": hashlib.sha256(launch).hexdigest()})
 
 
 def session_end(tree, session, status, file):

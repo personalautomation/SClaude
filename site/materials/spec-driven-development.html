@@ -5,7 +5,7 @@
   "published": "2026-09-25",
   "group": "Approach",
   "order": 4,
-  "updated": "2026-09-25",
+  "updated": "2026-12-19",
   "minutes": 9,
   "lede": "An agent that works from a chat message fills every gap with a guess. A short, checkable specification in the repository moves those guesses into questions a person answers before any code exists. Here is what to write, how the process runs, and where it stops paying off.",
   "related": ["harness-engineering", "ai-test-generation", "agentic-development", "ai-code-review"]
@@ -23,6 +23,7 @@
 <li><strong>Defects become traceable.</strong> When something breaks you can tell whether the spec was wrong (fix the spec and its template) or the spec was right and the code was wrong (fix the rules and checks in the <a href="harness-engineering.html">harness</a>).</li>
 <li><strong>Work can be handed over.</strong> The spec separates <em>what</em> from <em>how</em>, so the planning, the coding and the review can be done by different sessions, or different people, without losing the decisions in between.</li>
 </ul>
+<p>Margaret-Anne Storey gives the last point a name. In <a href="https://arxiv.org/abs/2603.22106">her model of software health</a>, technical debt sits in the code, cognitive debt in people, as a team's shared understanding wears away, and intent debt in what was never written down: the reasons that developers and agents need to change the code safely. AI writes code faster than a team can understand it, so the last two grow. A spec kept with the change pays down intent debt as it is written.</p>
 
 <h2>How the process runs</h2>
 <p>Most SDD tools and teams converge on the same five stages. A person decides at the transitions; the agent does the work inside each one.</p>
@@ -43,7 +44,7 @@
 <tr><td>Context</td><td>Why the change is needed, in two or three sentences, with a link to the issue.</td></tr>
 <tr><td>Requirements</td><td>Numbered statements of behavior. One behavior per line.</td></tr>
 <tr><td>Acceptance criteria</td><td>Given / When / Then, each tied to the test that proves it. See <a href="ai-test-generation.html">AI test generation</a>.</td></tr>
-<tr><td>Out of scope</td><td>What the agent must not do, even if it looks helpful. This line prevents more scope creep than any other.</td></tr>
+<tr><td>Out of scope</td><td>What the agent must not do or touch, even if it looks helpful. This line prevents more scope creep than any other: a password reset rebuilt the shortest way can take two-factor sign-in with it, unless the spec says it stays.</td></tr>
 <tr><td>Constraints</td><td>Performance, security, compatibility, modules that must not change.</td></tr>
 <tr><td>Open questions</td><td>The agent appends them during clarify; a person answers in place.</td></tr>
 </tbody>

@@ -137,6 +137,19 @@ claude_launch() {
   set -- "${PROMPT_FITTED[@]}"
   resume_latest "$@"
   set -- "${CLAUDE_LATEST[@]}"
+  # Every session sclaude opens stops a key in what the person sends (prompt-secrets.py).
+  local -a stopped=()
+  mapfile -d '' -t stopped < <(python3 "${BASH_SOURCE[0]%/*}/product_secrets.py" with-key-stop \
+    "${HOOKS:-${BASH_SOURCE[0]%/*}/../../hooks}/prompt-secrets.py" "$@")
+  if (( ${#stopped[@]} )); then set -- "${stopped[@]}"
+  else warn "the key stop (prompt-secrets.py) could not be added to this session"; fi
+  # The opening prompt, the last argument, is sclaude's own: prompt-secrets.py
+  # warns about a key in it rather than stopping it.
+  unset SCLAUDE_PROMPT_SHA256
+  if (( $# )) && [[ "${!#}" != -* ]]; then
+    export SCLAUDE_PROMPT_SHA256
+    SCLAUDE_PROMPT_SHA256="$(printf '%s' "${!#}" | python3 "${BASH_SOURCE[0]%/*}/product_secrets.py" digest 2>/dev/null)"
+  fi
   # The session's id reaches its commands: `sclaude core-open` and
   # `core-ready` name the session they are run by (workshop.sh).
   [[ -n "$session" ]] && export SCLAUDE_SESSION="$session"

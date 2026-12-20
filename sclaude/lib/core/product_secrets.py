@@ -5,6 +5,8 @@
 #   product_secrets.py orchestrator <repo>
 #   product_secrets.py mask <repo>     stdin to stdout, the file's values as ***
 #   product_secrets.py file <repo>     the secrets file's path, or nothing
+#   product_secrets.py digest          stdin's hash, as prompt-secrets.py knows sclaude's own prompt
+#   product_secrets.py with-key-stop <hook> <claude args…>   the args with the key stop, NUL-separated
 #
 # Prints what the orchestrator's hosting and database commands get
 # (secrets_export in project.sh): NAME=VALUE, each NUL-terminated, so that a
@@ -38,8 +40,11 @@
 # value, `#` lines and blank lines skipped. A line that is none of these is
 # skipped too, and its number is said on stderr, never its value.
 
+import hashlib
+import json
 import os
 import re
+import shlex
 import sys
 
 import envs  # the product's .sclaude/config.json, read as envs.config does
@@ -185,7 +190,60 @@ def masked(repo, text):
     return text
 
 
+def key_values(repo):
+    """{value: variable} of the product's keys (`load`), 8 characters and
+    more, for prompt-secrets.py. Raises Unreadable."""
+    _rel, _variables, keys = load(repo)
+    return {k["value"]: k["var"] for k in keys if len(k["value"]) >= 8}
+
+
+def digest(text):
+    """The hash sclaude's opening prompt is known by, the same in
+    claude_launch (pane.sh) and in prompt-secrets.py: line ends and the space
+    around it as claude may change them, a character cut in half replaced."""
+    if isinstance(text, bytes):
+        text = text.decode("utf-8", "replace")
+    return hashlib.sha256(text.replace("\r\n", "\n").strip().encode("utf-8", "replace")).hexdigest()
+
+
+def with_key_stop(hook, args):
+    """claude's arguments with the key stop (`hook`, prompt-secrets.py) among
+    its UserPromptSubmit hooks: put into the session's --settings, or given in
+    a --settings of its own ahead of the rest, so the opening prompt stays the
+    last argument. None when the session's own --settings cannot take it: a
+    second --settings could cost the session its own."""
+    entry = {"hooks": [{"type": "command", "command": "python3 " + shlex.quote(hook), "timeout": 10}]}
+    args = list(args)
+    if any(a.startswith("--settings=") for a in args):
+        return None
+    if "--settings" not in args[:-1]:
+        return ["--settings", json.dumps({"hooks": {"UserPromptSubmit": [entry]}})] + args
+    i = args.index("--settings")
+    try:
+        if os.path.isfile(args[i + 1]):
+            with open(args[i + 1], encoding="utf-8") as fh:
+                settings = json.load(fh)
+        else:
+            settings = json.loads(args[i + 1])
+        stops = settings.setdefault("hooks", {}).setdefault("UserPromptSubmit", [])
+        # A launch replayed (a workshop reopened) has it already.
+        if not any(str(h.get("command", "")).rstrip("'").endswith("/prompt-secrets.py")
+                   for s in stops for h in s.get("hooks", [])):
+            stops.append(entry)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+    args[i + 1] = json.dumps(settings, ensure_ascii=False)
+    return args
+
+
 def main():
+    if sys.argv[1:] == ["digest"]:
+        print(digest(sys.stdin.buffer.read()))
+        return
+    if len(sys.argv) >= 3 and sys.argv[1] == "with-key-stop":
+        # Nothing printed: claude_launch warns and launches as it was.
+        sys.stdout.write("".join(a + "\0" for a in with_key_stop(sys.argv[2], sys.argv[3:]) or []))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "file":
         rel = file_of(envs.config(sys.argv[2]).get("secrets"))
         if rel:
@@ -199,7 +257,7 @@ def main():
             sys.exit(1)
         return
     if len(sys.argv) != 3 or sys.argv[1] != "orchestrator":
-        sys.exit("usage: product_secrets.py orchestrator|mask|file <repo>")
+        sys.exit("usage: product_secrets.py orchestrator|mask|file <repo> | digest | with-key-stop <hook> <args…>")
     try:
         env = orchestrator_env(sys.argv[2])
     except Unreadable as e:

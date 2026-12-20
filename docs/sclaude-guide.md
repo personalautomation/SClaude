@@ -110,7 +110,11 @@ no keys.
 contents up front. It tells you what it understood and waits; you correct it,
 and only then does it plan. The plan ends with **acceptance criteria**: a
 numbered list (`AC1`, `AC2`, …) of things a person can check on a deployment
-without reading the code. When you approve, the criteria go into the issue as a
+without reading the code. When the feature works next to something that must
+not change — a check, a permission, a flow others rely on — the plan names it
+under `## Stays as it is`: steps 2 and 4 ask you before touching it (at night
+or under [g], step 4 leaves such a fix for you instead), and the
+local review reads the change against it. When you approve, the criteria go into the issue as a
 comment of their own. sclaude never edits an issue's description: the original
 request, the criteria and the status are separate comments, so the task as it
 was given stays readable.

@@ -482,6 +482,16 @@ run_step() {
     # What sclaude itself has to tell it goes first.
     local opening="$news"
     [[ -n "$told" ]] && opening="$(printf '%s%s' "$told" "${news:+$'\n\n'$news}")"
+    # A round of step 4 says whether [g] is on (review_go_on): it may have
+    # changed since the session opened, and a question asked while the person
+    # is away waits for nobody (<if:away> in review.md, for the first round).
+    if [[ "$step" == review && -n "$opening" ]] && declare -F review_go_on >/dev/null; then
+      if review_go_on "$wt"; then
+        opening+=$'\n\n'"[g] is on: I am away this round. Ask me nothing, as review.md says for while I am away."
+      else
+        opening+=$'\n\n'"[g] is off this round: ask me as review.md says."
+      fi
+    fi
     if [[ "$step" == code && "$(state_get "$state" steps.code.replanned 2>/dev/null || true)" == true ]]; then
       local part; part="$(parts_label "$state")"
       opening="**The feature was planned again since you last worked on it.** Read \`.sclaude/local/feature/plan.md\` again in full: it replaces the plan you remember. Check with \`git status\` which branch you are on, then bring what is built in line with the plan.${part:+ Build only $part.}${opening:+$'\n\n'$opening}"

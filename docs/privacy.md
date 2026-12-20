@@ -34,7 +34,12 @@ when the tree is next opened.
 
 **To your own services**, as part of the cycle:
 - Anthropic: everything a Claude Code session reads, as with any Claude Code
-  use.
+  use, and what you send it. A message to any session sclaude opens (not one you resume by hand with `claude --resume`; in a workshop or a review of friction, outside the product's tree, only the shapes of keys are known) that holds one of
+  the keys sclaude holds for the product (its Vercel and Supabase keys), or a
+  key that says what it is (a GitHub or
+  Anthropic token, an AWS key, a private key), is stopped before it is sent,
+  and you are told which key to take out. A key in what sclaude itself opens
+  a step with, gathered from the issue or a log, is warned about instead.
 - Your product's GitHub: issues, comments, pull requests, and demo videos
   attached to issues (`demo` in the product's config).
 - Your deploy target: preview and production deploys (`ship`,
@@ -76,8 +81,10 @@ each feature's history and its DORA page, the journal of what went to a feature'
 (`~/.claude/sclaude/`) when no `metrics` repository is set. The product's
 `.sclaude/local/` is kept out of git and out of every Vercel upload; a
 feature's friction log lives there and goes with its tree, and so does its
-audit trail: of the prompts and transcripts it keeps only their hashes, and
-only its last hash goes to the issue. The proposals you declined at retrospectives are kept in the main checkout's `.sclaude/local/retro-declined.md`, written only on your word and read by every later retrospective of the product; a retrospective works on a copy in its feature's `.sclaude/local/feature/`, which goes with the tree. What the reviews
+audit trail: of the prompts and transcripts it keeps only their hashes, of
+your answers the question, the reply and who gave it (the name your git
+config or your Telegram account gives), and only its last hash goes to the
+issue. The proposals you declined at retrospectives are kept in the main checkout's `.sclaude/local/retro-declined.md`, written only on your word and read by every later retrospective of the product; a retrospective works on a copy in its feature's `.sclaude/local/feature/`, which goes with the tree. What the reviews
 keep from it — the deferred friction and the rules sclaude learns — goes to
 the product's `.sclaude/` and is committed to the product, never to this
 repository.

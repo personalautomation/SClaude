@@ -1,6 +1,6 @@
 # Spec-driven development with AI agents
 
-https://sclaude.dev/materials/spec-driven-development.html · updated 2026-09-25
+https://sclaude.dev/materials/spec-driven-development.html · updated 2026-12-19
 
 An agent that works from a chat message fills every gap with a guess. A short, checkable specification in the repository moves those guesses into questions a person answers before any code exists. Here is what to write, how the process runs, and where it stops paying off.
 
@@ -20,6 +20,8 @@ The agent understands the words. It does not know which of the ten reasonable re
 - **Review gets shorter.** The reviewer, person or agent, checks the change against numbered criteria rather than reconstructing the intent from the diff.
 - **Defects become traceable.** When something breaks you can tell whether the spec was wrong (fix the spec and its template) or the spec was right and the code was wrong (fix the rules and checks in the [harness](https://sclaude.dev/materials/harness-engineering.html)).
 - **Work can be handed over.** The spec separates *what* from *how*, so the planning, the coding and the review can be done by different sessions, or different people, without losing the decisions in between.
+
+Margaret-Anne Storey gives the last point a name. In [her model of software health](https://arxiv.org/abs/2603.22106), technical debt sits in the code, cognitive debt in people, as a team's shared understanding wears away, and intent debt in what was never written down: the reasons that developers and agents need to change the code safely. AI writes code faster than a team can understand it, so the last two grow. A spec kept with the change pays down intent debt as it is written.
 
 ## How the process runs
 
@@ -44,7 +46,7 @@ Six sections cover almost every change. Leave a section empty rather than paddin
 | Context | Why the change is needed, in two or three sentences, with a link to the issue. |
 | Requirements | Numbered statements of behavior. One behavior per line. |
 | Acceptance criteria | Given / When / Then, each tied to the test that proves it. See [AI test generation](https://sclaude.dev/materials/ai-test-generation.html). |
-| Out of scope | What the agent must not do, even if it looks helpful. This line prevents more scope creep than any other. |
+| Out of scope | What the agent must not do or touch, even if it looks helpful. This line prevents more scope creep than any other: a password reset rebuilt the shortest way can take two-factor sign-in with it, unless the spec says it stays. |
 | Constraints | Performance, security, compatibility, modules that must not change. |
 | Open questions | The agent appends them during clarify; a person answers in place. |
 

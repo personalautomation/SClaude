@@ -26,6 +26,7 @@ import csv
 import datetime
 import glob
 import html
+import hashlib
 import json
 import os
 import re
@@ -325,6 +326,17 @@ if "## Who checks what" not in full or "<p>" in full:
 
 # Nothing a reader sees is in Russian or speaks of it (CLAUDE.md, "Nothing in
 # Russian where a reader looks"). The pictures are for whoever adds them to read.
+# The guide's PDF is printed from the guide (site/guide_pdf.py), which keeps
+# the hash of what it printed: a guide changed and not printed again leaves the
+# download behind the page.
+GUIDE = os.path.join(ROOT, "site", "guide", "ai-sdlc-guide.html")
+STAMP = os.path.join(ROOT, "site", "ai-sdlc-guide.sha256")
+if os.path.exists(GUIDE):
+    with open(GUIDE, "rb") as f:
+        printed = hashlib.sha256(f.read()).hexdigest()
+    stamp = open(STAMP).read().strip() if os.path.exists(STAMP) else ""
+    if stamp != printed or not os.path.exists(os.path.join(DOCS, "media", "ai-sdlc-guide.pdf")):
+        fail("docs/media/ai-sdlc-guide.pdf is not the guide as it stands: run python3 site/guide_pdf.py")
 NO_RUSSIAN = re.compile(r"[\u0400-\u04ff]|\bRussian?\b|\bru[-_]RU\b|[\"'/]ru[\"'/]", re.I)
 READ = [os.path.join(ROOT, "README.md")]
 for top in ("docs", "site", os.path.join("wiki", "pages")):

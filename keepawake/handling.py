@@ -262,7 +262,7 @@ class Handler(object):
             self.bot.delete(msg.get("message_id") or 0)
             self.bot.send(t("ask.nooption"))
             return True
-        if not asks.answer_ask(channel, text, (question or {}).get("id")):
+        if not asks.answer_ask(channel, text, (question or {}).get("id"), asks.who(msg.get("from"))):
             self.bot.send(t("ask.gone"))
             return True
         # The answer takes the question's place, as a press does, and the
@@ -394,7 +394,7 @@ class Handler(object):
         # can be answered only once. Writing the answer is a file and a rename,
         # well inside the ten seconds Telegram gives.
         if data_raw.startswith("answer:"):
-            return self.answer_button(cid, data_raw, message_id)
+            return self.answer_button(cid, data_raw, message_id, cq.get("from"))
 
         # The sleep buttons only, and by an explicit prefix. A check for "has a
         # colon" would intercept repo: and feat: as well — they appeared later,
@@ -760,7 +760,7 @@ class Handler(object):
         card_view.redraw(self.bot, message_id, name, slug, note, in_topic=bool(self.bot.thread),
                          feats=feats)
 
-    def answer_button(self, cid, data_raw, message_id):
+    def answer_button(self, cid, data_raw, message_id, user=None):
         # An answer to an orchestrator's question. Three fields rather than
         # two: we separate the repository's name from the answer at the first
         # colon from the left — the answer itself may contain anything.
@@ -788,7 +788,8 @@ class Handler(object):
         # by now, and the bot learns of it only on its turn.
         entry = asks.get_shown(key, repo) if key else None
         if not channel or asks.moved_on(entry, question) \
-                or not asks.answer_ask(channel, reply, (question or {}).get("id")):
+                or not asks.answer_ask(channel, reply, (question or {}).get("id"),
+                                        asks.who(user)):
             self.bot.answer(cid, t("ask.gone"))
             # A message the loop knows of is settled by it — into the answer
             # given at the laptop. Only one it has no record of goes now.

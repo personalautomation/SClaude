@@ -19,7 +19,7 @@
 
 ## Approach
 
-- [AI SDLC: what it is, maturity levels and how to start](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why AI rarely speeds up software delivery on its own, the four maturity levels, what the process is made of and how to start.
+- [AI SDLC: what it is, maturity levels and how to start (free PDF guide)](https://sclaude.dev/materials/ai-sdlc.html): What an AI SDLC is, why AI coding agents alone don't speed up releases, four maturity levels and where to start. Plus a free 13-chapter PDF guide.
 - [AI SDLC process map: our AI development process in BPMN](https://sclaude.dev/materials/ai-development-process-bpmn.html): The AI SDLC as a BPMN diagram: each step of our AI development workflow, why it is there, where a person approves, and one real feature played through it.
 - [Claude Code SDLC: a team's development cycle built on Claude Code](https://sclaude.dev/materials/claude-code-sdlc.html): What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.
 - [Harness engineering: building the environment agents write code in](https://sclaude.dev/materials/harness-engineering.html): What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.

@@ -116,6 +116,25 @@ session_runs "$1" steps.code open s-1
           [(r["kind"], r["step"], r["subject"]) for r in new],
           [("refused", "code", "git push --force")])
 
+    # Who answered: at the terminal, the person the tree's git names; from the
+    # phone, the Telegram user the bot wrote beside the reply (ask_by in io.sh).
+    git("-C", tree, "config", "user.name", "Ana Tester")
+    git("-C", tree, "config", "user.email", "ana@example.com")
+    channel = os.path.join(os.path.dirname(tree), "channel")
+    os.makedirs(os.path.join(channel, "ask", "1-a"))
+    with open(os.path.join(channel, "ask", "1-a", "answer.json"), "w") as fh:
+        json.dump({"reply": "y", "id": "q", "by": "Ana (@ana) telegram:42"}, fh)
+    script = """
+LIB=%(lib)s
+source "$LIB/core/io.sh"
+cd "$1"
+ask_by tty; ASK_DIR="$2" ASK_SLUG=1-a ask_by channel; ASK_DIR="$2" ASK_SLUG=2-b ask_by channel
+""" % {"lib": LIB}
+    run = subprocess.run(["bash", "-c", script, "bash", tree, channel], capture_output=True, text=True)
+    check("who answered, at the terminal and from the phone",
+          run.stdout.splitlines(),
+          ["Ana Tester <ana@example.com>", "Ana (@ana) telegram:42", "phone"])
+
     # A session's launch and end: the launch's hash and the transcript's.
     before = len(lines(tree))
     fake = os.path.join(os.path.dirname(tree), "home")
@@ -142,6 +161,7 @@ SCLAUDE_STEP_KIND=code audit_session "$PWD" start s-3 --model opus --model sonne
     check("a session's start: its step, model and the launch's hash",
           [(r["op"], r.get("step"), r.get("model"), r.get("launch_sha256")) for r in new[:1]],
           [("start", "code", "opus", launch)])
+    check("and whose work it is", new[0].get("for"), "Ana Tester <ana@example.com>")
     said = b'{"type":"assistant","version":"9.9.9"}\n'
     check("its end: the transcript's hash and size and the Claude Code version it names",
           [(r["op"], r.get("transcript_sha256"), r.get("transcript_bytes"), r.get("claude"))

@@ -316,8 +316,28 @@ ask_log() {
     fi
     [[ "${ASK_TREE_OF:-}" == "$ASK_SLUG" ]] \
       && history_add "$ASK_TREE/.sclaude/local/feature/state.json" ask answered from="${2:-none}" \
-           reply="$(clean_reply "$3")" ${5:+waited="$5"}
+           reply="$(clean_reply "$3")" ${5:+waited="$5"} by="$(ask_by "${2:-}")" \
+           question="$(printf '%s' "$q" | python3 -c 'import sys; print(sys.stdin.buffer.read().decode("utf-8", "replace")[:600], end="")')"
   fi
+}
+
+# Who gave an answer, for the history and the audit trail: at the terminal,
+# the person this machine's git names; from the phone, the Telegram user the
+# bot wrote beside the reply (`who` in keepawake/asks.py), which stays in
+# answer.json until the next question goes up.
+#
+#   ask_by tty|channel
+ask_by() {
+  local name email dir
+  case "$1" in
+    tty)
+      name="$(git config user.name 2>/dev/null)" email="$(git config user.email 2>/dev/null)"
+      printf '%s\n' "${name:-${USER:-?}}${email:+ <$email>}" ;;
+    channel)
+      dir="$(ask_channel)"
+      python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("by") or "phone")' \
+        "$dir/answer.json" 2>/dev/null || echo phone ;;
+  esac
 }
 
 # Where to see that the feature this process asks about was ended by another: its

@@ -1,6 +1,6 @@
 # AGENTS.md: writing instructions for AI agents
 
-https://sclaude.dev/materials/agents-md.html · updated 2026-10-02
+https://sclaude.dev/materials/agents-md.html · updated 2026-12-19
 
 AGENTS.md is the one file every coding agent in your repository reads before it starts. This guide covers what belongs in it, what does not, and how a team keeps it short and true as the code changes.
 
@@ -103,7 +103,7 @@ Tools do not all merge files the same way. Claude Code, for example, concatenate
 ## Common mistakes
 
 1. **A copy of the README.** The agent already reads the README if it needs to. Duplicated text drifts apart, and the agent gets two versions of the truth.
-2. **Too long.** Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into `docs/` and link to it. See [context engineering](https://sclaude.dev/materials/context-engineering.html) for why more is not better.
+2. **Too long.** Every line is read at the start of every session and competes for the model's attention with the task. If a person cannot read the file in two or three minutes, move the detail into `docs/` and link to it. See [context engineering](https://sclaude.dev/materials/context-engineering.html) for why more is not better. [A 2026 study](https://arxiv.org/abs/2602.11988) found that generated context files lowered agents' success rate on real tasks, and every context file it tried raised the cost by more than 20%.
 3. **Vague.** "Handle dates carefully" changes nothing. "Renewal dates are computed in the customer's time zone, stored in UTC" changes the code an agent writes.
 4. **Rules a tool should enforce.** Indentation, import order and quote style belong to the formatter and the linter, which never forget. A line in AGENTS.md is a request; a failing check is a fact.
 5. **Never updated.** A command renamed six months ago, a folder that no longer exists: the agent follows them faithfully and fails. Stale instructions are worse than none.

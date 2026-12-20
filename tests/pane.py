@@ -57,7 +57,12 @@ try:
         os.chmod(path, 0o755)
 
     # Records how it was called, and where, and exits as told.
+    # The key stop claude_launch puts ahead of every session's arguments
+    # (with_key_stop) is kept aside, so the rest reads as it was launched.
     write("claude", r'''
+if [[ "$1" == --settings && "$2" == *UserPromptSubmit* ]]; then
+  printf '%s' "$2" > "$PANE_TEST_OUT.settings"; shift 2
+fi
 [[ -t 0 ]] && export PANE_TEST_TTY=1
 python3 - "$@" <<'PY'
 import json, os, sys
@@ -252,6 +257,8 @@ echo "rc=$?"
     # A tab of its own, not a split of the tab sclaude runs in.
     check("pane-is-tab", pane_kinds(), ["new-tab"])
     check("pane-argv", got.get("argv"), ["--session-id", "0000", "-n", "demo/code", PROMPT])
+    with open(out + ".settings") as fh:
+        check("pane-key-stop", "prompt-secrets.py" in fh.read(), True)
     check("pane-cwd", got.get("cwd"), wt)
     check("pane-env", got.get("foo"), "a b;c")
     check("pane-no-interop", got.get("interop"), None)
@@ -392,6 +399,7 @@ echo "rc=$?"
     # records every launch.
     launches = os.path.join(tmp, "launches")
     write("claude", r'''
+[[ "$1" == --settings && "$2" == *UserPromptSubmit* ]] && shift 2
 echo "$*" | tr '\n' ' ' >> "$PANE_TEST_LAUNCHES"; echo >> "$PANE_TEST_LAUNCHES"
 # Only the first launch waits: it is the window the keys must land in, and a
 # reopened one that waited as long left that window short of the run's limit.

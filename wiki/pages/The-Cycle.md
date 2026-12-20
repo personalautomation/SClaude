@@ -25,7 +25,9 @@ Step 1 does not close until the approved plan has criteria: `AC1`, `AC2`, …,
 each something a person can check on a deployment without reading the code.
 They go into the issue as a comment of their own; every later step works
 against them; each commit names the criterion it serves; QA ticks them off in
-the issue. Testable criteria before any code exists is what shift-left asks for.
+the issue. Testable criteria before any code exists is what shift-left asks for. What the
+feature must leave untouched — a check, a permission, a flow others rely on —
+goes under `## Stays as it is`, and the sessions after ask you before changing it (step 4, at night or while you are away, leaves the fix for you).
 
 ## A step closes on evidence, never on "done"
 

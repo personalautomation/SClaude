@@ -9,7 +9,7 @@
 # Guarded here:
 #
 #   * the plan, development and review prompts name the section the way
-#     after_deploy.py reads it;
+#     after_deploy.py reads it, and name `## Stays as it is` alike;
 #   * the parser takes the section's items, a line indented under one with
 #     it, and nothing from a fenced example or the section after it;
 #   * remind_prod says them once production is live, after the issue is
@@ -37,6 +37,16 @@ for name in ("plan.md", "code.md", "review.md"):
     named = "`## After the deploy`" in text
     check("prompt-names-the-section-" + name,
           (named, bool(after_deploy.SECTION.match("## After the deploy"))), (True, True))
+
+# The plan's `## Stays as it is` — what the feature must leave untouched — is
+# named by the plan's prompt, kept to by step 2's and step 4's and read against
+# by the local review's (local_review_prompt): renamed on one side alone, the section is
+# written and nobody keeps to it.
+for name in ("plan.md", "code.md", "review.md"):
+    text = open(os.path.join(ROOT, "sclaude", "prompts", name), encoding="utf-8").read()
+    check("prompt-names-stays-" + name, "`## Stays as it is`" in text, True)
+REVIEW_SH = open(os.path.join(LIB, "review", "local_review.sh"), encoding="utf-8").read()
+check("review-names-stays", 'a section headed "Stays as it is"' in REVIEW_SH, True)
 
 # --- the parser ---------------------------------------------------------------
 PLAN = """# Plan

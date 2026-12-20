@@ -61,6 +61,8 @@ Two consequences follow, and both matter to the plan:
 - **The level belongs to the workflow, not the tool.** The same agent can be TCL1 in a project where every change is reviewed, analysed and tested, and TCL3 in one where its output goes in on trust. Vibe coding on its own sits at TCL3; the same agent inside a checked workflow reaches TCL1.
 - **The checks must not depend on the agent.** A test the agent wrote and then made pass, or a review by the same conversation that wrote the code, is not independent detection. It is the tool checking itself. An instruction that tells the agent to check its work is the same thing.
 
+A public case shows why. In February 2026 [Cloudflare rebuilt most of Next.js](https://blog.cloudflare.com/vinext/) in under a week, with one engineer directing an AI agent, for about $1,100 in tokens. Almost every line was written by AI, and the project had over 1,700 unit tests and 380 end-to-end tests. Days later a [security audit](https://www.hacktron.ai/blog/hacking-cloudflare-vinext) found two dozen problems, four of them critical: one user's data could end up in another user's response, and a URL encoded twice got past the access check. All tests passed. They sent one request at a time, and nobody had written a test for what nobody had thought of. Tests written with the code check the code against its author's idea of it. Independent detection has to come from somewhere else.
+
 AI-written code also gets no special treatment from coding rules. Allowances some guidelines make for generated code were written for model-based generators, whose output is predictable from the model. An agent's output is not. Treat its code as if a person wrote it: the full MISRA or project rule set, the full analysis.
 
 ## Three ways a team can work with AI agents
@@ -121,6 +123,8 @@ An argument is only as good as its records. Whatever the sector, a team should b
 
 Most of this is what a regulated process asks for anyway. What is new is points 3, 4 and 8: the tool itself is now part of what must be traced.
 
+Point 7 is where today's agent tools are weakest. [A 2026 study](https://arxiv.org/abs/2608.15678) read the documentation of four agentic coding tools against eighteen policy documents from seven providers. The terms make the user responsible for checking what the agent produced. Nothing the tools record shows that the check took place. Source control tells you who committed. An auditor wants to know who decided.
+
 ## The question an auditor will ask
 
 Regulated teams want the same speed from AI agents as everyone else. A bank, a car maker, a hospital supplier or a rail signalling company can see what agents do for a startup. But their code goes to an auditor or an assessor. And the first question will be: how do you know you can trust the tool that wrote this code, and how do you prove what it did?
@@ -132,6 +136,8 @@ This matters in every sector where a software change has to be justified, not on
 | Automotive | ISO 26262 (functional safety), ISO/SAE 21434 (cybersecurity), Automotive SPICE (development process), ISO/PAS 8800 (AI in vehicles) |
 | Industrial control, energy, process plants | IEC 61508, IEC 61511, IEC 62443 (secure development of industrial products) |
 | Rail | EN 50716, which replaced EN 50128 |
+| Machinery | ISO 13849 and IEC 62061 (safety-related control systems) |
+| Nuclear power | IEC 60880 (software for safety functions) |
 | Pharma and life sciences | GxP, GAMP 5, FDA 21 CFR Part 11, EU GMP Annex 11 |
 | Medical devices and health software | IEC 62304, the FDA's and the EU MDR's expectations |
 | Aviation and space | DO-178C with DO-330 for tools |
@@ -146,7 +152,7 @@ SClaude is built on the same idea the standards point to: the agent is not trust
 
 > #### In SClaude
 >
-> **The requirement before the code.** Step 1 writes a plan and acceptance criteria into the issue, and a person approves them before any code exists. In planning, a hook refuses every attempt to write code.
+> **The requirement before the code.** Step 1 writes a plan and acceptance criteria into the issue, and a person approves them before any code exists. In planning, a hook refuses every attempt to write code. The plan also names what the change must leave as it is, such as a check, a permission or a flow others rely on. The coding session asks before touching it, and the review reads the change against it.
 
 > #### In SClaude
 >
@@ -158,11 +164,11 @@ SClaude is built on the same idea the standards point to: the agent is not trust
 
 > #### In SClaude
 >
-> **Least privilege, and isolation.** Each step gets only the keys its rights allow, through a key broker. Production keys can live in a vault under a user of their own, or in the product's GitHub Actions, where no session can read them: production then ships only the protected branch's head. Each feature runs in its own copy of the repository, with its own dev server, its own preview and, where the product supports it, its own database: a migration written for one feature cannot reach another's data. See [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html).
+> **Least privilege, and isolation.** Each step gets only the keys its rights allow, through a key broker. Production keys can live in a vault under a user of their own, or in the product's GitHub Actions, where no session can read them: production then ships only the protected branch's head. Each feature runs in its own copy of the repository, with its own dev server, its own preview and, where the product supports it, its own database: a migration written for one feature cannot reach another's data. What a person sends a session is checked too: a message that holds a key from the product's secrets file, or a key that says what it is, is stopped before it leaves the machine. See [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html).
 
 > #### In SClaude
 >
-> **A tamper-evident audit trail.** Every feature keeps an audit trail, the provenance of every change, chained by hash: every step and gate, every refusal, every answer to the process's questions, and every agent session that works on the feature, review passes included, with its model, the SHA-256 hash of its full prompt and, when it ends, the hash of its transcript, which holds every command it ran and every answer the person gave inside it. Each line carries the hash of the line before it, so a line changed, removed or slipped in afterwards breaks the chain. The trail's last hash is published on the issue each time the issue's summary is updated, so lines cut from the end are caught too. `sclaude audit` checks both.
+> **A tamper-evident audit trail.** Every feature keeps an audit trail, the provenance of every change, chained by hash: every step and gate, every refusal, every answer to the process's questions with the question and who gave it, and every agent session that works on the feature, review passes included, with who it was opened for, its model, the SHA-256 hash of its full prompt and, when it ends, the hash of its transcript, which holds every command it ran and every answer the person gave inside it. Each line carries the hash of the line before it, so a line changed, removed or slipped in afterwards breaks the chain. The trail's last hash is published on the issue each time the issue's summary is updated, so lines cut from the end are caught too. `sclaude audit` checks both.
 
 > #### In SClaude
 >

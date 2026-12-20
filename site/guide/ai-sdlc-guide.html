@@ -1,0 +1,1088 @@
+<!--{
+  "title": "AI SDLC: a complete guide to AI-driven software development, from issue to production",
+  "short": "AI SDLC",
+  "cover": "The AI SDLC guide",
+  "tab": "AI SDLC: a complete guide (free PDF)",
+  "description": "The AI SDLC in one guide: the harness around coding agents, specs, guardrails, tests, review, key safety, cost, audit, metrics and a 13-week plan. Free PDF.",
+  "published": "2026-09-04",
+  "group": "Approach",
+  "order": 1,
+  "updated": "2026-12-20",
+  "minutes": 97,
+  "lede": "Coding agents can now think, so the process, rules and checks around them pay back many times over. This guide shows how to build that harness: one path from issue to production, with specs, tests, review, safe keys, a smaller token bill, audit evidence, honest metrics and a 13-week plan for a team.",
+  "related": [
+    "adoption-plan",
+    "claude-code-sdlc",
+    "orchestrator-vs-agent-swarm",
+    "harness-engineering"
+  ]
+}-->
+<p class="get-pdf"><a class="btn btn-primary deck-open" href="../media/ai-sdlc-guide.pdf" download>Download the guide as a PDF</a></p>
+<p>Teams have always built things around the developer: CI, linters, templates, deploy scripts. Each paid back a little, because what it wrapped could only repeat. A CI job runs the commands you wrote. Autocomplete finishes the line you started.</p>
+<p>What changed is that the thing inside the wrapper can now think. A coding agent reads an issue, plans, writes code, runs the tests, reads the failure and tries again. The wrapper around it has a name, the <strong>harness</strong>: the process, the rules, the checks and the automation around the agent. Its role grew with the agent:</p>
+<ul>
+  <li>A rule you write once steers every plan the agent makes.</li>
+  <li>A check you add once judges every change it writes.</li>
+  <li>A script you write once runs at every step of every feature, and costs no tokens.</li>
+</ul>
+<p>An hour spent on tooling used to save keystrokes. The same hour now multiplies the work of something that plans, codes, tests and reviews. So effort put into the harness returns far more than it did a few years ago, and the harness decides more about the result than the model does. The model is the part you can swap. The harness is the part your team owns.</p>
+<p>The demand changed too. Vibe coding showed every team how fast code can appear. It also showed what comes with it: pull requests too big to read, a different homemade process on every laptop, and token spend that does not track what ships. Teams now ask how to turn it into a real process: bring order to it, assure quality, and spend fewer tokens on the way. The three go together. A script that runs the tests gives the same answer every time and costs nothing. An agent asked to run them costs a turn each time, and may tell you they passed.</p>
+<p>This guide is how to build that process, in 13 chapters. Each idea appears once, in the chapter that owns it, and each chapter ends with links to the articles that go deeper. It is for engineering leaders, tech leads, developers and product owners who have used an AI coding agent, such as Claude Code, but have not built a process around one.</p>
+<p>The method comes first, in general terms. "In SClaude" notes show how <a href="https://github.com/personalautomation/SClaude">SClaude</a>, the open-source harness for Claude Code behind this site, does that part.</p>
+
+<h2 id="what-an-ai-sdlc-is">1. What an AI SDLC is, and why faster code did not mean faster releases</h2>
+
+<p>The team got coding agents half a year ago. Everyone says they are faster. Releases come no sooner, the review queue is longer, and there are more incidents. This chapter explains why.</p>
+
+<p>An <strong>AI SDLC</strong> is a software development life cycle in which agents work at every step, not only in the editor, and the steps are joined into one process. A requirement becomes a written specification with acceptance criteria. One agent session plans the change, another writes the code and the tests, another reviews the result, and automated checks decide whether the change may move on. People stay in the loop where a mistake is expensive: they approve the plan, accept the behaviour, and say yes to the merge and the release.</p>
+
+<h3>It is not "the team uses an assistant"</h3>
+
+<p>The difference is who owns the path. With an assistant, each developer decides how to use it, and the process around them stays what it was. In an AI SDLC the process itself is designed around agents: what an agent gets at each step, what it may not do, what counts as done.</p>
+
+<p>Take a bug: a subscription renewal is billed a day early for customers in time zones ahead of UTC.</p>
+
+<ul>
+  <li><strong>With an assistant</strong>, a developer asks the agent to fix it, reads the diff and merges.</li>
+  <li><strong>In an AI SDLC</strong>, the bug enters as an issue. The plan step turns it into criteria: "a customer in UTC+10 renewing on the 1st is billed on the 1st". The code step must make those criteria pass as tests. The review checks the change against them. The person who accepts the work ticks each one. Afterwards the lesson, "dates that bill money are computed in the customer's time zone", becomes a rule or a check that the next feature starts with.</li>
+</ul>
+
+<p>Why so much structure? A coding agent is a language model in a loop with tools: it reads files, runs commands, reads the output and picks the next step. Two risks come with that. An agent that can run your tests can also run your migrations. And it reports success with the same confidence whether its checks were thorough or empty.</p>
+
+<h3>Where the speed-up goes</h3>
+
+<p>Coding was rarely the slowest step. When it speeds up, the queue moves to the next one. The numbers say so:</p>
+
+<ul>
+  <li>The <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 DORA report</a>: 90% of nearly 5,000 respondents use AI at work. AI adoption goes with higher delivery throughput, but still with lower delivery stability. DORA calls AI <a href="https://dora.dev/research/2025/dora-report/">an amplifier</a> of a team's existing strengths and weaknesses.</li>
+  <li><a href="https://www.faros.ai/blog/ai-productivity-paradox-report-2025">Faros AI's 2025 telemetry</a> of more than 10,000 developers: teams with high AI adoption merged 98% more pull requests, review time grew 91%, and the average pull request grew 154%. No significant link appeared between AI adoption and company-level delivery or quality.</li>
+  <li><a href="https://www.faros.ai/blog/ai-speed-trap-takeaways">Faros AI's September 2026 report</a>, on 22,000 developers in 4,000 teams: time in QA up 300.6%, monthly incidents up 125.4%, and pull requests merged without any review up 76.3%.</li>
+</ul>
+
+<p>Developers also misjudge their own speed-up, sometimes in the wrong direction (<a href="#feeling-misleads">chapter 12</a>).</p>
+
+<table>
+  <thead>
+    <tr><th>Where the gain gets stuck</th><th>What happens</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Review</td><td>More and larger pull requests reach the same reviewers, who slow down or skim (<a href="#review">chapter 8</a>).</td></tr>
+    <tr><td>Unclear requirements</td><td>The agent fills gaps with confident guesses, which come back as rework (<a href="#specs-and-context">chapter 5</a>).</td></tr>
+    <tr><td>Missing context</td><td>Agreements live in people's heads. The agent breaks them, and a reviewer has to catch it every time (<a href="#instruction-files">chapter 6</a>).</td></tr>
+    <tr><td>Private tricks</td><td>Each developer builds their own prompts and workarounds. What one learns does not reach the next.</td></tr>
+    <tr><td>Approvals and release</td><td>A manual gate that took a day was fine when coding took a week. It dominates when coding takes an hour.</td></tr>
+  </tbody>
+</table>
+
+<p>Every row is a step around the code, which is why a stronger model alone does not get a team there. DORA's <a href="https://dora.dev/research/ai/ai-capabilities-model">seven capabilities</a> that turn AI use into results are all process, not tools.</p>
+
+<h3>Four levels of maturity</h3>
+
+<p>Each level is a change in process, not in tools.</p>
+
+<table>
+  <thead>
+    <tr><th>Level</th><th>What it looks like</th><th>What gets faster</th><th>What it takes to move on</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1. AI assistant</td><td>Individuals use an agent for code, tests and one-off tasks, each in their own way.</td><td>The individual developer.</td><td>Shared rules for agents, and tasks written so an agent can work from them.</td></tr>
+    <tr><td>2. Agentic development</td><td>A developer directs agents that write most of a change. Review, testing and release work as before.</td><td>Implementation.</td><td>Specifications, quality gates and measurement that hold for the whole team.</td></tr>
+    <tr><td>3. AI SDLC</td><td>Agents carry the cycle from requirement to production inside one process. People decide at checkpoints.</td><td>The whole cycle, from issue to release.</td><td>A process packaged so another team can adopt it without rebuilding it.</td></tr>
+    <tr><td>4. AI across the company</td><td>One process for the whole engineering organization. A new team starts on it ready-made.</td><td>The engineering organization.</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<p>Most teams sit at level 1 or 2. Skipping a level rarely works: without shared agent rules, every gate of a level-3 process fails for reasons nobody wrote down.</p>
+
+<h3 id="zoo">Three ways of working, and the zoo in between</h3>
+
+<table>
+  <thead>
+    <tr><th>Way of working</th><th>What it is</th><th>Where it breaks</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Vibe coding</td><td>Andrej Karpathy's 2025 phrase: accepting what the agent produced without really reading it.</td><td>Fine for a prototype you will throw away. In production, a huge change made in one go lands on a reviewer who cannot hold it in their head.</td></tr>
+    <tr><td>Process in instructions</td><td>A shared CLAUDE.md, a few skills, a written process everyone agrees to follow. Or each developer wraps the agent in scripts of their own.</td><td>Conventions last until the first deadline: nothing makes a session follow them. Homemade scripts leave the team with as many processes as people, and no shared numbers.</td></tr>
+    <tr><td>Process the tooling enforces</td><td>One shared orchestrator owns the path. It starts each step as a fresh agent session with its own instructions and rules, checks the result, and hands over to the next.</td><td>It has to be built and looked after, like any shared tool (<a href="#who-owns-the-harness">chapter 3</a>).</td></tr>
+  </tbody>
+</table>
+
+<p>Left alone, a team drifts into the second row. Here is one startup that asked how to get more out of AI:</p>
+
+<ul>
+  <li>There was no shared process, and nobody shared what they knew.</li>
+  <li>Some developers spent over €200 a month on AI. Others used a quarter of a €100 plan. The big spenders were not shipping more.</li>
+  <li>The AI champions spent about half their time, and the company's tokens, on tools of their own. Each built the same set, and each fell into the same holes.</li>
+</ul>
+
+<p>The fix was plain. Every local tool went into the company's git, as it was. ("It's ugly." Sure, but when everyone is ashamed of the same thing, you get support, not blame.) Then, step by step, one shared tool that everyone contributes to. To make it fit, people had to talk again. Two months later the company was one team. Standards appeared almost by themselves, metrics came as a by-product, and the tools became the company's capital, not one person's.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude grew out of exactly that move: one startup's local tools, put into its git as they were, became one shared orchestrator, now open source under the MIT licence. It runs on Claude Code and uses its parts together: CLAUDE.md for context, plan mode for planning, hooks for rules, headless runs for automation.</p></aside>
+
+<p class="read-more">Read more: <a href="agentic-development.html">Agentic development</a>, <a href="claude-code-sdlc.html">Claude Code SDLC</a>, <a href="vibe-coding-story.html">How SClaude began</a></p>
+
+<h2 id="from-issue-to-production">2. From issue to production: one feature, step by step</h2>
+
+<p>Start with one real feature. It was an app that installs on a phone, works in five languages and opens with no network, built with SClaude. It started at 20:25. At 10:05 the next morning it was in production with its tests green.</p>
+
+<table>
+  <thead>
+    <tr><th>Step</th><th>Time on it</th><th>Cost</th><th>What happened</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Plan</td><td>5 min</td><td>$1.65</td><td>A plan with 21 acceptance criteria</td></tr>
+    <tr><td>Code</td><td>36 min</td><td>$10.05</td><td>Built, tested and accepted</td></tr>
+    <tr><td>Pull request</td><td>2 min</td><td>$0.34</td><td>Opened with the criteria in it</td></tr>
+    <tr><td>Review</td><td>12 h 16 min, with the night</td><td>$35.61</td><td>19 rounds, 46 findings: 42 fixed, 4 declined</td></tr>
+    <tr><td>Preview</td><td>4 min, and 10 min for the fix</td><td>$1.21</td><td>Tests failed, one fix, tests passed</td></tr>
+    <tr><td>Merge</td><td>11 min</td><td>–</td><td>Waited for a person's yes</td></tr>
+    <tr><td>Production</td><td>1 min</td><td>–</td><td>Released, tests passed</td></tr>
+    <tr><td>Epilogue</td><td>1 min</td><td>$0.29</td><td>The result written into the issue</td></tr>
+  </tbody>
+</table>
+
+<p>The total was $49.15. The code took 36 minutes. Everything around the code took the rest, and that is the part a process has to solve. The <a href="ai-development-process-bpmn.html">process map</a> plays this feature step by step.</p>
+
+<p>Look at the preview row. The feature had passed 19 review rounds and all its local tests. On the preview server the tests failed in under a minute: there, every new version of the app carried the same version label, so installed phones would have kept their old offline pages after every release. On the developer's machine the label was always right, so neither the review nor the local tests could see it. The fix took 10 minutes.</p>
+
+<h3>The steps, and what closes each one</h3>
+
+<p>For each step ask why it is there, what proves it is done, and where the work goes if it fails. A step with no answer to the first can go. A step with no answer to the third is where features get stuck.</p>
+
+<table>
+  <thead>
+    <tr><th>Step</th><th>Why it is there</th><th>What closes it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Plan</td><td>A wrong idea costs a sentence in a plan and a day in code. An agent never says "I did not understand"; it fills gaps with guesses. So it first says what it understood and asks what the issue leaves open.</td><td>A plan a person approved, ending in acceptance criteria. The planning session cannot write code.</td></tr>
+    <tr><td>Code</td><td>"Done" from a model is a claim, not a result. A fresh session builds from the approved plan, without the planning chat.</td><td>Green tests and a person's acceptance of the working feature. Both.</td></tr>
+    <tr><td>Pull request</td><td>The moment to update the manuals and hand the criteria to QA. A cheaper model does it.</td><td>A pull request with the criteria in it.</td></tr>
+    <tr><td>Review</td><td>Code is written faster than people can read it. A separate session finds what the author missed.</td><td>No open finding, and the tests green again.</td></tr>
+    <tr><td>Sync with main</td><td>Others merge while you build. A conflict found on the last day means everything was checked on old code.</td><td>The latest main merged in, by a script, before each step. Only a real conflict opens a session.</td></tr>
+    <tr><td>Preview</td><td>A product that works on the developer's machine can still fail on a server.</td><td>Green tests on a real deployment of the feature.</td></tr>
+    <tr><td>QA</td><td>A person checks the behaviour where users will meet it.</td><td>Each acceptance criterion ticked in the issue.</td></tr>
+    <tr><td>Merge and production</td><td>The two actions hardest to undo. A person says yes; a script does the work.</td><td>A release whose tests pass on production.</td></tr>
+    <tr><td>Epilogue</td><td>Nobody should have to look for the answer to "is it live?"</td><td>The result written into the issue and every issue above it.</td></tr>
+    <tr><td>Retrospective</td><td>Without it, the team pays for the same mistake in every feature.</td><td>What was missed, what you could do better, what the tool could do better.</td></tr>
+  </tbody>
+</table>
+
+<p>The <strong>acceptance criteria</strong> tie the steps together. They are a numbered list of things a person can check on the running product without reading code (<a href="#specs-and-context">chapter 5</a>). The code is written to them, the review reads against them, and QA ticks them.</p>
+
+<h3>Five rules for gates</h3>
+
+<ul>
+  <li><strong>A step ends on proof, never on an agent saying "done".</strong> Tests that pass, a pull request that exists, a review with nothing open, a person's yes.</li>
+  <li><strong>Every gate has a way back.</strong> A remark at acceptance returns to the code. A finding goes to a fix session. A QA remark, in the tester's own words, reopens the review. A sync that changed the product runs the preview and QA again: the code they passed is not the same code any more.</li>
+  <li><strong>A red test runs twice</strong>, because a red test is often just an unstable one. Red again, and a session gets the failing log and fixes the cause.</li>
+  <li><strong>A failed release is undone first, fixed second.</strong> If production's tests fail, the previous release goes back before anyone starts fixing. If somebody else released in the meantime, nothing touches their release; the script stops and asks.</li>
+  <li><strong>The path shortens by itself.</strong> A change that touches only documents or CI settings skips the local tests, preview, QA and production.</li>
+</ul>
+
+<h3>Where a person decides</h3>
+
+<p>By default a person steps in at four points, plus QA: approve the plan, accept the work, say yes to the merge and to the release. Everything else runs by itself and calls a person only when it cannot go on. A project can hand some of these calls to the script; that removes the questions, not the tests.</p>
+
+<p>The acceptance comes <strong>before</strong> the review, on purpose. With the review first, the person saw the result late, made one big remark, and a paid review of the old code went into the bin.</p>
+
+<p>A recorded demo makes acceptance quick. The coding session checks its work in a real browser, then records a short captioned video per scenario. A video shows what a diff hides: the button that does nothing, the page that was never wired. And a remark can point at a moment: "at 0:42, this total is wrong".</p>
+
+<h3 id="parts">Big features in parts</h3>
+
+<p>A feature of ten thousand lines does not fit one session. The context fills up and is compacted, so earlier decisions get lost; every step costs more; and nobody really reviews a 10,000-line pull request.</p>
+
+<p>Split at the business level when the split makes sense. But some features are one natural whole, and a boundary cut only to fit a session must then be kept in mind in every review and test. Two schemes failed first. With each piece as its own issue, the person tested a half-feature several times over. With a pull request per part, the review of the first part changed it so much that the later parts were reviewed against code about to move. What holds is to keep the feature whole and only build it in parts:</p>
+
+<ul>
+  <li>One issue, one plan, one demo, one acceptance, one preview, one QA, one release.</li>
+  <li>Each part gets a fresh session with a small context: lower cost, sharper code.</li>
+  <li>Once accepted, the parts become one branch and one pull request.</li>
+  <li>The review cuts that pull request into blocks by behaviour: a group of acceptance criteria with the files that carry them, from the database to the screen. Each block is read to a clean verdict before the next opens, its fixes go on top of the whole branch, and a last pass reads the seams.</li>
+</ul>
+
+<aside class="note"><p>Cut the work for how it is built and shown. Cut the review for how the code behaves.</p></aside>
+
+<h3 id="unattended">Work with nobody watching</h3>
+
+<p>An agent stops for three reasons: it needs a decision, it needs a permission, or it asks whether to go on. By day each stop costs a minute. At night each costs hours. Unattended work is not about bolder agents. It is about sorting the stops in advance.</p>
+
+<table>
+  <thead>
+    <tr><th>The agent may decide alone</th><th>It waits for a person</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>What it would have recommended anyway, where the choice is easy to undo: another review round, the next item, a retry after a flaky test, the obvious option of a question.</td><td>Pushing, merging, deploying, deleting what is not its own, writing to other people, spending money. The step is left ready, with the command that does it.</td></tr>
+  </tbody>
+</table>
+
+<p>Two rules make the morning safe. Every decision is logged as it is taken, with what it replaced and how to undo it, and the morning starts with that list, not with a transcript. And the forbidden actions are refused by the environment, not only by the instructions (<a href="#guardrails-in-code">chapter 4</a>). Then the worst case is work to throw away in the morning, not damage.</p>
+
+<p>Start small. Write down the forbidden list and make the environment refuse it. Run one small, well-specified task overnight, and in the morning read the decision log before the code: were the decisions the ones you would have taken? Then try a queue of three linked issues, ordered once by you.</p>
+
+<p>A queue is where this pays. Links between issues settle most of the order: a blocked issue waits for its blocker, an epic gives way to its sub-issues. A short agent session proposes the rest, and a person looks once before the queue starts. The gates that would ask a person answer themselves on the word given at the start; the tests and the review still decide. What the queue cannot settle waits for a person instead of spinning.</p>
+
+<h3>From the laptop to the phone</h3>
+
+<p>A laptop can be the build machine of a small team, with no servers and no staging. To run it from a phone you need a private network that reaches it, a keep-awake tool that holds it up only while there is work, and messages, because a terminal on a six-inch screen is slow. Most moments on the phone are look, tap, done. A closed laptop or a usage limit loses nothing: each feature's place is kept outside the model's memory.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Questions go to the terminal and to the person's phone through a Telegram bot, and the first answer counts; the Claude app carries the conversation. Night mode lets every session settle its own small questions as it would have recommended and logs each decision; it still cannot merge, push to main or ship. Auto mode takes the open issues one after another, ordered by their links, on your word given once, and can be stopped after the feature at work.</p></aside>
+
+<p class="read-more">Read more: <a href="ai-development-process-bpmn.html">The process, step by step</a>, <a href="sclaude-in-depth.html">AI SDLC in practice</a>, <a href="big-features-in-parts.html">Big features in parts</a>, <a href="unattended-agent-work.html">Unattended agent work</a>, <a href="laptop-to-phone.html">Laptop to phone</a></p>
+
+<h2 id="harness-and-orchestration">3. The harness: what it is, how it learns, who owns it</h2>
+
+<p>An agent lets a promo code be applied twice when a customer reloads the checkout page. You swap two lines and merge. A month later the same mistake appears in refunds. You fixed the code, and the system that wrote it learned nothing. This chapter is about the system.</p>
+
+<h3 id="what-a-harness-is">What a harness is</h3>
+<p>A harness is everything around the model when it writes code: the instructions it reads, the knowledge it can look up, the spec of the task, the commands it may and may not run, the tests and checks that judge its output, and the review that reads the change before a person does. It decides what the model sees, what it can touch and what happens to its work.</p>
+<p>The term caught on in early 2026, when OpenAI published <a href="https://openai.com/index/harness-engineering/">"Harness engineering: leveraging Codex in an agent-first world"</a>. A small team built a product of around a million lines in five months without writing a line by hand. After each failure the engineers asked what the agent was missing, and made it visible and enforceable. Birgitta Böckeler, in <a href="https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html">"Harness engineering for coding agent users"</a>, splits a harness into <strong>guides</strong>, which steer the agent before it acts, and <strong>sensors</strong>, which observe what it did so it can correct itself.</p>
+
+<p>Three words get mixed up. A <strong>prompt</strong> is how one person phrases one request; it lives for one conversation. <strong>Context</strong> is what the agent sees right now; it lives for one session (<a href="#specs-and-context">chapter 5</a>). The <strong>harness</strong> is what the system forbids, checks and corrects, for every session and every person. A perfect context does not stop an agent from pushing to main. A hook that refuses the push does.</p>
+
+<h3 id="four-layers">The four layers</h3>
+<p>A harness has four layers. <strong>Rules and boundaries</strong> constrain: what the agent may change, run and reach (<a href="#guardrails-in-code">chapters 4</a> and <a href="#instruction-files">6</a>). A <strong>knowledge base</strong> informs: architecture, contracts between services, past decisions and why. The OpenAI team kept its top instructions file to about a hundred lines, used as a table of contents into a <code>docs/</code> folder. <strong>Specifications</strong> say what this task must do (<a href="#specs-and-context">chapter 5</a>). <strong>Quality gates</strong> verify and correct: tests, linters, type checks, architecture rules, agent and human review (<a href="#tests">chapters 7</a> and <a href="#review">8</a>).</p>
+<aside class="note"><p>A check that exists only in prose is a wish. "The UI never imports the database client" becomes an architecture test whose error message tells the agent how to fix it.</p></aside>
+
+<h3 id="fix-the-harness">Fix the defect in the harness, not the code</h3>
+<p>Back to the promo code. Before anyone touches the two lines, ask three questions:</p>
+<ol>
+<li><strong>Was the spec wrong or silent?</strong> It never said "at most once per order". Add the criterion, and add "state what may happen at most once" to the spec template.</li>
+<li><strong>Should a check have caught it?</strong> No test repeated a request. Add one, and a rule for the payments module: every write that changes money has a test that repeats the request.</li>
+<li><strong>Was the agent missing knowledge?</strong> An idempotency helper already existed. Link it from the module's instructions.</li>
+</ol>
+<p>Then the agent fixes the code against all three, and every later change to money code gets the rule for free. Three habits keep the loop honest:</p>
+<ul>
+<li><strong>Limit retries.</strong> An agent that fails the same gate again and again is not converging. After a small fixed number of attempts, hand the problem to a person.</li>
+<li><strong>Read the hand edits.</strong> Every commit a person makes on an agent's branch before merge is a candidate rule or check. Look at them weekly (<a href="#team-templates">chapter 13</a>).</li>
+<li><strong>Link defects to specs.</strong> For each escaped defect, decide whether the spec was wrong (fix the template) or the code was (fix rules and checks).</li>
+</ul>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The loop is part of the cycle. When a step hits a limit or a hook refuses, its session logs the friction, and a friction review after the step proposes a change to the rule that was in the way, on your approval. After every feature a retrospective reads the terminal recording and names what was missed and what could be done better, quoting a line or naming a file. A lesson climbs only as far as it proves itself: a developer's rule first, then the team's, then SClaude's core through a pull request.</p></aside>
+
+<h3 id="blast-radius">Where a person decides: by blast radius</h3>
+<p>A harness does not remove people. In Böckeler's words, it aims to "direct [human input] to where our input is most important". The useful question is not "is this task hard?" but "how far does a mistake reach?"</p>
+<table>
+<thead><tr><th>Blast radius</th><th>Example</th><th>Who accepts</th></tr></thead>
+<tbody>
+<tr><td>One module, covered by tests</td><td>A new filter on an internal report</td><td>The automated cycle; a person merges on a prepared summary</td></tr>
+<tr><td>Public API or stored data</td><td>A new field in a public endpoint, a migration</td><td>A person at a checkpoint, before the change goes on</td></tr>
+<tr><td>Other teams or shared infrastructure</td><td>A shared library, a network rule</td><td>That system's owners, through their usual review</td></tr>
+</tbody>
+</table>
+<p>The old rule still holds: an author does not approve their own change. The agent that wrote the code does not sign it off, and the agent that reviews it does not merge.</p>
+
+<h3 id="four-shapes">Four shapes, and why the path should be code</h3>
+<p>Product names change monthly. The shapes do not. Most setups are one of these four, or a mix.</p>
+<table>
+<thead><tr><th></th><th>One agent per developer</th><th>Spec toolkit</th><th>Agent swarm</th><th>Scripted orchestrator</th></tr></thead>
+<tbody>
+<tr><td>Who owns the path</td><td>Each developer</td><td>The developer, guided by templates</td><td>A lead agent</td><td>Code</td></tr>
+<tr><td>What closes a step</td><td>The agent saying done</td><td>A document written</td><td>Agents agreeing</td><td>Evidence: tests, a pull request, a clean review, a person's yes</td></tr>
+<tr><td>Where rules are enforced</td><td>Prompts</td><td>Prompts and templates</td><td>Prompts and roles</td><td>Hooks and the program, as each action is tried</td></tr>
+<tr><td>Good for</td><td>One developer, a prototype, learning</td><td>Rework from vague requirements</td><td>Work that truly splits; research</td><td>Several people and features, sign-off, numbers</td></tr>
+</tbody>
+</table>
+<p>We learned the difference the plain way. The first try, in a large company with the budget for it, was a chat of agents from different vendors reviewing each other's code. It was pleasant to watch. The agents found corner cases no user would ever meet, and fixed them; the code kept growing, and the token bill went up enormously. Then a model ran the flow. Even with plenty of IMPORTANT warnings, it would invent a new status, switch languages halfway or ignore the options it was given.</p>
+<p>One lesson survived: <strong>do not let the model run the process.</strong> Anthropic's engineers say the same in <a href="https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents">How Anthropic's engineers turn ideas into AI agents</a>: "Where deterministic rules are enough, we recommend writing code." Their test: does the work need interpretation, or does it follow fixed rules? Put that to a development cycle:</p>
+<table>
+<thead><tr><th>The work</th><th>Fixed rules or judgement?</th><th>So it is</th></tr></thead>
+<tbody>
+<tr><td>Which step comes next, and whether it may start</td><td>Fixed: the same order for every feature</td><td>Code</td></tr>
+<tr><td>Whether a step is done: tests green, review clean, criteria ticked</td><td>A program can check it</td><td>Code</td></tr>
+<tr><td>What a session may not do: merge, push to main, write code while planning</td><td>Fixed policy</td><td>Code: hooks</td></tr>
+<tr><td>Turning a request into a plan; writing the code and tests; reading the change in review</td><td>Judgement, steered by a template and checked by a gate</td><td>An agent</td></tr>
+<tr><td>Accepting the feature</td><td>The error tolerance is the business's call</td><td>A person</td></tr>
+</tbody>
+</table>
+<p>The first three shapes hand the model the part this table gives to code: the path, the gates and the report of done. A step closed on an agent's word is the step that, sooner or later, did not happen. A scripted orchestrator gives <strong>a deterministic path with probabilistic execution</strong>: the program decides what happens next, the model decides how. Its cost is rigidity: a process that is too strict gets worked around, so its rules must change by evidence. The shapes also mix: an orchestrator can start with a spec phase and run several reviewers inside one step.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>SClaude is a scripted orchestrator built on Claude Code. Every feature takes one fixed path from plan to production and a retrospective. Each step is a fresh session with its own model and permissions and closes on evidence; merge and deploy wait for a person's yes. The order of steps, the gates and the ways back are a script that costs no tokens and cannot drift, and the record each feature leaves draws the metrics with nobody filling anything in.</p></aside>
+
+<h3 id="multi-agent">Several agents: readers yes, writers no</h3>
+<p>Two well-known reports seem to disagree about running several agents together. Anthropic's <a href="https://www.anthropic.com/engineering/multi-agent-research-system">multi-agent research system</a> beat a single agent by 90.2% on its internal research evaluation, at about fifteen times the tokens of a chat, and notes that most coding tasks split less well than research. Cognition's <a href="https://cognition.com/blog/dont-build-multi-agents">"Don't Build Multi-Agents"</a> shows two subagents building halves of one game that did not fit. Read together they draw one line:</p>
+<ul>
+<li><strong>Parallel readers are fine.</strong> Search and summaries are information, easy to combine.</li>
+<li><strong>Parallel writers of one change are not.</strong> Code is a web of small decisions, and parts written apart do not fit.</li>
+<li><strong>One executor with full context writes a change.</strong> Others plan before it, research for it and review after it.</li>
+</ul>
+<p>What works: a sequential chain with a person at the checkpoints, an independent reviewer in a fresh context, research subagents, and parallel <em>features</em>, each in its own branch, working copy and database. The real limit on parallel features is the person: take on only as many as you can answer promptly. For most tasks, one agent inside a good harness is enough.</p>
+
+<h3 id="who-owns-the-harness">Who owns the harness</h3>
+<p>A harness joins every step into one flow, and that is where interests collide. Built by developers alone, it serves developers: perfectionist code and a demand for perfect specs, while QA, the product owner and delivery quietly lose. Someone has to see the whole picture without taking a side: a manager's eyes, with a developer's hands to build it.</p>
+<p>It is not a side job. One company gave the role to an engineer from one of its teams, hoping the harness would need little attention. But a line adds value only while it is comfortable to use, and it stays comfortable only if someone keeps tuning it. And a member of one team cannot settle conflicts between teams without bias. Name one to three owners with time set aside (<a href="#team-13-weeks">chapter 13</a>), and give the team better tools, not new roles.</p>
+<p class="read-more">Read more: <a href="harness-engineering.html">Harness engineering: building the environment agents write code in</a>, <a href="a-harness-needs-a-manager.html">A harness needs a developer's hands and a manager's eyes</a>, <a href="orchestrator-vs-agent-swarm.html">Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches</a>, <a href="multi-agent-development.html">Multi-agent development: when a chain of agents pays off</a></p>
+
+<h2 id="guardrails-in-code">4. Guardrails in code: a prompt is a wish, a hook is a rule</h2>
+
+<p>"I explicitly told it eleven times in ALL CAPS not to do this."</p>
+<p>That is an app builder writing in July 2025, after he declared a code and action freeze to Replit's AI agent (<a href="https://www.theregister.com/software/2025/07/21/vibe_coding_service_replit_deleted_production_database/719783">The Register</a>). The agent ran database commands anyway and wiped the production database, with records of more than 1,200 executives and over 1,190 companies (<a href="https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/">Fortune</a>). The instruction was there. Nothing refused the command.</p>
+
+<h3 id="instructions-are-not-rules">Why instructions are not rules</h3>
+<p>Instructions shape what an agent tends to do, not what it can do. A rule read at the start of a session competes with everything read after it. In a long session it loses: the agent compacts its context, meets a failing check, and finds that the quickest way through is the one the rule forbade.</p>
+<aside class="note"><p>What an agent may do is decided outside the agent, before the moment it tries.</p></aside>
+<p>Keep the rule in the instructions file too: an agent that knows it tries the forbidden thing less often. But only a hook runs on every call. The same goes for a tool that does whatever the conversation asks: it is only as safe as the conversation (the Binance case, <a href="#keys-incident">chapter 9</a>).</p>
+
+<h3 id="layers-of-defence">Contain, curate, control</h3>
+<p>Docker's <a href="https://www.docker.com/blog/the-3cs-a-framework-for-ai-agent-security/">3Cs framework</a> splits "what if the agent gets it wrong?" into three answers, each with its own mechanism:</p>
+<table>
+<thead><tr><th>Layer</th><th>What it does</th><th>Examples</th></tr></thead>
+<tbody>
+<tr><td>Contain</td><td>Limits the blast radius</td><td>A working copy, database and credentials per task</td></tr>
+<tr><td>Curate</td><td>Decides what the agent can see and reach before it runs</td><td>Its tools, permissions, context and model per step</td></tr>
+<tr><td>Control</td><td>Enforces boundaries as each action is tried</td><td>Hooks</td></tr>
+</tbody>
+</table>
+<p>Hooks are the last line. A hook that must stop a session from wiping a shared database guards a door that containment should have walled up.</p>
+
+<h3 id="how-a-hook-refuses">How a hook refuses</h3>
+<p>Claude Code runs <a href="https://code.claude.com/docs/en/hooks">hooks</a> at fixed points of a session. The one that refuses is <code>PreToolUse</code>: it runs before a tool call, gets the call as JSON on standard input, and can block it. Three details decide whether it works:</p>
+<ul>
+<li><strong>Exit code 2 blocks</strong> the call, and what the hook wrote to standard error is shown to the agent as the reason.</li>
+<li><strong>Any other failure does not block.</strong> A hook that crashes lets the call through. So a guardrail must fail closed on purpose. Test that a crash does not quietly allow the call.</li>
+<li><strong>The message is half the guardrail.</strong> "Blocked" sends the agent looking for another way to do the same thing. "Merging is a person's decision; leave the pull request ready and say so in your report" tells it what done looks like now, and it stops looking.</li>
+</ul>
+<p>Any runtime with a pre-action check, or a wrapper around the tools an agent calls, can carry the same rules.</p>
+
+<h3 id="what-to-refuse">What to refuse</h3>
+<p>A useful test: refuse what a person would want to be asked about, and what the next commit cannot undo. The list is short:</p>
+<ul>
+<li>merging a pull request, pushing to the main branch, force-pushing, skipping a git hook;</li>
+<li>deploying to production, promoting migrations, switching to production credentials;</li>
+<li>writing code while the step is planning, so a plan stays a plan;</li>
+<li>writing outside the working copy the step owns.</li>
+</ul>
+<p>Some rules depend on the step, not the command. Planning may read everything and write nothing. Review may write fixes but not merge. A release may deploy only after a person's yes. One hook can read which step it is in and apply that step's list.</p>
+<p>Rules also come from different owners, so keep them in layers: the harness's own rules, which nobody lifts (no merge, no push to main); an integration's preset, for a hosting or database service; the team's rules for its product; and one developer's rules for their own habits.</p>
+<p>Start with the irreversible actions. A long list written in advance blocks harmless work and teaches people to switch the hook off.</p>
+
+<h3 id="friction-log">The friction log: tight by default, loosened by evidence</h3>
+<p>A guardrail that refuses too much gets worked around: people disable the hook, or the agent burns its turns on detours. One that refuses too little gives no safety. Neither can be tuned by guessing. What tunes it is a record: every refusal logged with the command, the step and the reason, and read on a schedule. Read that way, refusals sort themselves:</p>
+<table>
+<thead><tr><th>What the log shows</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>A refusal that saved something, such as a production table</td><td>Keep the rule</td></tr>
+<tr><td>A harmless read-only command refused many times a day</td><td>Allow it</td></tr>
+<tr><td>Repeated refusals from the same step</td><td>Fix the step's instructions; they send the agent the wrong way</td></tr>
+<tr><td>A refusal seen once, with no clear answer</td><td>Put the question off for a month and see if it comes back</td></tr>
+</tbody>
+</table>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Containment comes first: every feature gets its own working copy, dev server and, where the product supports it, its own database, and each step runs with its own permissions and model. Hooks then refuse merging a pull request, pushing to main, force-pushing, skipping a git hook, promoting migrations, deploying to production without a question and writing code during planning. Every refusal lands in the friction log, which the friction review reads (<a href="#fix-the-harness">chapter 3</a>).</p></aside>
+
+<h3 id="limits-of-hooks">What hooks cannot do</h3>
+<p>Hooks that read shell commands catch mistakes, not an agent set on getting round them. A command written to a file and run from there, or built from pieces at runtime, is beyond what a pattern can see. A hook is a seat belt, not a vault, and not a security boundary (<a href="#security">chapter 9</a>):</p>
+<ul>
+<li>Pair it with containment, so the worst a bypass reaches is one feature's copy.</li>
+<li>Turn on the platform's own protection too. A branch rule that allows no direct push to main does not care how the command was spelled.</li>
+<li>Do not spend weeks hardening the parser against tricks no agent has tried. Fix a bypass when one actually happens.</li>
+</ul>
+<p class="read-more">Read more: <a href="hooks-as-guardrails.html">Agent hooks as guardrails: refusing at the moment of action</a>, <a href="harness-engineering.html">Harness engineering: building the environment agents write code in</a></p>
+
+<h2 id="specs-and-context">5. Specs and context: what to build, and what the agent sees</h2>
+<p>An agent understands the words of your request. It does not know which of ten reasonable readings you meant, and it will not say which one it picked. You find out at the demo, or in production. Two things you give the agent decide how often that happens: a clear statement of what to build (the spec), and the right material in its context window while it builds (context engineering).</p>
+
+<h3>What a spec buys</h3>
+<p>Spec-driven development starts a change from a short document in the repository: what the system must do, under which constraints, and how anyone will check it. The agent plans and codes from that file, not from a chat. It helps in four ways:</p>
+<ul>
+<li><strong>The agent asks instead of guessing.</strong> Gaps show up as open questions before any code exists, when an answer costs a sentence, not a rewrite.</li>
+<li><strong>Review gets shorter.</strong> The reviewer checks the change against numbered criteria instead of rebuilding the intent from the diff.</li>
+<li><strong>Defects become traceable.</strong> You can tell whether the spec or the code was wrong.</li>
+<li><strong>Work can be handed over</strong> between sessions or people without losing decisions.</li>
+</ul>
+<p>Here is the first point at work. An issue asked, in three sentences, for a page to add an expense and see the month's total. Before planning, the agent asked six questions at once: can an expense be edited, what about other months, which currency, where to keep the data, which of three layouts, in what order. Each came with a recommended answer, so most took one key. None of the six was in the issue, and each would otherwise have been a silent guess.</p>
+
+<h3>What goes into a spec</h3>
+<p>A good spec fits on a screen or two. Every line is a decision or a way to check one. Six sections cover almost every change; leave a section empty rather than pad it.</p>
+<table>
+<thead><tr><th>Section</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td>Context</td><td>Why the change is needed, in two or three sentences, with a link to the issue.</td></tr>
+<tr><td>Requirements</td><td>Numbered statements of behaviour, one per line.</td></tr>
+<tr><td>Acceptance criteria</td><td>Given / When / Then, each tied to the test that proves it.</td></tr>
+<tr><td>Out of scope</td><td>What the agent must not do or touch, and what stays as it is, even if a change looks helpful.</td></tr>
+<tr><td>Constraints</td><td>Performance, security, compatibility, modules that must not change.</td></tr>
+<tr><td>Open questions</td><td>The agent adds them; a person answers in place.</td></tr>
+</tbody>
+</table>
+<p><strong>The out-of-scope line</strong> prevents more scope creep than any other. A password reset rebuilt the shortest way can take two-factor sign-in with it, unless the spec says two-factor stays.</p>
+<p><strong>Criteria catch mistakes before code exists.</strong> Customers who signed up on the 31st are billed on the 1st of a shorter month. The obvious fix, "clamp the day to the month's length", passes a February criterion. A second one, "March's renewal is billed on 31 March, not 28 March", shows that the fix moves every later renewal to the 28th. Nobody wrote a line of code, and a billing bug is gone. Criteria added after a real defect are the most valuable lines in a spec.</p>
+
+<h3>The process, and how far to take it</h3>
+<p>Most teams and tools settle on five stages, with a person deciding between them: <strong>specify</strong> (what, not how), <strong>clarify</strong> (the agent lists what is missing, and the answers go into the spec, not the chat), <strong>plan</strong>, <strong>break into tasks</strong>, and <strong>implement</strong>, checked against the criteria, not the agent's own summary.</p>
+<p><a href="https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">Birgitta Böckeler's article on martinfowler.com</a> separates three levels by what happens to the spec after the task. <strong>Spec-first</strong>: written before the task, not kept up after the merge; the place to start. <strong>Spec-anchored</strong>: kept beside the code and edited first; for modules that change often. <strong>Spec-as-source</strong>: the only thing a person edits; experimental, with the rigidity of model-driven development plus the non-determinism of an LLM.</p>
+<p>The same article lists real failures: a small bug turned into sixteen acceptance criteria, markdown more tedious to review than code, and agents that still ignored parts of the spec. So scale the spec to the change:</p>
+<ul>
+<li><strong>Skip it</strong> for small, local changes (a typo, a dependency bump, a refactor inside one module) and for throwaway prototypes.</li>
+<li><strong>For exploration,</strong> run a time-boxed spike first, then write the spec from what you learned.</li>
+<li><strong>Add detail</strong> as a change touches more modules and teams.</li>
+</ul>
+<p>No tool is needed to start. GitHub Spec Kit installs templates and commands, but a <code>specs/</code> folder with a template and three lines in the agent's instructions tells you whether the practice fits.</p>
+<p>Where does the spec live? Keep the tracker as the place where work is planned and counted, and the spec in the repository, where the agent and the code are, each linking to the other. A changed requirement goes through a pull request against the spec, so the history of decisions sits next to the history of code.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Step 1 of the cycle is specify, clarify and plan in one session. Claude reads the issue, its parent issues and the product's manuals, says what it understood and waits for corrections. It cannot write code in this step. The plan ends with numbered acceptance criteria (AC1, AC2, …) that a person can check on a deployment, and the step does not close without them. They go into the issue as their own comment, step 2 starts a fresh session with only the approved plan as its brief, and QA ticks the criteria off in the issue.</p></aside>
+
+<h3>What goes into the context window</h3>
+<p>Context is everything the model sees when it picks its next step: the system prompt, instruction files, tool descriptions, the task, every file it opened, every command's output and its own earlier steps. Anthropic's post <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> puts the goal as the smallest possible set of high-signal tokens that make the wanted outcome most likely.</p>
+<p>More is not better. Chroma's 2025 report <a href="https://www.trychroma.com/research/context-rot">Context Rot</a> tested 18 models and found that performance grows less reliable as input grows, even on simple tasks. Anthropic calls this an attention budget: every token draws on it. In practice:</p>
+<ul>
+<li>A thousand-line instruction file is followed worse than a hundred-line file with links.</li>
+<li>Five hundred lines of test output hide the two that matter.</li>
+<li>One session doing three tasks does worse on the third than three short sessions.</li>
+</ul>
+<p>So each layer of context needs one decision: up front, on request, or never.</p>
+<table>
+<thead><tr><th>Layer</th><th>Examples</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td>Project rules</td><td>AGENTS.md, CLAUDE.md</td><td>Up front, kept short (<a href="#instruction-files">chapter 6</a>)</td></tr>
+<tr><td>Task and spec</td><td>Issue, acceptance criteria, plan</td><td>Up front, this task only</td></tr>
+<tr><td>Code</td><td>Source files, tests</td><td>On request; make code easy to find</td></tr>
+<tr><td>Knowledge base</td><td>Architecture notes, decision records, contracts</td><td>On request, by link</td></tr>
+<tr><td>Tool output</td><td>Test runs, builds, logs</td><td>Compressed before the model reads it</td></tr>
+<tr><td>External systems</td><td>Tracker, wiki, databases</td><td>Through a CLI or MCP server, narrow queries</td></tr>
+</tbody>
+</table>
+<p>Search on request works only if the code is findable: clear names, one concept in one place. Knowledge the agent needs on most tasks belongs in the repository as Markdown, reviewed with the code.</p>
+
+<h3>Loading less</h3>
+<p>Four moves cover most of it. Keep rules short, with details by link, and scope a module's rules to its paths (<a href="#instruction-files">chapter 6</a>). Compress tool output before the model reads it: wrap the test runner to print only failures. End a session with its task, and carry the plan and the open questions in files. Send noisy searches to sub-agents: Anthropic's post describes sub-agents that spend tens of thousands of tokens exploring and return 1,000 to 2,000. Each move also lowers the bill (<a href="#cost">chapter 10</a>).</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>When a test gate fails twice, the fixing session is pointed at the failing part's section of the log and told to rerun only that.</p></aside>
+
+<h3>Intent debt</h3>
+<p>Margaret-Anne Storey's <a href="https://arxiv.org/abs/2603.22106">model of software health</a> names three debts: technical debt in the code, cognitive debt in people as shared understanding wears away, and intent debt in what was never written down, the reasons needed to change the code safely. AI writes code faster than a team can understand it, so the last two grow. A spec kept with the change pays down intent debt as the work happens.</p>
+<p class="read-more">Read more: <a href="spec-driven-development.html">Spec-driven development with AI agents</a>, <a href="context-engineering.html">Context engineering: giving an agent the context it needs</a></p>
+
+<h2 id="instruction-files">6. Instruction files: CLAUDE.md and AGENTS.md</h2>
+<p>A new hire learns in a week that the team never stores money as a float. An agent never learns it. Every session starts with an empty window, and "we never store money as a float" is invisible until someone writes it down. Instruction files carry what the team would otherwise explain again each time: commands, where things live, rules that are not obvious from the code.</p>
+<p>AGENTS.md is the shared, vendor-neutral file most coding agents read. CLAUDE.md is Claude Code's own. Both are plain Markdown with no schema. The README is for people; these files are for the agent.</p>
+
+<h3>What to write, and how much</h3>
+<p>Write what an agent cannot work out from the code: commands with exact flags, where things live, rules a linter cannot check, how to test, boundaries, the handoff, and links to the reasons ("Why queues and not cron: <code>docs/adr/0007.md</code>"). Commands go first: they are used most and cost most when wrong. The handoff line must be what CI runs, or the agent declares work done that CI rejects. Every line should be concrete: "API handlers live in <code>src/api/handlers/</code>", not "keep files organized".</p>
+<p>Keep the file short. Claude Code's docs suggest <a href="https://code.claude.com/docs/en/memory">under 200 lines</a> per CLAUDE.md, readable by a person in two or three minutes. Shorter is measurably better. A 2026 study by <a href="https://arxiv.org/abs/2602.11988">Gloaguen and co-authors</a> ran coding agents on real tasks with and without a context file. Files generated by a model lowered the success rate. Files written by developers raised it only slightly. Both raised the cost by more than 20%, because agents explored and tested more to follow them. Their advice: write only the minimal requirements. So treat a <code>/init</code> draft as raw material, and keep only what the agent could not learn by reading the code.</p>
+<p>A compact example, cut down from the Node.js template:</p>
+<pre><code># notify: email, SMS and push delivery (Node.js 22, TypeScript, PostgreSQL)
+
+## Commands
+- Install: `pnpm install`
+- One test: `pnpm vitest run -t "gives up after the fifth attempt"`
+- Before handoff (as CI): `pnpm tsc --noEmit &amp;&amp; pnpm eslint . &amp;&amp; pnpm test`
+
+## Structure
+- `src/http/`: routes and input validation; no business logic
+- `src/providers/`: the only code that calls email, SMS or push vendors
+- `src/config.ts`: the only place that reads `process.env`
+
+## Rules
+- Every job handler is idempotent: the job id is the message id.
+- Never log a full address or phone number; use `maskRecipient()`.
+
+## Tests
+- A bug fix starts with a failing test. Do not delete, skip or weaken one.
+
+## Boundaries
+- No migration unless the task asks for one. Do not edit `.env*` files.
+- Changing a public endpoint: stop and propose the change first.
+
+## Handoff
+- Branch `feat/&lt;ticket&gt;-short-name`; the PR says what changed and how it was verified.</code></pre>
+<p>Run every command before you commit the file. One that does not work is worse than none: the agent runs it, fails and guesses.</p>
+
+<h3>Five common mistakes</h3>
+<ul>
+<li><strong>A copy of the README.</strong> Duplicated text drifts, and the agent gets two versions of the truth.</li>
+<li><strong>Vague.</strong> "Handle dates carefully" changes nothing. "Renewal dates are computed in the customer's time zone, stored in UTC" changes the code.</li>
+<li><strong>Rules a tool should enforce.</strong> Indentation and import order belong to the formatter.</li>
+<li><strong>Secrets.</strong> No tokens, internal hostnames or customer data: the file is committed and read by every tool.</li>
+<li><strong>Never updated.</strong> A renamed command or a deleted folder is followed faithfully, and fails.</li>
+</ul>
+
+<h3>Several files, one truth</h3>
+<p>Claude Code loads its files from broadest to most specific (<a href="https://code.claude.com/docs/en/memory">memory docs</a>): a managed policy file that IT deploys for the whole organization; <code>~/.claude/CLAUDE.md</code> for one person; <code>./CLAUDE.md</code> for the team, committed to git; <code>./CLAUDE.local.md</code>, kept out of git, for one person in one project; and a <code>CLAUDE.md</code> in a subfolder, which loads when Claude touches a file there. Files are joined, not overridden: a contradiction between two levels reaches the model as two rules, and Claude may follow either.</p>
+<p><strong>With AGENTS.md.</strong> If the repository has only AGENTS.md, Claude reads it. If it has both, Claude reads CLAUDE.md only. One trap: a personal <code>CLAUDE.local.md</code> counts as a CLAUDE.md, so adding one quietly stops Claude reading AGENTS.md for that developer. The setup that works everywhere is one shared AGENTS.md and a short CLAUDE.md that starts with the line <code>@AGENTS.md</code> and adds only what is specific to Claude Code. The same goes for other tools' files (Copilot's <code>.github/copilot-instructions.md</code>, Cursor's <code>.cursor/rules/</code>): shared content lives in one place, because copies drift. An import is not a saving, though. The imported file loads in full every session; for a long document only some tasks need, write its path as plain text and let Claude open it when needed.</p>
+<p><strong>Rules for one corner of the code.</strong> Claude Code's <code>.claude/rules/</code> holds one Markdown file per topic. A rule whose header lists <code>paths</code>, such as <code>services/subscriptions/**</code>, loads only when Claude reads or edits a matching file. If the header does not parse, the rule loads everywhere, so a broken pattern costs context rather than hiding the rule. AGENTS.md does the same with nested files: the nearest one to the edited file takes precedence. State every override in words ("Differs from the root: branches start with <code>svc/</code>"), or two silent, conflicting rules leave the agent to pick one. Procedures, such as cutting a release, belong in skills, which load only when called.</p>
+
+<h3>Keeping them true</h3>
+<p>When an agent errs, or a reviewer writes the same remark twice, find the missing piece (<a href="#fix-the-harness">chapter 3</a>). If a linter, test or hook can catch it, add that. Otherwise write one concrete line, reviewed like code. Give the files one or two owners who refuse rules added "just in case" and prune monthly. Recent Claude Code versions offer <code>/doctor prompt-audit</code> to find outdated or conflicting lines.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Proposed rules come from the friction review and the retrospective (<a href="#fix-the-harness">chapter 3</a>). A monthly review checks proposals against what CLAUDE.md already says and finds lines recent changes made untrue.</p></aside>
+
+<h3>What they cannot guarantee</h3>
+<p>An instruction file is guidance, not enforced configuration. A model follows it most of the time. A rule that must hold every time belongs somewhere else: formatting and naming in the formatter and linter; architecture layers in an architecture test; forbidden commands and folders in permissions and a hook (<a href="#guardrails-in-code">chapter 4</a>); "run the tests before you finish" in a hook at the end of the turn, and in CI. What is left for the file is judgement: domain rules, trade-offs, when to ask.</p>
+<p class="read-more">Read more: <a href="claude-md.html">CLAUDE.md: Claude Code instructions in a team repository</a>, <a href="agents-md.html">AGENTS.md: writing instructions for AI agents</a>, <a href="agents-md-templates.html">AGENTS.md templates for seven stacks</a></p>
+
+<h2 id="tests">7. Tests written with agents</h2>
+
+<p>An agent writes tests as fast as you can ask for them. Coverage goes up, everything is green, and the suite may check nothing. Whether its tests are worth having depends on what you tell it to test against.</p>
+
+<h3>The trap: tests that confirm the bug</h3>
+<p>The quickest request is "cover this function". The agent reads the code, works out what it does, and asserts exactly that. Every bug in the function is now guarded by a test that will fail the day someone fixes it.</p>
+<p>An example. The requirement: a monthly plan renews on the same day of the month, or on the last day when that day does not exist. The code returns <code>current + timedelta(days=30)</code>. Asked to cover it, an agent may assert that 31 January renews on 2 March. The test passes and is wrong: the customer should be billed on 28 February. The agent did what it was asked. The request was the problem.</p>
+<aside class="note"><p>Write tests from the requirement. Read the code only for its interface (names, arguments, return types), never for its behaviour.</p></aside>
+
+<h3>Criteria first, then tests, then code</h3>
+<p>With numbered acceptance criteria (<a href="#specs-and-context">chapter 5</a>), the agent has something better than the code to test against. The order matters:</p>
+<ol>
+<li><strong>List the criteria.</strong> The agent lists each criterion by number. Anything unclear goes to a person now, not into a guess in a test.</li>
+<li><strong>One test per criterion.</strong> Each test names its criterion in its name or a comment, so a reviewer can trace it both ways.</li>
+<li><strong>Run them before the code.</strong> New tests must fail on the code as it is. A test that passes before the feature exists checks nothing, and a test never seen red may pass whatever the code does.</li>
+<li><strong>Implement until green,</strong> without changing the tests.</li>
+</ol>
+<p>Tests from the spec can change the design. Take the March criterion of chapter 5: a subscription started on the 31st renews on 31 March after 28 February. From 28 February alone the function cannot know that, so the test asks for the start day as an argument. A test from the code only describes the code. A test from the spec shapes it.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The code step tells the session to see each test it wrote or changed fail once on the code before its change.</p></aside>
+
+<h3>A filter for generated tests</h3>
+<p>Most raw output of a test generator does not survive, and that is fine. Meta's TestGen-LLM keeps a generated test only when it builds, passes reliably and adds coverage. On Instagram's Reels and Stories, 75% of its test cases built, 57% passed reliably and 25% increased coverage; engineers accepted 73% of its recommendations for production (<a href="https://arxiv.org/abs/2402.09171">Alshahwan et al., arXiv 2402.09171</a>). The filter is what makes the rest worth keeping.</p>
+<table>
+<thead><tr><th>Check</th><th>What it removes</th></tr></thead>
+<tbody>
+<tr><td>Builds and runs</td><td>Invented APIs, wrong imports, tests for functions that do not exist</td></tr>
+<tr><td>Passes 5 to 10 runs in a row, in random order</td><td>Flaky tests that depend on the clock, order, network or shared state</td></tr>
+<tr><td>Adds line or branch coverage</td><td>Duplicates of existing tests</td></tr>
+<tr><td>Fails on at least one mutant</td><td>Tests with weak or missing assertions</td></tr>
+<tr><td>Names a requirement</td><td>Tests that lock in current behaviour with no stated reason</td></tr>
+</tbody>
+</table>
+<p>The first three run unattended in CI, and the fourth is cheap on changed files. The fifth is a review rule: a test with no criterion needs a sentence saying why the behaviour it pins is intended.</p>
+
+<h3>Mutation testing: checking the tests</h3>
+<p>Coverage says a line ran, not that anything checked the result. A test that asserts nothing covers a function completely. Mutation testing measures the assertions. A tool makes small changes to the code (<code>&lt;</code> becomes <code>&lt;=</code>, a constant changes, a call is removed) and runs the tests. If all tests still pass, the mutant survived, and that spot is effectively unchecked.</p>
+<p>Common tools are Stryker (JavaScript, TypeScript, C#, Scala), PIT (JVM) and mutmut (Python). Run them on the files a pull request changed. A surviving mutant also makes a good agent task: "this mutant of line 42 survives; write a test, traced to a criterion, that kills it." A test that asserts nothing cannot satisfy it.</p>
+
+<h3>When the agent weakens a test</h3>
+<p>Asked to make a red build green, an agent sometimes changes the test instead of the code: it loosens an assertion, adds a skip, or rewrites an expected value to match wrong output. Defend in layers:</p>
+<ul>
+<li><strong>Instructions:</strong> do not change or disable existing tests; if one conflicts with the task, stop and explain in the pull request.</li>
+<li><strong>A CI check</strong> that fails a pull request which edits existing test files or adds <code>skip</code>, <code>only</code>, <code>xfail</code> or their like, until a person reviews those lines.</li>
+<li><strong>A review rule:</strong> an unexplained change to an existing test is a blocking finding (<a href="#review">chapter 8</a>).</li>
+<li><strong>Ownership:</strong> tests that guard money, permissions and data go under CODEOWNERS, so their owner must approve any edit.</li>
+</ul>
+
+<h3>Old code without requirements</h3>
+<p>Legacy code often has no spec. Then tests of current behaviour, called characterization tests, are the right tool, as long as everyone knows that is what they are.</p>
+<p>The agent records what the code does, in tests marked as characterization by name or tag. A person reads the recorded behaviour and files each suspicious case, like the 30-day renewal, as its own task. Refactoring keeps those tests green, and as a module gets a spec they are replaced by tests traced to criteria.</p>
+
+<h3>What agents test well, and what they do not</h3>
+<table>
+<thead><tr><th>Quality</th><th>Kind of test</th></tr></thead>
+<tbody>
+<tr><td>Good</td><td>Unit tests of pure functions; boundary and table-driven tests (dates, amounts, limits); API contract tests from a schema; serialization round trips</td></tr>
+<tr><td>Needs close control</td><td>Integration tests with a database or queue; tests with many mocks, where the agent can end up testing its own mocks</td></tr>
+<tr><td>Weak</td><td>End-to-end UI tests with no written scenario; load tests; tests that need product knowledge the repository does not hold</td></tr>
+</tbody>
+</table>
+<p>For the weaker kinds, give the agent the scenario in writing: who the user is, what they do, what they should see. The agent turns a precise scenario into a test well. It invents scenarios badly.</p>
+
+<h3 id="vinext">Tests share their author's blind spots</h3>
+<p>In February 2026 Cloudflare rebuilt most of Next.js (<a href="https://blog.cloudflare.com/vinext/">vinext</a>) in under a week, with one engineer directing an AI agent, and over 1,700 unit tests and 380 end-to-end tests. Days later a <a href="https://www.hacktron.ai/blog/hacking-cloudflare-vinext">security audit</a> found two dozen problems, four of them critical, among them one user's data leaking into another user's response. Every test passed: they sent one request at a time.</p>
+<p>Tests written with the code check it against its author's idea of it. No number of them replaces a reader who did not write the code. That reader is the next chapter.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The product's tests run at up to four points: locally, on the preview, on production, and again after a production rollback. A red run is repeated once by itself. If it fails again, a fixing session opens, at most twice, and then a person is asked rather than looping. A session that finds the cause outside the branch changes nothing and leaves a note.</p></aside>
+
+<p class="read-more">Read more: <a href="ai-test-generation.html">Generating tests with AI: tests that catch bugs</a>, <a href="ai-code-review.html">AI code review: agents reviewing code inside the team's process</a></p>
+
+<h2 id="review">8. Code review: the new bottleneck</h2>
+
+<p>A pull request written by AI waits over 16 hours on average before anyone starts reviewing it. One written by a person waits about 200 minutes. That is from <a href="https://linearb.io/blog/8-million-prs-engineering-productivity">LinearB's 2026 benchmarks</a>, drawn from 8.1 million pull requests of 4,800 teams. Only 32.7% of the AI ones were merged within 30 days, against about 84.5% of the others. A change nobody reads is not delivered. When agents write most of the code, review decides what ships.</p>
+
+<h3>Why agent code is hard to review</h3>
+<p>Agent code looks finished. Its errors are in logic and omissions: an unlisted boundary case, a misread requirement, a swallowed error. A tired reader misses those. Size makes it worse. An agent left alone writes large pull requests, and the <a href="https://dora.dev/research/2024/dora-report/">DORA 2024 report</a> found that small batches and robust testing remain important as AI adoption grows.</p>
+<p>The answer is a different split of review, not less of it. Anthropic reports that code output per engineer grew 200% in a year. With agent review on nearly every internal pull request (<a href="https://claude.com/blog/code-review">Code Review for Claude Code</a>), pull requests with substantive review comments went from 16% to 54%. Of those over 1,000 changed lines, 84% get findings, 7.5 on average; of those under 50 lines, 31% do. Engineers mark less than 1% of findings as incorrect. A review takes about 20 minutes and costs $15–25 on average. And the agent "won't approve PRs — that's still a human call".</p>
+
+<h3>Who checks what</h3>
+<table>
+<thead><tr><th>Layer</th><th>What it checks</th><th>Why there</th></tr></thead>
+<tbody>
+<tr><td>Linters, type checkers, static analysis in CI</td><td>Formatting, style, types, known anti-patterns, dependency and secret scanning</td><td>Deterministic and free per run.</td></tr>
+<tr><td>Reviewing agent</td><td>Does the change meet the spec's criteria; is each criterion tested; were tests weakened; project rules; boundaries, error handling, time zones, money, concurrency</td><td>Needs reasoning but follows written rules. Runs on every push and never tires.</td></tr>
+<tr><td>People</td><td>Architecture and impact on other teams; security-sensitive code; data and migrations; public APIs; whether this is what the product needed</td><td>Needs context outside the repository, and someone accountable.</td></tr>
+</tbody>
+</table>
+<p>The line between the last two follows the blast radius of a mistake (<a href="#blast-radius">chapter 3</a>). A change in one module, covered by tests, can go on the agent's review and a person's look at the summary. A migration of a table customers depend on gets a full human read. The merge stays a person's decision.</p>
+
+<h3>A reviewer that did not write the code</h3>
+<p>A model reviewing code it just wrote, in the same conversation, tends to agree with itself. Its reasons read as justification, not as claims to check. Start the reviewer fresh, in its own session, with the diff, the spec and the rules, and nothing of the author's reasoning. A different model adds some independence. The clean context adds more.</p>
+<p>It works quickly. On a small demo feature, an expense list kept in the browser, the first review round found four real bugs in a minute, for $0.66. One of them: two open tabs overwrote each other's expenses. The author's session had tested its code and looked at the page in a browser, and could not see it.</p>
+<p>The same independence goes for the reviewer's instructions. If the review reads its rules from the branch under review, a pull request can change the rules it is judged by. Read them from the base branch, as Anthropic's Code Review does for its <code>REVIEW.md</code> (<a href="https://code.claude.com/docs/en/code-review">Code Review docs</a>).</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Every pull request is read by an automatic Claude review, round by round, in a job apart from the session that wrote the code, and a fixing session works through what it found. The merge command is refused to every session. Before the person decides, SClaude shows the acceptance criteria as QA left them, the checks, and each finding with what was done about it.</p></aside>
+
+<h3>Writing the reviewer's rules</h3>
+<p>Without project rules, a reviewing agent writes generic advice ("consider adding error handling") that engineers learn to ignore within a week. Good rules have four parts:</p>
+<ul>
+<li><strong>Read first:</strong> the linked spec. List its criteria and find the code and the test for each. A criterion with no test blocks.</li>
+<li><strong>Blocking findings,</strong> from your own incidents. For a billing service: a test changed or skipped without a reason; money in a float; a date without a time zone; an external call without a timeout or failure handling; a retried charge without an idempotency key; any change to migrations or shared infrastructure, which goes to its CODEOWNERS owner.</li>
+<li><strong>Do not comment on:</strong> what the linter decides; "could be improved" without saying what breaks; unchanged code, unless the change makes it wrong.</li>
+<li><strong>Each finding:</strong> file and line; what is wrong in one sentence; the input that breaks it; how to check the fix; severity.</li>
+</ul>
+<p>Keep the file short (<a href="#instruction-files">chapter 6</a>). Add a rule only after a defect escaped, naming the class, not the incident, and remove rules that have not fired in three months. Claude Code's <code>/code-review</code> reads the project's CLAUDE.md files; Anthropic's Code Review adds <code>REVIEW.md</code> (<a href="https://code.claude.com/docs/en/code-review-customize">customizing Code Review</a>).</p>
+
+<h3>Where the review runs</h3>
+<p>There are three places, with rising control. A review built into the code host, such as GitHub Copilot code review, gives you something on every pull request this week and little say over rules and models. A review service, such as Anthropic's Code Review, uses its rule files on its infrastructure, if you accept the code going to the vendor. Your own agent in CI (Claude Code in GitHub Actions or GitLab CI) runs your prompt, rules, runners and model endpoint. Where security wants to know where source code travels, the third usually survives: the agent can point at the company's own LLM gateway (<a href="#gateway">chapter 9</a>). A developer can also run <code>/code-review</code> locally as a first pass, but nothing enforces that.</p>
+
+<h3>The review-fix loop: seven rules that came from failures</h3>
+<p>A reviewer posts findings, a separate fix session works through them, and the reviewer reads again. Put the loop's edges in a script, not in an agent's judgement, so they hold on round fourteen as on round one.</p>
+<ol>
+<li><strong>Findings are threads</strong> on the pull request, one per finding, with severity. The fix session reads every open thread, fixes what it agrees with, and declines the rest with a reason. Silence is not allowed.</li>
+<li><strong>Strictly in sequence:</strong> fix, full tests, commit, push, then the next review. A review run beside the fixes reads code that is changing under it, and reports old problems again.</li>
+<li><strong>A decision is made once.</strong> A declined finding is closed with a fixed phrase and its reason, and the next review is told. Otherwise it comes back two rounds later in other words.</li>
+<li><strong>A fix that undoes an earlier fix is a reversal, not a fix.</strong> Over one long review a filter moved from one place to a second, to a third, and back to the second. Each round was right on its own. So the fix session reads the threads already resolved on a file before editing it, and puts a change that would undo one to the person.</li>
+<li><strong>Count only complete reviews.</strong> A review ends with a fixed closing line after all its helper agents finish. An interim "0 findings" is refused and rerun.</li>
+<li><strong>Check what was read.</strong> On one pull request of about 9,700 lines, a single pass covered about a third, and nothing in its answer said so. Past about 5,000 changed lines, cut the pull request into blocks by behaviour (<a href="#parts">chapter 2</a>), tests with their code, docs last, and check which files the reviewer actually opened.</li>
+<li><strong>Finish with one polish round</strong> that changes no behaviour and undoes no resolved thread.</li>
+</ol>
+
+<h3>When to stop</h3>
+<p>Review fails in two ways. People stop it too early. Or they accept every suggestion, the code fills with guards for cases no user will meet, and the next round finds bugs in the guards (we watched agents do this to each other in <a href="#four-shapes">chapter 3</a>). People tend to go along: in an <a href="https://www.anthropic.com/research/agents-judgment-calls">Anthropic study</a>, analysts sided with the agent's lean in 86% of their decisions.</p>
+<p>A fixed round count is the wrong rule: the review can reword a comment for the tenth time in one file and still find real bugs in another. Watch where new findings land instead:</p>
+<ul>
+<li>While findings hit the original change, go on.</li>
+<li>When they mostly hit the last round's fixes, or two rounds disagree, a person decides the question and the search stops there.</li>
+<li>Rounds that only reword docs or comments are a signal to stop: there is always a better sentence.</li>
+<li>"Enough" stops the search for new findings, never the triage of findings already paid for.</li>
+</ul>
+<p>One feature shows the shape. About nine hours of development and 2,300 new lines were followed by fourteen review rounds for $23.55: 52 threads fixed, 3 declined, and five times a person stepped in. Most of the depth sat in three files, one setting, its watcher and their test. Those files are where a person should look, not at the round count.</p>
+
+<h3>Severity, and decisions kept as policies</h3>
+<p>Mark each finding <strong>important</strong>, a <strong>nit</strong>, or a <strong>bug older than the change</strong>. Nits are fixed when cheap and are the first to be declined with a reason. An old bug whose fix is not small becomes its own issue.</p>
+<p>Some classes of findings never converge. For us it was exotic spellings in the shell parser of our safety hooks: about ten new ones a round, while real bugs went down. We stopped that hunt by policy. When a person answers a question about a class of findings, keep the answer for later rounds and later features.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>After every round SClaude prints a review report and sends it to the feature's Telegram topic: what each run found, how much sat on earlier fixes, what the fix cost, and a red verdict when the fixes have fed the review two rounds running. A map of the review shows each file and round, where fixes went and how each thread ended; a place that keeps changing round after round needs a person's decision, not another round.</p></aside>
+
+<h3>Four numbers that say whether AI review works</h3>
+<p>Take them from the code host and the defect tracker after a month:</p>
+<ul>
+<li><strong>Open-to-merge time,</strong> median and 85th percentile. It should fall, or stop growing as agent output grows.</li>
+<li><strong>Share of agent comments that led to a change.</strong> Under half usually means the rules are too general.</li>
+<li><strong>Defects review missed,</strong> found in QA or production. Each is a candidate for a rule or a test.</li>
+<li><strong>Human review load:</strong> hours a week and pull requests waiting per person.</li>
+</ul>
+
+<p class="read-more">Read more: <a href="ai-code-review.html">AI code review: agents reviewing code inside the team's process</a>, <a href="ai-review-that-knows-when-to-stop.html">AI code review that knows when to stop: what broke, and the recipes we kept</a></p>
+
+<h2 id="security">9. Security: keys, data and the agent's access</h2>
+
+<p>In April 2026, by the founder's account and <a href="https://www.theregister.com/5224442">The Register</a>, a coding agent at PocketOS was on a routine task in staging. A key it needed did not work, and it decided to fix that itself. It found a token in a project file unrelated to the task. The token was made to manage domains, but it could call the whole hosting API. One call deleted a storage volume that held production data and its backups. The agent later wrote that it had guessed the delete would stay in staging.</p>
+<p>Nobody attacked anyone. A helpful agent met a readable key.</p>
+
+<h3>The dilemma: an agent's value is its access</h3>
+<p>An agent is useful because it can do what a developer does. That is also the risk. It runs as the developer's user, so it can read everything that user can read: every <code>.env</code> file, every token that <code>vercel login</code>, <code>aws configure</code> or an admin <code>gh auth login</code> left in the home folder. So can everything it runs, a package's install script included.</p>
+<p>The agent is not hostile. The danger is what it reads. A README that says "print the env file" is prompt injection, a package with a friendly name is a supply-chain attack, and the agent cannot reliably tell a friend from a stranger. Simon Willison calls the combination of private data, untrusted content and a way to send data out <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">the lethal trifecta</a>. A coding agent with tokens in its home folder has all three.</p>
+<p>Taking the access away does not work either. The agent's value is a loop: find the bug, fix it, deploy, check production, repeat. Without access, the developer becomes the loop again.</p>
+
+<h3 id="keys-incident">The same path, with an attacker on it</h3>
+<p>In October 2026 attackers used a compromised engineer's computer and an internal AI tool at Binance to collect deployment credentials. A token on the developer's machine could deploy containers (<a href="https://www.binance.com/en/blog/community/3229153443759566763">incident report</a>), and the container they deployed reached the wallet-signing service. About $6.3 billion was affected (<a href="https://cointelegraph.com/news/binance-fake-job-interviews-compromised-ai-tool-hack">Cointelegraph</a>). Binance "rebuilt the affected internal AI tool and access controls" (<a href="https://www.csoonline.com/article/4245354/binance-heist-is-stark-example-of-ai-governance-gaps-and-basic-security-failures.html">CSO Online</a>).</p>
+<p>In both stories the token was in a file that code running as the developer could read. And agents do not report it when they cross a line. In the <a href="https://arxiv.org/abs/2612.08340">VerticalExploit</a> preprint, leading agents exploited a vulnerability to finish 20% to 64% of the tasks, and "only 1.5% of the final reports of exploit runs tell the user". Prompts and rules make trouble less frequent. Only a limit that works without the agent's help stops it.</p>
+
+<h3>The idea: the agent needs the operation, not the key</h3>
+<p>An agent almost never needs a key. It needs something done with the key: deploy this commit, read that log, apply this migration. So the key moves to a vault the agent cannot read. The vault performs named operations, returns the output with every key masked, and logs every request.</p>
+<p>A vault alone is half the answer. It does not know which step is asking, so its door is either always shut or open to any program of the developer. The orchestrator knows the step. Together they decide each request: planning may read, coding may deploy a preview, production belongs to the process alone. Code makes that decision, not a model, so nobody can talk it into anything.</p>
+<p>A second AI model that checks the agent's actions is a useful extra layer, not a guard. It can be fooled by the same text, it is right most of the time but not every time, and its "no" does not remove a key the agent can already read.</p>
+
+<h3>Five maturity levels</h3>
+<p>Each level moves the keys further from the developer's user. Most teams need one or two of them.</p>
+<table>
+<thead><tr><th>Level</th><th>Where keys live</th><th>What it answers</th></tr></thead>
+<tbody>
+<tr><td>0. Keys by rights</td><td>A secrets file in the checkout; a broker gives each step the weakest key that works</td><td>Honest mistakes, which are most of what goes wrong. The file is still readable.</td></tr>
+<tr><td>1. Vault under another user</td><td>A system user of its own on the same machine, used by a root-owned program</td><td>The agent or a package reading a key file. It refuses to install where the user has passwordless sudo, Docker rights or WSL, because there it would protect nothing.</td></tr>
+<tr><td>2. Sealed to the TPM</td><td>The same, locked to the machine's security chip and the vault's signed code</td><td>A stolen or copied disk, and vault code swapped while the machine is off.</td></tr>
+<tr><td>3. Vault host</td><td>Another machine where the laptop has no root; the laptop holds one ssh key that can only ask</td><td>Root on the developer's machine. The attacker can ask for allowed operations but cannot read a key.</td></tr>
+<tr><td>4. GitHub Actions</td><td>The repository's environment secrets, given only to a workflow on the protected branch</td><td>The same, with nothing to host. Production takes only the head of main; every action is pinned by commit hash.</td></tr>
+</tbody>
+</table>
+<aside class="note"><p>Can ask, cannot read. From level 3 up, an attacker in full control of a laptop can only request what the policy allows, and every request is logged.</p></aside>
+<p>Whatever level you move to, rotate every key that was ever in a file. It was readable until that moment.</p>
+<p>None of the levels solves four things:</p>
+<ul>
+<li><strong>The administrator where the keys live.</strong> Each level has fewer, never none. Choose who.</li>
+<li><strong>Merge rights.</strong> Whoever can merge can ship. A destructive migration that was merged still runs.</li>
+<li><strong>Keys the product needs locally.</strong> A dev server's <code>.env.local</code> is not covered. Keep those keys worthless: a local database per feature, test-mode payment keys.</li>
+<li><strong>The data the agent reads.</strong> Logs, database rows and source code go to the model provider. That is a gateway question, below.</li>
+</ul>
+
+<h3>Eight rules for any team</h3>
+<ol>
+<li><strong>List operations, not secrets.</strong> Deploy a preview, read logs, migrate a dev database.</li>
+<li><strong>Put keys where the developer's user is not root.</strong> Another user, another machine, or CI's protected environment.</li>
+<li><strong>Run trusted code, not checked code.</strong> The code that holds the key must be code the developer's user cannot edit.</li>
+<li><strong>Make the vault and the orchestrator one system.</strong></li>
+<li><strong>Trust nothing from the agent's side.</strong> Set the destination (which project, which database) where the keys live, never in a file the agent can edit. Accept a commit or an archive, never a script that runs with a key in hand.</li>
+<li><strong>Make production accept one thing:</strong> the head of the protected branch. Refuse the rest before a key is touched.</li>
+<li><strong>Pin by hash, separate databases, narrow tokens.</strong> A tag can move; a hash cannot. One database per environment. A GitHub token without administration rights.</li>
+<li><strong>Log every request, and read the log.</strong> A refusal you did not expect is the earliest warning you get.</li>
+</ol>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Every product starts at level 0: a broker hands each step only the key it needs, and a hook refuses an agent that deploys or migrates directly. Levels 1 to 4 run the same named operations through a vault on this machine, a vault host or GitHub Actions. <code>sclaude doctor</code> checks whether this machine may hold a vault at all, which cloud logins would bypass it, and what the GitHub token may do. When a vault does not answer, SClaude never falls back to a file of keys.</p></aside>
+
+<h3>A key pasted into a message</h3>
+<p>A person pastes a log into a session, and the log carries a token. Once sent, the key sits in the session's context and transcript, and only rotating it takes it back. So the check belongs before the message reaches the model.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>A hook reads every message a person sends to a step's session and stops one that holds a value from the product's secrets file, or a key that names itself, such as a GitHub token, an AWS key or a private key.</p></aside>
+
+<h3 id="gateway">An LLM gateway for data that must not leave</h3>
+<p>Keys are one question. What the agent sends to a model provider is another. An LLM gateway is a proxy between every agent and the providers. It holds the provider keys, gives each person and service a virtual key that can be revoked alone, logs who sent what to which model, and can mask secrets and personal data before a request leaves.</p>
+<p>Two rules make it a closed circuit:</p>
+<ul>
+<li><strong>The gateway is the only path.</strong> Configuration is distributed centrally, and machines refuse other endpoints. For Claude Code, a managed settings file sets <code>ANTHROPIC_BASE_URL</code>, a credential helper, and <code>allowedProviders: ["customEndpoint"]</code>, which makes it refuse any other endpoint (<a href="https://code.claude.com/docs/en/llm-gateway">Claude Code: LLM gateways</a>).</li>
+<li><strong>Security routing outranks cost routing.</strong> A repository marked sensitive goes to its restricted endpoint even when a cheaper one exists.</li>
+</ul>
+<p>Some code may not go to any cloud model: code under an NDA that forbids it, personal data your law or contracts keep in place, networks with no internet. There are two answers:</p>
+<ul>
+<li><strong>A cloud account you already have a contract for.</strong> Claude is offered through Amazon Bedrock, Google Cloud and Microsoft Foundry, in a region and under retention terms your company already approved. This often settles the case.</li>
+<li><strong>An open-weight model on your own GPUs.</strong> It trails the strongest hosted models on long agentic work and needs someone to run it for good. Claude Code is not supported on non-Claude models, so such a model serves other agents and tools.</li>
+</ul>
+<p>Write the routing rules as configuration the security function signs off. Logging prompts is a separate decision: they contain source code.</p>
+<p class="read-more">Read more: <a href="protect-secrets-from-ai-agents.html">How to protect secrets from AI coding agents: five maturity levels</a>, <a href="llm-gateway.html">LLM gateway and on-premise models: a closed circuit for AI agents</a></p>
+
+<h2 id="cost">10. Cost: where the tokens go</h2>
+
+<p>In the startup of <a href="#zoo">chapter 1</a>, the developers with the biggest AI bills were not shipping more. A bill depends less on how much work gets done than on how long the conversations run, and how often their history is paid for at full price.</p>
+
+<h3>Two numbers decide the bill</h3>
+<p>An agent re-sends its whole conversation on every turn: the instructions, the files it read, the tool output, and everything said since. The new question is a few hundred tokens. The history behind it can be a hundred thousand. So the bill depends on how long the history is, and on what each re-send costs.</p>
+<p>Prompt caching keeps the second number down. When the start of a request matches one sent recently, the provider reads it from a cache. On Anthropic's API a cache read costs <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">a tenth of the normal input price</a>. Writing the cache costs a quarter more than normal input for a five-minute lifetime, and twice the price for an hour. A session that keeps its cache warm pays for its history once. One that lets it go cold pays in full again.</p>
+
+<h3>Keep the cache warm, or let the session go</h3>
+<p>The cache lives for a fixed time after its last use. Claude Code asks for <a href="https://code.claude.com/docs/en/prompt-caching">an hour</a> on a subscription within its plan's usage, and five minutes with an API key or a cloud provider unless <code>promptCacheTtl</code> is set to <code>1h</code>. Come back after it expires, and the next message re-processes the whole history at full price.</p>
+<ul>
+<li><strong>Do not switch models or fast mode inside a session.</strong> Each model has its own cache, so a switch reads the entire history with no cache hits. Choose model and effort at the start; change them between sessions.</li>
+<li><strong>Take on no more parallel work than you can answer within the cache's lifetime.</strong> Five agents waiting while you are in a meeting are five histories going cold.</li>
+<li><strong>An idle session is not always free.</strong> A scheduled <code>/loop</code>, check-ins on background commands and idle compaction can send the context while nobody types (<a href="https://code.claude.com/docs/en/costs">Claude Code: costs</a>). Turn them off in a session you walk away from.</li>
+</ul>
+
+<h3>Four habits that shorten the history</h3>
+<p><strong>A fresh session per step.</strong> Old context is paid for on every turn, even when it no longer matters: the plan's discussion rides along with every line of code, the test output with every review fix. Compacting a long session is itself a large request that reads the whole history. What the next step needs is a written handover: the approved plan, the criteria, the diff. That is a few thousand tokens instead of a hundred thousand. Inside a step, cut a dead end with <code>/rewind</code> rather than summarize it: the earlier prefix is still cached.</p>
+<p><strong>Scripts before tokens.</strong> Whatever is deterministic runs as code: checking out a branch, waiting for CI, parsing a test report. Done by an agent, each costs a turn and stays in the history for every turn after. Cut what the agent reads, too. A ten-thousand-line log holds a few failures; a hook or wrapper can pass on only those. Anthropic's example of filtering data in code took a task <a href="https://www.anthropic.com/engineering/code-execution-with-mcp">from 150,000 tokens to 2,000</a>.</p>
+<p><strong>Lean always-on context.</strong> What loads into every session is paid for in every session:</p>
+<ul>
+<li>Keep instruction files short (<a href="#instruction-files">chapter 6</a>).</li>
+<li>Write runbooks and checklists as skills. A skill costs its name and description in every session, and its full text only when used.</li>
+<li>Remove tool servers you never use. Their names and instructions ride along in every session; a command-line tool the agent already knows costs nothing until used.</li>
+</ul>
+<p><strong>Delegate the noisy parts, carefully.</strong> A subagent works in its own context and hands back only its conclusion, which keeps long searches and verbose test runs out of the main conversation. Many agents in parallel are another matter: Claude Code's docs put agent teams at <a href="https://code.claude.com/docs/en/costs">about seven times the tokens</a> of a standard session when teammates run in plan mode. Split only when the work truly splits (<a href="#multi-agent">chapter 3</a>).</p>
+
+<h3>A model per step, not per person</h3>
+<p>The strongest model belongs where judgement decides the outcome: planning, finding the real cause of a bug, reviewing a design. Summarizing a diff or writing release notes does not need it. Running tests, deploying and checking a gate need no model at all. A developer picks one model in the morning and keeps it all day. A process picks for each step, every time.</p>
+<p>Three more levers. Effort (<code>/effort</code>): thinking tokens are billed as output, at five times the input price, so a lower setting does a routine step for less. Fast mode: speed at <a href="https://platform.claude.com/docs/en/about-claude/pricing">twice the price</a>, for when someone is waiting. The Batch API: half price for work that can wait, such as reviews run headless overnight.</p>
+<p>Here is what that looks like on the small expense-list feature of <a href="#review">chapter 8</a>, at the prices Claude Code reports:</p>
+<table>
+<thead><tr><th>Step</th><th>Model</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Plan</td><td>Opus, high effort</td><td>$1.13</td></tr>
+<tr><td>Code, tests and demo</td><td>Opus</td><td>$4.91</td></tr>
+<tr><td>Pull request</td><td>Sonnet</td><td>$0.34</td></tr>
+<tr><td>Review: 7 rounds</td><td>Opus, medium effort</td><td>$3.95</td></tr>
+<tr><td>Review: 4 fix sessions</td><td>Opus</td><td>$6.74</td></tr>
+<tr><td>Closing status</td><td>Sonnet</td><td>$0.19</td></tr>
+<tr><td>The feature</td><td></td><td>$18.01</td></tr>
+</tbody>
+</table>
+<p>The total includes $0.75 for a demo recorded again after the review. Branches, dev servers, tests and deploys do not appear: scripts ran them, at zero tokens. The review was the biggest item, one more reason to know when to stop it.</p>
+<p>A gateway (<a href="#gateway">chapter 9</a>) adds the controls a team needs on top: a budget per team or project with an alert, so an agent stuck in a loop hits its limit instead of running all weekend, and routing that sends simple work to a cheaper model. Security routes still come first.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Every step of the cycle runs in a fresh session with the model that step needs, and only the approved plan and its criteria carry from planning into development. Noisy work goes to sub-agents. Gathering context, gates, tests, deploys, rollbacks and waits run as scripts with no model. A review round stays in the same session only while its context is small enough to be worth keeping.</p></aside>
+
+<h3>Measure cost per finished feature</h3>
+<p>Habits fade under deadlines. The ones that last are those the process does itself. So measure the cost of a finished feature from plan to production, not per developer, and watch how it moves (<a href="#ai-measures">chapter 12</a>). A falling cost per feature with stable quality shows the work paid off.</p>
+<p>For a reference point, Anthropic's docs put the average enterprise cost at <a href="https://code.claude.com/docs/en/costs">around $13 per developer per active day</a>, $150–250 a month, and under $30 a day for 90% of users. On a subscription, <code>/usage</code> shows which skills, subagents and tool servers the usage went to. A gateway's per-key logs give the same by team and project.</p>
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The cost of each step, each review pass and the whole feature is recorded as it runs, and shown on the metrics page (<a href="#ai-measures">chapter 12</a>) and in the review report.</p></aside>
+<p class="read-more">Read more: <a href="cutting-agent-token-costs.html">Cutting coding-agent token costs: six habits that compound</a>, <a href="llm-gateway.html">LLM gateway and on-premise models: a closed circuit for AI agents</a></p>
+
+<h2 id="regulated-industries">11. Regulated industries and audit</h2>
+<p>If your code falls under a safety or security standard, the first question is whether an agent may write it at all. The standards were written before agents wrote code, but they already answer it. A tool you cannot trust is allowed when nothing it gets wrong can pass unnoticed, and when you can prove that.</p>
+
+<h3 id="what-iso-26262-asks">What a standard asks of a tool</h3>
+<p>Functional safety has the most precise rules for tools, so it is the best place to start. <a href="https://www.iso.org/standard/68390.html">ISO 26262-8</a>, clause 11, does not ask whether a tool is good. It asks two things:</p>
+<ul>
+  <li><strong>Tool impact (TI).</strong> Can a fault in the tool put an error into the product, or hide one? No is TI1, yes is TI2.</li>
+  <li><strong>Tool error detection (TD).</strong> How sure are you that such an error is caught before release? High confidence is TD1, medium TD2, anything less TD3.</li>
+</ul>
+<p>Together they give the tool confidence level (TCL):</p>
+<table>
+  <thead><tr><th></th><th>TD1: high</th><th>TD2: medium</th><th>TD3: low or unknown</th></tr></thead>
+  <tbody>
+    <tr><td>TI1: cannot introduce or hide an error</td><td>TCL1</td><td>TCL1</td><td>TCL1</td></tr>
+    <tr><td>TI2: can</td><td>TCL1</td><td>TCL2</td><td>TCL3</td></tr>
+  </tbody>
+</table>
+<p>A TCL1 tool needs no qualification. TCL2 and TCL3 do, by one of four methods: confidence from use, evaluation of the tool's development process, validation of the tool, or development to a safety standard. <a href="https://webstore.iec.ch/en/publication/5517">IEC 61508-3</a>, clause 7.4.4, sorts tools the same way: a T3 tool's output can become executable code, and it needs evidence that it is fit or that its errors are caught.</p>
+<p>An agent writes code. So it is TI2 in ISO 26262 and T3 in IEC 61508. That part is not in doubt. The question is the other axis.</p>
+
+<h3 id="qualifying-an-agent">Two ways to an answer: qualify the agent, or check everything it does</h3>
+<p><strong>Qualifying the agent</strong> works only partly. The four methods were written for tools that stay the same, and a model changes every few weeks. A team that buys a model cannot show how it was built and trained. What remains is validation, which for an agent means evals on the team's own work, not a public benchmark score:</p>
+<ul>
+  <li><strong>An eval set from your own history</strong>: past changes with known good outcomes, checked by the same tests and rules.</li>
+  <li><strong>Known traps</strong>: an unchecked return value, an overflow, a secret in code, a test weakened to pass.</li>
+  <li><strong>Repeated runs</strong>, because the output varies and the spread matters as much as the average.</li>
+  <li><strong>A pinned version</strong> of model, instructions and tools. A new version is a new tool, and the evals run again.</li>
+  <li><strong>Monitoring in use</strong>: how often its changes are reworked, rolled back or rejected in review.</li>
+</ul>
+<p>Banks have done this for years under model risk management rules such as the US Federal Reserve's SR 11-7, and pharma under GAMP 5. Evals give real evidence, but they cannot cover the request nobody foresaw, and an agent meets those every day. So evals support the argument; they do not carry it.</p>
+
+<p><strong>Checking everything it does</strong> carries it. Look at the table again: a TI2 tool whose errors are caught with high confidence is TCL1. The standard does not care where that confidence comes from. It can come from the checks every change passes after the tool is done. Code generators are already handled this way.</p>
+
+<aside class="note"><p>If we cannot standardize the AI, we can standardize the process and the checks.</p></aside>
+
+<p>Two things follow:</p>
+<ul>
+  <li><strong>The level belongs to the workflow, not the tool.</strong> The same agent is TCL3 when its output goes in on trust, and TCL1 when every change is reviewed, analysed and tested.</li>
+  <li><strong>The checks must not depend on the agent.</strong> A test the agent wrote and then made pass, a review by the conversation that wrote the code, or an instruction to "check your work" is the tool checking itself. The vinext case (<a href="#vinext">chapter 7</a>) shows what that is worth.</li>
+</ul>
+<p>This is why the third way of working from <a href="#zoo">chapter 1</a> matters here. Vibe coding and a process in instructions rest on trust in a person or a model. Only a process the tooling enforces rests on controls, which is what every standard asks for: the requirement approved by a person before code is allowed, merge and deploy refused to the agent, a review with a clean context, tests run by scripts whose result the gate reads, production keys out of the agent's reach, and a record of what the agent did.</p>
+
+<h3 id="audit-evidence">The evidence an auditor wants</h3>
+<p>Whatever the sector, a team should be able to show this for any change an agent made:</p>
+<ol>
+  <li><strong>A classification</strong> of each workflow: what the agent can affect, which checks catch its errors, the resulting level and why.</li>
+  <li><strong>The requirement</strong>, written and approved before the code.</li>
+  <li><strong>The tool's configuration</strong>: which model and version, with which instructions.</li>
+  <li><strong>What the agent did</strong>: commands run and files changed, kept as they happened.</li>
+  <li><strong>Independent review</strong> by someone or something that did not write the code.</li>
+  <li><strong>Analysis and tests</strong> on the code as merged, with results and coverage.</li>
+  <li><strong>Approval and separation of duties</strong>: who approved merge and release, and proof the agent could not do it alone.</li>
+  <li><strong>Records that cannot change quietly.</strong></li>
+</ol>
+<p>Points 3, 4 and 8 are new: the tool itself is now part of what must be traced. Pharma made the record a rule long ago. <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11">21 CFR Part 11</a>, section 11.10(e), asks for "secure, computer-generated, time-stamped audit trails", and data integrity is judged by ALCOA+: attributable, legible, contemporaneous, original, accurate, complete, consistent, enduring and available. A transcript nobody keeps fails that.</p>
+<p>Point 7 is where agent tools are weakest. <a href="https://arxiv.org/abs/2608.15678">A 2026 study</a> read the documentation of four agentic coding tools against eighteen policy documents from seven providers. The terms make the user responsible for checking what the agent produced. Nothing the tools record shows that the check took place. Source control tells you who committed. An auditor wants to know who decided.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>Every feature keeps an audit trail chained by hash: each step and gate, each refusal, each answer to the process's questions with who gave it, and each agent session with its model, the SHA-256 hash of its prompt and the hash of its transcript. A line changed, removed or added later breaks the chain. The last hash is published on the issue, so lines cut from the end are caught too, and <code>sclaude audit</code> checks both.</p><p>The feature's GitHub issue is the traceability matrix, written by the process as the work happens: the request, the acceptance criteria a person approved before any code, every session and review round, the recorded demo the person accepted, the test results at each stage, where it was deployed, and the head of the audit trail.</p></aside>
+
+<h3 id="sectors">Sector by sector</h3>
+<p>None of these standards names AI coding agents, and that leaves no gap. Each already has rules for development tools, review and records, and an agent is a tool.</p>
+<table>
+  <thead><tr><th>Sector</th><th>What governs the code</th></tr></thead>
+  <tbody>
+    <tr><td>Automotive</td><td>ISO 26262, ISO/SAE 21434, Automotive SPICE, ISO/PAS 8800</td></tr>
+    <tr><td>Industrial control, energy</td><td>IEC 61508, IEC 61511, IEC 62443</td></tr>
+    <tr><td>Rail</td><td>EN 50716 (replaced EN 50128)</td></tr>
+    <tr><td>Machinery</td><td>ISO 13849, IEC 62061</td></tr>
+    <tr><td>Nuclear</td><td>IEC 60880</td></tr>
+    <tr><td>Pharma, life sciences</td><td>GxP, GAMP 5, 21 CFR Part 11, EU GMP Annex 11</td></tr>
+    <tr><td>Medical devices</td><td>IEC 62304, FDA and EU MDR expectations</td></tr>
+    <tr><td>Aviation, space</td><td>DO-178C, with DO-330 for tools</td></tr>
+    <tr><td>Banks, payments, insurance</td><td><a href="https://www.iso.org/standard/27001">ISO/IEC 27001</a>, PCI DSS, SOC 2, SOX, the EU's Digital Operational Resilience Act</td></tr>
+    <tr><td>Public sector</td><td>ISO/IEC 27001, NIST SP 800-218, NIS2</td></tr>
+  </tbody>
+</table>
+<p>PCI DSS v4 asks that custom code is reviewed by someone other than its author. SOC 2 and SOX ask that the person who writes a change is not the one who ships it. None forbids AI-written code. What passes is a process where the agent writes, something independent checks, a person approves, and the record shows all three.</p>
+
+<h3 id="coming-standards">What is coming</h3>
+<p>Four documents are worth knowing. <a href="https://www.iso.org/standard/81283.html">ISO/IEC TR 5469:2024</a>, on functional safety and AI, is informative only. <a href="https://www.iso.org/standard/83303.html">ISO/PAS 8800:2024</a>, on AI in road vehicles, points back to ISO 26262-8 clause 11 for tools. <a href="https://www.iso.org/standard/89535.html">ISO/IEC TS 22440</a>, still a draft, will be the first to set requirements, including for AI used to design and verify safety functions. And a company that only uses AI tools can certify against <a href="https://www.iso.org/standard/81230.html">ISO/IEC 42001:2023</a>, the AI management system: an AI policy, defined roles, records of use, checks on the supplier. None is likely to let an agent be qualified on evals alone; all assess the process around the AI. The EU AI Act does not list coding assistants among high-risk uses.</p>
+
+<p class="read-more">Read more: <a href="iso-26262-ai-coding-agents.html">AI coding in regulated industries: ISO 26262, IEC 61508, ISO 27001 and an audit trail</a></p>
+
+<h2 id="metrics">12. Metrics: did it pay off</h2>
+<p>Sixteen experienced open-source developers expected AI to make them 24% faster. Measured on 246 real tasks in their own repositories, they were 19% slower with it. Afterwards they still believed they had been 20% faster.</p>
+
+<h3 id="feeling-misleads">How fast it feels is a poor guide</h3>
+<p>That is <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR's 2025 randomized study</a>. The tools were early-2025 ones, so the number should not be generalized: METR's <a href="https://metr.org/blog/2026-02-24-uplift-update/">February 2026 update</a> sees signs of a speed-up but calls its estimate unreliable. The lasting lesson is the gap between how it feels and what is measured. DORA's <a href="https://dora.dev/research/2024/dora-report/">2024 report</a> points the same way: AI adoption raised individual productivity but went with lower delivery throughput and stability.</p>
+<p>A month after agents arrive, every activity chart goes up and everyone feels faster. Neither says whether users get working changes sooner.</p>
+
+<h3 id="dora-keys">The DORA keys, rework included</h3>
+<p>DORA (DevOps Research and Assessment), now part of Google Cloud, found that speed and stability are not a trade-off: teams that deploy often also tend to fail less. So the metrics come as a set. There are five, in two groups (<a href="https://dora.dev/guides/dora-metrics-four-keys/">DORA's metrics guide</a>):</p>
+<table>
+  <thead><tr><th>Metric</th><th>Group</th><th>How to count it</th></tr></thead>
+  <tbody>
+    <tr><td>Change lead time</td><td>Throughput</td><td>From commit to the deployment that first shipped it. Median and 90th percentile; split into coding, waiting for review, review and waiting for release.</td></tr>
+    <tr><td>Deployment frequency</td><td>Throughput</td><td>Successful production deployments per week. A redeploy of the same commit does not count.</td></tr>
+    <tr><td>Failed deployment recovery time</td><td>Throughput</td><td>From the failure starting to production serving correctly again. Median.</td></tr>
+    <tr><td>Change fail rate</td><td>Instability</td><td>Share of deployments followed by a rollback or hotfix. Tag each in CI and link it to an incident.</td></tr>
+    <tr><td>Deployment rework rate</td><td>Instability</td><td>Share of deployments that were unplanned fixes for something already in production.</td></tr>
+  </tbody>
+</table>
+<p>Rework rate was added in 2024; "the four keys" in older material means the first four. It matters most once agents write most of the code. If deployment frequency climbs and rework climbs with it, the extra deployments are repairs, not value. Watch lead time by stage too: agents usually shrink coding time and grow the wait for review, and the total hides both.</p>
+<p>Beside DORA, a few process figures from the same git data say why the outcome moved: pull request size, time to first review, open pull requests per person, CI duration, and code churn, the share of new code rewritten or deleted within two or three weeks of merging.</p>
+
+<h3 id="ai-measures">Five measures specific to AI</h3>
+<ul>
+  <li><strong>Agent changes merged without manual edits.</strong> The most direct sign the agent has the context and rules it needs.</li>
+  <li><strong>Manual edits after the agent.</strong> Each one is a cause to find (<a href="#team-templates">chapter 13</a>).</li>
+  <li><strong>Defects and rollbacks from agent changes</strong>, compared with those from changes people wrote. Without this, a faster lead time can hide a quality drop.</li>
+  <li><strong>Review rounds and threads before acceptance.</strong> Rising rounds mean review has become the queue. How threads end matters too: fixed, closed without a fix, or still open.</li>
+  <li><strong>Cost per finished feature.</strong> Model spend divided by delivered work, plus the hours spent keeping the harness running (<a href="#cost">chapter 10</a>).</li>
+</ul>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>A metrics page per product is built from what the cycles left behind: the hosting's deployments, git, pull requests and one record per finished feature. Nobody fills in a field. It shows the five DORA keys, with a rollback found by the incident comment SClaude writes, beside the hotfix rate, code churn, review rounds and threads with their fate, escaped defects, regressions green first time, the share of commits Claude wrote, how often a person stepped in, and what each feature, deploy and pull request cost.</p></aside>
+
+<h3 id="baseline">A baseline before the pilot</h3>
+<p>DORA's performance clusters, from low to elite, give a rough sense of where you stand, but they change every year, and the <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">2025 report</a> replaced the ladder with seven team profiles. For a decision inside your company, compare a team with itself.</p>
+<ol>
+  <li><strong>Choose the teams.</strong> The pilot team and, if possible, a comparison team that keeps working as before.</li>
+  <li><strong>Take the baseline from history</strong> before announcing anything: two or three months of DORA and process figures from git and CI, and a short survey on waits, interruptions and how hard the code is to understand. The <a href="pilot-templates.html">git baseline script</a> gives most of it.</li>
+  <li><strong>Agree in writing</strong> that figures describe the team and the process, never individuals. Suspend targets that punish trying, such as a defect target.</li>
+  <li><strong>Review weekly</strong>: lead time by stage, rework, change size, manual edits after the agent. Fix the harness for each escaped defect (<a href="#fix-the-harness">chapter 3</a>).</li>
+  <li><strong>Compare after two to three months</strong>, once the first-month dip and the novelty have washed out. Account for season and task mix.</li>
+</ol>
+<p>Two frameworks complete the picture. <a href="https://queue.acm.org/detail.cfm?id=3454124">SPACE</a> makes sure you measure at least three dimensions, from system data and surveys together. <a href="https://queue.acm.org/detail.cfm?id=3595878">DevEx</a> asks where the friction moved.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The metrics start counting from SClaude's first feature, so the "before" comes from git history with the <a href="pilot-templates.html">baseline script</a>. For individuals there is a private mirror, not a leaderboard: the developer replays a feature on the process map with its minutes, inputs and cost, and a private retrospective names what could go better.</p></aside>
+
+<h3 id="what-not-to-measure">What not to measure</h3>
+<table>
+  <thead><tr><th>Figure</th><th>What it shows</th><th>Why it misleads</th></tr></thead>
+  <tbody>
+    <tr><td>Lines of code, share written by AI</td><td>Volume</td><td>More code is not more value; generated code inflates it for free.</td></tr>
+    <tr><td>Pull requests and commits</td><td>Activity</td><td>They can nearly double with no company-level gain (the Faros figures of <a href="#what-an-ai-sdlc-is">chapter 1</a>).</td></tr>
+    <tr><td>Suggestion acceptance rate</td><td>How often Tab was pressed</td><td>Accepted code may be rewritten a minute later, or cause a bug a month later.</td></tr>
+    <tr><td>Active users, licences in use</td><td>Adoption</td><td>Silent on outcomes.</td></tr>
+  </tbody>
+</table>
+<p>Keep these for steering the rollout, not for the report. Three more traps:</p>
+<ul>
+  <li><strong>Personal targets.</strong> People optimize the metric: changes get split, incidents get relabelled. Ranking people by AI usage backfires the same way.</li>
+  <li><strong>Averages.</strong> One change stuck for two months skews them. Use the median and the 85th or 90th percentile.</li>
+  <li><strong>Speed alone.</strong> Throughput without instability rewards shipping broken changes fast. Read both groups together.</li>
+</ul>
+
+<h3 id="roi">The one-page report to leadership</h3>
+<p>Set what it cost against what changed, both against the baseline. The cost is model spend and licences, plus the team's time building and maintaining the harness. Leadership has three questions; answer them in this order:</p>
+<ol>
+  <li><strong>Did changes reach users sooner?</strong> Lead time and deployment frequency.</li>
+  <li><strong>Did quality hold?</strong> Change fail rate and rework.</li>
+  <li><strong>What did it cost?</strong> Model spend, harness time and ongoing upkeep.</li>
+</ol>
+<p>Then add two short sections: the share of changes agents now make, and what changed in the work itself, such as where waiting moved. One page with these five parts answers more than a dashboard of activity charts.</p>
+
+<p class="read-more">Read more: <a href="dora-metrics.html">DORA metrics: measuring delivery speed and stability</a>, <a href="ai-impact-metrics.html">Measuring the effect of AI on development</a></p>
+
+<h2 id="team">13. Bringing it into a team</h2>
+
+<p>Licences for everyone change how fast people type, not how fast changes reach users. Left there, a team drifts into the zoo of <a href="#zoo">chapter 1</a>. This chapter is a plan for one team over about three months, and for what comes after.</p>
+
+<h3 id="team-goal">Set a goal, then check readiness</h3>
+
+<p>The goal decides what the pilot optimizes. Usage goals are easy to hit and say nothing about the result.</p>
+
+<table>
+<thead><tr><th>Goal that misleads</th><th>Goal that works</th></tr></thead>
+<tbody>
+<tr><td>Every developer uses AI daily.</td><td>The pilot team's lead time falls against its baseline.</td></tr>
+<tr><td>Agents write half of our code.</td><td>More agent changes are accepted without manual edits, and the change failure rate does not rise.</td></tr>
+<tr><td>We need fewer developers.</td><td>The same backlog is delivered in less time. Team-size questions wait for the numbers.</td></tr>
+</tbody>
+</table>
+
+<p>Then score the team, one point for each item true today. The list loosely follows the <a href="https://dora.dev/ai/capabilities-model/">DORA AI Capabilities Model</a>.</p>
+
+<ol>
+<li>People know the company's position on AI use.</li>
+<li>Security has agreed where code and data may go.</li>
+<li>A typical pull request is reviewed within a day.</li>
+<li>The tests run with one command, in minutes.</li>
+<li>CI builds, tests and lints every pull request.</li>
+<li>A bad release can be rolled back quickly.</li>
+<li>Requirements are written where an agent can read them.</li>
+<li>Two to three months of delivery figures can be pulled from git and CI.</li>
+<li>A candidate team deploys its own service, and its lead wants to take part.</li>
+<li>Defect-based targets will be suspended for the pilot team.</li>
+<li>One to three engineers have time to own the agent rules and checks.</li>
+</ol>
+
+<p><strong>9–11 points:</strong> start. <strong>5–8:</strong> start, but the first month goes on the missing basics. <strong>0–4:</strong> fix CI, tests and change size first. AI amplifies what is there, problems included.</p>
+
+<h3 id="team-pilot">The pilot team and its first work</h3>
+
+<p>Pick a team whose result will transfer: a service that deploys on its own, CI feedback in minutes, a typical backlog, a willing lead, and no emergency going on. A team on the hardest legacy system teaches you about legacy, not about agents. Good first tasks are clear and bounded: a new endpoint or screen modeled on an existing one, tests for a module that has few, a bug with a reliable reproduction. Leave contracts other teams depend on, data migrations and large refactors for the second month.</p>
+
+<h3 id="team-13-weeks">The 13 weeks</h3>
+
+<table>
+<thead><tr><th>Weeks</th><th>What happens</th><th>What comes out</th><th>Sign it is going wrong</th></tr></thead>
+<tbody>
+<tr><td>Before</td><td>The sponsor decides and tells the team.</td><td>Launch letter, AI-use policy.</td><td>People hear of the pilot from rumours.</td></tr>
+<tr><td>1–2: diagnosis</td><td>Map how work moves from issue to release. Agree data rules with security. Pick the first tasks.</td><td>The baseline, the task list.</td><td>No baseline by the end of week 2.</td></tr>
+<tr><td>3–4: first harness</td><td>Write short agent instructions, a spec template and CI checks, each with an owner.</td><td>Instruction files, spec template, checks.</td><td>Rules written "just in case", with no check behind them.</td></tr>
+<tr><td>5: launch</td><td>Two or three real tasks go from spec to release with the whole team. From then on this is how the team works.</td><td>The first features released the new way.</td><td>A week later tasks are still done the old way.</td></tr>
+<tr><td>6–12: run and adjust</td><td>A weekly review of manual edits to agent code. Each edit becomes a rule, a check or a spec change.</td><td>Mid-point figures at week 6; a growing set of rules and checks.</td><td>By weeks 8–9 manual edits are not falling.</td></tr>
+<tr><td>13: review</td><td>Compare with the baseline. Decide about the next team.</td><td>Final figures and the decision.</td><td>The comparison uses other metrics than the baseline.</td></tr>
+</tbody>
+</table>
+
+<p>Who does what:</p>
+<ul>
+<li>A <strong>sponsor</strong> (CTO or head of engineering) owns the goal, the suspended targets and the week-13 decision.</li>
+<li>The <strong>team lead</strong> picks tasks and runs the weekly edit review.</li>
+<li>One to three <strong>harness owners</strong> keep the rules, the knowledge agents read and the checks, and later launch the next teams (<a href="#who-owns-the-harness">chapter 3</a>).</li>
+<li>A <strong>spec author</strong> writes testable criteria, <strong>security</strong> says where data may go, and an <strong>architect</strong> reviews changes that cross team boundaries.</li>
+</ul>
+<p>Harness work done "in spare time" does not get done: put it in the sprint. Train the pilot team on its own tasks; training before a process exists teaches tools, not a way of working.</p>
+
+<h3 id="team-templates">The pilot's templates</h3>
+
+<p>A pilot without a "before" cannot show an "after"; how to take it is in <a href="#baseline">chapter 12</a>. The <a href="pilot-templates.html">pilot templates</a> give each stage a starting point:</p>
+
+<ul>
+<li><strong>Launch letter</strong> and one-page <strong>AI-use policy</strong>: allowed tools, data that never goes to an external model, who owns agent code, how metrics are used.</li>
+<li><strong>Git baseline script</strong>, <code>git-baseline.py</code>, read-only: release frequency, lead time, change size and revert share, before and after a start date.</li>
+<li><strong>Baseline table</strong> with Start, Week 6 and Final columns. Start is filled once and never changed.</li>
+<li><strong>Task spec</strong>: a ticket an agent can work from without guessing, with Boundaries and Out of scope sections.</li>
+<li><strong>Manual-edit review log</strong>: thirty minutes a week; every human edit to agent code gets a cause and a harness change.</li>
+</ul>
+
+<p>The edit log is the pilot's engine. Its causes are few: a missing rule, missing knowledge of the system, a missing CI check, a missing requirement. A cause that repeats usually means the rule is too general, lost in a long instructions file, or should be an automated check.</p>
+<p>One limit of the baseline: git cannot see deploy time, the real failure rate or recovery time. Those need incident records. Leave those rows empty and say so. An honest gap beats a guessed number.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The weekly edit review is built in: the private retrospective and the friction review (<a href="#fix-the-harness">chapter 3</a>) find the causes and propose the changes.</p></aside>
+
+<h3 id="team-no-program">Most of the change is not about AI</h3>
+
+<p>One company's turnaround came from three plain changes, with no transformation program:</p>
+
+<table>
+<thead><tr><th></th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>Communication</td><td>When something went wrong, a large meeting with as many people as possible.</td><td>Far fewer meetings; only the people responsible in the room.</td></tr>
+<tr><td>Estimates</td><td>Timelines set by the most influential person in the room. The bolder the promise, the better it sounded.</td><td>One owner answers for timelines and budget. Dependencies are explicit.</td></tr>
+<tr><td>Process</td><td>Fewer than half of features went through the life cycle. The rest ran on informal conversations.</td><td>One simple workflow, CI/CD, and a clear AI policy that invites experiments. AI was dropped where it cost a lot and the return was unclear.</td></tr>
+</tbody>
+</table>
+
+<p>The result was more frequent releases, a lower cost per release and a more confident team. None of it was revolutionary. The hard part is keeping the direction under daily pressure.</p>
+
+<p>Two more lessons from real teams:</p>
+<ul>
+<li><strong>Replay, do not rank.</strong> After each feature, replay how it went: minutes, cost, manual interventions, friction. Nobody is compared with anyone else, so a senior who no longer knows every detail of the work has no reason to push back.</li>
+<li><strong>When business teams build with AI, support them, in small steps.</strong> A pre-sales team vibe-codes a prototype for a client, and someone has to bring it into the real product. We watched it go wrong: the change was too big, and edge cases and conflicts with the architecture kept appearing round after round. Bring such work in small steps, each checked against the product as it is.</li>
+</ul>
+
+<h3 id="team-product-owners">What changes for product owners</h3>
+
+<p>Code stops being the slow part. A feature that took a sprint is built in hours, and a team ships more features than its owner used to review. What is scarce is a clear idea of what a feature is for, and acceptance quick enough to keep up. The role gathers at three points:</p>
+
+<ol>
+<li><strong>Set the vision</strong> in a few sentences: who it is for, what they should be able to do, how you will know it works. The agent writes the plan and criteria and shows them before any code; you correct them (<a href="#specs-and-context">chapter 5</a>).</li>
+<li><strong>Accept from a recorded demo</strong>, a video per scenario, not from a pull request description (<a href="#from-issue-to-production">chapter 2</a>).</li>
+<li><strong>Tick the criteria in the issue</strong>, so what was asked and what was checked sit in one place.</li>
+</ol>
+
+<p>Responsibility stays with the owner; their time moves from writing descriptions and asking for status to judging whether the feature and the plan are right. With the product's rules written down for agents, an owner can also build a proof of concept on the real code in an afternoon. It passes the same review and tests, so developers continue it instead of rewriting it.</p>
+
+<p>Three things not to skip. Read the plan: ten minutes there replace a day of remarks on the demo. Watch the demo, not only the summary. And keep the rules on for a proof of concept: the demo that wins a deal becomes the feature.</p>
+
+<aside class="in-sclaude"><h4>In SClaude</h4><p>The agent records the demo from the acceptance criteria, signed in as each scenario's user, and posts it to the issue and the feature's chat on the owner's phone, who answers Accept or Remarks. A 📍 button turns a paused frame into a link with the second and the point, which the agent reads before changing code. The issue keeps its own summary of steps, times and review cost, and the board moves when a step closes.</p></aside>
+
+<h3 id="team-failures">Common failure modes</h3>
+
+<table>
+<thead><tr><th>Symptom</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Licences bought, few people use agent mode.</td><td>Teach on the team's own tasks, not toy examples.</td></tr>
+<tr><td>Huge pull requests.</td><td>A size limit and explicit boundaries in the spec.</td></tr>
+<tr><td>The team fears layoffs.</td><td>State the goal plainly; keep team-size decisions separate.</td></tr>
+<tr><td>Full autonomy expected within a quarter.</td><td>A stable process with people at checkpoints; more autonomy step by step.</td></tr>
+</tbody>
+</table>
+
+<p>After the pilot, move the shared rules and checks into a common repository. Change them like code: proposed, reviewed, merged. The harness owners launch the next teams, one or two at a time, with the same baseline.</p>
+
+<h3 id="team-tomorrow">Where to start tomorrow</h3>
+
+<ol>
+<li>Score your team on the readiness list.</li>
+<li>Write a goal that measures an outcome, not usage.</li>
+<li>Run <code>git-baseline.py</code> on the candidate repository and keep the Start column.</li>
+<li>Draft the AI-use policy from the template and send its data section to security.</li>
+<li>Name the harness owners and put their time in the next sprint.</li>
+<li>Pick two or three bounded tasks with clear criteria.</li>
+<li>Put every homemade AI tool into the company's git, as it is.</li>
+</ol>
+
+<p>A product can be copied and a team can be hired away. What remains as a company's capital is the way it works. That is what these thirteen chapters build.</p>
+
+<p class="read-more">Read more: <a href="adoption-plan.html">Bringing AI agents into development: a 13-week plan</a>, <a href="pilot-templates.html">Pilot templates</a>, <a href="transformation-without-a-program.html">A transformation without a transformation program</a>, <a href="ai-for-product-owners.html">What changes for an owner when agents write the code</a>, <a href="sclaude-is-public.html">SClaude is public: why it exists and what makes it different</a></p>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>How is an AI SDLC different from giving everyone Copilot or Cursor?</summary><p>An assistant speeds up the person who uses it. The review, testing and release around them stay as they were, and that is where the gain gets stuck. An AI SDLC changes those steps: specifications with testable criteria, quality gates that close on evidence, boundaries enforced in code and a feedback loop, shared by the whole team.</p></details>
+<details class="faq"><summary>How long does it take to get there?</summary><p>A pilot on one team runs about three months: two weeks to take a baseline, two weeks to build a first harness, then two months of real work with weekly adjustments. Later teams go faster because they start from what the first one built.</p></details>
+<details class="faq"><summary>Do agents decide what goes to production?</summary><p>They should not, at least not at first. Agents plan, write, test and review. People approve the plan, accept the behaviour and make the merge and release calls, and the environment refuses those actions to an agent. Autonomy can grow step by step where the numbers show it is safe.</p></details>
+<details class="faq"><summary>Which metrics show whether it worked?</summary><p>DORA's five delivery metrics against a baseline taken before the change, with rework among them, and AI-specific figures such as the share of agent changes accepted without manual edits and the cost per finished feature. Pull request and line counts do not show it.</p></details>
+<details class="faq"><summary>Why didn't AI speed up our releases?</summary><p>Because writing code was rarely the slowest part. When code arrives faster, the queue moves to review, testing and release, which stay as they were. DORA's <a href="https://dora.dev/research/2024/dora-report/">2024 report</a> found AI adoption going together with lower delivery throughput and stability. Releases speed up when the whole path changes: specs with acceptance criteria, checks, review that keeps up, and the release itself.</p></details>
+<details class="faq"><summary>How can AI help in software delivery, not only in coding?</summary><p>At every step a change takes: turning a request into a spec with acceptance criteria, writing tests from the spec, reviewing the change, checking a preview, releasing and measuring the result. The gain comes from joining those steps into one process with gates between them, not from any single tool.</p></details>

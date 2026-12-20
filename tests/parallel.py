@@ -213,6 +213,7 @@ pane_available() { return 1; }
 calls=0
 claude() {
   calls=$((calls + 1))
+  [[ "$1" == --settings && "$2" == *UserPromptSubmit* ]] && shift 2  # the key stop, with_key_stop
   printf '%%s\\n' "$*" >> "%s/calls"
   [[ $calls -eq 1 ]] && echo u > "$TMPDIR/sclaude-limit-%s"
   return 0

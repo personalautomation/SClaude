@@ -613,10 +613,20 @@ review = render("review", dict(DONE, SCLAUDE_V_POLISH="1", SCLAUDE_V_POLISH_BASE
                                SCLAUDE_V_POLISH_SINCE="1"))
 check("polish-round-from-step-2", ("git diff abc1234...HEAD" in review, "since step 2's own `/simplify`" in review),
       (True, True))
+# [g] on: a question about what the plan keeps as it is waits for nobody
+# (<if:away>, set from review_go_on).
+check("away-told", ("[g] is on as this session opens" in render("review", dict(DONE, SCLAUDE_V_AWAY="1")),
+                    "[g] is on as this session opens" in render("review", DONE)), (True, False))
+with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
+    _run_sh = fh.read()
+check("away-each-round", ("[g] is on: I am away this round" in _run_sh, "[g] is off this round" in _run_sh,
+                          "for while I am away" in _run_sh,
+                          "while I am away, ask me nothing at all" in render("review", DONE)), (True, True, True, True))
 # The polish round is read from the feature's state, so a round after it
 # is an ordinary one again (review_polish_taken).
 with open(os.path.join(LIB, "cycle", "prompt.sh")) as fh:
     _prompt_sh = fh.read()
+check("away-key-from-go-on", 'review_go_on "$wt" && SCLAUDE_V_AWAY=1' in _prompt_sh, True)
 check("polish-key-from-state", 'review_polish_is_due "$wt" && SCLAUDE_V_POLISH=1' in _prompt_sh, True)
 check("polish-base-from-state", ('SCLAUDE_V_POLISH_BASE="$(review_polish_base "$wt")"' in _prompt_sh,
                                  '|| SCLAUDE_V_POLISH_BASE="origin/$SCLAUDE_V_BASE"' in _prompt_sh,

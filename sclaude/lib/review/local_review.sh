@@ -273,7 +273,7 @@ local_review_cli_warning() {
 }
 
 local_review_run() {
-  local wt="$1" pr="$2" head last base scope count answer repo talked
+  local wt="$1" pr="$2" head last base scope count answer repo
   local journal; journal="$(review_journal "$wt")"
   local rlog; rlog="$(local_review_file "$wt" .log)"
   # A round says its warnings afresh, whatever a cut before it said.
@@ -416,7 +416,6 @@ local_review_run() {
   trap "$between" INT TERM HUP
   while :; do
     # The comments of this pass alone: a count read by `open` has none.
-    talked=0
     if ! earlier="$(python3 "$LIB/review/local_review.py" prompt "$wt" "$pr" "$repo" "$journal" 2>>"$rlog")"; then
       warn "  GitHub did not say which findings are open: the local review did not run pass $pass." >&2
       # The refused pass's second try could not start: it stays refused, the
@@ -434,7 +433,7 @@ local_review_run() {
     # open"; the rest of what it says (declined, fixed) is no work here.
     if [[ -n "$verify" && "$earlier" != *"still open"* ]]; then
       printf 'FINDINGS: 0\n' > "$answer"
-      read -r count new more talked < <(python3 "$LIB/review/local_review.py" record "$wt" "$pr" "$repo" "$answer" \
+      read -r count new more < <(python3 "$LIB/review/local_review.py" record "$wt" "$pr" "$repo" "$answer" \
                                    "$base" "$head" 0 "$journal" 0 verify 2>>"$rlog") \
         || count="$(python3 "$LIB/review/local_review.py" open "$wt" "$pr" "$repo" "$journal" 2>/dev/null)" || return 1
       break
@@ -502,7 +501,7 @@ local_review_run() {
     # On a line of its own, after whatever claude left unended.
     printf '\n' >> "$rlog"
     local lines_before; lines_before="$(wc -l < "$rlog" 2>/dev/null || echo 0)"
-    if ! read -r count new more talked < <(SCLAUDE_REVIEW_SESSION="$pass_session" \
+    if ! read -r count new more < <(SCLAUDE_REVIEW_SESSION="$pass_session" \
                                     python3 "$LIB/review/local_review.py" record "$wt" "$pr" "$repo" "$answer" \
                                       "$base" "$head" "$((SECONDS - began))" "$journal" "$cap" ${verify:+verify} \
                                       2>>"$rlog") || [[ -z "${count:-}" ]]; then
@@ -591,15 +590,7 @@ local_review_run() {
   done
   # What it leaves open is the report's to say, printed after it
   # (review_close_gate), nothing open included.
-  # The findings posted to the conversation said apart from the threads:
-  # "11 open" here, then "10 open" in the fix session's own line, read as one
-  # finding lost between them.
-  local open_said="$count open"
-  if [[ "$talked" =~ ^[1-9][0-9]*$ && "$count" -ge "$talked" ]]; then
-    open_said="$((count - talked)) open + $talked comment"
-    [[ "$talked" -gt 1 ]] && open_said+="s"
-  fi
-  ask_feed say "$(phase_line finished local-review "${LOCAL_REVIEW_TOLD[@]}") · $open_said"
+  ask_feed say "$(phase_line finished local-review "${LOCAL_REVIEW_TOLD[@]}") · $count open"
   history_add "$wt/.sclaude/local/feature/state.json" review.local end open="$count"
   echo "$count"
 }

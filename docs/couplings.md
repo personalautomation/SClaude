@@ -687,6 +687,14 @@ breaks the other silently — grep before you edit:
   `review_pane_keys` in `local_review.sh` prints the report by;
   `tests/local-review.py` runs it.
 
+- The first line of a finding that is a comment, `NOT_IN_DIFF`, `NO_THREAD`
+  and `COMMENT_FINDING` in `sclaude/lib/review/pr_context.py`: `post` in
+  `local_review.py` writes it, the prompt of
+  `sclaude/templates/claude-code-review.yml` has the review write it, and
+  `COMMENT_FINDINGS` there reads it back with the same rules for what settles
+  it as `comment_findings` in `pr_context.py`; `docs/setup.md` spells it out.
+  `tests/review-comments.py` reads the same comments through both.
+
 - `MINOR_MARK` in `sclaude/lib/review/pr_context.py` (`**Minor: nit**`,
   `**Minor: pre-existing**`; the HTML comment it was before is still read) opens a minor finding: `post` in
   `local_review.py` writes it from the severity the local review's heading

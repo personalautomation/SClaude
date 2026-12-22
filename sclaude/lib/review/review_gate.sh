@@ -800,9 +800,8 @@ review_close_pass() {
     # says the findings.
     [[ "$fresh_pass" -eq 1 ]] && REVIEW_REPORT_QUIET=1 review_report "$wt" "$slug"
     gate_reported=1
-    # Open by its own count, not by asking GitHub again: a finding in
-    # the conversation, or one still waiting to be posted, is no thread
-    # for the pull request to show.
+    # Open by its own count, not by asking GitHub again: a finding still
+    # waiting to be posted is not there for the pull request to show.
     word="open: the review on this machine leaves $count finding(s) open"
     return 3
   fi

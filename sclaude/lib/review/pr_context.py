@@ -405,7 +405,8 @@ def render_new(cwd, pr, repo, since):
         if stamp is None or not body or stamp <= mark:
             continue
         author = ((c.get("author") or {}).get("login")) or "?"
-        fresh.append(("**Discussion — %s:**" % author, body))
+        fresh.append((("**A finding outside the diff — a comment, not a thread:** %s" % (c.get("url") or ""))
+                      if COMMENT_FINDING.match(body) else "**Discussion — %s:**" % author, body))
 
     inline = gh_list("repos/%s/pulls/%s/comments" % (repo, pr), cwd) if repo else None
     for c in inline or []:
@@ -628,7 +629,7 @@ def brief(cwd, pr, repo, since="", handed=False, done=False):
 # past thirty comments the parse failed and the snapshot showed no inline
 # comments at all.
 THREADS_QUERY = """
-query($owner: String!, $name: String!, $number: Int!, $after: String) {
+query($owner: String!, $name: String!, $number: Int!, $after: String, $said: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100, after: $after) {
@@ -637,6 +638,10 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
           id isResolved isOutdated path line originalLine
           comments(first: 50) { nodes { author { login __typename } body createdAt url } }
         }
+      }
+      comments(first: 100, after: $said) {
+        pageInfo { hasNextPage endCursor }
+        nodes { author { login __typename } authorAssociation body createdAt url }
       }
     }
   }
@@ -688,6 +693,74 @@ MINOR_MARK = "**Minor:"
 MINOR_KINDS = ("nit", "pre-existing")
 MINOR_LINE = re.compile(r"^(?:\*\*Minor: (?P<shown>{0})\*\*|<!-- sclaude:minor (?P<hidden>{0}) -->)$"
                         .format("|".join(MINOR_KINDS)))
+
+
+# A finding with no line in the diff takes no thread: it is a comment of its
+# own in the pull request's conversation, opened by its place and title in
+# this shape — by local_review.py's post, and by the prompt of the project's
+# claude-code-review.yml (COMMENT_FINDINGS there reads it back the same way).
+# NO_THREAD is a dispatched run's, which has no tool for a thread at all.
+NOT_IN_DIFF = "(not in this pull request's diff)"
+NO_THREAD = "(posted without a thread)"
+FROM_LOCAL = "_From the review run on this machine, on %s._"
+COMMENT_FINDING = re.compile(
+    r"\A`([^`\n]+):(\d+)(?:-\d+)?` (?:%s|%s) — (?:\((%s)\) )?\*\*(.+?)\*\*[ \t]*"
+    % (re.escape(NOT_IN_DIFF), re.escape(NO_THREAD), "|".join(MINOR_KINDS)))
+# Whose word opens or settles such a finding: anybody may comment on a public
+# repository's pull request, while resolving a thread takes write access.
+TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
+
+
+def comment_findings(comments):
+    """The review's findings among the pull request's comments, each as a
+    review thread is given (THREADS_QUERY), `conv` set, so that every reader
+    of threads counts, shows and settles them alike.
+
+    A comment has no thread and no Resolve button: what settles it is a later
+    comment that carries its link and begins as a thread's last reply would —
+    RESOLVER_PREFIX (the review saw the fix) or DECLINE_PREFIX from a person.
+    Until one is there it is open, whether or not a later review finds it
+    again. The later comments with its link are its replies."""
+    out = []
+    for k, c in enumerate(comments):
+        body = (c.get("body") or "").strip()
+        m = COMMENT_FINDING.match(body)
+        author = c.get("author") or {}
+        if not m or not c.get("url"):
+            continue
+        local = body.splitlines()[-1].startswith(FROM_LOCAL.split("%s")[0])
+        if not (author.get("__typename") == "Bot" and author.get("login") == "claude"
+                or local and c.get("authorAssociation") in TRUSTED):
+            continue
+        text = "**%s**\n\n%s" % (m.group(4), body[m.end():].strip())
+        if local:
+            text, _, last = text.rpartition("\n")
+            text = "%s\n\n%s · %s" % (text.rstrip(), LOCAL_SIGNATURE, last.rsplit(" ", 1)[-1].rstrip("._"))
+        if m.group(3):
+            text = "%s\n\n%s" % (minor_mark(m.group(3)), text)
+        link = re.compile(re.escape(c["url"]) + r"(?!\d)")
+        replies, settled = [], False
+        for r in comments[k + 1:]:
+            said = r.get("body") or ""
+            if not link.search(said):
+                continue
+            by = r.get("author") or {}
+            bot = by.get("__typename") == "Bot"
+            decision = said.lstrip().startswith((RESOLVER_PREFIX, DECLINE_PREFIX))
+            if decision:
+                if not (by.get("login") == "github-actions" if bot else r.get("authorAssociation") in TRUSTED):
+                    continue
+                if bot and said.lstrip().startswith(DECLINE_PREFIX):
+                    continue
+                settled = True
+            # Without the link, which says whose reply it is and nothing more.
+            said = re.sub(r"[ \t]*(?:—[ \t]*)?" + link.pattern, "", said)
+            replies.append(dict(r, body=re.sub(r"\n{3,}", "\n\n", said).strip()))
+        first = dict(c, body=text)
+        out.append({"id": "", "conv": True, "isResolved": settled, "isOutdated": False,
+                    "path": m.group(1), "line": int(m.group(2)), "originalLine": int(m.group(2)),
+                    "comments": {"nodes": [first] + replies}})
+    return out
 
 
 def minor_mark(kind):
@@ -786,27 +859,36 @@ def headline(body):
 
 def review_threads(cwd, pr, repo):
     """Every review thread of the pull request as GitHub gives it
-    (THREADS_QUERY), all pages; None when it cannot be read."""
+    (THREADS_QUERY), all pages, and the review's findings that are comments,
+    in the same shape (comment_findings); None when it cannot be read."""
     if not repo or "/" not in repo:
         return None
     owner, name = repo.split("/", 1)
-    nodes, after = [], None
+    nodes, talk, after, said = [], [], None, None
     while True:
         args = ["api", "graphql", "-f", "query=%s" % THREADS_QUERY,
                 "-F", "owner=%s" % owner, "-F", "name=%s" % name,
                 "-F", "number=%s" % pr]
         if after:
             args += ["-f", "after=%s" % after]
+        if said:
+            args += ["-f", "said=%s" % said]
         data = gh_json(args, cwd=cwd)
         try:
-            page = data["data"]["repository"]["pullRequest"]["reviewThreads"]
+            pull = data["data"]["repository"]["pullRequest"]
+            page = pull["reviewThreads"]
         except (TypeError, KeyError):
             return None
+        # Two lists paged in one request: the one read to its end is asked
+        # for what comes after its last entry, which is nothing.
+        spoken = pull.get("comments") or {}
         nodes += page.get("nodes") or []
-        info = page.get("pageInfo") or {}
-        if not info.get("hasNextPage"):
-            return nodes
-        after = info.get("endCursor")
+        talk += spoken.get("nodes") or []
+        info, more = page.get("pageInfo") or {}, spoken.get("pageInfo") or {}
+        if not info.get("hasNextPage") and not more.get("hasNextPage"):
+            return nodes + comment_findings(talk)
+        after = info.get("endCursor") or after
+        said = more.get("endCursor") or said
 
 
 def fixed_findings(cwd, pr, repo):
@@ -862,6 +944,7 @@ def open_threads(cwd, pr, repo, nodes=None):
             "path": path,
             "line": line,
             "outdated": bool(t.get("isOutdated")),
+            "conv": bool(t.get("conv")),
             "created": first.get("createdAt") or "",
             "url": first.get("url") or "",
             "comments": comments,
@@ -907,7 +990,7 @@ def decisions(path):
     try:
         with open(path) as fh:
             for line in fh:
-                found = re.search(r"https://\S+#discussion_r\d+", line)
+                found = re.search(r"https://\S+#(?:discussion_r|issuecomment-)\d+", line)
                 if found:
                     out[found.group(0)] = line[found.end():].strip(" \t\n—-:")
     except OSError:
@@ -1063,11 +1146,17 @@ def thread_rest(t, proposed):
     return lines
 
 
+def placed_note(t):
+    """What to know of where an open finding stands, after its place."""
+    return (" (a comment, not a thread: outside the diff)" if t.get("conv")
+            else " (outdated position)" if t["outdated"] else "")
+
+
 def thread_text(t, proposed):
     """An open thread's whole text, for threads.md."""
     first = t["comments"][0]
     return (["%s — %s%s" % (speaker(first["author"], first["body"]), t.get("url") or "",
-                            " (outdated position)" if t["outdated"] else ""), "",
+                            placed_note(t)), "",
              first["body"], ""]
             + thread_rest(t, proposed))
 
@@ -1080,8 +1169,7 @@ def thread_layout(numbered, proposed, folder, what, spent=0):
     full, index, per = [], [], {}
     for k, t in numbered:
         first = t["comments"][0]
-        where = "`%s:%s`%s" % (t["path"], t["line"],
-                               " (outdated position)" if t["outdated"] else "")
+        where = "`%s:%s`%s" % (t["path"], t["line"], placed_note(t))
         full += ["**%s — %s:** %s" % (where, speaker(first["author"], first["body"]),
                                        t.get("url") or ""), "",
                  first["body"], ""]
@@ -1143,8 +1231,19 @@ def render(cwd, pr, repo):
         return ""
 
     rows = checks_table(view.get("statusCheckRollup") or [])
-    issue_comments = view.get("comments") or []
-    threads, resolved = open_threads(cwd, pr, repo)
+    nodes = review_threads(cwd, pr, repo)
+    threads, resolved = open_threads(cwd, pr, repo, nodes)
+    # A finding that is a comment is shown with the threads, and the word
+    # that settled it with it: neither is discussion.
+    findings = {t["comments"]["nodes"][0]["url"] for t in nodes or [] if t.get("conv")}
+
+    def of_a_finding(c):
+        body = (c.get("body") or "").lstrip()
+        return c.get("url") in findings or (
+            body.startswith((RESOLVER_PREFIX, DECLINE_PREFIX))
+            and any(re.search(re.escape(u) + r"(?!\d)", body) for u in findings))
+
+    issue_comments = [c for c in view.get("comments") or [] if not of_a_finding(c)]
     # The threads could not be read: no file is written over the last good
     # one with nothing in it.
     unread = threads is None
@@ -1611,7 +1710,9 @@ def review_state(cwd, pr, repo):
     def human(rows):
         return [r for r in (rows or []) if isinstance(r, dict)
                 and ((r.get("user") or {}).get("type") or "") != "Bot"
-                and not signed_locally(r.get("body"))]
+                and not signed_locally(r.get("body"))
+                # Counted with the threads, open or settled (review_threads).
+                and not COMMENT_FINDING.match((r.get("body") or "").strip())]
 
     base = "repos/%s" % repo
     comments = gh_list("%s/issues/%s/comments" % (base, pr), cwd)
@@ -2182,7 +2283,7 @@ def findings_explained(cwd, repo, head, open_urls, run=None):
     output = run.get("output") or {}
     title = output.get("title") or ""
     counted = re.match(r"(\d+) unresolved review finding", title)
-    links = set(re.findall(r"https://[^\s)\]]+#discussion_r\d+", output.get("summary") or ""))
+    links = set(re.findall(r"https://[^\s)\]]+#(?:discussion_r|issuecomment-)\d+", output.get("summary") or ""))
     if not counted or int(counted.group(1)) != len(links):
         return False
     return not (links & set(open_urls))

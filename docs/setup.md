@@ -122,8 +122,8 @@ that GitHub hides). On the check run:
 |---|---|
 | `conclusion` | `success`: nothing of the review is open on the whole pull request. `failure`: findings are open, or the review did not finish |
 | `external_id` | `reviewed` only on a head the review actually read; the next run reads from there. `not-reviewed` otherwise: green when the review skipped on purpose (step 4 then closes, saying the pull request was not reviewed), red when it did not finish |
-| title, findings open | "N unresolved review finding(s)…", with one link per finding in the summary, to its thread (`…#discussion_r<id>`). Once every listed finding is resolved, by the review or by hand, sclaude knows the red is stale and asks for no session |
-| title, findings not threaded | contains "posted as a comment, not as threads": findings no thread stands for. Always work for a session, and sclaude digs them out of the job log for it |
+| title, findings open | "N unresolved review finding(s)…", with one link per finding in the summary, to its thread (`…#discussion_r<id>`) or its comment (`…#issuecomment-<id>`). Once every listed finding is resolved, by the review or by hand, sclaude knows the red is stale and asks for no session |
+| title, findings not threaded | contains "posted as a comment, not as threads": findings that neither a thread nor a comment in the form below stands for. Always work for a session, and sclaude digs them out of the job log for it |
 | title, review not finished | contains "review did not finish": the review handed back before the code-review skill and every agent it started had finished. sclaude runs the review again on that head once by itself, then asks whether to go on with the head unreviewed. It opens no session, since there is nothing to fix. Findings posted as a comment win over it: a title carrying both reads as findings not threaded, so write that one when both hold |
 
 **Findings are review threads.** Each finding is an inline review comment
@@ -132,9 +132,19 @@ hands them to the review session, and reads replies that begin with two marks:
 "Resolved automatically: " (the review closed the thread as fixed) and
 "Left as it is" from anyone but a Bot (the author declined the finding). A
 review run on this machine may also reply "Still open: " on a thread it finds
-fixed only in part; that reply decides nothing. A
-finding the review could not post as a thread may go into one ordinary comment
-by the login `claude`.
+fixed only in part; that reply decides nothing. 
+
+**A finding outside the diff is a comment of its own.** GitHub takes a thread
+only on a line of the diff, so a finding about any other line goes into an
+ordinary comment by the login `claude`, one finding each, whose first line is
+"`<path>:<line>` (not in this pull request's diff) — **<title>**", with
+"(nit) " or "(pre-existing) " before the title of a minor one. A run that can
+open no thread at all writes "(posted without a thread)" instead. sclaude
+counts it with the open threads and hands it to the session. A comment has no
+Resolve button, so it stays open until a later comment carries its link and
+begins with one of the two marks above: "Resolved automatically: " from the
+workflow, or "Left as it is" from a person who belongs to the repository. A
+later review that does not mention it again closes nothing.
 
 **Minor findings are marked.** A nit, or a bug that was there before the
 change, is posted like any finding but opens with the line

@@ -138,7 +138,7 @@ in plain words:
   the branch only as context, not to report on;
 - later iterations: this session's commits since the last reviewed head —
   your fixes are where new bugs come from — **plus whatever the previous review
-  may have left unread** (see "A review that may have stopped early" below);
+  may have left unread or unsaid** (see "A review that may have stopped early" below);
 - **what was settled**, verbatim, so it does not raise it again: every policy in
   `policies.md` (stances included), and from the branch log every finding
   declined, with its reason, and every finding fixed. Tell it: a finding that
@@ -165,8 +165,9 @@ posted as a minor finding, marked so for whoever weighs it.
 then `RESOLVED: <id> — <how>` for each earlier open finding the code no longer
 has and `OPEN: <id> — <what is still missing>` for one fixed only in part (PR
 mode), then `COVERED: <the files of the scope it read in full>`, then
-`FINDINGS: <n>`, and last the line `REVIEW: complete` —
-written only once the `code-review` skill and every agent it started have
+`SKILL: <how many findings the code-review skill itself handed back>`, before
+anything the reviewer dropped or added, then `FINDINGS: <n>`, and last the
+line `REVIEW: complete` — written only once the `code-review` skill and every agent it started have
 finished. Tell it so: it answers once, at the end, never with an interim list.
 
 **Take the answer only when it is whole.** A reviewer can hand back before its
@@ -184,18 +185,26 @@ In PR mode `local_review.py record` refuses an answer without that line, as
 it does sclaude's own headless review.
 
 **A review that may have stopped early.** A whole answer can still be a partial
-review: the reviewer or its skill stops at a cap and never reads the rest. Treat
-the round as possibly truncated when it returned **10 or more findings** (the
-`code-review` default cap, also when the flag was passed — it may not have been
-honoured), when its `COVERED` line misses files of the scope, or when it has no
-`COVERED` line. Then:
+review: the skill stops at a cap and drops the rest without saying so, or the
+reviewer leaves files unread. Treat the round as possibly truncated when:
 
-- the files of the scope it did not cover (all of the scope, without a `COVERED`
-  line) go into the next iteration's scope next to your fixes, named as such, so
-  the next reviewer reads them first;
+- **the skill handed back exactly 10** (its `SKILL` line; without that line, 10
+  findings or more in the answer): the `code-review` default cap, so
+  `--max-findings all` may not have been honoured. The findings it dropped can
+  be in any file, one it read in full too, so **the whole scope of this round**
+  goes into the next iteration's scope next to your fixes, and the next
+  reviewer is told what this one found, so that it brings the rest. More than
+  10 from the skill is a whole list: the flag was honoured, nothing is read
+  again for it;
+- **its `COVERED` line misses files of the scope, or there is none**: those
+  files (all of the scope, without the line) go into the next iteration's scope
+  next to your fixes, named as such, so the next reviewer reads them first.
+
+Either way:
+
 - the round is never the last one: step 6 does not stop on it, and no mark of a
   finished run is written on it;
-- say in the branch log and the report which files were carried over and why.
+- say in the branch log and the report what was carried over and why.
 
 When the user says a review stopped short, run the next reviewer on the unread
 part at once, without waiting for the iteration to end.
@@ -300,8 +309,9 @@ commit, policies added.
 
 ## 6. Go on, or stop
 
-- **Never stop on a possibly truncated round** (10+ findings, or files of the
-  scope left out of `COVERED`): run the next iteration with the unread files.
+- **Never stop on a possibly truncated round** (the skill handed back
+  exactly 10, or files of the scope left out of `COVERED`): run the next
+  iteration with what step 1 carries over.
 - **Stop by itself** when an iteration's review found nothing substantive (only
   nits, or nothing) and everything it found is handled — after one more step,
   once a run: **simplify**. Run the `simplify` skill (`/simplify`) over this

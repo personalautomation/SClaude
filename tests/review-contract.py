@@ -16,6 +16,8 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -72,6 +74,15 @@ for kind in pr_context.MINOR_KINDS:
     check("template-writes-minor-%s" % kind, line in template, True)
     check("doc-names-minor-%s" % kind, line in section, True)
     check("minor-%s-read" % kind, pr_context.minor_of(line + "\n\n**finding**"), kind)
+
+# The findings check lists a minor finding by what it says, not by its mark.
+firstline = re.search(r"def firstline: .*;", template)
+check("template-has-firstline", firstline is not None, True)
+if firstline and shutil.which("jq"):
+    for kind in pr_context.MINOR_KINDS:
+        said = subprocess.run(["jq", "-Rrs", firstline.group(0) + " firstline"], capture_output=True, text=True,
+                              input=pr_context.minor_mark(kind) + "\n\nUnused variable x\nmore").stdout.strip()
+        check("summary-skips-the-mark-%s" % kind, said, "Unused variable x")
 
 # Without these the skill stops at its own cap and leaves nits and
 # pre-existing bugs out of what it hands back: the marks above would never be

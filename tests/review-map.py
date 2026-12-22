@@ -578,15 +578,15 @@ def conversing():
     """A finding the review put in the conversation (local_review.py's post,
     its file not in the diff) is read back as a thread on its file and line,
     in the round that posted it; a later comment leaving it as it is and
-    naming its place declines it; anything else in the conversation is not
+    carrying its link declines it; anything else in the conversation is not
     a finding."""
     import review_map  # noqa: E402
-    from local_review import FROM_LOCAL, NOT_IN_DIFF  # noqa: E402
+    from pr_context import FROM_LOCAL, NOT_IN_DIFF  # noqa: E402
     body = ("`lib/a.py:12` " + NOT_IN_DIFF + " — (nit) **The guard is gone**\n\nbody\n\n" + FROM_LOCAL) % "abc1234"
     cs = [{"id": 1, "body": "a person's word", "created_at": "2026-01-01T10:00:00Z", "user": {"type": "User"}},
-          {"id": 2, "body": body, "html_url": "u2", "created_at": "2026-01-01T11:00:00Z", "user": {"type": "User"}},
-          {"id": 3, "body": body.replace("12", "30"), "html_url": "u3", "created_at": "2026-01-01T12:30:00Z", "user": {"type": "User"}},
-          {"id": 4, "body": "Left as it is: `lib/a.py:30` stays.", "created_at": "2026-01-01T13:00:00Z", "user": {"type": "User"}}]
+          {"id": 2, "body": body, "html_url": "u2", "author_association": "OWNER", "created_at": "2026-01-01T11:00:00Z", "user": {"type": "User"}},
+          {"id": 3, "body": body.replace("12", "30"), "html_url": "u3", "author_association": "OWNER", "created_at": "2026-01-01T12:30:00Z", "user": {"type": "User"}},
+          {"id": 4, "body": "Left as it is: it stays — u3", "author_association": "OWNER", "created_at": "2026-01-01T13:00:00Z", "user": {"type": "User"}}]
     rounds = [{"t": review_map.ts("2026-01-01T10:30:00Z")}, {"t": review_map.ts("2026-01-01T12:00:00Z")}]
     got = review_map.conversation_findings(rounds, cs)
     check_true("a finding in the conversation is a thread on its file and line, in its round, declined when left (%s)"

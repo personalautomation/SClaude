@@ -67,7 +67,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _path  # noqa: E402,F401 — every folder of sclaude/lib on the path
 from pr_context import fits, pr_file, pr_folder, write_pr_file  # noqa: E402
-from pr_context import (LOCAL_SIGNATURE, MINOR_KINDS, OUTSIDE_DIFF, RESOLVER_PREFIX,  # noqa: E402
+from pr_context import (FROM_LOCAL, LOCAL_SIGNATURE, MINOR_KINDS, NOT_IN_DIFF, OUTSIDE_DIFF, RESOLVER_PREFIX,  # noqa: E402
                         STILL_OPEN_PREFIX, QUOTA_LIMIT, decline_of, gh, headline, quota_reset,
                         minor_mark, review_threads, signed_locally, split_yours, still_open_said,
                         thread_line, yours)
@@ -85,11 +85,11 @@ HEADING = re.compile(r"^###\s+`?(.+?)`?:(\d+)(?:[-–]\d+)?`?\s+[—–-]\s+(.*)
 # head of the title; nit and pre-existing are posted minor (MINOR_MARK in
 # pr_context.py), open work all the same, weighed by the fix session.
 SEVERITY = re.compile(r"^\[\s*(important|nit|pre[-_ ]existing)\s*\]\s*", re.I)
-RESOLVED = re.compile(r"^\s*RESOLVED:\s*(r\d+)\s*(?:—|-|:)?\s*(.*)$")
+RESOLVED = re.compile(r"^\s*RESOLVED:\s*([rc]\d+)\s*(?:—|-|:)?\s*(.*)$")
 # An open thread the run finds fixed in part: what the fix left out, posted as
 # a reply on it (still_open). Without it the run could only resolve the
 # thread or say nothing, and a partial fix sat open for rounds, unexplained.
-STILL = re.compile(r"^\s*OPEN:\s*(r\d+)\s*(?:—|-|:)?\s*(.*)$")
+STILL = re.compile(r"^\s*OPEN:\s*([rc]\d+)\s*(?:—|-|:)?\s*(.*)$")
 COUNT = re.compile(r"^\s*FINDINGS:\s*(\d+)\s*$")
 # The files a reviewer read in full (sreview asks for it): ends the finding
 # above it, as FINDINGS does, and is no part of any.
@@ -146,7 +146,9 @@ def threads(cwd, pr, repo):
     """Every review thread: {id, rid, resolved, review, path, line, url,
     bodies}; None when GitHub cannot be read. `review` marks a thread a
     review opened — the workflow's bot or a local run, by its signature —
-    as against one a person opened, which no review may resolve."""
+    as against one a person opened, which no review may resolve. A finding
+    that is a comment (comment_findings in pr_context.py) is among them,
+    `conv` set, its rid a `c` and the comment's number."""
     nodes = review_threads(cwd, pr, repo)
     if nodes is None:
         return None
@@ -157,8 +159,9 @@ def threads(cwd, pr, repo):
             continue
         first = comments[0]
         url = first.get("url") or ""
-        rid = re.search(r"discussion_r(\d+)", url)
-        out.append({"id": t.get("id"), "rid": "r" + rid.group(1) if rid else "",
+        rid = re.search(r"#(?:discussion_(r)|issue(c)omment-)(\d+)", url)
+        out.append({"id": t.get("id"), "rid": (rid.group(1) or rid.group(2)) + rid.group(3) if rid else "",
+                    "conv": bool(t.get("conv")),
                     "resolved": bool(t.get("isResolved")),
                     "review": (((first.get("author") or {}).get("__typename")) == "Bot"
                                or signed_locally(first.get("body"))),
@@ -333,14 +336,6 @@ def parse(answer):
     return found, resolved, count, still
 
 
-# A finding GitHub takes on no line and no file (the file is not in the
-# diff) goes to the pull request's conversation in this shape; the review's
-# map reads it back by these (review_map.py's conversation_findings), so
-# that it is drawn, fixed and followed as a thread is.
-NOT_IN_DIFF = "(not in this pull request's diff)"
-FROM_LOCAL = "_From the review run on this machine, on %s._"
-
-
 def post(cwd, pr, repo, head, f):
     """One finding as a thread on its line, else on its file, else in the
     conversation: "thread", "conversation", or None when GitHub took none."""
@@ -370,9 +365,9 @@ def post(cwd, pr, repo, head, f):
     if not refused:
         return None
     # A file the pull request does not change takes no review comment at all.
-    # In the conversation it has no thread to resolve, so it is not signed as
-    # the review's own: there it is a comment to answer, what people said,
-    # and step 4 does not close past it.
+    # It is a comment of its own there, in the shape every reader of threads
+    # reads back (COMMENT_FINDING in pr_context.py), open until a comment
+    # with its link settles it: resolve below, or the person's decision.
     text = ("`%s:%d` " + NOT_IN_DIFF + " — %s**%s**\n\n%s\n\n" + FROM_LOCAL) \
         % (f["path"], f["line"], "(%s) " % minor if minor else "", f["title"], f["body"], head[:7])
     if gh(["pr", "comment", str(pr), "--body", text], cwd) is not None:
@@ -433,14 +428,20 @@ def signed(text, head):
 
 
 def reply(cwd, t, body):
-    """A reply on thread <t>; whether GitHub took it."""
+    """A reply on thread <t>; whether GitHub took it. A finding that is a
+    comment is answered by another, its link above the signature."""
+    if t.get("conv"):
+        said = body.replace("\n\n" + LOCAL_SIGNATURE, "\n\n%s\n\n%s" % (t["url"], LOCAL_SIGNATURE))
+        return gh(["pr", "comment", t["url"].split("#")[0], "--body", said], cwd) is not None
     return gh(["api", "graphql", "-f", "query=mutation($id:ID!,$b:String!){"
                "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$b})"
                "{comment{url}}}", "-F", "id=%s" % t["id"], "-f", "b=%s" % body], cwd) is not None
 
 
 def resolve(cwd, t, how, head):
-    reply(cwd, t, signed(RESOLVER_PREFIX + (how or "fixed in %s." % head[:7]), head))
+    said = reply(cwd, t, signed(RESOLVER_PREFIX + (how or "fixed in %s." % head[:7]), head))
+    if t.get("conv"):
+        return said
     return gh(["api", "graphql", "-f", "query=mutation($id:ID!){resolveReviewThread("
                "input:{threadId:$id}){thread{isResolved}}}", "-F", "id=%s" % t["id"]],
               cwd) is not None
@@ -522,10 +523,7 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
            # Posted in the conversation, with no thread to count them by: the
            # report counts them as found all the same (unthreaded). Left out,
            # a pass whose one finding was about a file outside the diff read
-           # "found 0". Counted in each pass that posts it, and open only
-           # for this pass's fix (the count printed below): such a comment has
-           # no way to be resolved or declined, so it is neither tracked
-           # across passes nor deduplicated.
+           # "found 0".
            "unthreaded": talked,
            "pr": str(pr),
            # Found exactly the cap: maybe stopped at the skill's own limit with
@@ -541,12 +539,13 @@ def record(cwd, pr, repo, answer_path, base, head, seconds, journal, cap="0", mo
     with open(journal, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     after = threads(cwd, pr, repo)
-    # Open: the threads, the findings still waiting to be posted, and the ones
-    # posted to the conversation now, which have no thread to count them.
+    # Open: the threads and the findings that are comments, and the ones
+    # still waiting to be posted. A comment posted now and not read back —
+    # GitHub answers late, or the poster is nobody it trusts — counts too.
     still = open_count(cwd, after if after is not None else before)
-    # Last, how many of the open are those conversation comments: the topic
-    # says them apart, the fix session's brief counting threads alone.
-    print("%d %d %d %d" % (still + waiting + len(lost) + talked, posted, 1 if row["more"] else 0, talked))
+    seen = sum(1 for t in after or before if t["conv"]) - sum(1 for t in before if t["conv"])
+    unseen = max(0, talked - seen)
+    print("%d %d %d" % (still + waiting + len(lost) + unseen, posted, 1 if row["more"] else 0))
     return 0
 
 

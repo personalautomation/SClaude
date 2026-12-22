@@ -632,10 +632,15 @@ root of all its branch changed (`tot`, Leonardo's rule), its first fifth
 out of the circle it leaves cut along and darkened by its branch's findings'
 `severity` (review_map.py's `severities`: a mark's kind, else important in a
 round that marked any, else unmarked); the label's ✓ or ring counts its
-branch's ends resolved. Findings the local review put in the conversation
-(`conversation_findings`, by local_review.py's `NOT_IN_DIFF` and
-`FROM_LOCAL`) are threads with `conv`; the GitHub review's comments of
-findings (`loose`) are a row with no file. The view (`rvm`) and a note
+branch's ends resolved. A finding outside the diff, which GitHub takes no
+thread for, is a comment of its own in one shape (`COMMENT_FINDING` in
+`pr_context.py`), and every reader of threads gets it as one, with `conv`
+(`comment_findings`): open until a later comment with its link begins
+`Resolved automatically:` or `Left as it is`, written by the workflow or a
+person who belongs to the repository, since anybody may comment on a public
+pull request. The workflow reads the same (`COMMENT_FINDINGS`), so its check
+stays red when a later run does not mention the finding again. Any other
+comment of findings by the GitHub review (`loose`) is a row with no file. The view (`rvm`) and a note
 clicked open (`rvi`) are kept in the page's address (process_url.js). A thread's `cites` — the earlier threads its replies name, by
 review_report.py's `CITED` (`cites` in review_map.py) — are dotted arcs,
 repeats rather than parents. Read in review blocks, the columns are grouped by block (the cut's

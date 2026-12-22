@@ -25,10 +25,10 @@
 #     for good, however it was resolved later);
 #   * the findings the review put in the conversation, their file not in the
 #     diff (local_review.py's post, read back by conversation_findings):
-#     threads with `conv`, on their file and line, fixed when a fix answers
-#     them, declined when a later comment leaves them as they are; and the
-#     ones the review on GitHub put in an ordinary comment, not on a line
-#     (`loose`, loose_findings), with no file;
+#     threads with `conv`, on their file and line, fixed or declined once a
+#     later comment with their link says so; and what else the review on
+#     GitHub said of findings in a comment (`loose`, loose_findings), with
+#     no file;
 #   * the person: each AskUserQuestion answered in the tree's transcripts —
 #     how long it waited, whether the answer was the option marked
 #     "(Recommended)", and the thread its question linked to — and the
@@ -61,7 +61,7 @@ import cycle_steps  # noqa: E402
 import pr_context  # noqa: E402
 import review_log  # noqa: E402
 import review_report  # noqa: E402
-from local_review import FROM_LOCAL, JOURNAL, NOT_IN_DIFF  # noqa: E402
+from local_review import JOURNAL  # noqa: E402
 import process_config  # noqa: E402
 import review_blocks  # noqa: E402
 from review_blocks import FEATURE_BLOCKS  # noqa: E402
@@ -672,12 +672,6 @@ def threads_of(tree, nodes, rounds):
     return out
 
 
-# A finding the review put in the conversation, its file not in the diff
-# (local_review.py's post): its place and title, read back from its text.
-CONVERSATION = re.compile(r"^`([^`\n]+):(\d+)` " + re.escape(NOT_IN_DIFF) + r" — (?:\((" + "|".join(map(re.escape, pr_context.MINOR_KINDS)) + r")\) )?\*\*(.+?)\*\*")
-FROM_LOCAL_HEAD = FROM_LOCAL.split("%s")[0]
-
-
 def conversation_comments(tree, pr, repo):
     """The pull request's conversation: its issue comments, oldest first.
     SCLAUDE_REVIEW_MAP_COMMENTS names a JSON file of them instead (tests)."""
@@ -690,30 +684,26 @@ def conversation_comments(tree, pr, repo):
 
 
 def conversation_findings(rounds, comments):
-    """The review's findings posted in the conversation, as threads: on
-    their file and line, in the round that posted them, `conv` set. No
-    thread holds them, so none can be resolved or reopened: one is declined
-    when a later comment leaves it as it is (the decline is its end) and
-    names its place, links it or quotes its title, fixed when a fix of its round answers it (set once the fixes are
-    placed), else open."""
+    """The review's findings that are comments, not threads, on their file
+    and line, in the round that posted them, `conv` set: read, and settled,
+    as step 4 does (comment_findings in pr_context.py)."""
+    said = [{"url": c.get("html_url") or "", "body": c.get("body") or "", "createdAt": c.get("created_at") or "",
+             "authorAssociation": c.get("author_association"),
+             "author": {"login": re.sub(r"\[bot\]$", "", ((c.get("user") or {}).get("login")) or ""),
+                        "__typename": ((c.get("user") or {}).get("type")) or "User"}} for c in comments]
+    ids = {c.get("html_url"): c.get("id") for c in comments}
     out = []
-    for k, c in enumerate(comments):
-        body = (c.get("body") or "").strip()
-        m = CONVERSATION.match(body)
-        if not m or FROM_LOCAL_HEAD not in body:
-            continue
-        # A later comment is about it when it names its place (with or
-        # without the backticks), links it, or quotes its title.
-        named = re.compile(re.escape(m.group(1) + ":" + m.group(2)) + r"(?!\d)|" + re.escape(c.get("html_url") or "\0") + "|" + re.escape(m.group(4)))
-        later = [{"body": x.get("body") or "", "author": {"__typename": ((x.get("user") or {}).get("type")) or "User"}}
-                 for x in comments[k + 1:] if named.search(x.get("body") or "")]
-        left = bool(pr_context.decline_of(later))
-        at = c.get("created_at") or ""
-        out.append({"rid": "c%s" % c.get("id"), "url": c.get("html_url") or "", "t": ts(at),
-                    "path": m.group(1), "line": int(m.group(2)), "at": at, "r": round_at(rounds, ts(at)),
-                    "outcome": "declined" if left else "open", "by": "review", "resolvedBy": "",
-                    "resolved": False, "left": left, "title": m.group(4), "conv": True, "minor": m.group(3),
-                    "_replies": [x["body"] for x in later]})
+    for t in pr_context.comment_findings(said):
+        first, *later = t["comments"]["nodes"]
+        left = pr_context.decline_of(later) is not None
+        at = first["createdAt"]
+        out.append({"rid": "c%s" % ids.get(first["url"]), "url": first["url"], "t": ts(at),
+                    "path": t["path"], "line": t["line"], "at": at, "r": round_at(rounds, ts(at)),
+                    "outcome": "declined" if left else "fixed" if t["isResolved"] else "open",
+                    "by": "review", "resolvedBy": "",
+                    "resolved": t["isResolved"], "left": left, "title": headline(first["body"]), "conv": True,
+                    "minor": pr_context.minor_of(first["body"]),
+                    "_replies": [x["body"] for x in later if not pr_context.still_open_reply(x["body"])]})
     return out
 
 
@@ -728,6 +718,8 @@ def loose_findings(rounds, comments):
         if user.get("type") != "Bot" or not (user.get("login") or "").startswith("claude"):
             continue
         body = (c.get("body") or "").strip()
+        if pr_context.COMMENT_FINDING.match(body):
+            continue
         # Its comments of findings say so ("One more finding…", "Three
         # findings on lines…"); a summary or a progress note does not.
         if "finding" not in body.lower():
@@ -1503,16 +1495,6 @@ def build(tree):
         share = h.pop("_moved_share", 0)
         if (frm or (to and out)) and moved_over(h, share):
             h["outcome"], h["thread"], h["via"] = "moved", "", "move"
-    # A finding in the conversation has no thread to resolve: a fix that
-    # answers it is what says it was fixed.
-    answered = {h["thread"] for h in fixes if h["thread"]}
-    done = {t["rid"] for t in threads if t.get("conv") and t["outcome"] == "open" and t["rid"] in answered}
-    for t in threads:
-        if t["rid"] in done:
-            t["outcome"] = "fixed"
-    for h in fixes:
-        if h["thread"] in done:
-            h["outcome"] = "fixed"
     lineage(rounds, fixes, threads)
     cites(threads)
     severities(threads)

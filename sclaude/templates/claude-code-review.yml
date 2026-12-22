@@ -64,8 +64,8 @@ on:
   # behaviour, not a failure. Point it at an open one.
   #
   # And it posts no threads: a dispatched run has no inline-comment tool (see
-  # `/review` above), so its findings land in one ordinary comment and are
-  # counted as `unthreaded`. Prefer `/review`.
+  # `/review` above), so each finding lands in an ordinary comment of its own
+  # (COMMENT_FINDINGS). Prefer `/review`.
   workflow_dispatch:
     inputs:
       pr:
@@ -173,7 +173,7 @@ env:
     query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
       repository(owner: $owner, name: $name) {
         pullRequest(number: $number) {
-          headRefOid
+          headRefOid state
           reviewThreads(first: 100, after: $endCursor) {
             pageInfo { hasNextPage endCursor }
             nodes {
@@ -189,6 +189,7 @@ env:
   FINDINGS_PAGES: >-
     {data: {repository: {pullRequest: {
       headRefOid: .[0].data.repository.pullRequest.headRefOid,
+      state: .[0].data.repository.pullRequest.state,
       reviewThreads: {nodes: [.[].data.repository.pullRequest.reviewThreads.nodes[]]}
     }}}}
   FINDINGS_OPEN: >-
@@ -226,6 +227,39 @@ env:
              | last) as $decision
           | select($decision != null and ($decision.body | test("^\\s*Left as it is")))
           | .decline = $decision)
+  # The review's findings that are comments of the conversation. GitHub takes
+  # a thread only on a line of the diff, so a finding about any other line is
+  # a comment of its own, opened by its place and title in one fixed shape
+  # (step 2 of the prompt). A comment cannot be resolved: what settles it is a
+  # later comment that carries its link and begins "Resolved automatically:"
+  # (the mark "Resolve fixed findings" leaves) or "Left as it is" (a person
+  # with a place in the repository). Until then it is open and the check red,
+  # whether or not a later review finds it again: counted from the last run's
+  # report alone, one the next run did not repeat turned the check green with
+  # nothing fixed.
+  #
+  # **Coupled** with comment_findings in sclaude/lib/review/pr_context.py,
+  # which reads the same shape and the same answers. Reads every page of the
+  # pull request's comments; answers each finding with its `state` — open,
+  # fixed or declined.
+  COMMENT_FINDINGS: >-
+    [.[][]] as $all
+    | def trusted: .author_association as $a | ["OWNER", "MEMBER", "COLLABORATOR"] | index($a) != null;
+      [$all[]
+       | select(.user.type == "Bot" and .user.login == "claude[bot]")
+       | . as $c
+       | (.body | capture("\\A\\s*`(?<path>[^`\\n]+):(?<line>[0-9]+)(-[0-9]+)?` \\((not in this pull request's diff|posted without a thread)\\) — (\\((nit|pre-existing)\\) )?\\*\\*[^\\n]+?\\*\\*")) as $at
+       | ([$all[]
+           | select(.id > $c.id and (.body | test($c.html_url + "(?![0-9])")))
+           | select(((.body | test("\\A\\s*Resolved automatically:"))
+                     and (.user.login == "github-actions[bot]" or (.user.type != "Bot" and trusted)))
+                    or ((.body | test("\\A\\s*Left as it is")) and .user.type != "Bot" and trusted))]
+          | last) as $said
+       | {id: "comment-\($c.id)", url: $c.html_url, path: $at.path, line: ($at.line | tonumber), body: $c.body,
+          text: ($c.body | sub("\\A\\s*`[^`]+` \\([^)]*\\) — "; "")),
+          state: (if $said == null then "open" elif ($said.body | test("\\A\\s*Left as it is")) then "declined" else "fixed" end),
+          reason: $said.body,
+          replies: [$all[] | select(.id > $c.id and (.body | test($c.html_url + "(?![0-9])"))) | {author: .user.login, at: .created_at, body}]}]
 
 jobs:
   # Who may start a review, decided before anything spends a token. No model,
@@ -430,6 +464,9 @@ jobs:
     outputs:
       resolved: ${{ steps.claude-review.outputs.structured_output }}
       head_sha: ${{ steps.open-findings.outputs.head_sha }}
+      # How many findings stood in comments before this run, settled ones
+      # included: more after it are the ones it posted.
+      comment_findings: ${{ steps.open-findings.outputs.comment_findings }}
 
     steps:
       - name: Checkout repository
@@ -588,19 +625,28 @@ jobs:
             fi
           done
           echo "last reviewed commit: ${base:-none}, head: $head"
-          jq --arg head "$head" --arg base "$base" "{head_sha: \$head, base_sha: (if \$base == \"\" then null else \$base end), findings: ($FINDINGS_OPEN | map({
+          comments=$(gh api --paginate --slurp "repos/${{ github.repository }}/issues/$PR_NUMBER/comments?per_page=100" | jq -c "$COMMENT_FINDINGS")
+          if [ -z "$comments" ]; then
+            echo "::warning::Could not read the pull request's comments: findings posted there are not handed to the review."
+            comments='[]'
+          else
+            echo "comment_findings=$(jq length <<<"$comments")" >> "$GITHUB_OUTPUT"
+          fi
+          jq --arg head "$head" --arg base "$base" --argjson comments "$comments" "{head_sha: \$head, base_sha: (if \$base == \"\" then null else \$base end), findings: (($FINDINGS_OPEN | map({
                 thread_id: .id,
                 path,
                 line: (.line // .originalLine),
                 outdated: .isOutdated,
                 finding: .comments.nodes[0].body,
                 replies: [.comments.nodes[1:][] | {author: .author.login, at: .createdAt, body}]
-              })), declined: ($FINDINGS_DECLINED | map({
+              })) + (\$comments | map(select(.state == \"open\")
+                | {thread_id: .id, path, line, outdated: false, finding: .body, replies}))),
+              declined: (($FINDINGS_DECLINED | map({
                 path,
                 line: (.line // .originalLine),
                 finding: .comments.nodes[0].body,
                 reason: .decline.body
-              }))}" <<<"$data" > .claude-review/open-findings.json
+              })) + (\$comments | map(select(.state == \"declined\") | {path, line, finding: .body, reason})))}" <<<"$data" > .claude-review/open-findings.json
           echo "head_sha=$head" >> "$GITHUB_OUTPUT"
           echo "$(jq '.findings | length' .claude-review/open-findings.json) open findings from earlier runs"
           echo "$(jq '.declined | length' .claude-review/open-findings.json) findings the author declined"
@@ -733,8 +779,8 @@ jobs:
           # the pull request to answer, and each fixing session had to dig the
           # findings out of the run log. The main session has the inline-comment
           # tool itself on a pull-request event, so it posts the findings; on a
-          # dispatched run, which has no such tool, it puts them all in one
-          # ordinary comment instead.
+          # dispatched run, which has no such tool, it puts each in an ordinary
+          # comment instead.
           #
           # **The main session posts every finding.** Since Claude Code
           # 2.1.328 the command marks each finding Important, Pre-existing or
@@ -812,11 +858,23 @@ jobs:
                `**Minor: nit**` or
                `**Minor: pre-existing**`, then a blank line, then
                the summary. One unmarked is Important. One that cannot be
-               placed on a line of the diff goes, with any others like it,
-               into one ordinary comment via `gh pr comment`. If you have no
+               placed on a line of the diff goes into an ordinary comment of
+               its own, one comment per finding, never two in one: `gh pr
+               comment ${{ env.PR_NUMBER }} --body-file - <<'EOF'`, the text,
+               `EOF`. Its first line is exactly
+
+                   `<path>:<line>` (not in this pull request's diff) — **<title>**
+
+               with the backticks, one path, one line number and a short
+               title, and `(nit) ` or `(pre-existing) ` before the title of a
+               minor finding (that mark, not the `**Minor: …**` line). Then a
+               blank line and the failure scenario. The steps after you and
+               the next review find the finding by that line and keep it open
+               until it is fixed; in another form it is lost. If you have no
                `mcp__github_inline_comment__create_inline_comment` tool at all
-               (a dispatched run has none), every finding goes into that one
-               ordinary comment instead.
+               (a dispatched run has none), every finding goes into a comment
+               of its own like that, with `(posted without a thread)` in place
+               of `(not in this pull request's diff)`.
 
                Do not post yourself a finding that repeats one in `declined`
                (the same point, however worded or wherever placed), unless the
@@ -829,8 +887,9 @@ jobs:
                nowhere. That second number is `unthreaded`.
 
             3. Go through `findings`, the review's earlier findings that are
-               still open. Each has a `thread_id`, the `path` and `line` it was
-               posted at, its text, and every reply in its thread. For each
+               still open. Each has a `thread_id` (`comment-<number>` for one
+               that is a comment, judged and returned like the others), the
+               `path` and `line` it was posted at, its text, and every reply in its thread. For each
                one, read the code it points at on `head_sha` and decide whether
                the problem it describes is gone. `line` can be stale when
                `outdated` is true; find the code by what the finding says, not
@@ -883,9 +942,11 @@ jobs:
                fixed), `found` (0 when the review found nothing or did not
                run), `unthreaded` (0 when every finding became an inline
                comment, or there were none), `full_rerun` and `complete`.
-               Set `complete` to true only once the `code-review` skill and
-               every agent it started have finished and reported; false if
-               anything it started has not. This is how the run ends. Ending
+               Set `complete` to true only once the `code-review` skill,
+               every agent it started and every agent you started yourself
+               have finished and reported; false if any has not. When step 1
+               or 2 said there was nothing to review, nothing was started and
+               nothing is unfinished: `complete` is true. This is how the run ends. Ending
                without it is a failed run, whatever was posted.
           # `--allowedTools` is a whitelist: anything absent is refused, whatever
           # a skill's own frontmatter declares.
@@ -948,7 +1009,7 @@ jobs:
           claude_args: >-
             --model opus
             --allowedTools "Skill,Task,Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*),Bash(find:*),Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*),Bash(git fetch:*),Bash(git merge-base:*),Bash(wc:*),mcp__github_inline_comment__create_inline_comment"
-            --json-schema '{"type":"object","properties":{"resolved":{"type":"array","description":"Earlier findings from open-findings.json that the head of the pull request fixes","items":{"type":"object","properties":{"thread_id":{"type":"string"},"commit":{"type":"string","description":"The commit that fixed it"},"reason":{"type":"string","description":"One sentence saying how it was fixed"}},"required":["thread_id","commit","reason"]}},"full_rerun":{"type":"boolean","description":"Whether this run, having found the fixing done, reviewed the whole pull request again"},"found":{"type":"integer","minimum":0,"description":"New findings the review reported this run, posted or not"},"unthreaded":{"type":"integer","minimum":0,"description":"Findings this run could not post as inline comments, and posted in an ordinary comment or not at all"},"complete":{"type":"boolean","description":"true only once the code-review skill and every agent it started have finished; false if anything it started has not reported"}},"required":["resolved","found","unthreaded","full_rerun","complete"]}'
+            --json-schema '{"type":"object","properties":{"resolved":{"type":"array","description":"Earlier findings from open-findings.json that the head of the pull request fixes","items":{"type":"object","properties":{"thread_id":{"type":"string"},"commit":{"type":"string","description":"The commit that fixed it"},"reason":{"type":"string","description":"One sentence saying how it was fixed"}},"required":["thread_id","commit","reason"]}},"full_rerun":{"type":"boolean","description":"Whether this run, having found the fixing done, reviewed the whole pull request again"},"found":{"type":"integer","minimum":0,"description":"New findings the review reported this run, posted or not"},"unthreaded":{"type":"integer","minimum":0,"description":"Findings this run could not post as inline comments, and posted each in an ordinary comment of its own or not at all"},"complete":{"type":"boolean","description":"true only once the code-review skill, every agent it started and every agent you started have finished, and true when there was nothing to review; false if any has not reported"}},"required":["resolved","found","unthreaded","full_rerun","complete"]}'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
@@ -1086,9 +1147,24 @@ jobs:
                    -F name='${{ github.event.repository.name }}' \
                    -F number="$PR_NUMBER" | jq -c "$FINDINGS_PAGES")
           open=$(jq -c "$FINDINGS_OPEN" <<<"$data")
+          comments=$(gh api --paginate --slurp "repos/${{ github.repository }}/issues/$PR_NUMBER/comments?per_page=100" | jq -c "$COMMENT_FINDINGS")
+          comments=${comments:-[]}
           : > "$RUNNER_TEMP"/resolved
           jq -c '.resolved[]?' <<<"$RESOLVED" | while read -r item; do
             id=$(jq -r '.thread_id' <<<"$item")
+            # A finding that is a comment: another with its link closes it.
+            if [[ "$id" == comment-* ]]; then
+              url=$(jq -r --arg id "$id" 'map(select(.id == $id and .state == "open")) | .[0].url // empty' <<<"$comments")
+              if [ -z "$url" ]; then
+                echo "::warning::Not closing $id: it is not an open review finding on this pull request."
+                continue
+              fi
+              jq -r --arg url "$url" '"Resolved automatically: fixed in \(.commit). \(.reason)\n\n\($url)"' <<<"$item" \
+                | gh pr comment "$PR_NUMBER" --repo "${{ github.repository }}" --body-file - > /dev/null
+              echo "$id" >> "$RUNNER_TEMP"/resolved
+              echo "Closed $id"
+              continue
+            fi
             thread=$(jq -c --arg id "$id" 'map(select(.id == $id)) | .[0] // empty' <<<"$open")
             if [ -z "$thread" ]; then
               echo "::warning::Not closing $id: it is not an open review finding on this pull request."
@@ -1152,12 +1228,14 @@ jobs:
           # seconds with none, and marking it would call unread commits read.
           # A review with no `HEAD_SHA` read no range either.
           REVIEWED: ${{ needs.claude-review.result == 'success' && needs.claude-review.outputs.resolved != '' && needs.claude-review.outputs.head_sha != '' }}
-          # Findings the review posted somewhere other than a thread — a
-          # dispatched run has no inline-comment tool and falls back to one
-          # ordinary comment. They are open findings this step cannot see in
-          # the threads, so they are counted from what the review reported,
-          # and the commit is not marked reviewed: the next run reads the range
-          # again and posts them as threads, where they can be closed.
+          # Findings the review posted somewhere other than a thread are
+          # comments of their own, read back like the threads and open until
+          # settled (COMMENT_FINDINGS), so the commit counts as reviewed. The
+          # ones it says it could not thread and no new comment holds in that
+          # shape are lost to everybody: the check is red for them and the
+          # commit is not marked reviewed, so the next run reads the range
+          # again.
+          COMMENTS_BEFORE: ${{ needs.claude-review.outputs.comment_findings }}
           #
           # A review that reported exactly REVIEW_CAP findings may have run
           # where --max-findings all was not taken and dropped the rest
@@ -1187,6 +1265,14 @@ jobs:
           found=$(jq -r '.found // 0' <<<"${STRUCTURED:-{\}}" 2>/dev/null || echo 0)
           full=$(jq -r '.full_rerun // false' <<<"${STRUCTURED:-{\}}" 2>/dev/null || echo false)
           [ "$full" = true ] || full=false
+          comments=$(gh api --paginate --slurp "repos/${{ github.repository }}/issues/$PR_NUMBER/comments?per_page=100" | jq -c "$COMMENT_FINDINGS")
+          if [ -z "$comments" ]; then
+            echo "::error::Could not read the pull request's comments, so the open findings cannot be counted."
+            exit 1
+          fi
+          # Without the count from before, none is known to be new.
+          posted=$(( $(jq length <<<"$comments") - ${COMMENTS_BEFORE:-$(jq length <<<"$comments")} ))
+          unthreaded=$(( unthreaded > posted ? unthreaded - posted : 0 ))
           [ "$unthreaded" -gt 0 ] && REVIEWED=false
           capped=false
           [ "$found" -eq "$REVIEW_CAP" ] && { capped=true; REVIEWED=false; }
@@ -1197,20 +1283,24 @@ jobs:
           # The head the review read, not whatever landed since: a push made
           # during the run gets its own run and its own check.
           sha=${HEAD_SHA:-$(jq -r '.data.repository.pullRequest.headRefOid' <<<"$data")}
-          findings=$(jq -c "$FINDINGS_OPEN | map({
+          # A closed pull request was skipped, not read: it may be reopened.
+          [ "$(jq -r '.data.repository.pullRequest.state' <<<"$data")" = OPEN ] || REVIEWED=false
+          findings=$(jq -c --argjson comments "$comments" "($FINDINGS_OPEN | map({
                 path,
                 line: (.line // .originalLine),
                 outdated: .isOutdated,
                 url: .comments.nodes[0].url,
                 body: .comments.nodes[0].body
-              })" <<<"$data")
+              })) + (\$comments | map(select(.state == \"open\") | {path, line, outdated: false, url, comment: true,
+                body: .text}))" <<<"$data")
           n=$(jq 'length' <<<"$findings")
           closed=$(wc -l 2>/dev/null < "$RUNNER_TEMP"/resolved || echo 0)
 
           jq -n --arg sha "$sha" --argjson f "$findings" --argjson n "$n" --argjson u "$unthreaded" --arg reviewed "$REVIEWED" \
                 --argjson capped "$capped" --arg cap "$REVIEW_CAP" --argjson full "$full" --argjson incomplete "$incomplete" --arg check "$FINDINGS_CHECK" \
                 --arg run "${{ github.server_url }}/${{ github.repository }}/pull/$PR_NUMBER" '
-            def firstline: split("\n") | map(select(test("\\S"))) | (.[0] // "") | .[:200];
+            # The finding itself: a minor one opens with its mark, a line of its own.
+            def firstline: split("\n") | map(select(test("\\S") and (test("^\\s*\\*\\*Minor: (nit|pre-existing)\\*\\*\\s*$") | not))) | (.[0] // "") | .[:200];
             {
               name: $check,
               head_sha: $sha,
@@ -1226,13 +1316,13 @@ jobs:
                 summary: ((if $incomplete then "The last review handed back before the code-review skill and every agent it started had finished, so this commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again.\n\n" else "" end)
                           + (if $full then "The last review found every earlier finding fixed and nothing new in the fixes, so it read the whole pull request again; what that pass found is listed below as well.\n\n" else "" end)
                           + (if $capped then "The last review reported exactly \($cap) findings, the cap it stops at when asked for fewer than all, so it may have left some out. The commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again and brings the next batch.\n\n" else "" end)
-                          + (if $u > 0 then "The last review could not post \($u) of its findings as inline threads, and left them in an ordinary comment on [the pull request](\($run)). This check cannot close those; the next review run reads the same commits again and posts them as threads.\n\n" else "" end)
+                          + (if $u > 0 then "The last review found \($u) more that it posted neither as a thread nor in a comment this check can read: look for them in the comments of [the pull request](\($run)) or in the log of the run. The commit is not marked reviewed: the next push, or a `/review` comment, reads the same commits again.\n\n" else "" end)
                           + (if $n == 0
                            then "Every finding the automatic review left on this pull request is resolved."
-                           else ($f | map("- [`\(.path)\(if .line then ":\(.line)" else "" end)`](\(.url))\(if .outdated then " (outdated position)" else "" end) — \(.body | firstline)") | join("\n")) end)
-                          + "\n\nThe review closes a finding itself when a later push fixes it, and says so in the thread. A thread resolved by hand does not refresh this check: the next push, or a `/review` comment on the pull request, does.")
+                           else ($f | map("- [`\(.path)\(if .line then ":\(.line)" else "" end)`](\(.url))\(if .comment then " (a comment: outside the diff)" elif .outdated then " (outdated position)" else "" end) — \(.body | firstline)") | join("\n")) end)
+                          + "\n\nThe review closes a finding itself when a later push fixes it, and says so in the thread. A finding in a comment has no Resolve button: to leave one, answer with a comment that begins `Left as it is:`, gives the reason and carries its link. Neither that nor a thread resolved by hand refreshes this check: the next push, or a `/review` comment on the pull request, does.")
                           [:65000],
-                annotations: [$f[] | select(.line != null) | {
+                annotations: [$f[] | select(.line != null and (.comment | not)) | {
                   path,
                   start_line: .line,
                   end_line: .line,

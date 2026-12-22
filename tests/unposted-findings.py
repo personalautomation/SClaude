@@ -27,7 +27,7 @@ def load(name):
 
 
 ctx = load("pr_context")
-ctx.open_threads = lambda cwd, pr, repo: ([], [])
+ctx.open_threads = lambda cwd, pr, repo, nodes=None: ([], [])
 
 REPORT = ("Skill \"code-review\" completed (forked execution).\n\nResult:\n"
           "I found three low-severity items:\n\n- `a.mjs:262` shadowed `i`\n\n"

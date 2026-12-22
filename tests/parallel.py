@@ -509,7 +509,7 @@ rollup = [{"name": "build", "conclusion": "SUCCESS", "status": "COMPLETED"},
 
 
 def close_with(threads, title, summary):
-    ctx.open_threads = lambda cwd, pr, repo: (threads, [])
+    ctx.open_threads = lambda cwd, pr, repo, nodes=None: (threads, [])
     ctx.unpushed = lambda cwd, view: 0
 
     def fake(args, cwd=None):
@@ -538,7 +538,7 @@ check("count-short-of-links-stays-red",
 
 # The snapshot lists the person's thread apart, with its decision, and the
 # rest with their links.
-ctx.open_threads = lambda cwd, pr, repo: ([thread(A), thread(B, "b.tsx")], [])
+ctx.open_threads = lambda cwd, pr, repo, nodes=None: ([thread(A), thread(B, "b.tsx")], [])
 ctx.gh_json = lambda args, cwd=None: {"statusCheckRollup": [], "comments": []}
 snap = ctx.render(wt, 1, "o/r")
 check("snapshot-names-yours-apart", "Left as they are by the person" in snap, True)

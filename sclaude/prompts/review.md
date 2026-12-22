@@ -37,6 +37,12 @@ The orchestrator captured the PR state as of the start of this step — checks a
    gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id=<thread id>
    ```
 
+   **A finding outside the diff is a comment, not a thread**: its link ends in `#issuecomment-<id>`, and the snapshot says so beside it. GitHub cannot resolve a comment, so it stays open, and the findings check red, until a later comment carries its link and says how it ended. Fix it like any other, a nit too, and post nothing: the next review confirms the fix and closes it. To leave it you need the same yes from me; then one comment does the work of the reply and the resolve, the link at its end, and everything below about a reply and resolving means this comment for such a finding:
+
+   ```
+   gh pr comment <pr> --body "Left as it is, at the author's decision: <the decision> — <the finding's link>"
+   ```
+
    Do it before your next push, so the round that push starts does not count the thread as open. Anything short of a yes — no answer, "later", a question back — is not one: the thread stays open.
 
    **At night (`/isleep`) there is nobody to say yes, and a thread you would leave must not hold the step till morning.** First tell a minor thread from the rest. Only the review's finding alone can be minor, and you check it on GitHub right before you resolve, not from the snapshot, which may be hours old: a person's thread, and one with a reply from anybody — mine, a decision, a resolver's, including one I reopened after it — are mine to decide; the review's own `Still open:` replies aside, which say what a fix left out and decide nothing. A thread is minor when leaving it as it is puts nothing at risk for the people who use the product, for their data or for security, changes nothing the plan or its acceptance criteria promise, weakens no check, test or guard, and leaves nothing to mislead whoever maintains the code next: a comment that says other than the code does, or a wrong account of a function's dependencies or of the data model, is not minor. Within those limits, minor is grammar in a comment, a duplicate, or a case both unlikely and small in its consequences. When in doubt, it is not minor.

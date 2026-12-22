@@ -107,8 +107,12 @@ if args[:2] == ["api", "graphql"]:
     nodes = [{"id": t["id"], "isResolved": t["isResolved"], "isOutdated": False,
               "path": t["path"], "line": t["line"], "originalLine": t["line"],
               "comments": {"nodes": t["comments"]}} for t in data["threads"]]
+    said = [{"author": {"login": "me", "__typename": "User"}, "authorAssociation": "OWNER", "body": b,
+             "url": "https://github.com/o/r/pull/7#issuecomment-%d" % (900 + i)}
+            for i, b in enumerate(data.get("conversation", []))]
     print(json.dumps({"data": {"repository": {"pullRequest": {"reviewThreads": {
-        "pageInfo": {"hasNextPage": False}, "nodes": nodes}}}}}))
+        "pageInfo": {"hasNextPage": False}, "nodes": nodes}, "comments": {
+        "pageInfo": {"hasNextPage": False}, "nodes": said}}}}}))
     sys.exit(0)
 if args[:2] == ["api", "repos/{owner}/{repo}/actions/workflows"]:
     # What --jq leaves: the active ones under .github/workflows.
@@ -430,20 +434,37 @@ try:
     open_before = sum(1 for t in threads() if not t["isResolved"])
     out, _, rc = review("### elsewhere:4 — a caller breaks\nx\n\nFINDINGS: 1\n")
     check("outside-pr-recorded", rc, 0)
-    # It has no thread to count it, so this run counts it open: the step
-    # must not close as if the review found nothing.
+    # It has no thread, and is open all the same: the step must not close
+    # as if the review found nothing.
     check("outside-pr-counted-open", out.strip(), str(open_before + 1))
     with open(world) as fh:
         said = json.load(fh)["conversation"][-1]
     check_true("outside-pr-in-conversation", "`elsewhere:4` (not in this pull request's diff)" in said)
     check("outside-pr-not-signed", pr_context.signed_locally(said), False)
-    # The topic says it apart from the threads, which the fix session's
-    # brief counts alone: "N open" there, then one fewer, read as one lost.
-    check_true("outside-pr-told-apart",
-               any(line.endswith("· %d open + 1 comment" % open_before) for line in told()))
+    # One count, the fix session's brief's too.
+    check_true("outside-pr-told", any(line.endswith("· %d open" % (open_before + 1)) for line in told()))
+    # The next review is handed it as an open finding, and one that says
+    # nothing of it leaves it open; one that sees the fix closes it with a
+    # comment that carries its link.
+    prompts()
+    write(os.path.join(repo, "a.txt"), "e3\n")
+    git("commit", "-qam", "more3", cwd=repo)
+    git("push", "-q", cwd=repo)
+    out, _, _ = review("FINDINGS: 0\n")
+    check_true("outside-pr-handed-on", "c900 · elsewhere:4 — **a caller breaks**" in prompts())
+    check("outside-pr-open-when-unsaid", out.strip(), str(open_before + 1))
+    write(os.path.join(repo, "a.txt"), "e4\n")
+    git("commit", "-qam", "more4", cwd=repo)
+    git("push", "-q", cwd=repo)
+    out, _, _ = review("RESOLVED: c900 — the caller is changed\n\nFINDINGS: 0\n")
+    check("outside-pr-closed-by-the-fix", out.strip(), str(open_before))
+    with open(world) as fh:
+        said = json.load(fh)["conversation"][-1]
+    check_true("outside-pr-closing-word", said.startswith("Resolved automatically: the caller is changed")
+               and "#issuecomment-900" in said and pr_context.signed_locally(said))
     # And its run records it, for the report to count it found (unthreaded).
     with open(journal) as fh:
-        last_row = [json.loads(line) for line in fh if line.strip()][-1]
+        last_row = [json.loads(line) for line in fh if line.strip()][-3]
     check("outside-pr-journaled-unthreaded", (last_row.get("new"), last_row.get("unthreaded")), (1, 1))
     # The thread on the file has no line of its own: the next run is handed
     # it by the line its body names and by its claim, not by that first line.
@@ -471,10 +492,10 @@ try:
         "### src/c.ts:7 - a hyphen\nz\nFINDINGS: 3\n")
     check("headings-drift", [(f["path"], f["line"]) for f in found],
           [("src/a.ts", 12), ("src/b.ts", 3), ("src/c.ts", 7)])
-    # The files a reviewer read in full (sreview's COVERED line) end the
-    # finding above them and go into none.
+    # The files a reviewer read in full (sreview's COVERED line, its SKILL
+    # line after it) end the finding above them and go into none.
     found, _, count, _ = local_review.parse(
-        "### src/a.ts:12 — one\nthe scenario\nCOVERED: src/a.ts, src/b.ts\nFINDINGS: 1\n")
+        "### src/a.ts:12 — one\nthe scenario\nCOVERED: src/a.ts, src/b.ts\nSKILL: 1\nFINDINGS: 1\n")
     check("covered-not-in-a-finding", (found[0]["body"], count), ("the scenario", 1))
     # An OPEN line ends the finding above it too, and goes to its own list.
     found, _, _, still = local_review.parse(

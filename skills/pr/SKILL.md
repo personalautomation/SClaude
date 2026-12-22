@@ -88,9 +88,10 @@ anything untracked — and present them grouped by intent, not file by file:
 
 Three cases worth naming, because they look like noise and are not:
 
-- **`AGENTS.md` rewritten by `next dev`** — the project's own instructions say
-  removing it from the diff only re-creates the change, and committing it with
-  the work keeps the tree clean. Still say you are doing it.
+- **A file a tool rewrites by itself** — an instructions file a dev server
+  regenerates, say. Where the project's own instructions say to commit it with
+  the work, do that rather than remove it from the diff. Still say you are
+  doing it.
 - **A stash that is not empty** — `git stash list` output is uncommitted work
   too. Ask whether it is meant to be in this PR rather than leaving it silently
   behind.
@@ -303,15 +304,17 @@ Group the tree into coherent commits rather than one heap.
 **Check every commit the PR will carry, not just the ones you wrote.** A branch
 often picks up commits from elsewhere — work that was sitting on local `main`,
 say. Run `git log origin/main..HEAD --format='%s'` and confirm each line parses
-as `type(scope): description`. Rewrite any that does not — these commits have
-not been merged, so the message is still yours to fix. The session has no
+as `type(scope): description`. Rewrite any that does not, as long as neither it
+nor a commit after it is on GitHub yet (`git branch -r --contains <sha>` prints
+nothing): rewriting a pushed commit would need a force-push, which step 7 rules
+out. Leave a pushed one as it is and name it in your report. The session has no
 editor to drive `git rebase -i`: amend the tip with `git commit --amend`, and
 reach earlier commits with a scripted `GIT_SEQUENCE_EDITOR`. Say in
 your report that you did.
 
-An inherited commit will have no `Requirement:` footers. Add them in the same
-rebase if you know what was asked for; leave them out if you do not, rather than
-guessing at somebody else's conversation.
+An inherited commit will have no `Requirement:` footers. Where it is not pushed
+yet, add them in the same rebase if you know what was asked for; leave them out
+if you do not, rather than guessing at somebody else's conversation.
 
 ### 6. Run the checks
 

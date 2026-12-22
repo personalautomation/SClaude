@@ -146,17 +146,18 @@ env:
   # reports in one run when `--max-findings all` is not taken (the prompt
   # passes it; a run of exactly this many is read again in case it was not —
   # see the run step). The cap is not ours: Claude Code picks a recipe per
-  # model and level, and for Opus at `medium` it is "8 inline angles → dedup
-  # (no verify) → ≤8 findings". Change one, look up the other — the recipe line
+  # model and level, and for Opus at `medium` it is "4 inline angles → dedup
+  # (no verify) → ≤10 findings". Change one, look up the other — the recipe line
   # is the second paragraph of the review's prompt in the job log.
   #
-  # `medium`, not `high`: `high` reviews for recall and `medium` for precision,
-  # with the same categories of finding. On one large pull request `high` ran 27 rounds and never
+  # `medium`, not `high`. Since Claude Code 2.1.330 the recipe seen at `medium`
+  # on Opus 5.5 is "high effort → 4 inline angles (bugs + conventions) → dedup
+  # (no verify)", so the two may differ less than they did. On one large pull request `high` ran 27 rounds and never
   # reached zero, the later ones mostly about the previous round's fixes; a
   # finding that is only plausible costs a round of fixing and a round of
   # reviewing the fix.
   REVIEW_EFFORT: medium
-  REVIEW_CAP: 8
+  REVIEW_CAP: 10
   # The check that turns red while any finding of the review is open on the
   # pull request — counted over the whole PR, not over this run's delta.
   #
@@ -740,7 +741,8 @@ jobs:
           # Nit, and the fixing session weighs a finding by it. The command's
           # own `--comment` posts without that mark, so it is no longer
           # passed: the main session posts each finding, the minor ones
-          # opened by `<!-- sclaude:minor nit -->` or `… pre-existing -->`
+          # opened by `**Minor: nit**` or `**Minor: pre-existing**` —
+          # in plain sight, since the action strips HTML comments
           # (**Coupled**: MINOR_MARK in sclaude's pr_context.py reads them).
           #
           # The paragraph about not ending a turn to wait stays: it is what
@@ -800,13 +802,15 @@ jobs:
                Wait for it inside this turn. It posts nothing itself: when it
                is done, post every finding it reported yourself, as an inline
                comment with `mcp__github_inline_comment__create_inline_comment`
-               at its file and line on `head_sha`, the body being its summary
+               and `confirmed: true` (without it the comment is only held
+               back until the run is over, and you would not see GitHub
+               refuse it), at its file and line on `head_sha`, the body being its summary
                and failure scenario. The skill marks each finding Important,
                Pre-existing or Nit; a Nit or a Pre-existing one is a minor
                finding, which the fixing session weighs as such, so its
                body's first line is exactly
-               `<!-- sclaude:minor nit -->` or
-               `<!-- sclaude:minor pre-existing -->`, then a blank line, then
+               `**Minor: nit**` or
+               `**Minor: pre-existing**`, then a blank line, then
                the summary. One unmarked is Important. One that cannot be
                placed on a line of the diff goes, with any others like it,
                into one ordinary comment via `gh pr comment`. If you have no

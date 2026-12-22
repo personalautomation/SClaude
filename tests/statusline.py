@@ -33,7 +33,7 @@ def entry(age, written=None, ttl="1h", sidechain=False, tokens=100000):
              "cache_creation": {"ephemeral_1h_input_tokens": written if ttl == "1h" else 0,
                                 "ephemeral_5m_input_tokens": written if ttl == "5m" else 0}}
     return {"type": "assistant", "isSidechain": sidechain, "timestamp": iso(time.time() - age),
-            "message": {"model": "claude-opus-5-5", "usage": usage}}
+            "message": {"model": "claude-opus-5-6", "usage": usage}}
 
 
 def transcript(*entries):
@@ -46,7 +46,7 @@ def transcript(*entries):
 
 
 def piece(path, rate=None):
-    return plain(sl.cache_piece({"transcript_path": path, "model": {"id": "claude-opus-5-5"}}, rate))
+    return plain(sl.cache_piece({"transcript_path": path, "model": {"id": "claude-opus-5-6"}}, rate))
 
 
 # A 1-hour cache written ten minutes ago has fifty left, even when the last
@@ -60,6 +60,14 @@ check("sidechain skipped",
 # Expired: 100k tokens at $4/MTok, 2x for a 1-hour write = $0.80.
 check("expired, dollars", piece(transcript(entry(4000, written=500))), "off ~$0.80")
 check("expired, percent", piece(transcript(entry(4000, written=500)), rate=5.0), "off ~4%")
+# Each model at its own price: 100k tokens, 2x for a 1-hour write.
+for _model, _said in (("claude-opus-5-6", "off ~$0.80"), ("claude-opus-5-5", "off ~$0.80"),
+                      ("claude-opus-5", "off ~$1.00"), ("claude-fable-5-2", "off ~$1.60"),
+                      ("claude-fable-5-1", "off ~$2.00"), ("claude-sonnet-5-6", "off ~$0.40"),
+                      ("claude-haiku-5-5", "off ~$0.02")):
+    check("price of " + _model,
+          plain(sl.cache_piece({"transcript_path": transcript(entry(4000, written=5)),
+                                "model": {"id": _model}}, None)), _said)
 check("no transcript", sl.cache_piece({}, None), None)
 # A transcript with no breakdown of its cache writes: the 5-minute TTL, at once.
 _old = entry(120, written=500, ttl="5m")

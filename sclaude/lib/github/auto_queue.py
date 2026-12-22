@@ -75,6 +75,13 @@ LIMIT = 100
 BODY = 1500
 
 
+def clipped(body):
+    """The head of a description, saying so when there was more of it."""
+    if len(body) <= BODY:
+        return body
+    return "%s\n[cut here: %d more characters]" % (body[:BODY], len(body) - BODY)
+
+
 def fetch(repo):
     return gh_json(["issue", "list", "-R", repo, "--state", "open", "--limit", str(LIMIT),
                     "--json", "number,title,body,labels,assignees,blockedBy,subIssues,parent"])
@@ -109,7 +116,7 @@ def candidates(issues, busy, me=""):
                                 if a.get("login") and a.get("login") != me),
             "blockers": blockers,
             "parent": parent if parent in open_numbers else None,
-            "body": (it.get("body") or "")[:BODY],
+            "body": clipped(it.get("body") or ""),
         })
     return {"issues": blocked_out(out, left), "left_out": left}
 

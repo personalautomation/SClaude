@@ -71,8 +71,8 @@ and it is meant for people as much. The ones a first change meets:
   orchestrator's own terms.
 - **Commit messages**: a Conventional Commits subject, a body that says *why*,
   and an unbroken trailer block. `githooks/commit-msg` checks the trailers.
-- **Strings coupled across files** are listed in `CLAUDE.md`; grep before you
-  change one side.
+- **Strings coupled across files** are listed in `docs/couplings.md`; grep it
+  before you change one side.
 - **`bin/sclaude` and `bin/keepawake` edit themselves while running**: keep
   their `{ … } exit` wrapping.
 

@@ -73,7 +73,6 @@ Once the pull request is open, tell me in that one message — in your own words
 
 - the work in this session is done — the pull request is open, with its URL, and what's left open around it;
 - **your verdict on a regression test**, in a sentence: no and why, or yes and which spec it belongs in. A yes is a decision of mine, and nothing else in the cycle will ask me for it again: ask it before the marker, and give my answer here;
-- with the marker written, that `sclaude` closes this session itself; without it, that I should now close Claude with `/exit`;
-- after that the `sclaude` orchestrator continues — it launches step 4 itself, I do nothing for that.
+- without the marker, that I should now close Claude with `/exit`. With it, say nothing about the marker, the closing or what comes after: `sclaude` says all of it itself.
 
 Then stop. Don't take on review comments and don't offer to: I can't say yes anyway, since the next step starts when this session closes.

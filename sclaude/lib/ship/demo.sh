@@ -344,6 +344,8 @@ Call demo.py by its full path, one command at a time and nothing chained to it �
 
 Whatever you find wrong in the product itself while you record — a step that does not show what the feature promises, a scenario you had to take round a fault — write to $wt/.sclaude/local/demo/findings.md, one line each: what a user sees, and where. A fault you went round in the script and wrote down nowhere else is one nobody hears of.
 
+sclaude ends this run after $((DEMO_REFRESH_LIMIT / 60)) minutes, finished or not: record what the change touched first.
+
 End with one line: the feature's demo page, or why there is none.
 EOF
 }

@@ -76,7 +76,7 @@ the guards untouched, new dependencies, who wrote the commits, and whether
 it was really reviewed. It stops there for your decision.
 
 On your yes it checks the pull request out in a worktree beside the checkout,
-merges `main` into it, lists any new coupling between files in `CLAUDE.md` with a
+merges `main` into it, lists any new coupling between files in `docs/couplings.md` with a
 test, runs the suite and `/sreview` over the whole pull request. Before
 anything is pushed it asks again; then it pushes the fixes to the
 contributor's branch, approves the pull request from your account and

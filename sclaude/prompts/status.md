@@ -94,7 +94,7 @@ Go up the chain only as far as the contradiction reaches. That child changes how
 
 ### For both
 
-**Check the code when in doubt, and only on what the section claims.** The working tree you are in is not yours to move: don't check out, pull or switch branches. `git fetch origin` and then `git grep <word> origin/main`, `git show origin/main:<path>` read the merged code without touching anything.<if:pr-number> A feature that is not merged yet is in its pull request: `gh pr diff <pr-number>`.</if:pr-number> A count or a mechanism taken from the pull request's description counts as in doubt: the description was written before the review rounds, and one status repeated its "16 cases" when 52 had been merged.
+**Check the code when in doubt, and only on what the section claims.** The working tree you are in is not yours to move: don't check out, pull or switch branches. `git fetch origin` and then `git grep <word> origin/main`, `git show origin/main:<path>` read the merged code without touching anything.<if:pr-number> A feature that is not merged yet is in its pull request: `gh pr diff <pr-number>`.</if:pr-number> A count or a mechanism taken from the pull request's description counts as in doubt: the description was written before the review rounds, which may have changed both.
 
 **Describe what is on `main`.** Behaviour that is still waiting for its merge is not current: on the feature itself say in one line that it takes effect on merge; on a parent, leave the parent's section as it is and say in its status which child will change it.
 
@@ -141,7 +141,6 @@ At most one status comment per issue, and no other comments. The orchestrator ke
 When the comments are written, tell me in that one message — in your own words, but cover all of it:
 
 - the work in this session is done — one line per issue, the number and the gist of what you wrote in it (or that it got no comment, or had its comment deleted, because its state and labels already say it — name what they say), whether it has a Current behaviour section and why (written, rewritten, left as it was, not needed), and anything you couldn't update;
-- that `sclaude` closes this session itself — or, when you left the marker out, that I should close Claude with `/exit`;
-- after that this feature is closed out: the `sclaude` orchestrator launches nothing more, and the next work starts with a new feature.
+- without the marker, that I should now close Claude with `/exit`. With it, say nothing about the marker, the closing or what comes after: `sclaude` says all of it itself.
 
 Then stop. Don't propose a continuation: there isn't one from here.

@@ -118,7 +118,7 @@ The identifier matters as much as the wording: the commits of the next step name
 
 Leave the boxes unticked. They're for whoever checks the deployment, and a box you tick is a claim you can't make from here.
 
-**How many.** As many as the feature has, usually three to seven. One criterion for a one-line change is honest; twelve usually means the feature should have been two.
+**How many.** As many as the feature has, usually three to seven. One criterion for a one-line change is honest; twelve or more is a sign of a large feature: weigh building it in parts, as **Size it before presenting** says.
 
 **When nothing observable changes** — a refactor, say — write exactly one line under the heading instead of the list, and say so when presenting the plan:
 

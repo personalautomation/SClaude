@@ -153,7 +153,7 @@ the legacy file, labelled unprotected by doctor.
 ### The protocol (number 1), as every side spells it
 
 Written once here so that the pieces can be built apart; each spelling
-becomes a "coupled strings" entry in `CLAUDE.md` with a bench.
+becomes a "coupled strings" entry in `docs/couplings.md` with a bench.
 
 **Operations** (the names the seam sends, the vault's table and the
 workflow's `operation` input):

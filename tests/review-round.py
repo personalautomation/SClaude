@@ -840,7 +840,12 @@ echo "watcher=[$SESSION_WATCHER]"
     with open(os.path.join(ROOT, "sclaude", "prompts", "review.md")) as fh:
         prompt = fh.read()
     check("prompt-names-the-marker", "echo done > .sclaude/local/feature/session-done" in prompt, True)
-    check("prompt-uses-subagents", "Fix through subagents" in prompt, True)
+    check("prompt-uses-subagents", "Fix through subagents where it pays" in prompt, True)
+    # A resumed round is told the same as the prompt: "through subagents" alone
+    # there sent every small fix to one.
+    check("carry-on-says-the-same", "through subagents where it pays" in re.search(
+        r"^review_carry_on\(\) \{.*?^\}", open(os.path.join(
+            ROOT, "sclaude", "lib", "review", "review_round.sh")).read(), re.S | re.M).group(0), True)
     # A round in a few dozen lines already read is fixed by the session itself:
     # the context limit bounds the conversation anyway.
     check("prompt-small-round-fixes-itself",

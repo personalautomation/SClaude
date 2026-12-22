@@ -1222,7 +1222,7 @@ with sandbox() as box:
     check_true("'for ever' holds longer than a day",
                read()["until_ts"] > now + 86400)
     check_true("'for ever' is still under STALE_AFTER",
-               should_hold(read(), now + STALE_AFTER + 1) is False)
+               should_hold(read(), int(time.time()) + STALE_AFTER + 1) is False)
     h5.callback({"id": "a", "data": "awake_release", "message": {"message_id": 1}})
     after = read()
     check("releasing sets the refusal", after["decision"], "sleep")
@@ -4798,7 +4798,7 @@ try:
     os.makedirs(os.path.join(_projects, "-home-u-app"))
     with open(os.path.join(_projects, "-home-u-app", "s1.jsonl"), "w") as fh:
         fh.write(json.dumps({"type": "assistant", "timestamp": "2026-10-23T10:00:00.000Z",
-                             "message": {"model": "claude-opus-5-5", "usage": {
+                             "message": {"model": "claude-opus-5-6", "usage": {
                                  "input_tokens": 5, "cache_creation": {
                                      "ephemeral_1h_input_tokens": 100}}}}) + "\n")
     at = calendar.timegm((2026, 10, 23, 10, 0, 0, 0, 0, 0))

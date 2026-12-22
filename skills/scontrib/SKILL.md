@@ -69,7 +69,7 @@ Read `git log <base>..contrib-<n>` and `git diff <base>...contrib-<n>`
   anything illogical, or a change of behaviour the person may not want, is
   put to them.
 - **Whether it fits the architecture**, by the repository's `CLAUDE.md`:
-  where modules go, strings coupled across files (a new coupling not listed
+  where modules go, strings coupled across files (listed in `docs/couplings.md`; a new one not
   there is for step 3), the language rule, nothing about one product, tests
   for what changed.
 
@@ -130,8 +130,8 @@ whenever new commits of the contributor are merged in). Merge
 `<base>` into it; a conflict in a built file (a page generated from a model)
 is resolved by building it again, never by hand. Commit the merge.
 
-Every string the pull request couples across files that `CLAUDE.md` does not
-list gets its entry there, and a test that fails when the sides disagree.
+Every string the pull request couples across files that `docs/couplings.md`
+does not list gets its entry there, and a test that fails when the sides disagree.
 Then the whole suite, by the repository's own command. A test that fails:
 run it alone, and check whether the branch touched it; one red only under a
 loaded parallel run and untouched by the branch is a known flake — note it,

@@ -477,7 +477,7 @@ review_stuck_say() {
 }
 
 # The review step, one round per session. A review round: the session fixes
-# the open findings — through subagents, so its own context holds the
+# the open findings — the ones that take much reading through subagents, so its own context holds the
 # coordination rather than every file it read — pushes, and ends on its done
 # marker; step 4's gate then waits for the review of that push, or runs it
 # here, and what it finds goes back to a session (review_reopen). Not always
@@ -617,5 +617,5 @@ reversals_file() {
 review_carry_on() {
   local as_of="sclaude wrote it again for this round; a file without a section has no resolved thread"
   [[ -n "${2:-}" ]] || as_of="it is as of this session's start (GitHub could not be read for this round): for a file without a section, ask GitHub whether any of its threads were resolved since — \`gh api graphql\` on the pull request's reviewThreads, with isResolved and path"
-  printf '%s' "**The review read your last push, and this conversation takes what it found.** Your context is at $1% — under the ${REVIEW_CONTEXT_MAX_PCT}% at which sclaude opens a fresh session — and still cached, so the findings still open are yours now: what this conversation settled stays in view while you fix them. Re-read the pull request (\`gh pr checks <pr>\`, \`gh pr view <pr> --comments\`, \`gh api --paginate repos/{owner}/{repo}/pulls/<pr>/comments\`); its open threads are your list. Work them as step 1 of the prompt says, through subagents. The plan, the request comment and what this conversation settled you have already; what you may not have is what earlier sessions settled on a file new to you: before you edit a file whose section of \`.sclaude/local/feature/pr/resolved.md\` you have not read, find it there by its heading and read it — $as_of — and a change that would undo one of those threads is put to me, not made. From here they are threads you are fixing, and the round ends by the same rules as before."
+  printf '%s' "**The review read your last push, and this conversation takes what it found.** Your context is at $1% — under the ${REVIEW_CONTEXT_MAX_PCT}% at which sclaude opens a fresh session — and still cached, so the findings still open are yours now: what this conversation settled stays in view while you fix them. Re-read the pull request (\`gh pr checks <pr>\`, \`gh pr view <pr> --comments\`, \`gh api --paginate repos/{owner}/{repo}/pulls/<pr>/comments\`); its open threads are your list. Work them as step 1 of the prompt says, through subagents where it pays. The plan, the request comment and what this conversation settled you have already; what you may not have is what earlier sessions settled on a file new to you: before you edit a file whose section of \`.sclaude/local/feature/pr/resolved.md\` you have not read, find it there by its heading and read it — $as_of — and a change that would undo one of those threads is put to me, not made. From here they are threads you are fixing, and the round ends by the same rules as before."
 }

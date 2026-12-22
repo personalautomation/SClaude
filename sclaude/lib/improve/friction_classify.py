@@ -261,7 +261,16 @@ def prompt(proposals, classes, claude_md):
         'Answer: [{"n": 1, "verdict": "same|covered|new", "class": "...", "quote": "..."}, ...]\n\n'
         "Existing classes, each with one entry:\n%s\n\n"
         "CLAUDE.md:\n<<<\n%s\n>>>\n\n"
-        "Proposals:\n%s\n" % (listing or "(none)", claude_md[:CLAUDE_MD_MAX] or "(empty)", asked))
+        "Proposals:\n%s\n" % (listing or "(none)", claude_md_shown(claude_md), asked))
+
+
+def claude_md_shown(text):
+    """CLAUDE.md for the prompt, saying so when its tail is left out: a rule
+    there is not "stated already" as far as the model can tell."""
+    if len(text) <= CLAUDE_MD_MAX:
+        return text or "(empty)"
+    return "%s\n[cut here: %d more characters of CLAUDE.md not shown]" % (
+        text[:CLAUDE_MD_MAX], len(text) - CLAUDE_MD_MAX)
 
 
 def ask_model(text):

@@ -679,14 +679,20 @@ OUTSIDE_DIFF_LINE = re.compile(r"^Line (\d+) \(outside the diff\)\.$")
 # work like any other for now; the mark tells the fix session how much it
 # weighs (review.md) and the topic's line how many of the open ones are
 # minor (brief).
-MINOR_MARK = "<!-- sclaude:minor"
+#
+# Written in plain sight: claude-code-action takes HTML comments out of what it
+# posts, so the hidden mark it was before never reached GitHub from a workflow,
+# and every nit there read as important. The hidden one is still read: open
+# threads carry it.
+MINOR_MARK = "**Minor:"
 MINOR_KINDS = ("nit", "pre-existing")
-MINOR_LINE = re.compile(r"^%s (%s) -->$" % (re.escape(MINOR_MARK), "|".join(MINOR_KINDS)))
+MINOR_LINE = re.compile(r"^(?:\*\*Minor: (?P<shown>{0})\*\*|<!-- sclaude:minor (?P<hidden>{0}) -->)$"
+                        .format("|".join(MINOR_KINDS)))
 
 
 def minor_mark(kind):
     """The first line a minor finding of this kind is posted with."""
-    return "%s %s -->" % (MINOR_MARK, kind)
+    return "%s %s**" % (MINOR_MARK, kind)
 
 
 def body_lines(body):
@@ -694,7 +700,7 @@ def body_lines(body):
     mark is a first line of its own, which no title or place is read from."""
     lines = [l.strip() for l in (body or "").splitlines() if l.strip()]
     m = MINOR_LINE.match(lines[0]) if lines else None
-    return (m.group(1), lines[1:]) if m else (None, lines)
+    return (m.group("shown") or m.group("hidden"), lines[1:]) if m else (None, lines)
 
 
 def outside_diff(body):

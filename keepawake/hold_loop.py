@@ -10,7 +10,7 @@
 #
 # The log lines are the Windows side's, word for word: "hold set", "hold
 # released", "holding". `keepawake status` greps for exactly those, so they are
-# coupled strings (see CLAUDE.md) — change them together or not at all. One is
+# coupled strings (see docs/couplings.md) — change them together or not at all. One is
 # this side's alone: "holding: <stuck_text>", a release that left part of the
 # hold in place (a Mac's lid); it reaches the status through the grep's
 # "holding", which a narrower grep ("holding, until") would lose.

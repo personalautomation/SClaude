@@ -97,8 +97,9 @@ TRANSCRIPT_TAIL = 1 << 20
 # specific prefix first. A cache write costs 1.25x that with a 5-minute TTL,
 # 2x with a 1-hour one.
 INPUT_PRICE = [
-    ("claude-fable", 10.0), ("claude-mythos", 10.0),
-    ("claude-opus-5-5", 4.0), ("claude-opus", 5.0),
+    ("claude-fable-5-2", 8.0), ("claude-fable", 10.0),
+    ("claude-mythos-5-2", 8.0), ("claude-mythos", 10.0),
+    ("claude-opus-5-6", 4.0), ("claude-opus-5-5", 4.0), ("claude-opus", 5.0),
     ("claude-sonnet-4", 3.0), ("claude-sonnet", 2.0),
     ("claude-haiku-5", 0.10), ("claude-haiku", 1.0),
 ]

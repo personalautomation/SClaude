@@ -600,7 +600,7 @@ check("block-review-names-the-cut", ".sclaude/local/feature/review-blocks.json" 
 review = render("review", DONE)
 check("ordinary-round-weighs-minor", ("This round is the polish round" in review,
                                       "is fixed all the same" in review,
-                                      "<!-- sclaude:minor pre-existing -->" in review), (False, True, True))
+                                      "**Minor: pre-existing**" in review), (False, True, True))
 review = render("review", dict(DONE, SCLAUDE_V_POLISH="1", SCLAUDE_V_ISSUE="41",
                                SCLAUDE_V_POLISH_BASE="origin/main"))
 check("polish-round-told", ("This round is the polish round" in review, "/simplify" in review,

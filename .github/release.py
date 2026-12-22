@@ -36,7 +36,7 @@ built or signed, `publish` stops before tagging and says what to do:
 every release carries the archive, so that the newest release is always
 the one to install from.
 
-One version, one archive: when vault/ changed since the last tag and
+One version, one archive: when what the archive holds changed since the last tag and
 VERSION in vault/vault.py did not rise past that tag's, `publish` stops
 before tagging and `vault-archive` builds nothing, since `vault-admin
 install` tells two archives apart by their version alone (it refuses an
@@ -172,11 +172,12 @@ def cmd_pending():
 
 
 def vault_changed(since, ref="HEAD"):
-    """Whether vault/ differs between the last tag and `ref` (always, with no
-    tag yet)."""
+    """Whether what the archive holds differs between the last tag and `ref`
+    (always, with no tag yet). The plan and the tests are left out of it, so
+    an edit to them alone gives the same bytes and asks for no new version."""
     if not since:
-        return bool(git("ls-tree", "-r", "--name-only", ref, "--", VAULT_DIR))
-    return subprocess.run(["git", "diff", "--quiet", since, ref, "--", VAULT_DIR]).returncode != 0
+        return bool(vault_members(ref))
+    return vault_members(since) != vault_members(ref)
 
 
 def vault_not_raised(since, ref):

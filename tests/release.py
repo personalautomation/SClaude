@@ -268,6 +268,14 @@ with tempfile.TemporaryDirectory() as tmp:
                 fh.write(text)
             git(tmp, "add", "vault/vault.py")
 
+        # The plan is not in the archive: an edit to it alone needs no new version.
+        with open(os.path.join(tmp, "vault", "PLAN.md"), "a") as fh:
+            fh.write("a word\n")
+        git(tmp, "add", "vault/PLAN.md")
+        git(tmp, "commit", "-q", "-m", "docs(vault): a word in the plan")
+        r = subprocess.run([sys.executable, SCRIPT, "vault-archive",
+                            "--out", os.path.join(tmp, ".plan")], cwd=tmp, capture_output=True, text=True)
+        check_true("vault-archive: the plan alone changed, the same version stands", r.returncode == 0, r.stderr)
         # vault/ changed, VERSION not raised: no archive of a version already given out.
         with open(os.path.join(tmp, "vault", "operations.json"), "a") as fh:
             fh.write("\n")

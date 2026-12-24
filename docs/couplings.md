@@ -332,7 +332,8 @@ breaks the other silently — grep before you edit:
 - `findings_explained` and `review_unfinished` in `pr_context.py` read the
   findings check that the project's `claude-code-review.yml` writes: its title
   ("N unresolved review findings", `UNTHREADED_TITLE`, `UNFINISHED_TITLE`), its
-  `external_id` and the `#discussion_r…` links in its summary. Change that
+  `external_id` and the links in its summary, `#discussion_r…` of a thread and
+  `#issuecomment-…` of a finding that is a comment. Change that
   workflow's wording and this reads every red check as real again. The
   contract is written out for products in `docs/setup.md` ("What sclaude reads
   from your review workflow") and shown by `sclaude/templates/claude-code-review.yml`;
@@ -682,6 +683,12 @@ breaks the other silently — grep before you edit:
   `skills/sreview/SKILL.md` ask for it, and `record` refuses an answer
   without it, so a session that hands back an interim "FINDINGS: 0" does not
   record a head as clean; `tests/local-review.py` checks the prompt names it.
+
+- The lines `COVERED:` and `SKILL:` that `skills/sreview/SKILL.md` asks a
+  reviewer for end the finding above them by `TRAILER` in
+  `sclaude/lib/review/local_review.py`; one it does not know is posted on
+  GitHub inside the last finding. `tests/local-review.py` reads the skill's
+  own spelling through it.
 
 - `review-checked`, which `cmd_checks` writes as it returns, is what
   `review_pane_keys` in `local_review.sh` prints the report by;

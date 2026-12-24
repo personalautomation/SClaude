@@ -145,7 +145,9 @@ whole change, the line says which) before step 4 closes. Turn it off with `simpl
 
 **`Yours to resolve on GitHub — you decided to leave these as they are:`** —
 threads you chose to leave still count as open until resolved. Open each link,
-press *Resolve conversation*, then answer `y`.
+press *Resolve conversation*, then answer `y`. A link with `#issuecomment-` is
+a finding outside the diff: a comment, which has no such button. Answer it with
+a comment that begins `Left as it is:`, says why and ends on that link.
 
 **`N review thread(s) were left at night for you to confirm.`** — during an
 `/isleep` night these were held for your word. Answer `y` to go through them in

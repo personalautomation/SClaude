@@ -415,7 +415,6 @@ local_review_run() {
   local between='local_review_mark "$wt" null; ask_feed say "$(phase_line ended local-review "${LOCAL_REVIEW_TOLD[@]}") · stopped"; exit 130'
   trap "$between" INT TERM HUP
   while :; do
-    # The comments of this pass alone: a count read by `open` has none.
     if ! earlier="$(python3 "$LIB/review/local_review.py" prompt "$wt" "$pr" "$repo" "$journal" 2>>"$rlog")"; then
       warn "  GitHub did not say which findings are open: the local review did not run pass $pass." >&2
       # The refused pass's second try could not start: it stays refused, the

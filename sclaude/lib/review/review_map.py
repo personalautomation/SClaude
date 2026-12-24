@@ -92,7 +92,9 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
 COMMENT_STARTS = ("#", "//", "/*", "*", "--", "<!--", '"""', "'''", ";", "%", "rem ")
 PROSE = (".md", ".mdx", ".txt", ".rst", ".adoc")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
-RID = re.compile(r"discussion_r(\d+)")
+# A finding's link: a thread's (`discussion_r<n>`, its rid r<n>) or a
+# comment's (`issuecomment-<n>`, c<n>).
+RID = re.compile(r"(?:discussion_|issue)([rc])(?:omment-)?(\d+)")
 # How far, in lines, a fix may sit from a thread of its round to count as
 # its answer.
 NEAR = 15
@@ -601,6 +603,12 @@ def shifted(tree, a, b, path, line, cache):
     return max(1, line + delta)
 
 
+def rid_of(text):
+    """The rid of the first finding a text links, or ""."""
+    m = RID.search(text)
+    return "".join(m.groups()) if m else ""
+
+
 def threads_of(tree, nodes, rounds):
     yours = pr_context.yours(tree)
     reversed_ = tab_file(os.path.join(tree, REVERSALS))
@@ -611,20 +619,19 @@ def threads_of(tree, nodes, rounds):
             continue
         first = comments[0]
         url = first.get("url") or ""
-        rid = RID.search(url)
         bot = ((first.get("author") or {}).get("__typename")) == "Bot" \
             or pr_context.signed_locally(first.get("body"))
+        # Declined only once resolved, as the report and step 4's gate count
+        # it: an open thread with a "Left as it is" reply was reopened by the
+        # person, or its resolve call failed — it is open (the user's word,
+        # 2026-12-09).
+        left = bool(t.get("isResolved") and pr_context.decline_of(comments[1:]))
         # A finding noted as undoing a settled fix is a reversal for good,
         # however it was resolved later: the colour says the review proposed
         # it, the tooltip how the thread ended. Decided by the user on
         # 2026-11-15: whether one resolved without a decline was applied
         # after all or left by hand cannot be told — a subagent's brief, a
         # reply's commit, a fix near its line each misread one case.
-        # Declined only once resolved, as the report and step 4's gate count
-        # it: an open thread with a "Left as it is" reply was reopened by the
-        # person, or its resolve call failed — it is open (the user's word,
-        # 2026-12-09).
-        left = bool(t.get("isResolved") and pr_context.decline_of(comments[1:]))
         if url in reversed_:
             outcome = "reversal"
         elif url in yours:
@@ -641,7 +648,7 @@ def threads_of(tree, nodes, rounds):
         at = first.get("createdAt") or ""
         # Rounds of two blocks can share a head: the last of them started by
         # the thread's time.
-        same = [i for i, x in enumerate(rounds) if x["head"] == commit]
+        same = [i for i, x in enumerate(rounds) if commit and x["head"] == commit]
         r = max([i for i in same if rounds[i]["t"] <= (ts(at) or 0)] or same[:1]) if same else None
         # A local finding taken on its file has no line on GitHub: its first
         # line names it (pr_context.outside_diff), as the report reads it.
@@ -652,7 +659,7 @@ def threads_of(tree, nodes, rounds):
             # the round's head, where the page places it.
             if r is not None and commit and line:
                 line = shifted(tree, commit, rounds[r]["head"], t.get("path") or "", line, moves)
-        out.append({"rid": "r" + rid.group(1) if rid else "", "url": url,
+        out.append({"rid": rid_of(url), "url": url, "conv": bool(t.get("conv")),
                     "t": ts(at), "path": t.get("path") or "", "line": line,
                     "at": at, "r": r, "outcome": outcome, "by": "review" if bot else "person",
                     "resolvedBy": ((t.get("resolvedBy") or {}).get("login")) or "",
@@ -683,33 +690,20 @@ def conversation_comments(tree, pr, repo):
     return pr_context.gh_list("repos/%s/issues/%s/comments" % (repo, pr), tree) or []
 
 
-def conversation_findings(rounds, comments):
-    """The review's findings that are comments, not threads, on their file
-    and line, in the round that posted them, `conv` set: read, and settled,
-    as step 4 does (comment_findings in pr_context.py)."""
-    said = [{"url": c.get("html_url") or "", "body": c.get("body") or "", "createdAt": c.get("created_at") or "",
-             "authorAssociation": c.get("author_association"),
-             "author": {"login": re.sub(r"\[bot\]$", "", ((c.get("user") or {}).get("login")) or ""),
-                        "__typename": ((c.get("user") or {}).get("type")) or "User"}} for c in comments]
-    ids = {c.get("html_url"): c.get("id") for c in comments}
-    out = []
-    for t in pr_context.comment_findings(said):
-        first, *later = t["comments"]["nodes"]
-        left = pr_context.decline_of(later) is not None
-        at = first["createdAt"]
-        out.append({"rid": "c%s" % ids.get(first["url"]), "url": first["url"], "t": ts(at),
-                    "path": t["path"], "line": t["line"], "at": at, "r": round_at(rounds, ts(at)),
-                    "outcome": "declined" if left else "fixed" if t["isResolved"] else "open",
-                    "by": "review", "resolvedBy": "",
-                    "resolved": t["isResolved"], "left": left, "title": headline(first["body"]), "conv": True,
-                    "minor": pr_context.minor_of(first["body"]),
-                    "_replies": [x["body"] for x in later if not pr_context.still_open_reply(x["body"])]})
-    return out
+def conversation_findings(comments):
+    """The review's findings that are comments, as the threads threads_of
+    takes: read, and settled, as step 4 does (comment_findings in
+    pr_context.py)."""
+    return pr_context.comment_findings([
+        {"url": c.get("html_url") or "", "body": c.get("body") or "", "createdAt": c.get("created_at") or "",
+         "authorAssociation": c.get("author_association"),
+         "author": {"login": re.sub(r"\[bot\]$", "", ((c.get("user") or {}).get("login")) or ""),
+                    "__typename": ((c.get("user") or {}).get("type")) or "User"}} for c in comments])
 
 
 def loose_findings(rounds, comments):
     """The review's findings on GitHub that went into an ordinary comment of
-    the conversation, not on a line (the findings check's UNTHREADED_TITLE):
+    the conversation in another form than a finding's own (COMMENT_FINDING):
     the Claude app's comments there, one entry each, by round, with their
     opening words and link. Read as no file's: no fix is tied to them."""
     out = []
@@ -1213,7 +1207,7 @@ def agents_of(tree, rounds, threads):
             if r is None:
                 continue
             ours = [t for t in threads if t["r"] == r]
-            named = [by_rid["r" + m] for m in RID.findall(brief) if "r" + m in by_rid]
+            named = [by_rid[k + m] for k, m in RID.findall(brief) if k + m in by_rid]
             for path, a, b in LOCATION.findall(brief):
                 on = [t for t in ours if t["path"] == path or t["path"].endswith("/" + path)]
                 # A file named with no line is not a finding: a brief that
@@ -1277,11 +1271,10 @@ def asked(path, since):
                             continue
                         labels = [o.get("label") or "" for o in q.get("options") or []]
                         rec = [lb for lb in labels if "(Recommended)" in lb]
-                        rid = RID.search(text + " " + json.dumps(q.get("options") or []))
                         out.append({"at": when, "t": ts(when), "waited": waited, "q": text[:400],
                                     "a": str(answer)[:200], "kind": "question",
                                     "rec": (answer in rec) if rec else None,
-                                    "rid": "r" + rid.group(1) if rid else ""})
+                                    "rid": rid_of(text + " " + json.dumps(q.get("options") or []))})
     return out
 
 
@@ -1357,7 +1350,7 @@ def build(tree):
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         asked = pool.submit(thread_nodes, tree, pr, repo), pool.submit(conversation_comments, tree, pr, repo)
         nodes, talk = asked[0].result(), asked[1].result()
-    threads = threads_of(tree, nodes, rounds) + conversation_findings(rounds, talk)
+    threads = threads_of(tree, nodes + conversation_findings(talk), rounds)
     fixes, carried = [], []
     for i, r in enumerate(rounds):
         r["end"] = ends[i]

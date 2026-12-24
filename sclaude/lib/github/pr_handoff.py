@@ -92,8 +92,8 @@ def review_line(cwd, repo, head, stale=False):
     The question is the one the summary exists to answer: zero findings means
     nothing only if the review looked. The findings check carries
     `external_id: reviewed` only after a review that really ran (see
-    pr_context.review_state), so a green check without it is a review that
-    skipped or failed before reading anything.
+    pr_context.review_state), so a check without it, green or red, does not
+    say that the head was read.
     """
     from urllib.parse import quote
     runs = gh_json(["api", "repos/%s/commits/%s/check-runs?check_name=%s"
@@ -107,7 +107,7 @@ def review_line(cwd, repo, head, stale=False):
     if (latest.get("status") or "") != "completed":
         return "⚠ still running on this head"
     if (latest.get("external_id") or "") != "reviewed":
-        return "⚠ did not finish on this head (failed or skipped) — zero findings may mean it never looked"
+        return "⚠ this head is not marked reviewed — zero findings may mean it never looked"
     if (latest.get("conclusion") or "") != "success":
         if stale:
             return "✓ finished on this head; every finding it counted is resolved since or left by the author"

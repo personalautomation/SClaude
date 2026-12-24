@@ -4,7 +4,7 @@
 #
 # The project's review job hands the code-review skill a commit range, and with
 # that target the skill ignores --comment: the findings check goes red with "N
-# review findings posted as a comment, not as threads" while nothing is posted.
+# review findings reached neither a thread nor a comment" while nothing is posted.
 # Once three review sessions in a row dug the findings out of the job log.
 # pr_context.render() now reads them from that log itself.
 import importlib.util
@@ -64,7 +64,7 @@ def snapshot(title, comments=(), log=LOG, flag_known=True):
     return ctx.render("/nonexistent", 160, "o/r")
 
 
-snap = snapshot("3 review findings posted as a comment, not as threads")
+snap = snapshot("3 review findings reached neither a thread nor a comment")
 check("section-shown", "### Review findings that reached no thread" in snap, True)
 check("report-text-carried", "- `a.mjs:262` shadowed `i`" in snap, True)
 check("preamble-dropped", "completed (forked execution)" in snap, False)
@@ -72,16 +72,16 @@ check("run-named", "37873629772" in snap, True)
 check("log-asked-with-the-flag", "--allow-escape-sequences" in calls[0], True)
 
 check("older-gh-without-the-flag",
-      "shadowed" in snapshot("3 review findings posted as a comment, not as threads",
+      "shadowed" in snapshot("3 review findings reached neither a thread nor a comment",
                              flag_known=False), True)
 check("ordinary-title-no-section",
       "reached no thread" in snapshot("2 unresolved review findings in the whole PR"), False)
 check("real-comment-no-section",
       "reached no thread" in snapshot(
-          "3 review findings posted as a comment, not as threads",
+          "3 review findings reached neither a thread nor a comment",
           comments=[{"author": {"login": "claude"}, "body": "Findings: ..."}]), False)
 check("no-result-in-log-no-section",
-      "reached no thread" in snapshot("3 review findings posted as a comment, not as threads",
+      "reached no thread" in snapshot("3 review findings reached neither a thread nor a comment",
                                       log="nothing here"), False)
 
 finish()

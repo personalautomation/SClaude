@@ -584,15 +584,28 @@ def conversing():
     from pr_context import FROM_LOCAL, NOT_IN_DIFF  # noqa: E402
     body = ("`lib/a.py:12` " + NOT_IN_DIFF + " — (nit) **The guard is gone**\n\nbody\n\n" + FROM_LOCAL) % "abc1234"
     cs = [{"id": 1, "body": "a person's word", "created_at": "2026-01-01T10:00:00Z", "user": {"type": "User"}},
-          {"id": 2, "body": body, "html_url": "u2", "author_association": "OWNER", "created_at": "2026-01-01T11:00:00Z", "user": {"type": "User"}},
-          {"id": 3, "body": body.replace("12", "30"), "html_url": "u3", "author_association": "OWNER", "created_at": "2026-01-01T12:30:00Z", "user": {"type": "User"}},
-          {"id": 4, "body": "Left as it is: it stays — u3", "author_association": "OWNER", "created_at": "2026-01-01T13:00:00Z", "user": {"type": "User"}}]
-    rounds = [{"t": review_map.ts("2026-01-01T10:30:00Z")}, {"t": review_map.ts("2026-01-01T12:00:00Z")}]
-    got = review_map.conversation_findings(rounds, cs)
+          {"id": 2, "body": body, "html_url": "https://github.com/o/r/pull/7#issuecomment-2", "author_association": "OWNER", "created_at": "2026-01-01T11:00:00Z", "user": {"type": "User"}},
+          {"id": 3, "body": body.replace("12", "30"), "html_url": "https://github.com/o/r/pull/7#issuecomment-3", "author_association": "OWNER", "created_at": "2026-01-01T12:30:00Z", "user": {"type": "User"}},
+          {"id": 4, "body": "Left as it is: it stays — https://github.com/o/r/pull/7#issuecomment-3", "author_association": "OWNER", "created_at": "2026-01-01T13:00:00Z", "user": {"type": "User"}}]
+    rounds = [{"head": "h1", "t": review_map.ts("2026-01-01T10:30:00Z")}, {"head": "h2", "t": review_map.ts("2026-01-01T12:00:00Z")}]
+    tree = tempfile.mkdtemp()
+    got = review_map.threads_of(tree, review_map.conversation_findings(cs), rounds)
     check_true("a finding in the conversation is a thread on its file and line, in its round, declined when left (%s)"
                % [(t["rid"], t["r"], t["line"], t["outcome"]) for t in got],
                [(t["rid"], t["r"], t["path"], t["line"], t["outcome"], t["title"], t["conv"]) for t in got]
                == [("c2", 0, "lib/a.py", 12, "open", "The guard is gone", True), ("c3", 1, "lib/a.py", 30, "declined", "The guard is gone", True)])
+    # Waiting for the person, or undoing a settled fix: coloured as a thread
+    # would be; and a link names it as it names a thread.
+    os.makedirs(os.path.join(tree, ".sclaude", "local", "feature"))
+    for name, n in ((pr_context.YOURS_FILE, 2), (review_map.REVERSALS, 3)):
+        with open(os.path.join(tree, name), "w") as fh:
+            fh.write("%s%d\twhy\n" % (cs[1]["html_url"][:-1], n))
+    got = review_map.threads_of(tree, review_map.conversation_findings(cs[:3]), rounds)
+    shutil.rmtree(tree)
+    check_true("a finding in the conversation is the person's or a reversal as a thread is",
+               [t["outcome"] for t in got] == ["yours", "reversal"])
+    check_true("a link names a thread or a comment",
+               ["".join(m) for m in review_map.RID.findall("x#discussion_r12 y#issuecomment-34")] == ["r12", "c34"])
     # The review on GitHub, posting findings in an ordinary comment: the
     # Claude app's comments, a row with no file; nobody else's.
     app = [{"id": 5, "body": "Two more findings, outside the diff", "html_url": "u5", "created_at": "2026-01-01T12:10:00Z",

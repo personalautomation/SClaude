@@ -109,8 +109,9 @@ request, as sclaude keeps them.
   background for the review workflow's run on that head to finish
   (`gh run list --commit <sha> --json databaseId,workflowName,status`, then
   `gh run watch <id>` on the review's run; `sclaude checks <pr>` waits only
-  for the other checks, never for the review) and take the open threads as
-  the iteration's findings. No review run on the head within half an hour,
+  for the other checks, never for the review) and take the open threads, and the
+  open findings outside the diff (each a comment, listed with the threads in
+  the findings check's summary), as the iteration's findings. No review run on the head within half an hour,
   or one that failed: the push was not reviewed — stop and tell the user.
   When the commit is not on the PR, review with your own subagent as in
   local mode.

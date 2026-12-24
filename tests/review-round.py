@@ -439,9 +439,11 @@ rm -f "$(stop_file)"
         return subprocess.run(argv, capture_output=True, text=True).stdout.strip()
 
     night = typed("<command-name>/isleep</command-name>\n<command-args>here 8h</command-args>")
+    # Seconds away from the marker: a busy machine, or a wall clock that steps,
+    # puts a moment between the stamps and the marker read below.
     report_then_night = (at(turn_end("Earlier."), -30), at(typed("go on"), -25),
-                         at(turn_end("The report."), -19),
-                         at(night, -18), at(turn_end("Night mode on."), -10))
+                         at(turn_end("The report."), -15),
+                         at(night, -14), at(turn_end("Night mode on."), -10))
     check("isleep-last-is-the-report", lastof(-20, *report_then_night), "The report.")
     check("last-without-since-is-the-last", lastof(None, *report_then_night), "Night mode on.")
     # The night's turn worked on and wrote the marker again: its report.

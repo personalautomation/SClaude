@@ -253,7 +253,7 @@ weakened, nothing left to mislead whoever maintains the code, and within those
 limits grammar in a comment, a duplicate or an unlikely case with small
 consequences — the session resolves itself, with a reply saying it was resolved at
 night without you, and lists it in its report; unresolve it on GitHub to make it
-open work again. Any other waits for you, and in the morning sclaude offers a
+open work again (one outside the diff is a comment: delete the reply instead). Any other waits for you, and in the morning sclaude offers a
 session that asks you about each such thread and, on your yes, replies and
 resolves it on GitHub itself. The
 report after each round has a row per review run, in the order of the cycle:
@@ -323,8 +323,10 @@ and the feature's topic, and on the phone the question carries that reason
 alone — and `n` reviews it again rather than leaving sclaude. A pass that met
 Claude's usage limit asks nothing: sclaude says in the terminal and the topic
 when the limit resets, waits until a minute past it (half an hour when the
-answer gave no time), and reviews the head again by itself; Ctrl-C leaves. The review on GitHub is treated the same way when it hands back
-before it finished (its findings check says "review did not finish"): no
+answer gave no time), and reviews the head again by itself; Ctrl-C leaves. The review on GitHub is treated the same way when it did not
+finish — it handed back early, failed, was cancelled, or GitHub did not give
+the list of findings before it or the count after it — and nothing else on the
+pull request is red (its findings check says "review did not finish"): no
 session opens for it; it runs again once by itself, and if that does not
 finish either you are asked whether to go on with the head unreviewed — `n`
 runs it again, `[g]` ticked does so by itself. A review on GitHub that read

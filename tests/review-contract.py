@@ -97,20 +97,16 @@ check("counted-title-read", bool(re.search(r"(\d+) unresolved review finding",
 check("template-counts-in-title", "unresolved review findings in the whole PR" in template, True)
 
 # The unfinished title the template writes is the one review_unfinished reads.
-title = re.search(r'elif \$incomplete then "([^"]+)"', template)
+title = re.search(r'if \$incomplete then "([^"]+)"', template)
 check("template-writes-unfinished-title", bool(title), True)
 if title:
     check("unfinished-title-read", pr_context.review_unfinished({
         "status": "completed", "conclusion": "failure", "external_id": "not-reviewed",
         "output": {"title": title.group(1)}}), True)
 
-# Findings posted as a comment keep their title over an unfinished review:
-# they are a session's work, and review_unfinished refuses that title.
-check("unthreaded-title-first", template.find('if $u > 0 then') < template.find('elif $incomplete then'), True)
-check("unthreaded-not-unfinished", pr_context.review_unfinished({
-    "status": "completed", "conclusion": "failure", "external_id": "not-reviewed",
-    "output": {"title": "2 review findings %s; the %s" % (pr_context.UNTHREADED_TITLE,
-                                                         pr_context.UNFINISHED_TITLE)}}), False)
+# An unfinished review says so over findings it lost: running it again brings
+# those too, and a session would have nothing to fix.
+check("unfinished-title-first", 0 < template.find('if $incomplete then "The review did not finish') < template.find('elif $u > 0 then'), True)
 
 # The structured output asks for `complete`, and the schema is valid JSON.
 schema = re.search(r"--json-schema '(\{.*\})'", template)

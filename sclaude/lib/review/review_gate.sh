@@ -326,10 +326,11 @@ review_close_gate() {
         continue
       fi
     fi
-    # The review in Actions handed back before it finished, and nothing else
-    # is open: a session would find nothing to fix. It runs again, once by
-    # itself on a head; when that does not finish either, the head is
-    # unreviewed, and going on so is the person's word ([g] runs it again).
+    # The review in Actions did not finish (UNFINISHED_TITLE has the causes),
+    # and nothing else is open: a session would find nothing to fix.
+    # It runs again, once by itself on a head; when that does not finish
+    # either, the head is unreviewed, and going on so is the person's word
+    # ([g] runs it again).
     if [[ "$word" == unfinished ]]; then
       review_close_unfinished
       case $? in 0) return 0 ;; 2) continue ;; *) return 1 ;; esac
@@ -586,10 +587,10 @@ review_close_gate() {
   return 0
 }
 
-# review_close_gate's answer `unfinished`: the review in Actions handed back
-# before it finished. Run inside the gate's loop, on its locals (wt, slug,
-# pr, entry, edges, unfinished, waited, announced, answer); 0 lets the step
-# close, 1 holds it, 2 asks the pull request again.
+# review_close_gate's answer `unfinished`: the review in Actions did not
+# finish. Run inside the gate's loop, on its locals (wt, slug, pr, entry,
+# edges, unfinished, waited, announced, answer); 0 lets the step close,
+# 1 holds it, 2 asks the pull request again.
 review_close_unfinished() {
   local unf_head unf_mark="$wt/.sclaude/local/feature/review-unfinished.head" unf_run=0
   unf_head="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
@@ -609,7 +610,7 @@ review_close_unfinished() {
   if [[ "$unf_run" -eq 0 ]]; then
     unfinished=$((unfinished + 1))
     warn ""
-    warn "  The automatic review of PR #$pr did not finish on ${unf_head:0:8}, run again as well: this head is unreviewed."
+    warn "  The automatic review of PR #$pr did not finish on ${unf_head:0:8}: this head is unreviewed."
     if review_go_on "$wt" && [[ "$unfinished" -le "$REVIEW_GO_ON_RETRIES" ]]; then
       info "  [g] go on by itself is ticked: running it again in $((unfinished * REVIEW_GO_ON_PAUSE))s ($unfinished of $REVIEW_GO_ON_RETRIES)."
       review_go_on_pause "$wt" $((unfinished * REVIEW_GO_ON_PAUSE)) \
@@ -961,6 +962,8 @@ review_yours_report() {
     say "• $where${note:+ — $note}: $link"
   done <<< "$lines"
   info "Open each link and press \"Resolve conversation\". Until then the review counts them as open, and step 4 cannot close."
+  [[ "$lines" != *"#issuecomment-"* ]] \
+    || info "A link with #issuecomment- is a comment, with no such button: answer it with a comment \"Left as it is: <why> <that link>\"."
   return 0
 }
 

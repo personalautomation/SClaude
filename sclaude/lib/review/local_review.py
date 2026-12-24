@@ -91,9 +91,10 @@ RESOLVED = re.compile(r"^\s*RESOLVED:\s*([rc]\d+)\s*(?:—|-|:)?\s*(.*)$")
 # thread or say nothing, and a partial fix sat open for rounds, unexplained.
 STILL = re.compile(r"^\s*OPEN:\s*([rc]\d+)\s*(?:—|-|:)?\s*(.*)$")
 COUNT = re.compile(r"^\s*FINDINGS:\s*(\d+)\s*$")
-# The files a reviewer read in full (sreview asks for it): ends the finding
-# above it, as FINDINGS does, and is no part of any.
-COVERED = re.compile(r"^\s*COVERED:")
+# The files a reviewer read in full, and how many findings its skill handed
+# back (sreview asks for both): each ends the finding above it, as FINDINGS
+# does, and is no part of any.
+TRAILER = re.compile(r"^\s*(?:COVERED|SKILL):")
 # The line a review's answer ends with once the code-review skill and every
 # agent it started are done (local_review_prompt in local_review.sh asks for
 # it): a session that hands back an interim answer — "FINDINGS: 0" before its
@@ -321,7 +322,7 @@ def parse(answer):
                 still[s.group(1)] = s.group(2).strip()
             current = None
             continue
-        if COVERED.match(line):
+        if TRAILER.match(line):
             current = None
             continue
         c = COUNT.match(line)

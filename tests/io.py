@@ -52,13 +52,21 @@ def unsweep(d):
 
 
 def answer_after(path, reply, delay, ask_id=None):
-    # Writes an answer into the channel after delay seconds — the same thing the
-    # bot will do when the human presses a button.
+    # Writes an answer into the channel delay seconds after the question is
+    # there — the same thing the bot will do when the human presses a button.
+    # Counted from the start instead, an answer on a loaded machine came before
+    # its question, was thrown away as an old one, and the ask waited for ever.
     #
     # ask_id is the stamp of the question being answered. None means an answer
     # from a version that did not stamp one, and that is the case to keep
     # working: the daemon and the orchestrator are updated separately.
+    ask = os.path.join(os.path.dirname(path), "ask.json")
+
     def worker():
+        for _ in range(150):
+            if os.path.exists(ask):
+                break
+            time.sleep(0.1)
         time.sleep(delay)
         tmp = path + ".tmp"
         payload = {"reply": reply}
@@ -460,14 +468,15 @@ def main():
         d = os.path.join(tmp, "remote")
         os.makedirs(d)
         answer_after(os.path.join(d, "answer.json"), "y", 2)
-        started = time.time()
+        # Monotonic: the wall clock of a WSL machine steps back by seconds.
+        started = time.monotonic()
         out, _, rc = run_bash(
             'ASK_DIR=%s; ask "Shall we go on? [y/n] " answer yn; rc=$?; '
             'echo "[$answer]"; exit "$rc"' % d,
             tmp, stdin="")          # the terminal is silent: stdin is empty
         check("remote-reply", out.strip().endswith("[y]"), True)
         check("remote-rc", rc, 0)
-        check("remote-waited", time.time() - started >= 1.5, True)
+        check("remote-waited", time.monotonic() - started >= 1.5, True)
         check("remote-retracted", os.path.exists(os.path.join(d, "ask.json")), False)
         # The answer is removed too: left behind, it would instantly "answer"
         # the next question — and the human would watch the step skip a question
@@ -582,7 +591,7 @@ def main():
         # rather than a guess. The bot calls status with a 25-second timeout, and
         # a question that waits for ever would hang the whole Sclaude section.
         # The previous behaviour: an empty answer and exit code 1.
-        started = time.time()
+        started = time.monotonic()
         # We take the exit code straight after ask: any command behind it — the
         # same echo — would set its own, and the check would report success every
         # time.
@@ -592,7 +601,7 @@ def main():
             tmp, stdin="", timeout=15)
         check("nobody-returns", out.strip().endswith("[]"), True)
         check("nobody-rc", rc, 1)
-        check("nobody-fast", time.time() - started < 5, True)
+        check("nobody-fast", time.monotonic() - started < 5, True)
 
         # --- the race between two sources ---------------------------------
         #

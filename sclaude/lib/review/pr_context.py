@@ -394,18 +394,25 @@ def render_new(cwd, pr, repo, since):
     if not pr or mark is None:
         return ""
 
-    view = pr_view(cwd, pr, "statusCheckRollup,comments,headRefOid")
+    view = pr_view(cwd, pr, "statusCheckRollup,comments,reviews,headRefOid")
     if view is None:
         return ""
 
     fresh = []
-    for c in view.get("comments") or []:
+    said = with_reviews(view.get("comments") or [], view)
+    # A finding settled since, and the comment that settled it, are no work.
+    found = finding_links(said)
+    settled = {finding_of(c, found) for c in said
+               if link_of(c) not in found and not still_open_reply(c.get("body"))} - {""}
+    for c in said:
         stamp = parse_ts(c.get("createdAt"))
         body = (c.get("body") or "").strip()
         if stamp is None or not body or stamp <= mark:
             continue
-        author = ((c.get("author") or {}).get("login")) or "?"
-        fresh.append((("**A finding outside the diff — a comment, not a thread:** %s" % (c.get("url") or ""))
+        if finding_of(c, found) in settled:
+            continue
+        author = speaker(((c.get("author") or {}).get("login")) or "?", body)
+        fresh.append((("**A finding that is a comment, not a thread:** %s" % (c.get("url") or ""))
                       if COMMENT_FINDING.match(body) else "**Discussion — %s:**" % author, body))
 
     inline = gh_list("repos/%s/pulls/%s/comments" % (repo, pr), cwd) if repo else None
@@ -711,13 +718,78 @@ COMMENT_FINDING = re.compile(
 TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
 
 
+ANSWER_LINK = re.compile(r"https://[^\s),#\]]+#issuecomment-\d+")
+
+
+def answered_link(body):
+    """The comment another one answers, by its link, or "": one that opens as
+    a thread's deciding reply does, or the local review's own "Still open:" —
+    a person's words that begin so are talk like any other. Its last link is
+    the one: that is where every such comment puts it, and the reason before
+    it may name another finding, which it settles nothing of."""
+    body = (body or "").lstrip()
+    links = ANSWER_LINK.findall(body)
+    return links[-1] if links and (
+        body.startswith((RESOLVER_PREFIX, DECLINE_PREFIX)) or still_open_reply(body)) else ""
+
+
+def may_settle(c):
+    """Whether a comment is by somebody whose word settles a finding: a person
+    with a place in the repository, or the workflow. As gh and REST give it."""
+    login = ((c.get("author") or c.get("user") or {}).get("login")) or ""
+    return ((c.get("authorAssociation") or c.get("author_association")) in TRUSTED
+            or login in ("github-actions", "github-actions[bot]"))
+
+
+def with_reviews(comments, view):
+    """The comments with what people wrote submitting a review among them, by
+    time: a review's summary is in neither the conversation nor the line
+    comments. One that asks for changes says so, without a word too, until its
+    author approves. The workflow's own (claude, github-actions) are not."""
+    reviews = view.get("reviews") or []
+    approved = {((r.get("author") or {}).get("login")): r.get("submittedAt") or ""
+                for r in reviews if r.get("state") == "APPROVED"}
+    out = list(comments)
+    for r in reviews:
+        login = ((r.get("author") or {}).get("login")) or "?"
+        body = (r.get("body") or "").strip()
+        asks = (r.get("state") == "CHANGES_REQUESTED"
+                and approved.get(login, "") <= (r.get("submittedAt") or ""))
+        if login in ("claude", "github-actions") or not (body or asks):
+            continue
+        out.append({"author": {"login": login}, "createdAt": r.get("submittedAt"),
+                    "body": ("Requested changes. " if asks else "") + body})
+    return sorted(out, key=lambda c: c.get("createdAt") or "")
+
+
+def link_of(c):
+    """A comment's link. html_url first: REST's `url` is the API's address."""
+    return c.get("html_url") or c.get("url") or ""
+
+
+def finding_links(comments):
+    """The links of the comments that are findings, by their shape alone."""
+    return {link_of(c) for c in comments
+            if link_of(c) and COMMENT_FINDING.match((c.get("body") or "").strip())}
+
+
+def finding_of(c, findings):
+    """The finding a comment is part of, by its link among <findings>: its
+    own, or the one it answers when its author's word settles one; "" for
+    talk."""
+    if link_of(c) in findings:
+        return link_of(c)
+    link = answered_link(c.get("body"))
+    return link if link in findings and may_settle(c) else ""
+
+
 def comment_findings(comments):
     """The review's findings among the pull request's comments, each as a
     review thread is given (THREADS_QUERY), `conv` set, so that every reader
     of threads counts, shows and settles them alike.
 
     A comment has no thread and no Resolve button: what settles it is a later
-    comment that carries its link and begins as a thread's last reply would —
+    comment that ends on its link and begins as a thread's last reply would —
     RESOLVER_PREFIX (the review saw the fix) or DECLINE_PREFIX from a person.
     Until one is there it is open, whether or not a later review finds it
     again. The later comments with its link are its replies."""
@@ -742,7 +814,8 @@ def comment_findings(comments):
         replies, settled = [], False
         for r in comments[k + 1:]:
             said = r.get("body") or ""
-            if not link.search(said):
+            answers = answered_link(said)
+            if not link.search(said) or answers and answers != c["url"]:
                 continue
             by = r.get("author") or {}
             bot = by.get("__typename") == "Bot"
@@ -1148,7 +1221,7 @@ def thread_rest(t, proposed):
 
 def placed_note(t):
     """What to know of where an open finding stands, after its place."""
-    return (" (a comment, not a thread: outside the diff)" if t.get("conv")
+    return (" (a comment, not a thread)" if t.get("conv")
             else " (outdated position)" if t["outdated"] else "")
 
 
@@ -1226,24 +1299,19 @@ def render(cwd, pr, repo):
     if not pr:
         return ""
 
-    view = pr_view(cwd, pr, "statusCheckRollup,reviewDecision,mergeable,comments,title,url,headRefOid")
+    view = pr_view(cwd, pr, "statusCheckRollup,reviewDecision,mergeable,comments,reviews,title,url,headRefOid")
     if view is None:
         return ""
 
     rows = checks_table(view.get("statusCheckRollup") or [])
     nodes = review_threads(cwd, pr, repo)
     threads, resolved = open_threads(cwd, pr, repo, nodes)
-    # A finding that is a comment is shown with the threads, and the word
-    # that settled it with it: neither is discussion.
+    # A finding that is a comment is shown with the threads, and what
+    # answers it with it: neither is discussion.
     findings = {t["comments"]["nodes"][0]["url"] for t in nodes or [] if t.get("conv")}
 
-    def of_a_finding(c):
-        body = (c.get("body") or "").lstrip()
-        return c.get("url") in findings or (
-            body.startswith((RESOLVER_PREFIX, DECLINE_PREFIX))
-            and any(re.search(re.escape(u) + r"(?!\d)", body) for u in findings))
-
-    issue_comments = [c for c in view.get("comments") or [] if not of_a_finding(c)]
+    issue_comments = with_reviews([c for c in view.get("comments") or []
+                                   if not finding_of(c, findings)], view)
     # The threads could not be read: no file is written over the last good
     # one with nothing in it.
     unread = threads is None
@@ -1431,13 +1499,13 @@ def render(cwd, pr, repo):
         run_id, reports = lost
         out.append("### Review findings that reached no thread")
         out.append("")
-        out.append("The findings check counts these as posted in a comment, but the "
-                   "review posted them nowhere: handed a commit range, the code-review "
-                   "skill ignores --comment. This is its report, from the log of run "
-                   "%s — no need to fetch it. Treat each finding in it like a review "
-                   "thread: fix it, or say in your report why not. There is no thread "
-                   "to reply in or resolve; the next review run reads the same range "
-                   "again." % run_id)
+        out.append("The findings check says some of the last run's findings reached "
+                   "neither a thread nor a comment of their own. This is the run's whole "
+                   "report, from the log of run %s — no need to fetch it. Those listed "
+                   "above are the same findings: answer them there. Treat each of the "
+                   "others like a review thread: fix it, or say in your report why not. "
+                   "It has no thread to reply in or resolve; the next review run reads "
+                   "the same range again." % run_id)
         out.append("")
         body = []
         for text in reports:
@@ -1592,8 +1660,8 @@ def review_state(cwd, pr, repo):
              `no-review` label skipped it, which may be sclaude's own left
              over (review_close_gate). `unreviewed: no workflow` when the
              repository has no review workflow at all (no_review_workflow).
-    unfinished  the review started on the pushed head and handed back before
-             it finished (UNFINISHED_TITLE), with nothing else open: no
+    unfinished  the review on the pushed head did not finish, for any of the
+             causes at UNFINISHED_TITLE, with nothing else open: no
              session could answer it; the review is run again (the gate).
     dirty    something to answer — a red check, an open finding, a comment.
     pending  checks are still running, or not registered yet: ask again later.
@@ -1708,11 +1776,13 @@ def review_state(cwd, pr, repo):
     # A review run on this machine posts under the person's own account; its
     # findings and replies carry LOCAL_SIGNATURE, and are the review's words.
     def human(rows):
+        found = finding_links(rows or [])
         return [r for r in (rows or []) if isinstance(r, dict)
                 and ((r.get("user") or {}).get("type") or "") != "Bot"
                 and not signed_locally(r.get("body"))
-                # Counted with the threads, open or settled (review_threads).
-                and not COMMENT_FINDING.match((r.get("body") or "").strip())]
+                # The review's finding and what answers it, not talk: counted
+                # with the threads wherever those are read (review_threads).
+                and not finding_of(r, found)]
 
     base = "repos/%s" % repo
     comments = gh_list("%s/issues/%s/comments" % (base, pr), cwd)
@@ -2106,16 +2176,17 @@ def review_finished(cwd, pr, repo, head, rollup):
     run — or the pull request never had a review to wait for. A review
     skipped on purpose writes no findings check, nor may one that ended red
     (on Claude's limit, waiting for approval): its red is the gate's to act
-    on, at once. A cancelled one is not finished. What cannot be
-    read is finished, as close_state reads it: a network fault does not hold
-    the step shut."""
+    on, at once. A cancelled one is finished only once the findings check
+    is written. What cannot be read is finished, as close_state reads it: a
+    network fault does not hold the step shut."""
     reviews = [c for c in rollup if names_review(c.get("name") or c.get("context"))]
     if reviews and any(running(c) for c in reviews):
         return False
     states = {(c.get("conclusion") or c.get("state") or "").upper() for c in reviews}
     # Any end that is not green is the gate's red, cancelled aside: a run a
     # concurrency group cancelled is out of the rollup already (superseded),
-    # and one cancelled by hand is waited out like a review never started.
+    # and one cancelled by hand is waited for until the findings check is
+    # written, which the workflow does after a cancelled review too.
     if reviews and (states == {"SKIPPED"} or states - set(GREEN) - {"CANCELLED"}):
         return True
     before = reviewed_before(cwd, pr, repo)
@@ -2272,9 +2343,9 @@ def findings_explained(cwd, repo, head, open_urls, run=None):
 
     Explained when every finding it lists is either resolved by now or the
     person's (not in `open_urls`, the other open threads), and it lists them
-    all — its title counts them. A check whose findings could not be posted as
-    threads ("posted as a comment, not as threads") is never explained: those
-    are real findings no thread stands for.
+    all — its title counts them. A check whose findings were lost
+    (UNTHREADED_TITLE) is never explained: those are real findings nothing on
+    the pull request stands for.
     """
     if run is None:
         run = findings_run(cwd, repo, head)
@@ -2289,24 +2360,24 @@ def findings_explained(cwd, repo, head, open_urls, run=None):
     return not (links & set(open_urls))
 
 
-# The findings check's title when the review could not post some findings as
-# threads. Coupled with the project's claude-code-review.yml, like FINDINGS_CHECK.
-UNTHREADED_TITLE = "posted as a comment, not as threads"
+# The findings check's title when some of what the review found is nowhere it
+# can read. Coupled with the project's claude-code-review.yml, like FINDINGS_CHECK.
+UNTHREADED_TITLE = "reached neither a thread nor a comment"
 # In the findings check's title when the review handed back before the
-# code-review skill and every agent it started had finished: the check is red,
-# marked "not-reviewed", and the head is not reviewed. Coupled the same way.
+# code-review skill and every agent it started had finished, failed, was
+# cancelled, or ran without the list of what was open before it, or GitHub did
+# not answer when the open findings were counted: the check is red, marked
+# "not-reviewed", and the head is not reviewed. Coupled the same way.
 UNFINISHED_TITLE = "review did not finish"
 
 
 def review_unfinished(run):
     """Whether a findings run is the review that did not finish: completed,
-    red, not marked "reviewed", and saying so in its title. Not when the title
-    also says findings went unthreaded: those are work for a session."""
+    red, not marked "reviewed", and saying so in its title."""
     if not run:
         return False
     title = (run.get("output") or {}).get("title") or ""
-    return (UNTHREADED_TITLE not in title
-            and (run.get("status") or "") == "completed"
+    return ((run.get("status") or "") == "completed"
             and (run.get("conclusion") or "") != "success"
             and (run.get("external_id") or "") != "reviewed"
             and UNFINISHED_TITLE in title)
@@ -2314,10 +2385,13 @@ def review_unfinished(run):
 
 def review_run_id(cwd, pr):
     """The workflow run of the Claude review job on the pull request's head,
-    for a rerun; "" when the rollup names none."""
+    for a rerun; "" when the rollup names none. Not a skipped one: GitHub
+    replays the event it had, the `no-review` label included, and skips it
+    again."""
     view = pr_view(cwd, pr, "statusCheckRollup") or {}
     for c in view.get("statusCheckRollup") or []:
-        if not is_claude_review(c.get("name") or "", c.get("workflowName") or ""):
+        if (not is_claude_review(c.get("name") or "", c.get("workflowName") or "")
+                or (c.get("conclusion") or "").upper() == "SKIPPED"):
             continue
         link = JOB_LINK.search(c.get("detailsUrl") or c.get("link") or "")
         if link:
@@ -2335,12 +2409,11 @@ def unposted_findings(cwd, repo, head, rollup, comments):
     The review job hands the code-review skill a commit range, and with that
     target the skill ignores --comment: its findings come back as text and are
     posted nowhere. The job counts them as `unthreaded` and the findings check
-    goes red with "N review findings posted as a comment" — while no such
-    comment exists. Once three review sessions in a row had to download the
+    goes red saying so (UNTHREADED_TITLE). Once three review sessions in a row had to download the
     job log and grep it to learn what they were supposed to fix.
 
-    Nothing when the fallback comment really was posted (a discussion comment by
-    `claude`): it is already in the snapshot.
+    Nothing when `claude` left a comment in another form than a finding's
+    (<comments> has none of those): it is already in the snapshot.
     """
     if not head or any(((c.get("author") or {}).get("login") or "") == "claude"
                        for c in comments):

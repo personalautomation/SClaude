@@ -234,11 +234,13 @@ check("limit-file-consumed", os.path.exists(os.path.join(tmp, "sclaude-limit-" +
 
 # --- the queue -----------------------------------------------------------------
 lock = os.path.join(tmp, "q.lock")
+# Monotonic, one clock for every process: the wall clock of a WSL machine steps
+# back by seconds.
 holder = """
 source "%s/core/lock.sh"
 warn() { echo "WARN $*"; }; info() { echo "INFO $*"; }
 lock_take fd "%s" "%s" "a regression"
-echo "took $(date +%%s.%%N)"
+echo "took $(python3 -c "import time; print(time.monotonic())")"
 sleep %s
 lock_release "$fd" "%s"
 """
@@ -530,7 +532,7 @@ check("yours-and-another",
       "open: red: %s; 1 review thread(s) open" % ctx.FINDINGS_CHECK)
 check("all-resolved-by-hand", close_with([], "2 unresolved review findings in the whole PR", both), "ok")
 check("unthreaded-findings-stay-red",
-      close_with([], "2 review findings posted as a comment, not as threads", ""),
+      close_with([], "2 review findings reached neither a thread nor a comment", ""),
       "open: red: %s" % ctx.FINDINGS_CHECK)
 check("count-short-of-links-stays-red",
       close_with([], "3 unresolved review findings in the whole PR", both),

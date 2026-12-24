@@ -497,6 +497,8 @@ try:
     found, _, count, _ = local_review.parse(
         "### src/a.ts:12 — one\nthe scenario\nCOVERED: src/a.ts, src/b.ts\nSKILL: 1\nFINDINGS: 1\n")
     check("covered-not-in-a-finding", (found[0]["body"], count), ("the scenario", 1))
+    found, _, count, _ = local_review.parse("### src/a.ts:12 — one\nthe scenario\nSKILL: 1\nFINDINGS: 1\n")
+    check("skill-count-not-in-a-finding", (found[0]["body"], count), ("the scenario", 1))
     # An OPEN line ends the finding above it too, and goes to its own list.
     found, _, _, still = local_review.parse(
         "### src/a.ts:12 — one\nthe scenario\nOPEN: r5 — the cache is still cold\nFINDINGS: 1\n")
@@ -1102,7 +1104,13 @@ with tempfile.TemporaryDirectory() as tmp_since:
 
 # /sreview asks its reviewer for the same line, and records through `record`.
 with open(os.path.join(ROOT, "skills", "sreview", "SKILL.md"), encoding="utf-8") as fh:
-    check_true("sreview-asks-the-end-line", "`%s`" % local_review.DONE in fh.read())
+    asked = fh.read()
+check_true("sreview-asks-the-end-line", "`%s`" % local_review.DONE in asked)
+# Its answer's lines after the findings are the ones that end a finding.
+ends = re.findall(r"`([A-Z]+: )<", asked[asked.index("then `RESOLVED:"):asked.index("**Take the answer only")])
+check("sreview-lines-end-a-finding", (ends, [e for e in ends if local_review.parse(
+    "### a:1 — x\nbody\n%s3" % e)[0][0]["body"] != "body" and e not in ("RESOLVED: ", "OPEN: ")]),
+    (["RESOLVED: ", "OPEN: ", "COVERED: ", "SKILL: ", "FINDINGS: "], []))
 
 # A stop kills the process the pass's $! names: claude itself, which a pipe
 # into it would not be (it outlived the subshell and went on spending).

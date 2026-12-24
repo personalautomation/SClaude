@@ -216,6 +216,20 @@ try:
           state(world(findings=[], rollup=[dict(green[0], conclusion="FAILURE"),
                                            labelled[1]])), "dirty")
 
+    # A finding outside the diff is a comment, and so is what answers it:
+    # neither is somebody speaking. Their "Still open:" is, and so is an
+    # answer to an ordinary comment.
+    link = "https://github.com/o/r/pull/7#issuecomment-%d"
+    found = {"user": person, "html_url": link % 10,
+             "body": "`a.py:1` %s — **x**\n\ny" % pr_context.NOT_IN_DIFF}
+    left = {"user": person, "html_url": link % 11, "author_association": "OWNER", "body": "Left as it is: fine — " + link % 10}
+    check("answered-finding-is-no-talk", state(world(comments=[found, left])), "clean")
+    check("a-persons-still-open-is-talk", state(world(comments=[found, left, {
+        "user": person, "html_url": link % 12, "body": "Still open: it crashes " + link % 10}])), "dirty")
+    check("an-outsiders-answer-is-talk", state(world(comments=[
+        found, left, dict(left, author_association="NONE", html_url=link % 13)])), "dirty")
+    check("an-answer-to-a-comment-is-talk", state(world(comments=[left])), "dirty")
+
     # --- a review that did not finish ----------------------------------------
     # Red and marked "not-reviewed", its title saying so (UNFINISHED_TITLE),
     # with no thread open: nothing for a session — the gate runs it again. An
@@ -239,6 +253,16 @@ try:
         findings=[dict(unfinished[0], output={"title": "something else"})], rollup=red_rollup)), "dirty")
     check("unfinished-but-reviewed-is-not", pr_context.review_unfinished(
         dict(unfinished[0], external_id="reviewed")), False)
+    # The run the gate starts again: the pull request's own, unless it was
+    # skipped — GitHub would skip it again, label and all.
+    job = {"name": "Claude review", "workflowName": "Claude review", "conclusion": "SUCCESS",
+           "detailsUrl": "https://github.com/o/r/actions/runs/41/job/5"}
+    saved_view = pr_context.pr_view
+    for tag, conclusion, want in (("named", "SUCCESS", "41"), ("cancelled", "CANCELLED", "41"),
+                                  ("skipped", "SKIPPED", "")):
+        pr_context.pr_view = lambda *a: {"statusCheckRollup": [dict(job, conclusion=conclusion)]}
+        check("rerun-%s" % tag, pr_context.review_run_id(repo, "7"), want)
+    pr_context.pr_view = saved_view
     pr_context.open_threads = lambda cwd, pr, repo, nodes=None: ([thread], None)
     check("unfinished-thread-open", state(world(findings=unfinished, rollup=red_rollup)), "dirty")
     # Only a thread the person kept: no session either — it would find

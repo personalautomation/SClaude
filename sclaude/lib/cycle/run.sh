@@ -1502,7 +1502,7 @@ return_brief() {
   printf 'Read those yourself before anything else'
   [[ -n "$issue" || -n "$pr" ]] && printf ':'
   [[ -n "$issue" ]] && printf ' `gh issue view %s --json comments`' "$issue"
-  [[ -n "$pr" ]] && printf '%s `gh pr view %s --comments` and `gh api repos/{owner}/{repo}/pulls/%s/comments`' \
+  [[ -n "$pr" ]] && printf '%s `gh pr view %s --comments` and `gh api --paginate repos/{owner}/{repo}/pulls/%s/comments`' \
     "${issue:+,}" "$pr" "$pr"
   printf '. Below is what the orchestrator collected when the feature was returned, the reason first when one was given.\n'
 }

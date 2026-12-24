@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What changes for an owner when agents write the code — SClaude</title>
+<meta name="description" content="AI for product owners, business owners, directors and C-level: how the product owner role changes when agents write the code, and what stays a person&#x27;s call.">
+<meta property="og:title" content="What changes for an owner when agents write the code">
+<meta property="og:description" content="AI for product owners, business owners, directors and C-level: how the product owner role changes when agents write the code, and what stays a person&#x27;s call.">
+<meta property="og:image" content="https://sclaude.dev/media/og/ai-for-product-owners.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://sclaude.dev/media/og/ai-for-product-owners.jpg">
+<meta property="og:url" content="https://sclaude.dev/materials/ai-for-product-owners.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SClaude">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sclaude.dev/materials/ai-for-product-owners.html">
+<link rel="alternate" type="application/atom+xml" title="SClaude: materials and releases" href="https://sclaude.dev/feed.xml">
+<link rel="alternate" type="text/markdown" href="ai-for-product-owners.md">
+<meta name="theme-color" content="#081321">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "What changes for an owner when agents write the code", "description": "AI for product owners, business owners, directors and C-level: how the product owner role changes when agents write the code, and what stays a person's call.", "url": "https://sclaude.dev/materials/ai-for-product-owners.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/ai-for-product-owners.jpg", "dateModified": "2026-12-24", "datePublished": "2026-12-24", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "What changes for an owner", "item": "https://sclaude.dev/materials/ai-for-product-owners.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How does AI change the product owner's role?", "acceptedAnswer": {"@type": "Answer", "text": "Less time waiting for builds and translating between business and developers; more features to accept, and faster. The work gathers at three points of a feature: a vision the agent plans from, an acceptance from a recorded demo, and the criteria ticked in the issue. None of them needs a specification or reading code."}}, {"@type": "Question", "name": "Can a product owner build a proof of concept without developers?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on the real code, when the product's architecture is written down as rules the agent follows and hooks enforce. The proof of concept then goes through the same review and tests as any feature, and developers can continue it rather than rewrite it."}}, {"@type": "Question", "name": "How does a product owner accept work an agent did?", "acceptedAnswer": {"@type": "Answer", "text": "From a recorded demo of each scenario, built from the acceptance criteria: watch the steps that prove a result, take over any step to try it signed in, and answer Accept or Remarks. A remark can point at the exact second and place in the video."}}, {"@type": "Question", "name": "Who is responsible when an agent makes a mistake?", "acceptedAnswer": {"@type": "Answer", "text": "The owner of the feature, as with a developer's mistake. The difference is that they decide with more time to think and less to write: the agent drafts the plan and records the demo, and the owner judges them. The plan, the criteria, the demo and the acceptance are kept in the issue, and every commit names the criterion it serves, so a mistake is traced to the step where it came in."}}, {"@type": "Question", "name": "What can a coding agent not do on its own?", "acceptedAnswer": {"@type": "Answer", "text": "In a team set up for it: merge or push to the main branch, write code before its plan is approved, close a step without evidence, or skip the tests before production. These are enforced by hooks and by the path itself, not asked of the model, so they hold even when the agent is wrong about what it should do."}}, {"@type": "Question", "name": "How does a business owner see whether AI pays off?", "acceptedAnswer": {"@type": "Answer", "text": "By delivery measured before and after the change — lead time, deploy frequency, failed changes — and by the cost each feature shows in its issue, not by lines of code or hours saved by estimate."}}, {"@type": "Question", "name": "How do I see progress on AI-built features?", "acceptedAnswer": {"@type": "Answer", "text": "In the feature's chat on your phone, which reports each step as it starts and ends; in the issue, whose summary of steps, times, review rounds and test verdicts updates itself; and on the board, whose columns move as steps close."}}]}</script>
+<link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pages.css?v=876df849">
+</head>
+<body class="mat">
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" aria-label="SClaude" href=".././"><img src="../media/brand/mark.svg" alt="SClaude" width="34" height="32"><span><b>S</b>Claude</span></a>
+    <ul>
+      <li><a href=".././#problem">Why</a></li>
+      <li><a href=".././#solves">What it solves</a></li>
+      <li><a href=".././#path">How it works</a></li>
+      <li><a href=".././#safety">Safety</a></li>
+      <li><a href=".././#learning">Metrics</a></li>
+    </ul>
+    <div class="nav-pages">
+      <a class="nav-go go-road" href="../roadmap.html" aria-label="Your transformation"><i aria-hidden="true">🧭</i><span>Your transformation</span></a>
+      <a class="nav-go go-mat" href="../materials.html" aria-current="page" aria-label="Materials"><i aria-hidden="true">📚</i><span>Materials</span></a>
+    </div>
+    <button class="nav-info" type="button" data-glossary hidden aria-label="AI SDLC in plain words" title="AI SDLC in plain words">i</button>
+    <a class="nav-link nav-about" href="../media/cv/Ilia_Poliakov_CV.pdf" data-about>Ilia Poliakov</a>
+    <a class="nav-link" href="../contact.html">Contact</a>
+  </div>
+</nav>
+<header class="phero mat"><div class="wrap">
+<p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
+<h1>What changes for an owner when agents write the code</h1>
+<p class="lede">When agents write the code, whoever owns the product — a product owner, a founder, a director — stops waiting for a build to look at and starts receiving one for every feature, with a video of it working. This piece is about what that gives in practice: demos you can remark on to the second, progress you read without asking, quality that holds from one feature to the next, a proof of concept you can make yourself in an afternoon, and what stays a person's call.</p>
+<p class="meta"><span>9 min read</span><span>24 Dec 2026</span><span>Ilia Poliakov</span></p>
+</div></header>
+<div class="wrap article">
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#the-product-owner-role-moved-to-three-points">The product owner role, moved to three points</a></li><li><a href="#see-the-feature-without-reading-code">See the feature without reading code</a></li><li><a href="#a-remark-that-points-at-a-second-and-a-place">A remark that points at a second and a place</a></li><li><a href="#what-else-the-demo-page-does-and-what-it-is-for">What else the demo page does, and what it is for</a></li><li><a href="#progress-you-can-read-without-asking">Progress you can read without asking</a></li><li><a href="#quality-that-does-not-depend-on-the-day">Quality that does not depend on the day</a></li><li><a href="#more-features-at-once">More features at once</a></li><li><a href="#a-proof-of-concept-in-an-afternoon-by-the-product-owner">A proof of concept in an afternoon, by the product owner</a></li><li><a href="#for-the-owner-of-the-business-return-cost-risk">For the owner of the business: return, cost, risk</a></li><li><a href="#what-not-to-do">What not to do</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<main class="prose">
+<h2 id="the-product-owner-role-moved-to-three-points">The product owner role, moved to three points</h2>
+<p>Code stops being the slow part. A feature that took a sprint is built in hours, and a team ships more features than its product owner used to review. What is scarce now is a clear idea of what the feature is for, and an acceptance quick enough to keep up. So the role gathers at three points of every feature:</p>
+<ol>
+  <li><strong>Set the feature's vision.</strong> Who it is for, what they should be able to do, how you will know it works: a few sentences, in your words. The agent asks what it is missing, writes the detailed plan and the acceptance criteria itself, and shows them to you before any code; you correct what it got wrong (<a href="spec-driven-development.html">spec-driven development</a>).</li>
+  <li><strong>Accept the feature from a recorded demo</strong>, a video per scenario with a caption on each step, not from the description of a pull request or a call with a developer.</li>
+  <li><strong>Tick the criteria in the issue</strong>, where the agent wrote them down, so what was asked and what was checked sit in one place.</li>
+</ol>
+<p>Between those points you are not in the way: the questions the agents cannot settle alone come to your phone, and the work goes on as soon as you answer.</p>
+<p>The rest of this piece is what SClaude, an open-source orchestrator for Claude Code, gives a product owner along that path. Every picture is from a real feature of a product built with it; only the product's name is blurred.</p>
+
+<h2 id="see-the-feature-without-reading-code">See the feature without reading code</h2>
+<p>When a feature is built, the agent records a demo of it before it asks you to accept the work. It does not film whatever it touched: it writes scenarios from the acceptance criteria, signs in as the user each scenario is about, and clicks and types through the product as that user would. Each step carries a caption in the frame, and each scenario three notes beside the video: what it shows, where to look, and why this case matters. Screens that differ on a phone get their own recording at phone size.</p>
+<p>The demo arrives where you already are: as a comment on the feature's issue with a video per scenario, and in the feature's chat on your phone. You watch it on the way to work. Then you answer in one of two words, Accept or Remarks, and only a remark sends the agent back to work.</p>
+<p>After a remark is fixed, you do not watch the whole thing again. The next demo shows the change alone, and the full demo is recorded once more before the feature goes out, so the final version is always on record.</p>
+
+<h2 id="a-remark-that-points-at-a-second-and-a-place">A remark that points at a second and a place</h2>
+<p>The most useful thing on the demo page is the smallest: the 📍 button over each video. Pause where something is wrong, press 📍, click the place in the frame, and the page copies a link that holds the video, the second, the point and the product's page shown at that moment. Paste it with one line of text: "this button should be on the right".</p>
+<figure>
+  <img src="../media/notes/demo-point.jpg" alt="A demo video of a phone screen paused at 0:15, a red point placed on a button, the video's controls above it (before, next, point, copy link with the time, in the window, full screen) and the scenario's steps on the right with their times and take over links" width="1146" height="974" loading="lazy">
+  <figcaption>One scenario of a demo, paused at 0:15 with a point on the button. The address now names that second and that point; the step under way is highlighted on the right. The blue strip under the video is the scenario's steps, one segment each.</figcaption>
+</figure>
+<p>What this saves is the conversation that usually follows a remark. Nobody asks "which screen?" or "what did you click before that?". The agent opening the link cuts out that exact frame with your point marked on it, says in a line what it sees there, and only then changes code. If what it sees is not what you meant, you find out from that one line, not from the next demo.</p>
+<p>The same point works across devices: it is stored relative to the video's own frame, not to your screen, so a link made on a phone points at the same place on a laptop.</p>
+
+<h2 id="what-else-the-demo-page-does-and-what-it-is-for">What else the demo page does, and what it is for</h2>
+<table>
+  <thead><tr><th>On the page</th><th>What it gives you</th></tr></thead>
+  <tbody>
+    <tr><td>Steps beside each video, with their times; a click jumps there</td><td>You read the scenario first and watch only the step you doubt.</td></tr>
+    <tr><td>✓ on the steps that check a result</td><td>You see which moments are the proof, not the walk to them.</td></tr>
+    <tr><td><em>Take over</em> on every step</td><td>Opens that page of the running feature, signed in as the scenario's user, so you try the next click yourself without setting up data or accounts.</td></tr>
+    <tr><td>Desktop and phone recordings side by side</td><td>A layout broken on one of them is seen before release, not reported after.</td></tr>
+    <tr><td><em>Try it yourself</em>, where a recording cannot go</td><td>Installing an app, airplane mode, a payment in a real bank: the agent writes the steps and the expected result for you to do by hand, instead of skipping them.</td></tr>
+    <tr><td>Play in a row, full screen with the copy button, keys</td><td>The whole feature plays as one film, and a link can be copied from full screen, where people actually notice things.</td></tr>
+    <tr><td>Version history: current since, replaced by, how long each lasted</td><td>You see what changed after your remarks and can open what you saw yesterday.</td></tr>
+    <tr><td>Voice-over, unless the project turns it off</td><td>The demo can be watched without reading the captions, or shown to someone else as it is.</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="../media/notes/demo-feature-page.jpg" alt="The feature's demo page: the current version, v2, with its time, and the feature's scenario videos in a grid, two on desktop and one recorded at phone size" width="1190" height="900" loading="lazy">
+  <figcaption>The feature's page: the current version and its scenarios, desktop and phone, playable in a row. Three of the six are shown.</figcaption>
+</figure>
+<figure>
+  <img src="../media/notes/demo-try-yourself.jpg" alt="A Try it yourself block under a phone scenario: steps to install the app and use it without a network, each with the result to expect" width="347" height="345" loading="lazy">
+  <figcaption>What a recording cannot show, handed over as steps with the result to expect.</figcaption>
+</figure>
+<figure>
+  <img src="../media/notes/demo-history.jpg" alt="The history of the demo: version 1, outdated, current from Tuesday 21:01 to Wednesday 10:06, replaced by version 2, with its scenarios still playable" width="1190" height="200" loading="lazy">
+  <figcaption>Earlier versions stay playable, with how long each was the current one.</figcaption>
+</figure>
+
+<h2 id="progress-you-can-read-without-asking">Progress you can read without asking</h2>
+<p>"Where are we with it?" is answered before anyone asks:</p>
+<ul>
+  <li><strong>A chat topic per feature</strong> on your phone. It says when each step starts and ends, carries the demo, and asks the questions the agent cannot settle alone; you answer there, and the work goes on.</li>
+  <li><strong>The issue keeps its own summary.</strong> A table of the steps with their times, the fix rounds after review and what they cost, the test runs and their verdicts. It is updated as the work moves; nobody writes a status report.</li>
+  <li><strong>The board moves by itself</strong>: a feature goes to the next column when its step closes, not when someone remembers to drag it.</li>
+  <li><strong>The acceptance criteria are in the issue</strong>, as a comment of their own, and every commit names the criterion it serves. Whoever tests the feature ticks them there.</li>
+  <li><strong>A process map</strong> shows where each feature stands on the whole path, and plays its history back: how many times it went back, and from where.</li>
+</ul>
+
+<h2 id="quality-that-does-not-depend-on-the-day">Quality that does not depend on the day</h2>
+<p>With people, a feature's quality depends on who built it and how their week went. With agents on a fixed path it depends on the path, and the path is the same every time:</p>
+<ul>
+  <li><strong>The plan is agreed before code</strong>: the agent turns your vision into a plan and criteria, asks what it needs, and waits for your correction. A misunderstanding costs a line of text, not a rewritten feature.</li>
+  <li><strong>A step closes on evidence</strong>, not on the agent's word: tests pass, the demo was recorded, the criteria are met.</li>
+  <li><strong>The review runs in rounds until it finds nothing substantive</strong>, and each round is counted and priced in the issue.</li>
+  <li><strong>The preview is tested before release, and production after it</strong>; a failed deploy goes back in one command.</li>
+  <li><strong>A feature sent back by testing returns with the tester's words</strong>, passed to the agent as they were written, not retold.</li>
+</ul>
+<p>Hooks enforce the hard edges whatever the agent intends: no code while the plan is open, no merge or push to the main branch by an agent. The <a href="harness-engineering.html">harness</a> keeps the shape; the model fills it.</p>
+
+<h2 id="more-features-at-once">More features at once</h2>
+<p>Each feature runs in a tree of its own, with its own address to open and, where the product runs its database locally, a database of its own. Several are built side by side, and you get several demos a day instead of a queue. Auto mode takes a list of issues, orders it by the links between them and builds them one after another, stopping only where a person must decide (<a href="unattended-agent-work.html">unattended agent work</a> covers how). A new feature can be started from the phone: a few lines of vision go in, the laptop starts the work, and the plan it writes waits for your correction, which you can give from the phone too.</p>
+
+<h2 id="a-proof-of-concept-in-an-afternoon-by-the-product-owner">A proof of concept in an afternoon, by the product owner</h2>
+<p>A presale demo or an idea to show the business used to wait for a developer's free week, or was built as a throwaway that ignored the product's architecture. With the rules of the product written down for agents, a product owner can build it on the real code in a few hours:</p>
+<ol class="steps">
+  <li>Describe the idea in a few sentences, as you would to the team: who it is for, what they should be able to do, what would convince the customer.</li>
+  <li>Read the plan the agent writes from it, and correct it. This is where the scope of a proof of concept is decided: what to fake, what must be real.</li>
+  <li>The agent builds it in its own tree. The project's rules — its <a href="claude-md.html">CLAUDE.md</a> and policies — tell it where code goes, which layers it may touch and which patterns to follow; hooks refuse what is forbidden outright.</li>
+  <li>Review and tests run as for any feature, so the proof of concept does not bring in a second architecture.</li>
+  <li>The demo is the deliverable: a link with videos to send to the customer or the board, and take-over links to click through it live.</li>
+  <li>If the idea is taken, developers continue the same branch on the same path, instead of rewriting a prototype.</li>
+</ol>
+<p>The rules are what make this safe. A prototype built outside them is quick and then expensive; one built inside them is quick and stays usable.</p>
+
+<h2 id="for-the-owner-of-the-business-return-cost-risk">For the owner of the business: return, cost, risk</h2>
+<p>An owner or a director asks three more things, and each has an answer that does not wait for the end of the year:</p>
+<ul>
+  <li><strong>Does it pay off?</strong> Measure delivery before and after, not how busy people look: the baseline and the board report are in <a href="ai-impact-metrics.html">measuring the effect of AI</a>, with a sheet to fill in in the <a href="pilot-templates.html">pilot templates</a>.</li>
+  <li><strong>What does it cost?</strong> Each feature's issue shows its steps with their times and its review rounds with their price, so the cost of a feature is read, not estimated; <a href="cutting-agent-token-costs.html">cutting agent token costs</a> covers how to bring it down.</li>
+  <li><strong>What can go wrong?</strong> An agent cannot merge or push to the main branch or write code while a plan is open: <a href="hooks-as-guardrails.html">hooks</a> refuse it, rather than the model being asked not to. And nothing reaches production except through the path, with its review and tests. Whether production goes out on a person's word or by itself is a project setting the team chooses. Where the code and prompts may go is a matter of policy and, if needed, a <a href="llm-gateway.html">gateway</a>; the <a href="adoption-plan.html">adoption plan</a> lists what such a policy covers.</li>
+</ul>
+<p>Responsibility does not move to the agent: the feature is still the owner's, as it was when a developer built it. What changes is where their time goes. Less of it is spent writing descriptions, explaining them again and asking how things stand; the agent writes the plan, records the demo and keeps the issue up to date. More of it is left for the decisions themselves: whether the feature is the right one, whether the plan is, whether what the demo shows is what the customer needs. And each of those decisions stays in the issue, with the plan and the demo it was made on.</p>
+
+<h2 id="what-not-to-do">What not to do</h2>
+<ul>
+  <li><strong>Do not skip reading the plan to save time.</strong> You do not write it, but ten minutes of correcting it replace a day of remarks on the demo.</li>
+  <li><strong>Do not accept from the summary alone.</strong> Watch the steps marked ✓ at least; that is what the demo is for.</li>
+  <li><strong>Do not describe a remark in words when you can point at it.</strong> A 📍 link is shorter and cannot be misread.</li>
+  <li><strong>Do not let a proof of concept bypass the project's rules</strong> "because it is only a demo". The demo that wins a deal becomes the feature.</li>
+</ul>
+
+<h2 id="questions">Questions</h2>
+<details class="faq"><summary>How does AI change the product owner's role?</summary>
+<p>Less time waiting for builds and translating between business and developers; more features to accept, and faster. The work gathers at three points of a feature: a vision the agent plans from, an acceptance from a recorded demo, and the criteria ticked in the issue. None of them needs a specification or reading code.</p></details>
+<details class="faq"><summary>Can a product owner build a proof of concept without developers?</summary>
+<p>Yes, on the real code, when the product's architecture is written down as rules the agent follows and hooks enforce. The proof of concept then goes through the same review and tests as any feature, and developers can continue it rather than rewrite it.</p></details>
+<details class="faq"><summary>How does a product owner accept work an agent did?</summary>
+<p>From a recorded demo of each scenario, built from the acceptance criteria: watch the steps that prove a result, take over any step to try it signed in, and answer Accept or Remarks. A remark can point at the exact second and place in the video.</p></details>
+<details class="faq"><summary>Who is responsible when an agent makes a mistake?</summary>
+<p>The owner of the feature, as with a developer's mistake. The difference is that they decide with more time to think and less to write: the agent drafts the plan and records the demo, and the owner judges them. The plan, the criteria, the demo and the acceptance are kept in the issue, and every commit names the criterion it serves, so a mistake is traced to the step where it came in.</p></details>
+<details class="faq"><summary>What can a coding agent not do on its own?</summary>
+<p>In a team set up for it: merge or push to the main branch, write code before its plan is approved, close a step without evidence, or skip the tests before production. These are enforced by hooks and by the path itself, not asked of the model, so they hold even when the agent is wrong about what it should do.</p></details>
+<details class="faq"><summary>How does a business owner see whether AI pays off?</summary>
+<p>By delivery measured before and after the change — lead time, deploy frequency, failed changes — and by the cost each feature shows in its issue, not by lines of code or hours saved by estimate.</p></details>
+<details class="faq"><summary>How do I see progress on AI-built features?</summary>
+<p>In the feature's chat on your phone, which reports each step as it starts and ends; in the issue, whose summary of steps, times, review rounds and test verdicts updates itself; and on the board, whose columns move as steps close.</p></details>
+<div class="next">
+<div class="go-box"><h3>Take your team there, step by step</h3><p>A 13-week pilot on one team: a baseline, a harness built around your process, real backlog tasks through the whole cycle, and the numbers before and after.</p><div class="cta"><a class="btn btn-primary" href="../roadmap.html">Your roadmap →</a><a class="btn btn-ghost" href="../contact.html">Talk it through</a></div><p class="go-more">Or start with <a href="../">SClaude — the open-source AI SDLC for Claude Code teams</a>, free under MIT →</p></div>
+<div class="related"><h3>Read next</h3><div class="cards"><a class="mcard" href="spec-driven-development.html"><small>Approach · 9 min read · <time datetime="2026-12-19">19 Dec 2026</time></small><h3>Spec-driven development</h3><p>Why an agent needs a spec, what goes into one, the three levels of SDD, the tools, and when a spec is not worth writing.</p></a><a class="mcard" href="unattended-agent-work.html"><small>Practices · 8 min read · <time datetime="2026-12-17">17 Dec 2026</time></small><h3>Unattended agent work</h3><p>How to let coding agents work while nobody watches: what they may decide alone, what waits for a person, and how a recorded demo replaces watching.</p></a><a class="mcard" href="agentic-development.html"><small>Approach · 8 min read · <time datetime="2026-09-11">11 Sep 2026</time></small><h3>Agentic development</h3><p>What a coding agent is, how it differs from autocomplete and chat, how to brief it, how to accept its work, and why teams stall at this stage.</p></a><a class="mcard" href="laptop-to-phone.html"><small>Decks · 20 slides · <time datetime="2026-10-22">22 Oct 2026</time></small><h3>Laptop to phone</h3><p>A deck on the stack for an MVP: four managed services instead of an ops team, three features at once, and the whole cycle driven from a phone.</p></a></div></div>
+</div>
+</main>
+</div>
+<script src="../sections.js" defer></script>
+<footer>
+  <div class="wrap">
+    <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../about.js" defer></script>
+<script src="../glossary.js?v=58e3ab8a" defer></script>
+<!-- Cloudflare Web Analytics: no cookies, no personal data --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "1551c540e6a543ad8bde221e63195df3"}'></script>
+</body>
+</html>

@@ -28,6 +28,7 @@
 - [Context engineering: giving an agent the context it needs](https://sclaude.dev/materials/context-engineering.html): Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.
 - [Multi-agent development: when a chain of agents pays off](https://sclaude.dev/materials/multi-agent-development.html): Planner, coder, reviewer: when splitting work between agents helps, when it breaks the change apart, and the patterns and rules that hold up.
 - [Scripted orchestrator, agent swarm or one agent: comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html): Four ways teams run coding agents across the cycle, from one agent to scripted orchestration, compared on control, cost, evidence and fit.
+- [What changes for an owner when agents write the code](https://sclaude.dev/materials/ai-for-product-owners.html): AI for product owners, business owners, directors and C-level: how the product owner role changes when agents write the code, and what stays a person's call.
 
 ## Practices
 

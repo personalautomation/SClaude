@@ -47,15 +47,16 @@ def published(page):
     return page + BEACON if i < 0 else page[:i] + BEACON + page[i:]
 
 DECKS = [
-    # file, title, the mark at the foot of each slide, the link to another deck
-    # (empty for a deck that stands on its own), what search results show
-    ("sclaude_in_details.html", "sclaude in Depth", "sclaude · in depth",
+    # file, title (50-60 characters: search engines flag a short one), the mark
+    # at the foot of each slide, the link to another deck (empty for a deck that
+    # stands on its own), what search results show
+    ("sclaude_in_details.html", "SClaude in depth: gates, hooks and AI review — slide deck", "sclaude · in depth",
      '<a href="{{STACK}}" target="_blank" rel="noopener">&larr; stack deck</a>',
      "SClaude in depth: the fixed path, gates on evidence, rules in hooks, feedback loops and AI review."),
-    ("sclaude_instruments.html", "Laptop-to-Phone AI Stack", "AI stack for PoC & MVP",
+    ("sclaude_instruments.html", "AI stack for a PoC or MVP, run from a phone — SClaude deck", "AI stack for PoC & MVP",
      '<a href="{{SCLAUDE}}" target="_blank" rel="noopener">sclaude deck &rarr;</a>',
      "The stack for a PoC or an MVP — Next.js, Supabase, Vercel, GitHub — and running AI development from a phone."),
-    ("vibe_coding_story.html", "Why sclaude Exists", "why sclaude exists", "",
+    ("vibe_coding_story.html", "Why a team needs a harness for AI coding: the deck — SClaude", "why sclaude exists", "",
      "Why a team needs a harness for AI coding: from a zoo of homemade tools to one shared tool in the company's git."),
 ]
 

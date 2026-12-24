@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-24T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>What changes for an owner when agents write the code</title>
+    <link href="https://sclaude.dev/materials/ai-for-product-owners.html"/>
+    <id>https://sclaude.dev/materials/ai-for-product-owners.html</id>
+    <updated>2026-12-24T00:00:00Z</updated>
+    <summary>AI for product owners, business owners, directors and C-level: how the product owner role changes when agents write the code, and what stays a person's call.</summary>
+    <category term="Approach"/>
+  </entry>
   <entry>
     <title>AI SDLC: what it is, maturity levels and how to start (free PDF guide)</title>
     <link href="https://sclaude.dev/materials/ai-sdlc.html"/>
@@ -236,14 +244,6 @@
     <id>https://sclaude.dev/materials/context-engineering.html</id>
     <updated>2026-10-14T00:00:00Z</updated>
     <summary>Why more context makes agents worse, the layers of context an agent works with, and six techniques that keep it small and useful.</summary>
-    <category term="Approach"/>
-  </entry>
-  <entry>
-    <title>Harness engineering: building the environment agents write code in</title>
-    <link href="https://sclaude.dev/materials/harness-engineering.html"/>
-    <id>https://sclaude.dev/materials/harness-engineering.html</id>
-    <updated>2026-09-18T00:00:00Z</updated>
-    <summary>What a harness is, its four layers, how a defect is fixed in the harness rather than in the code, and where people still decide.</summary>
     <category term="Approach"/>
   </entry>
 </feed>

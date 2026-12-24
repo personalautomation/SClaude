@@ -318,8 +318,9 @@ live site, or nearly did.
   not only the picture.
 - **Search.** One `<h1>` per page (a deck's later heading set like its
   cover is `<h2 class="h1">`); a meta description on every page, 160
-  characters at most; a title of at most 65 in the tab (a material's `tab`,
-  55 before " — SClaude"). The build refuses a material over either limit,
+  characters at most; a title of 50-60 characters in the tab, since search
+  engines flag a short one, and never over 65 (a material's `tab`, 55 before
+  " — SClaude"). The build refuses a material over either limit,
   and `tests/site.py` every page. A description cut to fit keeps the selling point
   (policy P-18 of the review).
 - **robots.txt** matches by prefix and takes the query string in: a

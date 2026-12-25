@@ -1,9 +1,12 @@
 {
   "name": "sclaude-vercel-cli",
   "private": true,
-  "description": "The Vercel CLI sclaude's ship workflow installs with npm ci --ignore-scripts from this directory's lockfile.",
+  "description": "The Vercel CLI sclaude's ship workflow and the vault install with npm ci --ignore-scripts from this directory's lockfile. The override keeps @vercel/cli-support out: the CLI in JavaScript for systems without a native binary, never installed on Linux or macOS, whose 350 packages the lockfile would otherwise carry. An alias of a native package stands in for it, at vercel's version.",
   "license": "UNLICENSED",
   "dependencies": {
     "vercel": "68.9.0"
+  },
+  "overrides": {
+    "@vercel/cli-support": "npm:@vercel/vc-native-win32-arm64@68.9.0"
   }
 }

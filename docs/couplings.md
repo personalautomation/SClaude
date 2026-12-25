@@ -226,7 +226,9 @@ breaks the other silently — grep before you edit:
   `vault/tools/vercel/package-lock.json` and `package.json`'s vercel version
   (`tests/vault.py`): a lockfile updated without its line refuses every
   install, and a version bumped in the workflow alone leaves the vault on the
-  old CLI. The asset names
+  old CLI. `package.json`'s override of `@vercel/cli-support` names the same
+  vercel version (`tests/vault.py`): left out, the lockfile takes in some 350
+  packages that Linux and macOS never install. The asset names
   (`sclaude-vault-<version>.tar.gz`, `.sig`, `VAULT_SIGNER_FILE`) are the
   patterns `vault_release_lines` in `sclaude/lib/commands/vault.sh` prints. The
   commit `release.py publish` prints and writes under "Checks" as

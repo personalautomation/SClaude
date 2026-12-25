@@ -788,7 +788,14 @@ check_true("tools.lock: each Supabase archive from its release, for its platform
 with open(os.path.join(VAULT_DIR, "tools", "vercel", "package-lock.json"), "rb") as fh:
     check("tools.lock: vercel pinned by its lockfile's sha256", lock["vercel"]["sha256"], hashlib.sha256(fh.read()).hexdigest())
 with open(os.path.join(VAULT_DIR, "tools", "vercel", "package.json")) as fh:
-    check("tools.lock: vercel's version is package.json's", lock["vercel"]["version"], json.load(fh)["dependencies"]["vercel"])
+    package = json.load(fh)
+check("tools.lock: vercel's version is package.json's", lock["vercel"]["version"], package["dependencies"]["vercel"])
+check("package.json: cli-support's stand-in is a native package of vercel's version", package["overrides"],
+      {"@vercel/cli-support": "npm:@vercel/vc-native-win32-arm64@" + lock["vercel"]["version"]})
+with open(os.path.join(VAULT_DIR, "tools", "vercel", "package-lock.json")) as fh:
+    check("package-lock.json: vercel and its native binaries, nothing else",
+          sorted(v.get("name", k.split("node_modules/")[-1]) for k, v in json.load(fh)["packages"].items()
+                 if k and not v.get("name", k.split("node_modules/")[-1]).startswith("@vercel/vc-native-")), ["vercel"])
 placeholder = os.path.join(ROOT, "placeholder.lock")
 write(placeholder, "# x\ntool PLACEHOLDER PLACEHOLDER somewhere\n")
 check("tools.lock: a placeholder kept for the installer to refuse", vault.read_lock(placeholder)["tool"]["sha256"],

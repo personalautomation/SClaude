@@ -24,4 +24,4 @@ supabase-linux-amd64    3.5.0    bde26c74b368a8f564e931fd2094c1549405ed62e047e42
 supabase-linux-arm64    3.5.0    d2f9dff3c7f26f90f886df4ea5d9c3db49a9695a4df9a43c3582542c8c5187b8  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_arm64.tar.gz
 supabase-macos-amd64    3.5.0    1239c00fdbaab557e09d439806494c71344e42d0c1cca2664d0e75d9d9a7881b  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_darwin_amd64.tar.gz
 supabase-macos-arm64    3.5.0    cb2a3640d496c20ad376b4a7bae709c228ef22d95bd6860c9c250f0dd35ba282  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_darwin_arm64.tar.gz
-vercel                  68.9.0   79664df6e52bcf6ec85ec2b657c33bc71ae56592831d5119b8359f418041f9ed  tools/vercel/package-lock.json
+vercel                  68.9.0   6c0fcfc51c4b8be6ba9c96bda3f5286b1fb305157671371795b6c177110de30e  tools/vercel/package-lock.json

@@ -871,8 +871,8 @@ breaks the other silently — grep before you edit:
   later round's opening says whether [g] is on (the `[g] is on`/`[g] is off`
   lines `run_step` adds in `run.sh`, which `review.md` refers to): under it a
   thread the fix session would leave takes the night's path (`review-yours`),
-  and any other question goes in its report: `review-yours` keeps only lines
-  with a thread's or a comment's link;
+  and any other question goes in its report, the marker written all the same
+  (a red check still leaves it out): `review-yours` keeps only lines with a thread's or a comment's link;
   `tests/parts.py` checks both sides.
 
   <!-- Added by Claude on 2026-10-31 with sleep_mode, at the user's word. -->

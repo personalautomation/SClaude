@@ -603,7 +603,9 @@ check("ordinary-round-weighs-minor", ("This round is the polish round" in review
                                       "**Minor: pre-existing**" in review), (False, True, True))
 # At night an old bug is fixed and reported, by day a big one is filed.
 check("old-bug-fixed-at-night", ("By day, a pre-existing bug" in review,
-                                 "**Old bugs fixed at night**" in review), (True, True))
+                                 "**Old bugs fixed at night**" in review,
+                                 "nor is one on the review's workflow file or a deferred file" in review),
+      (True, True, True))
 review = render("review", dict(DONE, SCLAUDE_V_POLISH="1", SCLAUDE_V_ISSUE="41",
                                SCLAUDE_V_POLISH_BASE="origin/main"))
 check("polish-round-told", ("This round is the polish round" in review, "/simplify" in review,

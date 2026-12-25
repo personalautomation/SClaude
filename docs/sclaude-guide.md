@@ -253,7 +253,7 @@ weakened, nothing left to mislead whoever maintains the code, and within those
 limits grammar in a comment, a duplicate or an unlikely case with small
 consequences — the session resolves itself, with a reply saying it was resolved at
 night without you, and lists it in its report; unresolve it on GitHub to make it
-open work again (one outside the diff is a comment: delete the reply instead). A bug the review found that was there before the change is fixed that night, where by day a big one is filed as an issue (unless the fix would change the plan or needs a step by hand on production: then it waits),
+open work again (one outside the diff is a comment: delete the reply instead). A bug the review found that was there before the change is fixed that night, where by day a big one is filed as an issue (unless the fix has to wait for you, as one that would change the plan or needs a step by hand on production),
 and the report lists it under "Old bugs fixed at night". Any other finding it would leave waits for you, and in the morning sclaude offers a
 session that asks you about each such thread and, on your yes, replies and
 resolves it on GitHub itself. The

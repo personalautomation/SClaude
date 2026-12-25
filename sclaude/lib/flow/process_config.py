@@ -472,7 +472,7 @@ COMMANDS = [
     ("sclaude core-ready", "", "in a session", "mark the workshop's change ready to publish", "w_ready"),
     ("sclaude vercel [--write] …", "", "in a session", "Vercel with the product's own key, as the step allows", ""),
     ("sclaude supabase [--write] …", "", "in a session", "Supabase with the product's own key, as the step allows", ""),
-    ("sclaude vault status|audit|update|init|add", "", "always", "a product whose keys are in a vault (secrets.via): its status and audit, the root commands to install and fill it", ""),
+    ("sclaude vault status|audit|update [<version>]|init|add", "", "always", "a product whose keys are in a vault (secrets.via): its status and audit, the root commands to install and fill it", ""),
     ("sclaude propose", "", "a developer's branch", "send dev/<name>'s commits to sclaude as a PR", "w_pr"),
     ("sclaude workshop", "", "always", "a session that changes sclaude with you, in a worktree of its own", ""),
     ("sclaude core-send", "", "a workshop change waiting", "answer send to the question the tree's workshop change waits on", "w_decide"),

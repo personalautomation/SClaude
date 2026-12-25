@@ -217,7 +217,7 @@ breaks the other silently — grep before you edit:
   unpacks (`NAMESPACE`, `SIGNER`, `VERSION_LINE`, `NEEDED`, `TOOL_INPUTS`,
   `check_tools`); `tests/release.py` installs an archive release.py signed
   with vault_admin's own code. The tools themselves are fetched on the
-  machine by `vault-admin tools` (`install_tools`, into `tools/bin/`, which
+  machine by `vault-admin install` and `tools` (`install_tools`, into `tools/bin/`, which
   is `Paths.tools` in `vault.py`, `tool()` and the status's `tool_lines`)
   against `vault/tools.lock`: its `supabase-<os>-<arch>` lines carry the
   version `SUPABASE_CLI_VERSION` in `sclaude/templates/sclaude-ship.yml`
@@ -239,9 +239,11 @@ breaks the other silently — grep before you edit:
   runs `python3 sclaude/vault/vault.py --actions` on a runner
   (`GITHUB_ACTIONS`, which `actions_main` asks for), never `vault/bin/vault`,
   which refuses `--actions`. The way out of a sealed store that did not
-  open, `vault-admin seal --discard`, is named by `load_keys` in `vault.py`,
-  `REOPEN` in `vault_admin.py` and the `vault-sealed` entry;
-  `tests/vault-install.py` runs it.
+  open, `vault-admin seal --discard`, is named by `reopen` in `vault.py` and
+  the `vault-sealed` entry; `tests/vault-install.py` runs it. The version these name comes from the
+  `sealed` file: `mark_sealed` in `vault_admin.py` writes `vault`, `tools`
+  and `measurement`, and `reopen` and `op_status` in `vault.py` read
+  `vault`.
 
   <!-- Added by Claude on 2026-12-10 at the user's request, with the vault. -->
 

@@ -11,10 +11,12 @@
 # commands, a sealed store that did not open never sealed over, and the
 # tools fetched in an environment of root's own.
 
+import contextlib
 import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -212,17 +214,17 @@ check_true("init on macOS: the user made with dscl, no useradd",
            host.argvs("dscl") and not host.argvs("useradd") and not host.argvs("visudo"))
 
 # --- install --------------------------------------------------------------------
-def release(version="0.1.0", extra=None, drop=()):
-    """A release archive of vault/, as a tar.gz; `extra` adds members."""
+def release(version="0.1.0", extra=None, drop=(), tree=VAULT_DIR):
+    """A release archive of vault/ (or a copy of it), as a tar.gz; `extra` adds members."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
         for name in admin.NEEDED:
             if name in drop:
                 continue
-            with open(os.path.join(VAULT_DIR, name), "rb") as fh:
+            with open(os.path.join(tree, name), "rb") as fh:
                 data = fh.read()
             if name == "vault.py":
-                data = data.replace(b'VERSION = "%s"' % vault.VERSION.encode(), b'VERSION = "%s"' % version.encode())
+                data = re.sub(rb'(?m)^VERSION = "[^"]*"', b'VERSION = "%s"' % version.encode(), data)
             i = tarfile.TarInfo(name)
             i.size, i.mode = len(data), 0o755 if name.startswith("bin/") else 0o644
             tf.addfile(i, io.BytesIO(data))
@@ -622,8 +624,8 @@ shutil.rmtree(P.opened)
 code, text = vault_status(root, P)
 check_true("status: a sealed store not opened at boot is said", code == 3 and "sealed" in text, text)
 check_true("status: a sealed store not opened says why and what to do",
-           "did not open at boot" in text and "same signed release again" in text and "seal --discard" in text
-           and "Secure Boot's state changed" in text, text)
+           "did not open at boot" in text and "sealed to vault %s-dev" % vault.VERSION in text and "seal --discard" in text
+           and "Secure Boot state changed" in text, text)
 with open(os.path.join(TMP, "sealed.env"), "w") as fh:
     fh.write("SB=over-the-seal\n")
 
@@ -638,7 +640,7 @@ for argv, typed in ((["set-key", "demo", "vercel"], ["v-over-the-seal"]), (["add
     host = FakeHost(typed=typed, exists={"/dev/tpmrm0"})
     code, out = admin_run(argv, root, host)
     check_true("%s on a sealed store that did not open: refused, nothing sealed over the keys" % argv[0],
-               code == 3 and "did not open" in out and "same signed release again" in out
+               code == 3 and "did not open" in out and "sealed to vault %s-dev" % vault.VERSION in out
                and not host.argvs("systemd-creds") and not os.path.isdir(P.opened), out)
     check_true("%s on a sealed store that did not open: refused before anything is asked or written" % argv[0],
                host.typed == typed and "Product " not in out and policies_written() == installed_policies, out)
@@ -658,6 +660,9 @@ code, out = admin_run(["seal", "--discard"], root, host)
 enc = [s for a, s in host.calls if a[:2] == ["systemd-creds", "encrypt"]]
 check_true("seal --discard with the phrase: a new, empty store sealed and open",
            code == 0 and enc and json.loads(enc[0]) == {} and os.path.isdir(P.opened), out)
+code, text = vault_status(root, P)
+check_true("status: an open sealed store without a product's keys says they have no value",
+           code == 0 and "NO VALUE in the store" in text, text)
 word = admin.measurement(P)
 host = FakeHost(rules=[(lambda a: a[:2] == ["systemd-creds", "decrypt"], (0, json.dumps({"demo": {"SB": "back"}})))])
 code, out = admin_run(["unseal"], root, host)
@@ -668,7 +673,7 @@ host = FakeHost(rules=[(lambda a: a[:2] == ["systemd-creds", "decrypt"],
                         (1, "Failed to unseal secret using TPM2: Operation not permitted"))])
 code, out = admin_run(["unseal"], root, host)
 check_true("unseal: a store that does not open is said, with what to do, and the PCR closed",
-           code == 3 and "same signed release again" in out and "not permitted" in out and tpm_steps(host.calls)[-1] ==
+           code == 3 and "sealed to vault %s-dev" % vault.VERSION in out and "not permitted" in out and tpm_steps(host.calls)[-1] ==
            "extend 23 closing word", out)
 host = FakeHost()
 host.tpm = lambda command: bytes.fromhex("80010000000a00000907")
@@ -721,6 +726,8 @@ def npm_installs(native=True):
             with open(exe, "w") as fh:
                 fh.write("#!/bin/sh\necho vercel\n")
             os.chmod(exe, 0o777)
+        with open(os.path.join(modules, ".package-lock.json"), "w") as fh:
+            fh.write("worded by npm's version")
         return True
     return test, (0, "added 2 packages")
 
@@ -734,8 +741,7 @@ def pin(tree, sha=hashlib.sha256(SUPA).hexdigest(), url=admin.SUPABASE_RELEASES 
 
 
 def in_place(name):
-    p = os.path.join(P.tools, name)
-    return os.path.isfile(p) and os.access(p, os.X_OK)
+    return vault.in_place(P.tools, name)
 
 
 root, P = fresh()
@@ -743,7 +749,7 @@ admin_run(["init", "--signer", SIGNER_PUB, "--sudo", "alice"], root, FakeHost())
 admin_run(["add", pfile], root, FakeHost(typed=[admin.CONFIRM, "v1-value-xyz", "v2-value-xyz"]))
 host = FakeHost(typed=[admin.UNSIGNED_PHRASE])
 code, out = admin_run(["install", "--unsigned", VAULT_DIR], root, host)
-check_true("install: the tools tried at its end, a failure there a warning", code == 0 and host.argvs("curl")
+check_true("install: the tools tried, a failure there a warning", code == 0 and host.argvs("curl")
            and host.argvs("npm") and "vault-admin tools" in out and not in_place("supabase"), out)
 check("install: a release carries the tools' inputs, not the tools",
       sorted(os.path.relpath(os.path.join(t, n), P.current) for t, _, f in os.walk(os.path.join(P.current, "tools"))
@@ -762,8 +768,9 @@ check_true("tools: a source other than the Supabase CLI's releases refused", cod
 pin(tree)
 host = FakeHost(rules=[curl_writes(SUPA)])
 code, out = admin_run(["tools"], root, host)
-check("tools: the pinned archive, curl reading no .curlrc", (code, host.argvs("curl")[0][:6], host.argvs("curl")[0][-1]),
-      (0, ["curl", "-q", "-fsSL", "--proto", "=https", "-o"], admin.SUPABASE_RELEASES + "v9.9.9/supabase.tar.gz"))
+check("tools: the pinned archive, curl reading no .curlrc", (code, host.argvs("curl")[0][:11], host.argvs("curl")[0][-1]),
+      (0, ["curl", "-q", "-fsSL", "--proto", "=https", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60"],
+       admin.SUPABASE_RELEASES + "v9.9.9/supabase.tar.gz"))
 curl_env = host.envs[[a[0] for a, _ in host.calls].index("curl")] or {}
 check_true("tools: curl in an environment of its own, HOME an empty directory of root's, removed after",
            set(curl_env) >= {"PATH", "HOME"} and curl_env["HOME"].startswith(os.path.join(tree, "tools"))
@@ -772,7 +779,7 @@ check_true("tools: curl in an environment of its own, HOME an empty directory of
 supa = os.path.join(P.tools, "supabase")
 check("tools: only the supabase binary unpacked, root's, 0755, no setuid",
       (open(supa, "rb").read(), oct(os.stat(supa).st_mode & 0o7777),
-       host.owners.get(os.path.join(os.path.dirname(host.argvs("curl")[0][6]), "supabase"))),
+       host.owners.get(os.path.join(os.path.dirname(host.argvs("curl")[0][-2]), "supabase"))),
       (b"#!/bin/sh\necho supabase\n", "0o755", ("root", "root")))
 check_true("tools: the archive's other files nowhere", not any("README.md" in f for _, _, f in os.walk(tree)))
 check_true("tools: vercel kept, not installed again", not host.argvs("npm") and "vercel: in place" in out, out)
@@ -787,7 +794,7 @@ shutil.rmtree(os.path.join(tree, "tools", "vercel", "node_modules"))
 host = FakeHost(rules=[npm_installs(native=False)])
 code, out = admin_run(["tools"], root, host)
 check_true("tools: npm without this platform's native binary is a failure, its node_modules gone",
-           code == 3 and "for this platform" in out and not in_place("vercel")
+           code == 3 and "runs on this platform" in out and not in_place("vercel")
            and not os.path.exists(os.path.join(tree, "tools", "vercel", "node_modules")), out)
 lockfile = os.path.join(tree, admin.TOOL_INPUTS[1])
 original = open(lockfile, "rb").read()
@@ -813,12 +820,13 @@ link = os.path.join(P.tools, "vercel")
 check_true("tools: vercel is the native binary, by a link inside the version",
            code == 0 and in_place("vercel") and os.path.islink(link) and not os.readlink(link).startswith("/")
            and os.path.realpath(link).endswith("vc-native-linux-x64/bin/vercel"), out)
+check_true("tools: npm's own note, which differs by its version, is not left in what the seal measures",
+           not os.path.exists(os.path.join(tree, "tools", "vercel", "node_modules", ".package-lock.json")))
 check("tools: the native binary not writable by others", oct(os.stat(link).st_mode & 0o777), "0o755")
 check("tools: the self-check still takes it", vault.unsafe([P.current], root, owner=UID), [])
 
 # The seal measures the installed tools: sealed again once they are in place, and steady after.
-with open(P.sealed_mark, "w") as fh:
-    fh.write("pcrs\n")
+admin.mark_sealed(P, admin.measurement(P))
 os.makedirs(P.opened, exist_ok=True)
 before = admin.measurement(P)
 os.remove(os.path.join(P.tools, "vercel"))
@@ -842,6 +850,156 @@ host = FakeHost()
 code, out = admin_run(["tools"], root, host)
 check_true("tools again: nothing fetched, the measurement steady",
            code == 0 and not host.argvs("curl") and not host.argvs("npm") and admin.measurement(P) == after, out)
+
+# An update fetches its tools before it takes over: one it cannot fetch leaves the version in use as it was.
+def link_and_tools():
+    return os.readlink(P.current), in_place("supabase"), in_place("vercel"), vault.read_json(P.install)["version"]
+
+
+stood = link_and_tools()
+update = os.path.join(TMP, "update")
+with open(release("9.0.0"), "rb") as fh:
+    vault.unpack(fh, update)
+pin(update)
+host = FakeHost(rules=[curl_writes(SUPA)], typed=[admin.UNSIGNED_PHRASE])
+code, out = admin_run(["install", "--unsigned", update], root, host)
+check_true("update: a tool in use that cannot be fetched stops it, and is named",
+           code == 3 and "Nothing was changed" in out and "in use has vercel," in out, out)
+check("update: the version in use, its tools and its record untouched", link_and_tools(), stood)
+check("update: nothing left of the stopped one", [n for n in os.listdir(P.opt) if n not in (stood[0], "current")], [])
+check_true("update: a stopped one seals nothing", not host.argvs("systemd-creds"))
+host = FakeHost(rules=[curl_writes(SUPA), npm_installs()], typed=[admin.UNSIGNED_PHRASE])
+code, out = admin_run(["install", "--unsigned", update], root, host)
+check("update: the new version takes over with its tools in place", (code, link_and_tools()),
+      (0, ("9.0.0-dev", True, True, "9.0.0-dev")))
+check_true("update: no warning of missing tools", "not all in place" not in out, out)
+
+# The signed release in use installed again is the repair of a changed vault: it goes in without a tool too.
+releases = {v: release(v, tree=update) for v in ("9.0.0", "9.1.0")}
+SUPABASE, VERCEL = curl_writes(SUPA), npm_installs()
+VERIFIED = (lambda a: a[0] == "ssh-keygen", (0, "Good signature"))
+
+
+def install(version, *rules):
+    return admin_run(["install", releases[version], releases[version] + ".sig"], root,
+                     FakeHost(rules=[VERIFIED, *rules]))
+
+
+def leftovers():
+    return [n for n in os.listdir(P.opt) if ".old-" in n or ".incoming-" in n]
+
+
+code, out = install("9.0.0", SUPABASE, VERCEL)
+check("repair: the release, with its tools", (code, link_and_tools()), (0, ("9.0.0", True, True, "9.0.0")))
+with open(os.path.join(P.current, "vault.py"), "a") as fh:
+    fh.write("# changed\n")
+code, out = install("9.0.0", SUPABASE)
+check_true("repair: goes on without a tool it cannot fetch, with a warning",
+           code == 0 and "not all in place" in out and in_place("supabase") and not in_place("vercel"), out)
+with open(os.path.join(P.current, "vault.py")) as fh:
+    check_true("repair: the changed file is clean again", "# changed" not in fh.read())
+
+
+@contextlib.contextmanager
+def breaking(module, name, where, error):
+    """`name` of `module` raising `error` when an argument holds `where`."""
+    plain = getattr(module, name)
+
+    def broken(*args, **kw):
+        if any(where in str(x) for x in args):
+            raise error
+        return plain(*args, **kw)
+    setattr(module, name, broken)
+    try:
+        yield
+    finally:
+        setattr(module, name, plain)
+
+
+# Stopped on the way, the vault stands with its tools and nothing is left beside it.
+with breaking(admin, "reseal", "", admin.AdminError("no TPM")):
+    code, out = install("9.0.0", SUPABASE, VERCEL)
+check("repair: a reseal that fails", (code, link_and_tools(), leftovers()), (3, ("9.0.0", True, True, "9.0.0"), []))
+with breaking(admin.os, "rename", ".incoming-", KeyboardInterrupt()):
+    code, out = install("9.0.0", SUPABASE, VERCEL)
+check("repair: stopped before the new tree is in place", (code, link_and_tools(), leftovers()),
+      (1, ("9.0.0", True, True, "9.0.0"), []))
+
+# An unsigned install may be other code under the version it replaces, so it stops as an update does.
+dev = ["install", "--unsigned", update]
+admin_run(dev, root, FakeHost(rules=[curl_writes(SUPA), npm_installs()], typed=[admin.UNSIGNED_PHRASE]))
+code, out = admin_run(dev, root, FakeHost(rules=[curl_writes(SUPA)], typed=[admin.UNSIGNED_PHRASE]))
+check("update: an unsigned one of the same version stops too", (code, link_and_tools()),
+      (3, ("9.0.0-dev", True, True, "9.0.0-dev")))
+
+# A sealed store that does not open at boot opens again with the vault it was sealed to: that version, those tools.
+NO_TPM = (lambda a: a[:2] == ["systemd-creds", "encrypt"], (1, "no TPM"))
+root, P = fresh()
+admin_run(["init", "--signer", SIGNER_PUB], root, FakeHost())
+
+
+def sealed_vault():
+    return admin.measurement(P) == vault.read_json(P.sealed_mark)["measurement"]
+
+
+install("9.0.0", SUPABASE)
+admin.write_store(P, FakeHost(), "demo", {"K": "v1"})
+code, out = admin_run(["seal"], root, FakeHost(exists={"/dev/tpmrm0"}))
+mark = vault.read_json(P.sealed_mark)
+check("sealed: to which vault is on record", (code, mark["vault"], mark["tools"], sealed_vault()),
+      (0, "9.0.0", ["supabase"], True))
+code, out = install("9.1.0", SUPABASE, VERCEL, NO_TPM)
+check_true("sealed: an update that cannot seal again says what to do before a reboot",
+           code == 3 and os.readlink(P.current) == "9.1.0" and "Do not reboot yet: run vault-admin tools" in out, out)
+check("sealed: the record keeps the vault the keys are sealed to", vault.read_json(P.sealed_mark), mark)
+shutil.rmtree(P.opened)  # the reboot, at which the store does not open
+code, out = install("9.1.0", SUPABASE, VERCEL)
+check_true("shut: another version refused, the right one named",
+           code == 3 and "nothing was changed" in out and "sealed to vault 9.0.0" in out, out)
+code, out = install("9.0.0")
+check_true("shut: the version it is sealed to goes in, older and without its tool, and a reboot is not advised",
+           code == 0 and os.readlink(P.current) == "9.0.0" and "a reboot will not open it" in out
+           and not sealed_vault(), out)
+code, out = admin_run(["tools"], root, FakeHost(rules=[SUPABASE, VERCEL]))
+check_true("shut: tools fetches the ones it is sealed with alone, and says a reboot opens it",
+           code == 0 and in_place("supabase") and not in_place("vercel") and sealed_vault()
+           and "This is the vault it is sealed to: reboot" in out, out)
+opens = FakeHost(rules=[(lambda a: a[:2] == ["systemd-creds", "decrypt"],
+                         (0, json.dumps({"demo": {"K": "v1"}, "other": {"K": "w"}}) + "\na warning on stderr\n"))])
+with breaking(admin, "write_product", "other", OSError(28, "No space left on device")):
+    code, out = admin_run(["unseal"], root, opens)
+check("unseal: a store opened in part is not left open", (code != 0, os.path.exists(P.opened)), (True, False))
+stale = dict(mark, vault="8.0.0")
+with open(P.sealed_mark, "w") as fh:
+    json.dump(stale, fh)
+code, out = admin_run(["unseal"], root, opens)
+check("shut: open again", (code, sorted(os.listdir(P.opened))), (0, ["demo.env", "other.env"]))
+check("unseal: the vault that opened it goes on record", vault.read_json(P.sealed_mark), mark)
+try:
+    admin.write_store(P, FakeHost(rules=[NO_TPM]), "demo", {"K": "v2"})
+except admin.AdminError:
+    pass
+with open(os.path.join(P.opened, "demo.env")) as fh:
+    check_true("set-key: a key that could not be sealed is not in use either", "v1" in fh.read())
+code, out = install("9.1.0", SUPABASE, VERCEL)
+check("sealed: an update seals to the new vault", (code, vault.read_json(P.sealed_mark)["vault"], sealed_vault()),
+      (0, "9.1.0", True))
+code, out = install("9.0.0", SUPABASE, VERCEL)
+check_true("sealed and open: an older version refused", code == 3 and "older than the installed" in out, out)
+shutil.rmtree(P.opened)
+code, out = admin_run(["seal"], root, FakeHost())
+check_true("shut, the TPM gone: seal refused, the reason and the ways back said",
+           code == 3 and "seal --discard" in out and "this machine has no TPM" in out, out)
+with open(os.path.join(P.var, "keys.cred"), "w") as fh:
+    fh.write("the blob")
+code, out = admin_run(["seal", "--discard"], root, FakeHost(typed=[admin.DISCARD_PHRASE]))
+admin.write_store(P, FakeHost(), "demo", {"K": "v3"})
+check_true("shut, the TPM gone: --discard goes on with a plain store",
+           code == 0 and "plain file now" in out and os.listdir(P.store) == ["demo.env"]
+           and not os.path.exists(os.path.join(P.var, "keys.cred")), out)
+code, out = admin_run(["unseal"], root, opens)
+check_true("unseal: a store not sealed to the end stays the plain one",
+           code == 3 and "vault uses its plain one" in out and not os.path.exists(P.opened), out)
 
 for d in [TMP] + ROOTS:
     shutil.rmtree(d, ignore_errors=True)

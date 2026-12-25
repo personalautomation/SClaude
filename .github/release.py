@@ -25,7 +25,7 @@ The vault's archive (vault/PLAN.md, "Installing and updating") is what
 `vault-admin install` takes: the files of vault/ at the released commit, at
 the archive's root, without the plan, tests or caches, and under tools/ only
 the inputs tools.lock pins the tools by (the Vercel CLI's package.json and
-lockfile; `vault-admin tools` fetches the tools themselves on the machine);
+lockfile; the install fetches the tools themselves on the machine);
 sorted, with one fixed time and owner, so the same files give the same
 bytes from one release to the next: an install tells two archives of one
 version apart by their hash, and a person compares it with the page's.

@@ -110,7 +110,7 @@ class Paths:
         self.var = os.path.join(self.root, "var", "lib", "sclaude-vault")
         self.opt = os.path.join(self.root, "opt", "sclaude-vault")
         self.current = os.path.join(self.opt, "current")
-        # What `vault-admin tools` puts in place, one executable a tool, beside
+        # What vault-admin's install_tools puts in place, one executable a tool, beside
         # the inputs it is installed from under tools/ (tools.lock).
         self.tools = os.path.join(self.current, "tools", "bin")
         self.products = os.path.join(self.etc, "products")
@@ -125,6 +125,7 @@ class Paths:
         self.store = os.path.join(self.var, "keys")
         # Where the boot unit opens a store sealed to the TPM (vault-admin
         # seal): a tmpfs the vault user alone reads, never the disk.
+        # What it is sealed to, as JSON (mark_sealed in vault_admin.py).
         self.sealed_mark = os.path.join(self.var, "sealed")
         self.opened = os.path.join(self.root, "run", "sclaude-vault", "keys")
         self.clones = os.path.join(self.var, "clones")
@@ -456,20 +457,33 @@ def protected_target(policy):
     raise Refusal("the policy marks no target protected")
 
 
+def store_dir(paths):
+    return paths.opened if os.path.exists(paths.sealed_mark) else paths.store
+
+
+def shut(paths):
+    """The store is sealed and did not open on this boot."""
+    return os.path.exists(paths.sealed_mark) and not os.path.isdir(paths.opened)
+
+
+def reopen(paths):
+    """The ways back from a store that is shut."""
+    to = read_json(paths.sealed_mark)["vault"]
+    return ("The store is sealed to vault %s. If the vault's files changed, install that version again (sclaude vault "
+            "update <version>, where sclaude is, prints its download) and reboot. If the TPM was switched off in the "
+            "firmware, switch it on again and reboot. If the machine's Secure Boot state changed (a firmware or "
+            "boot-loader update, Secure Boot switched), put that state back and reboot; reinstalling "
+            "cannot help there. Or start over, which discards every key in it: vault-admin seal --discard, then each "
+            "key again with set-key" % to)
+
+
 def load_keys(paths, policy, table):
     """The product's keys: each policy key with its value from the store. A
     store sealed to the TPM is read where the boot unit opened it."""
-    if os.path.exists(paths.sealed_mark):
-        where = os.path.join(paths.opened, policy["id"] + ".env")
-        if not os.path.exists(where):
-            raise Refusal("the store is sealed to this machine and did not open at boot: the vault's installed "
-                          "files, or Secure Boot's state, are not the ones it was sealed with (journalctl -u "
-                          "sclaude-vault-unseal). If the vault's files changed, install the same signed release "
-                          "again and reboot; if Secure Boot's state changed (a firmware or boot-loader update, "
-                          "Secure Boot switched), put it back and reboot. Or start over, which discards every key "
-                          "(vault-admin seal --discard, then each key again)")
-    else:
-        where = os.path.join(paths.store, policy["id"] + ".env")
+    if shut(paths):
+        raise Refusal("the store is sealed to this machine and did not open at boot (journalctl -u "
+                      "sclaude-vault-unseal). " + reopen(paths))
+    where = os.path.join(store_dir(paths), policy["id"] + ".env")
     try:
         with open(where, encoding="utf-8") as fh:
             values = parse_env(fh.read())
@@ -1244,6 +1258,11 @@ def op_hand_over(call, policy, args):
 TOOLS = ("supabase", "vercel")
 
 
+def in_place(tools, name):
+    target = os.path.join(tools, name)
+    return os.path.isfile(target) and os.access(target, os.X_OK)
+
+
 def tool_lines(paths):
     """Each tool: installed, with the version tools.lock pins, or missing
     with the line that installs it."""
@@ -1254,8 +1273,7 @@ def tool_lines(paths):
     lines = []
     for name in TOOLS:
         version = next((e["version"] for n, e in sorted(lock.items()) if n.split("-")[0] == name), "?")
-        path = os.path.join(paths.tools, name)
-        lines.append("tool %s %s: %s" % (name, version, "installed" if os.path.isfile(path) and os.access(path, os.X_OK)
+        lines.append("tool %s %s: %s" % (name, version, "installed" if in_place(paths.tools, name)
                                          else "MISSING — run: sudo vault-admin tools"))
     return lines
 
@@ -1283,7 +1301,8 @@ def op_status(call, policy, args):
                  policy.get("approve", "none")),
              "targets: " + ", ".join("%s%s" % (n, " (protected)" if t.get("protected") else "")
                                      for n, t in policy["targets"].items()),
-             "store: %s" % ("sealed to the TPM" if os.path.exists(p.sealed_mark) else "a file of the vault user's"),
+             "store: %s" % ("sealed to the TPM and to vault %s" % read_json(p.sealed_mark)["vault"]
+                            if os.path.exists(p.sealed_mark) else "a file of the vault user's"),
              "integrity: %s" % integ.get("mode", "warn" if integ else "not set up")] + tool_lines(p)
     for name, k in policy["keys"].items():
         lines.append("key %s: %s %s, scope %s%s — %s" % (

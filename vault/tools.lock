@@ -1,7 +1,8 @@
 # The tools the vault runs, pinned by hash. A release carries this list and
-# the Vercel CLI's lockfile, never the tools themselves: `vault-admin tools`
-# (run at the end of `install`) fetches each into tools/bin/ of the installed
-# version and checks it here first.
+# the Vercel CLI's lockfile, never the tools themselves: `vault-admin
+# install` fetches each into tools/bin/ of the new version before it takes
+# over, `vault-admin tools` what is still missing, and both check it here
+# first.
 #
 # One line a tool: its name, its version, a sha256 and where it comes from.
 #
@@ -19,7 +20,8 @@
 #   — no node at run time.
 #
 # Lines starting with # are comments. A signed install refuses a PLACEHOLDER
-# here; a development install (`--unsigned`) warns and goes on.
+# here; a development install (`--unsigned`) warns, and then does not fetch
+# that tool.
 #
 # name                  version  sha256                                                            source
 supabase-linux-amd64    3.5.0    bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c  https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_amd64.tar.gz

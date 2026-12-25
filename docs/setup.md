@@ -230,7 +230,9 @@ prints them.
    release pins, each checked against its pinned hash (the Vercel one needs
    Node.js 20 or newer with npm 9.6.7 or newer, installed system-wide, not
    through nvm); when one could not be fetched, `sclaude vault status` says
-   so, and `sudo vault-admin tools` fetches it again.
+   so, and `sudo vault-admin tools` fetches it again. An update that cannot
+   fetch a tool the vault already has changes nothing and says why: fix
+   that, then run it again.
 2. **Register the product.** `sclaude vault add` writes a starting policy
    into your own config folder and prints the path. Fill in its targets (the
    Vercel project — one for preview and production alike, since a rollback
@@ -268,14 +270,17 @@ install checks the signature against the key pinned at the first install and
 refuses an older version. sclaude says when an operation needs a newer vault,
 and refuses it until then — it never falls back to a file of keys.
 
-**Sealed to the machine (Linux with a TPM 2.0).** `vault-admin init --seal`,
-or `vault-admin seal` later, keeps the vault's keys sealed to this machine's
+**Sealed to the machine (Linux with a TPM 2.0).** `sudo vault-admin seal`,
+once the vault is installed, keeps the vault's keys sealed to this machine's
 TPM and to the vault's own installed code: a copied disk or a backup does not
 open, and neither does a vault whose files changed without `vault-admin
 install` — checked at each boot, before the keys open. When the keys do not
-open after such a change, put back the vault they were sealed with (the
-same signed release, installed again) and reboot; `vault-admin seal
---discard` starts over instead, without the keys. It guards the keys at rest, and
+open after such a change, the refusal names the version they are sealed to:
+install that one again (`sclaude vault update <version>` prints its download)
+and reboot. Until they open, `install` takes no other
+version, and says whether a reboot will open them; `vault-admin seal
+--discard` starts over instead, without the keys (and, on a machine whose TPM
+is gone, with a store that is not sealed). It guards the keys at rest, and
 the vault's own files against a change made while the machine is off; it is
 not a lock against root on the vault's machine, nor against someone who can
 rewrite the rest of its disk too. WSL has no TPM, and the option is not offered there.

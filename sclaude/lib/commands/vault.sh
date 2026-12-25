@@ -17,32 +17,34 @@ VAULT_RELEASES="personalautomation/SClaude"
 VAULT_PATTERNS="--pattern 'sclaude-vault-*.tar.gz' --pattern 'sclaude-vault-*.tar.gz.sig' --pattern sclaude-vault-signer.pub"
 
 # The lines a person runs, at a terminal on the vault's machine, to install
-# or update the vault from the newest release that carries it.
+# or update the vault from the newest release that carries it, or carries
+# the version given: the one a sealed store that did not open is sealed to.
 vault_release_lines() {
-  local how="$1" tag version archive dir
-  tag="$(gh api "repos/$VAULT_RELEASES/releases?per_page=30" \
-          --jq '[.[] | select(.draft | not) | select(any(.assets[]; .name | endswith(".tar.gz.sig")))][0].tag_name // empty' \
+  local how="$1" version="${2:-}" tag archive dir
+  tag="$(gh api "repos/$VAULT_RELEASES/releases?per_page=100" \
+          --jq '[.[] | select(.draft | not) | select(any(.assets[]; .name | endswith("'"${version:+sclaude-vault-$version}"'.tar.gz.sig")))][0].tag_name // empty' \
           2>/dev/null)"
   if [[ -n "$tag" ]]; then
-    version="$(gh api "repos/$VAULT_RELEASES/releases/tags/$tag" \
+    [[ -n "$version" ]] || version="$(gh api "repos/$VAULT_RELEASES/releases/tags/$tag" \
             --jq '.assets[].name | select(endswith(".tar.gz")) | ltrimstr("sclaude-vault-") | rtrimstr(".tar.gz")' \
             2>/dev/null | head -n1)"
   else
-    say "gh found no release of sclaude that carries the vault's files: see https://github.com/$VAULT_RELEASES/releases."
+    say "gh found no release of sclaude that carries the vault's files${version:+ at $version}: see https://github.com/$VAULT_RELEASES/releases."
     tag="<tag>"
   fi
   version="${version:-<version>}"
   archive="sclaude-vault-$version.tar.gz"
   dir="~/sclaude-vault-$version"
   if [[ "$how" == update ]]; then
-    say "A vault is updated by root, from the newest release that carries it ($tag). At a terminal on the vault's machine:"
-    say "  gh release download $tag --repo $VAULT_RELEASES $VAULT_PATTERNS --dir $dir"
+    say "A vault is updated by root, from the newest release that carries ${2:+version }${2:-it} ($tag). At a terminal on the vault's machine:"
+    say "  gh release download $tag --repo $VAULT_RELEASES $VAULT_PATTERNS --clobber --dir $dir"
     say "  sudo $VAULT_ADMIN_BIN install $dir/$archive $dir/$archive.sig"
-    say "It checks the signature against the key pinned at the first install and refuses an older version."
+    say "It checks the signature against the key pinned at the first install and refuses an older version,"
+    say "except the one a sealed store that did not open is sealed to."
     return 0
   fi
   say "The first install of the vault, at a terminal on its machine (Linux or macOS; not WSL), from $tag:"
-  say "  gh release download $tag --repo $VAULT_RELEASES $VAULT_PATTERNS --dir $dir"
+  say "  gh release download $tag --repo $VAULT_RELEASES $VAULT_PATTERNS --clobber --dir $dir"
   say "  cd $dir && sha256sum $archive && ssh-keygen -lf sclaude-vault-signer.pub"
   say "Compare the hash and the fingerprint with the ones on https://sclaude.dev/releases/$tag.html, in a browser;"
   say "go on only if both match."
@@ -80,9 +82,10 @@ cmd_vault() {
         info "The keys are in GitHub Actions, with no vault to update: a newer sclaude is SCLAUDE_REF in the product's sclaude-ship.yml moved to a newer release's commit, through a pull request (docs/setup.md)."
         return 0
       fi
+      [[ "${1:-}" =~ ^([0-9]+\.[0-9]+\.[0-9]+)?$ ]] || die "vault update takes a version such as 0.1.1, or nothing for the newest"
       secrets_via && secret_op version
       echo ""
-      vault_release_lines update ;;
+      vault_release_lines update "${1:-}" ;;
     init)
       vault_release_lines init
       say "Then name the vault in the product's config: \"secrets\": {\"vault\": \"<id>\", \"via\": \"sudo\"} (or \"ssh <user@host>\"),"
@@ -110,7 +113,7 @@ cmd_vault() {
       say "  sudo $VAULT_ADMIN_BIN add-caller <name> <public key file> --products <id>"
       say "An existing secrets file goes in with"
       say "  sudo $VAULT_ADMIN_BIN import <id> <file>   (then rotate every key in it: it was readable until now)" ;;
-    *) die "usage: $SELF vault status|audit [--last N]|update|init|add" ;;
+    *) die "usage: $SELF vault status|audit [--last N]|update [<version>]|init|add" ;;
   esac
 }
 

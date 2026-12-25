@@ -241,8 +241,12 @@ One program serves `sudo` and `ssh`; only the way in differs.
   pinned by hash in the release: the Supabase CLI (one binary, published
   checksums); the Vercel CLI installed by root with `npm ci --ignore-scripts`
   from a lockfile in the release. The release carries the pins and the
-  lockfile, not the tools: `vault-admin tools`, which `install` ends with,
-  fetches them and checks each hash before anything is unpacked or run.
+  lockfile, not the tools: `install` fetches them before it moves `current`,
+  and stops there if the version in use has a tool it could not fetch
+  (the signed release in use installed again, the repair of a changed vault,
+  goes on without);
+  `vault-admin tools` fetches what is still missing. Each hash is checked
+  before anything is unpacked or run.
   The Vercel CLI is a native binary since its version 68, so node is
   needed for npm at install time alone (a system one, root-owned), and
   nothing an operation runs is interpreted by it.
@@ -458,8 +462,8 @@ it is not a substitute for the separate user.
 ### Sealed to the machine: the TPM (local vault, Linux)
 
 Where the machine has a TPM 2.0 and systemd, the local vault's store can be
-sealed to it. Optional, chosen at `vault-admin init --seal` or later with
-`vault-admin seal`; WSL has no TPM and the option is not offered there.
+sealed to it. Optional, with `vault-admin seal` once the vault is
+installed; WSL has no TPM and the option is not offered there.
 
 - **At rest.** The keys are kept as one `systemd-creds` blob encrypted with
   the TPM and the host key (`--with-key=host+tpm2`), bound to the Secure
@@ -476,8 +480,13 @@ sealed to it. Optional, chosen at `vault-admin init --seal` or later with
   `systemd-creds` bound. A vault whose files changed without
   `vault-admin install` measures differently at the next boot, and the keys
   do not decrypt for it. `install` and `tools` seal again for what they put
-  in place; a store that did not open is never sealed over, and installing
-  the same signed release again brings the measurement back.
+  in place, and `var/lib/sclaude-vault/sealed` keeps what the store is
+  sealed to: the version, its tools, the measurement. A store that did not
+  open is never sealed over. Until it opens, `install` takes that version
+  alone, older than the installed one or not, with those tools alone, and
+  says whether the measurement is back.
+  npm's own `node_modules/.package-lock.json` is removed after an install,
+  since npm 10 and 11 word it differently.
 - What it holds against: a disk read on another machine — a copy, a backup,
   the disk moved — and the vault's files changed while the machine was off,
   as long as what measures them (the interpreter, systemd) is as it was.
@@ -485,7 +494,7 @@ sealed to it. Optional, chosen at `vault-admin init --seal` or later with
   anyone can compute from the published release, and whoever can rewrite
   the whole disk offline is root at the next boot. It measures the vault,
   not the rest of sclaude, for the reasons above.
-- doctor says whether the store is sealed and to what; a blob that does not
+- The status says whether the store is sealed and to which vault; a blob that does not
   decrypt is said with its own `what to do:` line (re-enter the keys, or
   boot the configuration it was sealed in).
 

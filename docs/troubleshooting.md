@@ -233,15 +233,20 @@ by hand; the vault host's admin adds the key with `vault-admin add-caller`.
 <a id="vault-sealed"></a>**`the vault … refuses the product: the store is sealed to this machine and
 did not open at boot`** — the vault's keys are sealed to its machine's TPM
 and to the vault's installed files, and at this boot they were not the ones
-sealed: a vault file changed without `vault-admin install`, or Secure Boot's
-state changed. On the vault's machine, `journalctl -u sclaude-vault-unseal`
-says what the boot saw. If the vault's files changed, install the same
-signed release again and reboot. If the machine's Secure Boot state changed
-(a firmware or boot-loader update, Secure Boot switched on or off), put that
-state back and reboot — reinstalling cannot help there. Until then `set-key`, `add` and
-`import` refuse: sealing over a store that did not open would drop every key
-in it. Starting over is the other way, and it discards every key: `sudo
-vault-admin seal --discard` (it asks you to type that you mean it), then
+sealed: a vault file changed without `vault-admin install`, Secure Boot's
+state changed, or the TPM is switched off. On the vault's machine, `journalctl -u sclaude-vault-unseal`
+says what the boot saw. If the vault's files changed, install the version the
+message names again (`sclaude vault update <version>` prints its download) and
+reboot. The keys are sealed to its tools too: the
+install says whether a reboot will open them, and if it could not fetch a
+tool, run `sudo vault-admin tools` first. If the machine's Secure Boot state
+changed (a firmware or boot-loader update, Secure Boot switched on or off),
+put that state back and reboot — reinstalling cannot help there. If the TPM
+was switched off in the firmware, switch it on again. Until then
+`set-key`, `add` and `import` refuse, since sealing over a store that did not
+open would drop every key in it, and `install` takes no other version. Starting over is the other way, and it discards every key: `sudo
+vault-admin seal --discard` (it asks you to type that you mean it; without a TPM the
+new store is a plain file), then
 each key again with `sudo vault-admin set-key <id> <key>`.
 
 <a id="vault-old"></a>**`… speaks an older protocol than this sclaude`** — sclaude was updated and

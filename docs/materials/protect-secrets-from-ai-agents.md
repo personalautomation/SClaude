@@ -136,7 +136,7 @@ The table shows where your secrets are stored at each level, and what an attacke
 |---|---|---|---|---|
 | **0. Keys by rights** | A secrets file in the product's checkout | SClaude, and anything that runs as you | Read every key | Nothing: the default |
 | **1. A vault under another user** | Under a system user of its own on the same machine | A program owned by root, and root | As your user: ask for the allowed operations. As root: everything | A signed release and a few commands as root. Linux or macOS |
-| **2. Sealed to the TPM** | The same, locked to the machine's security chip and to the vault's code | The vault, after a boot that matches the seal. Also root on the running machine | The same. A copied disk does not open on another machine | One flag. Needs a TPM 2.0 |
+| **2. Sealed to the TPM** | The same, locked to the machine's security chip and to the vault's code | The vault, after a boot that matches the seal. Also root on the running machine | The same. A copied disk does not open on another machine | One command. Needs a TPM 2.0 |
 | **3. A vault host** | On another machine, where the laptop has no root | The vault program and that host's root | Ask for the allowed operations through one ssh key. No shell, no tunnel | A small server to run and patch |
 | **4. GitHub Actions** | The repository's environment secrets | A workflow on the protected branch, while a job runs | Start the workflow by operation name. Production takes only the latest commit on main | A workflow file, two environments, a narrow token. Nothing to host |
 
@@ -455,7 +455,7 @@ vault-admin: the policy holds a control character or another that does not print
 
 **Level 2: one changed byte, and the keys do not open**
 
-**Shows:** the store is sealed to the vault's installed code, and the way back works. It needs a TPM and a vault set up with `--seal`. Run as the admin. `V` is the `vault` call of the example "The keys are held, and out of reach", run as `dev`.
+**Shows:** the store is sealed to the vault's installed code, and the way back works. It needs a TPM and a vault sealed with `vault-admin seal`. Run as the admin. `V` is the `vault` call of the example "The keys are held, and out of reach", run as `dev`.
 
 ```
 systemd-creds has-tpm2
@@ -475,7 +475,7 @@ systemctl status sclaude-vault-unseal --no-pager | head -3
 sudo -u dev $V demo status | head -10
 ```
 
-**Expected:** after the first reboot, the unit is `Active: failed` and the status is refused: `the store is sealed to this machine and did not open at boot: the vault's installed files, or Secure Boot's state, are not the ones it was sealed with …`. The reinstall warns that the store was left sealed and asks for a reboot. After the second reboot, the unit is `Active: active (exited)` and both keys are `— held` again.
+**Expected:** after the first reboot, the unit is `Active: failed` and the status is refused: `the store is sealed to this machine and did not open at boot …`. The reinstall says that the store was left sealed, that this is the vault it is sealed to, and to reboot. After the second reboot, the unit is `Active: active (exited)` and both keys are `— held` again.
 
 **Level 3: the laptop's key opens one door**
 

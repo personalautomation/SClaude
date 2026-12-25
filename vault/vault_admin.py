@@ -4,7 +4,7 @@
 # (timestamp_timeout=0 in the sudoers file init writes).
 #
 #   vault-admin init --signer <public key file> [--sudo <user>] [--checkout <dir>]
-#                    [--seal] [--unsafe-machine]
+#                    [--unsafe-machine]
 #   vault-admin install <archive> <signature>
 #   vault-admin install --unsigned <dir>
 #   vault-admin tools                              the hosting CLIs tools.lock pins
@@ -345,8 +345,6 @@ def cmd_init(a, paths, host, environ, out):
         if not os.path.exists(paths.integrity):
             write_file(paths.integrity, json.dumps(integ, indent=2) + "\n", 0o644)
     record(paths.machine, {"unsafe": unsafe, "os": system, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
-    if a.seal:
-        cmd_seal(a, paths, host, environ, out)
     print("The vault is set up. Install a release with vault-admin install.", file=out)
 
 
@@ -378,7 +376,7 @@ def pinned(entry):
 def check_tools(tree, signed, out):
     """What the release carries for its tools against its tools.lock: the
     pinned inputs alone under tools/, every line pinned, the lockfile by its
-    hash. The tools themselves come later, from `tools`."""
+    hash. The tools themselves come after, from `install_tools`."""
     problems = []
     for top, dirs, files in os.walk(os.path.join(tree, "tools")):
         for n in sorted(files + [d for d in dirs if os.path.islink(os.path.join(top, d))]):
@@ -394,13 +392,13 @@ def check_tools(tree, signed, out):
     if problems and signed:
         raise AdminError(problems[0])
     for problem in problems:
-        print("warning: %s (a development install goes on)" % problem, file=out)
+        print("warning: %s (a signed release is refused for it)" % problem, file=out)
 
 
 # --- tools --------------------------------------------------------------------
 #
-# Each tool lands in tools/bin/ of the installed version (vault.Paths.tools)
-# as the last step of its install, by a rename: a step that fails leaves
+# Each tool lands in tools/bin/ of a version's tree (vault.Paths.tools, once
+# that version is current) as the last step of its install, by a rename: a step that fails leaves
 # nothing there that the vault's `tool()` would take.
 
 @contextlib.contextmanager
@@ -433,8 +431,10 @@ def install_supabase(tree, lock, host, environ):
     try:
         archive = os.path.join(work, "supabase.tar.gz")
         with root_env(tree) as env:
-            # -q first: no .curlrc at all.
-            code, text = host.run(["curl", "-q", "-fsSL", "--proto", "=https", "-o", archive, entry["source"]],
+            # -q first: no .curlrc at all. A download that stalls ends by
+            # itself: the install waits for it before it switches.
+            code, text = host.run(["curl", "-q", "-fsSL", "--proto", "=https", "--connect-timeout", "30",
+                                   "--speed-limit", "1000", "--speed-time", "60", "-o", archive, entry["source"]],
                                   env=env)
         if code or not os.path.isfile(archive):
             raise AdminError("the Supabase CLI could not be downloaded: %s" % text.strip()[:300])
@@ -472,11 +472,16 @@ def install_vercel(tree, lock, host, environ):
     with root_env(tree, os.path.dirname(node)) as env:
         code, text = host.run([host.program("npm"), "ci", "--prefix", project, "--ignore-scripts", "--no-audit",
                                "--no-fund"], env=env)
-    natives = glob.glob(os.path.join(modules, "@vercel", "vc-native-*", "bin", "vercel"))
+    natives = [p for p in glob.glob(os.path.join(modules, "@vercel", "vc-native-*", "bin", "vercel"))
+               if os.access(p, os.X_OK)]
     if code or len(natives) != 1:
         shutil.rmtree(modules, ignore_errors=True)
-        raise AdminError("npm ci did not install the Vercel CLI%s: %s" % (
-            "" if code else " for this platform", text.strip()[-300:]))
+        raise AdminError("npm ci did not install %s: %s" % (
+            "the Vercel CLI" if code else "a Vercel CLI that runs on this platform", text.strip()[-300:]))
+    # npm's own note of what it installed, worded by its version: the same
+    # release would measure differently after an update of npm.
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(os.path.join(modules, ".package-lock.json"))
     settle(modules, host)
     link = os.path.join(tree, "tools", "bin", ".vercel-" + secrets.token_hex(4))
     os.symlink(os.path.relpath(natives[0], os.path.dirname(link)), link)
@@ -484,39 +489,57 @@ def install_vercel(tree, lock, host, environ):
     return entry["version"]
 
 
-INSTALLERS = (("supabase", install_supabase), ("vercel", install_vercel))
+INSTALLERS = tuple(zip(vault.TOOLS, (install_supabase, install_vercel)))
+TOOLS_AGAIN = "Run vault-admin tools again once that is fixed"
 
 
-def install_tools(tree, host, environ, out):
+def install_tools(tree, paths, host, environ, out):
     """Each tool not yet in place, installed. A tool in place is kept: a
-    version's tools.lock does not change under it."""
+    version's tools.lock does not change under it. While a sealed store is
+    shut, only the tools it is sealed with: one more, and it stays shut.
+    Returns what could not be installed and why, empty when all is well."""
+    wanted = vault.read_json(paths.sealed_mark)["tools"] if vault.shut(paths) else vault.TOOLS
     lock = vault.read_lock(os.path.join(tree, "tools.lock"))
     make_dir(os.path.join(tree, "tools", "bin"), 0o755, host, "root")
     failed = []
     for name, how in INSTALLERS:
-        target = os.path.join(tree, "tools", "bin", name)
-        if os.path.isfile(target) and os.access(target, os.X_OK):
+        if name not in wanted:
+            print("%s: left out, the store is sealed to a vault without it" % name, file=out)
+            continue
+        if vault.in_place(os.path.join(tree, "tools", "bin"), name):
             print("%s: in place" % name, file=out)
             continue
         try:
-            print("%s %s: installed" % (name, how(tree, lock, host, environ)), file=out)
+            print("%s %s: fetched" % (name, how(tree, lock, host, environ)), file=out)
         except (AdminError, OSError) as e:
             failed.append("%s: %s" % (name, e))
-    if failed:
-        raise AdminError("; ".join(failed) + ". Run vault-admin tools again once that is fixed")
+    return "; ".join(failed)
 
 
 def reseal(paths, host, out):
     """A sealed store, sealed again to what is installed now. One that did
-    not open on this boot is left as it is: sealing what is not open would
-    seal an empty store over the keys."""
+    not open on this boot is left as it is, since sealing what is not open
+    would seal an empty store over the keys, and whether what is installed
+    now opens it is said."""
     if not os.path.exists(paths.sealed_mark):
         return
-    if not os.path.isdir(paths.opened):
-        print("warning: the store is sealed and did not open at this boot, so it was left sealed as it "
-              "was: reboot, and it opens if this is the vault it was sealed to", file=out)
+    if vault.shut(paths):
+        sealed = vault.read_json(paths.sealed_mark)
+        if measurement(paths) == sealed["measurement"]:
+            print("The store did not open at this boot and was left sealed as it was. This is the vault it is sealed "
+                  "to: reboot, and it opens if the TPM is on and Secure Boot's state is what it was then.", file=out)
+        else:
+            print("warning: the store did not open at this boot and was left sealed as it was. This is not yet the "
+                  "vault it is sealed to, and a reboot will not open it: that is vault %s with its tools (%s). Install "
+                  "it again, then run vault-admin tools if one could not be fetched"
+                  % (sealed["vault"], ", ".join(sealed["tools"]) or "none"), file=out)
         return
-    seal_store(paths, host, read_store_all(paths, paths.opened))
+    try:
+        mark_sealed(paths, seal_store(paths, host, read_store_all(paths, paths.opened)))
+    except BaseException:
+        print("warning: the keys may still be sealed to the vault as it was before. Do not reboot yet: run vault-admin "
+              "tools, which seals them again", file=out)
+        raise
     # The boot unit as this version writes it, for the next boot.
     write_file(os.path.join(paths.root, "etc", "systemd", "system", UNIT), UNIT_TEXT, 0o644)
     print("The store is sealed again, to the vault installed now.", file=out)
@@ -526,9 +549,11 @@ def cmd_tools(a, paths, host, environ, out):
     if not os.path.exists(paths.current):
         raise AdminError("install the vault first")
     try:
-        install_tools(os.path.realpath(paths.current), host, environ, out)
+        failed = install_tools(os.path.realpath(paths.current), paths, host, environ, out)
     finally:
         reseal(paths, host, out)
+    if failed:
+        raise AdminError("%s. %s" % (failed, TOOLS_AGAIN))
 
 
 def settle(tree, host):
@@ -549,7 +574,7 @@ def cmd_install(a, paths, host, environ, out):
     installed = vault.read_json(paths.install, {}) or {}
     incoming = os.path.join(paths.opt, ".incoming-" + secrets.token_hex(4))
     signed = not a.unsigned
-    digest = None
+    digest = aside = None
     try:
         if signed:
             if not a.archive or not a.signature:
@@ -579,68 +604,87 @@ def cmd_install(a, paths, host, environ, out):
         version = version_of(incoming)
         have = installed.get("version")
         had = tuple(int(x) for x in re.findall(r"\d+", have or "")[:3])
-        if signed and have and version < had:
+        name = ".".join(map(str, version)) + ("" if signed else "-dev")
+        # A sealed store that did not open: the version it is sealed to is
+        # the way back to the keys, older than the one installed or not.
+        repair = vault.shut(paths)
+        if repair:
+            if name != vault.read_json(paths.sealed_mark)["vault"]:
+                raise AdminError("this is vault %s, and the store did not open on this boot; nothing was changed. %s"
+                                 % (name, vault.reopen(paths)))
+        elif signed and version < had:
             raise AdminError("%s is older than the installed %s" % (".".join(map(str, version)), have))
-        # One version, one archive: the same archive again is how a sealed
-        # store is put back; another of the same version may be the older
-        # build an update meant to replace.
-        if signed and version == had and not installed.get("unsigned") \
+        # One version, one archive: another of the same version may be the
+        # older build an update meant to replace.
+        elif signed and version == had and not installed.get("unsigned") \
                 and installed.get("sha256") not in (None, digest):
             raise AdminError("this archive of %s is not the one installed as %s; nothing was changed. A changed "
                              "vault carries a higher version: install the newest release" % (have, have))
         check_tools(incoming, signed, out)
-        name = ".".join(map(str, version)) + ("" if signed else "-dev")
         settle(incoming, host)
+        # Before the switch, so that an update never drops a tool in use, a
+        # rollback's included. A repair (the signed release in use, or the
+        # version a shut store is sealed to) goes on without it: the clean
+        # code matters more. Another unsigned install may be other code under
+        # the same version, so it stops.
+        unfetched = install_tools(incoming, paths, host, environ, out)
+        lost = [n for n in vault.TOOLS
+                if vault.in_place(paths.tools, n) and not vault.in_place(os.path.join(incoming, "tools", "bin"), n)]
+        if lost and not repair and not (signed and os.readlink(paths.current) == name):
+            raise AdminError("%s. Nothing was changed: the vault in use has %s, and this install would have left it "
+                             "without. Run it again once that is fixed" % (unfetched, " and ".join(lost)))
         final = os.path.join(paths.opt, name)
         if os.path.exists(final):
             aside = final + ".old-" + secrets.token_hex(4)
             os.rename(final, aside)
-            shutil.rmtree(aside, ignore_errors=True)
         os.rename(incoming, final)
         link = os.path.join(paths.opt, ".current-" + secrets.token_hex(4))
         os.symlink(name, link)
         os.replace(link, paths.current)
+        record(paths.install, {"version": name, "unsigned": not signed, "sha256": digest,
+                               "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+        print("Installed vault %s%s." % (name, "" if signed else ", UNSIGNED"), file=out)
+        if unfetched:
+            print("warning: the tools are not all in place — %s. %s" % (unfetched, TOOLS_AGAIN), file=out)
+        reseal(paths, host, out)
     finally:
+        # The replaced tree goes last, or back where it was when the new one
+        # did not take its place.
+        if aside and not os.path.exists(final):
+            os.rename(aside, final)
+        elif aside:
+            shutil.rmtree(aside, ignore_errors=True)
         shutil.rmtree(incoming, ignore_errors=True)
-    record(paths.install, {"version": name, "unsigned": not signed, "sha256": digest,
-                           "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
-    print("Installed vault %s%s." % (name, "" if signed else ", UNSIGNED"), file=out)
-    try:
-        install_tools(final, host, environ, out)
-    except AdminError as e:
-        print("warning: the tools are not all in place — %s" % e, file=out)
-    reseal(paths, host, out)
 
 
 # --- products, callers and keys -----------------------------------------------
-
-def store_dir(paths):
-    return paths.opened if os.path.exists(paths.sealed_mark) else paths.store
-
 
 def write_store(paths, host, product, values):
     """The product's keys, merged into its store file, the vault user's
     alone. A sealed store is sealed again with them; one that did not open
     is refused, since sealing what is open would drop every other key."""
-    if os.path.exists(paths.sealed_mark) and not os.path.isdir(paths.opened):
-        raise AdminError(NOT_OPEN)
-    where = os.path.join(store_dir(paths), product + ".env")
-    have = {}
-    if os.path.exists(where):
-        with open(where, encoding="utf-8") as fh:
-            have = vault.parse_env(fh.read())
-    have.update(values)
-    make_dir(os.path.dirname(where), 0o700, host, VAULT_USER)
-    write_file(where, "".join(vault.env_line(n, v) for n, v in sorted(have.items())), 0o600, host, VAULT_USER)
+    store_must_open(paths)
+    where = vault.store_dir(paths)
+    blob = read_store_all(paths, where)
+    blob.setdefault(product, {}).update(values)
+    # Sealed first: a key in use that the blob lacks would be gone at the
+    # next boot.
     if os.path.exists(paths.sealed_mark):
-        seal_store(paths, host, read_store_all(paths, paths.opened))
+        mark_sealed(paths, seal_store(paths, host, blob))
+    make_dir(where, 0o700, host, VAULT_USER)
+    write_product(where, product, blob[product], host)
+
+
+def write_product(where, product, values, host):
+    write_file(os.path.join(where, product + ".env"),
+               "".join(vault.env_line(n, v) for n, v in sorted(values.items())), 0o600, host, VAULT_USER)
 
 
 def store_must_open(paths):
     """Refused before anything is asked or written: a sealed store that did
     not open on this boot takes no key (write_store would refuse it last)."""
-    if os.path.exists(paths.sealed_mark) and not os.path.isdir(paths.opened):
-        raise AdminError(NOT_OPEN)
+    if vault.shut(paths):
+        raise AdminError(not_open(paths))
 
 
 def policy_of(paths, product, table):
@@ -872,12 +916,11 @@ TPM_CC_PCR_RESET = 0x0000013D
 # PCR 23 and replay the measurement (above), and nobody but root reaches the
 # TPM and the host key at all.
 CLOSING_WORD = "sclaude-vault:closed"
-REOPEN = ("If the vault's files changed, install the same signed release again and reboot. If the machine's "
-          "Secure Boot state changed (a firmware or boot-loader update, Secure Boot switched), put that state "
-          "back and reboot; reinstalling cannot help there. Or start over, which discards every key in it: "
-          "vault-admin seal --discard, then each key again with set-key")
-NOT_OPEN = "the store is sealed and did not open on this boot, so nothing can be sealed into it; nothing was " \
-           "changed. " + REOPEN
+
+
+def not_open(paths):
+    return ("the store is sealed and did not open on this boot, so nothing can be sealed into it; nothing was "
+            "changed. " + vault.reopen(paths))
 
 
 def tpm_command(code, pcr, params=b""):
@@ -976,51 +1019,84 @@ def read_store_all(paths, where):
 
 def seal_store(paths, host, blob):
     """The keys, one blob encrypted with the TPM and the host key, bound to
-    Secure Boot (PCR 7) and to the installed vault's measurement (PCR 23)."""
-    pcr_set(host, measurement(paths))
+    Secure Boot (PCR 7) and to the installed vault's measurement (PCR 23),
+    which is returned for mark_sealed."""
+    word = measurement(paths)
+    pcr_set(host, word)
     try:
         code, text = host.run(seal_commands(paths)["encrypt"], stdin=json.dumps(blob).encode())
     finally:
         pcr_close(host)
     if code:
         raise AdminError("systemd-creds could not seal the store: %s" % text.strip()[:300])
+    return word
 
 
-def open_store(paths, host, blob):
-    """The keys onto the tmpfs, for this boot: the vault user's alone."""
+def mark_sealed(paths, word):
+    """What the store is sealed to now: the version, its tools and their
+    measurement, for a boot at which it does not open. No secret: anyone can
+    compute it from the published release."""
+    write_file(paths.sealed_mark, json.dumps({
+        "vault": os.path.basename(os.path.realpath(paths.current)),
+        "tools": [n for n in vault.TOOLS if vault.in_place(paths.tools, n)],
+        "measurement": word}) + "\n", 0o644)
+
+
+def open_store(paths, host, blob, word):
+    """The keys onto the tmpfs, for this boot: the vault user's alone. All
+    of them or none: a part would pass for the store and be sealed over it.
+    Then the mark, since a mark without an open store means shut, and the
+    plain store goes last. `word`: the measurement they are sealed to."""
     make_dir(os.path.dirname(paths.opened), 0o755)
-    make_dir(paths.opened, 0o700, host, VAULT_USER)
+    new = paths.opened + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    make_dir(new, 0o700, host, VAULT_USER)
     for product, values in blob.items():
-        write_file(os.path.join(paths.opened, product + ".env"),
-                   "".join(vault.env_line(n, v) for n, v in sorted(values.items())), 0o600, host, VAULT_USER)
+        write_product(new, product, values, host)
+    shutil.rmtree(paths.opened, ignore_errors=True)
+    os.rename(new, paths.opened)
+    mark_sealed(paths, word)
+    if os.path.isdir(paths.store):
+        shutil.rmtree(paths.store)
 
 
 def cmd_seal(a, paths, host, environ, out):
+    closed = vault.shut(paths)
     why = seal_refusal(host, environ)
-    if why:
+    if closed and not a.discard:
+        raise AdminError(not_open(paths) + (". Now %s" % why if why else ""))
+    if why and not closed:
         raise AdminError("the store cannot be sealed: %s" % why)
     if not os.path.exists(paths.current):
         raise AdminError("install the vault first: the seal measures the installed code")
-    blob = None
-    if os.path.exists(paths.sealed_mark) and not os.path.isdir(paths.opened):
-        if not getattr(a, "discard", False):
-            raise AdminError(NOT_OPEN)
-        confirm(host, DISCARD_PHRASE, "The sealed store did not open on this boot. Sealing a new, empty one "
-                "discards every key in it for good; to keep them, install the same release again (or put Secure "
-                "Boot's state back) and reboot.")
-        blob = {}
-    blob = read_store_all(paths, store_dir(paths)) if blob is None else blob
-    seal_store(paths, host, blob)
+    if closed:
+        confirm(host, DISCARD_PHRASE, "The sealed store did not open on this boot%s. This discards every key in it "
+                "for good and goes on with an empty store, %s. To keep the keys, install vault %s again (or put "
+                "Secure Boot's state back, or switch the TPM on) and reboot." % (
+                    ": " + why if why else "", "a plain file" if why else "sealed",
+                    vault.read_json(paths.sealed_mark)["vault"]))
+    # A TPM that is gone opens nothing and seals nothing: the vault goes on
+    # with a plain store.
+    if why:
+        host.run(["systemctl", "disable", UNIT])
+        # The mark last: until it is gone, this can be run again.
+        if os.path.isdir(paths.store):
+            shutil.rmtree(paths.store)
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(paths.var, "keys.cred"))
+        os.remove(paths.sealed_mark)
+        print("The sealed keys are discarded, and the store is a plain file now: it cannot be sealed here (%s). Enter "
+              "each key again with set-key." % why, file=out)
+        return
+    blob = {} if closed else read_store_all(paths, vault.store_dir(paths))
+    word = seal_store(paths, host, blob)
     write_file(os.path.join(paths.root, "etc", "systemd", "system", UNIT), UNIT_TEXT, 0o644)
     code, text = host.run(seal_commands(paths)["enable"])
     if code:
         raise AdminError("systemctl could not enable the unit: %s" % text.strip()[:300])
     # The keys stay open on the tmpfs for this boot, where the unit would
     # have put them, and leave the disk.
-    open_store(paths, host, blob)
-    write_file(paths.sealed_mark, "pcrs 7+%d\n" % MEASURE_PCR, 0o644)
-    if os.path.isdir(paths.store):
-        shutil.rmtree(paths.store)
+    open_store(paths, host, blob, word)
     print("The store is sealed to this machine's TPM (PCR 7 and %d)." % MEASURE_PCR, file=out)
 
 
@@ -1028,7 +1104,10 @@ def cmd_unseal(a, paths, host, environ, out):
     """At boot, once: measure the installed vault into the PCR, open the
     store onto the tmpfs, close the PCR. A vault changed without install
     measures differently, and the store does not open for it."""
-    pcr_set(host, measurement(paths))
+    if not os.path.exists(paths.sealed_mark):
+        raise AdminError("there is no sealed store to open: the vault uses its plain one. vault-admin seal seals it")
+    word = measurement(paths)
+    pcr_set(host, word)
     try:
         code, text = host.run(seal_commands(paths)["decrypt"])
     finally:
@@ -1036,12 +1115,15 @@ def cmd_unseal(a, paths, host, environ, out):
     if code:
         said = (text.strip().splitlines() or [""])[-1][:200]
         raise AdminError("the sealed store does not open on this boot (%s): the vault's installed files, or "
-                         "Secure Boot's state, are not the ones it was sealed with. %s" % (said, REOPEN))
+                         "Secure Boot's state, are not the ones it was sealed with. %s" % (said, vault.reopen(paths)))
     try:
-        blob = json.loads(text)
+        # What systemd-creds says on stderr comes after it.
+        blob, _ = json.JSONDecoder().raw_decode(text)
     except ValueError:
         raise AdminError("the sealed store opened to something that is not the vault's")
-    open_store(paths, host, blob)
+    # It opened, so this is the vault it is sealed to, whatever is on record:
+    # a seal stopped before its mark leaves an older one.
+    open_store(paths, host, blob, word)
     print("The store is open for this boot.", file=out)
 
 
@@ -1054,7 +1136,6 @@ def parser():
     i.add_argument("--signer", required=True)
     i.add_argument("--sudo")
     i.add_argument("--checkout")
-    i.add_argument("--seal", action="store_true")
     i.add_argument("--unsafe-machine", action="store_true")
     s = sub.add_parser("install")
     s.add_argument("archive", nargs="?")

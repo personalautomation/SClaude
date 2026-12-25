@@ -627,7 +627,9 @@ with open(os.path.join(LIB, "cycle", "run.sh")) as fh:
 check("away-each-round", ("[g] is on: I am away this round" in _run_sh, "[g] is off this round" in _run_sh,
                           "for while I am away" in _run_sh,
                           "while I am away, ask me nothing at all" in render("review", DONE),
-                          "at night the night rule decides" in render("review", DONE)), (True, True, True, True, True))
+                          "at night the night rule decides" in render("review", DONE),
+                          "goes in your report under that same heading, and for it you leave the marker out"
+                          in render("review", DONE)), (True,) * 6)
 # The polish round is read from the feature's state, so a round after it
 # is an ordinary one again (review_polish_taken).
 with open(os.path.join(LIB, "cycle", "prompt.sh")) as fh:

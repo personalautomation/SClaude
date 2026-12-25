@@ -306,7 +306,7 @@ it: a pass that failed runs again after a pause that grows by a minute each
 time (ten times in a row, then you are asked), the fixes are
 checked and what is open goes back to a review session, for 30 rounds at
 most, then it is off for that step 4 and you are asked (a press of `[g]` then
-turns it on). By day a finding the session would leave then waits for you. In a project whose review runs in Actions, the wait for it shows
+turns it on). While `[g]` is on by day, a finding the session would leave waits for you, except an old bug it files as an issue. In a project whose review runs in Actions, the wait for it shows
 `[g]` too. The friction review, which
 waits for you to approve its plan, is not opened after step 4's sessions (a
 review round's, a sync's, a regression fix's) — unless you typed `sclaude

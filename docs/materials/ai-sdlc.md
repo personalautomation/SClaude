@@ -134,7 +134,7 @@ The environment that makes agent work repeatable: specs with testable criteria, 
 
 **Can I build an AI SDLC with Claude Code?**
 
-Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use. The [Claude Code SDLC guide](https://sclaude.dev/materials/claude-code-sdlc.html) maps its features to each step.
+Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use. The [Claude Code SDLC guide](https://sclaude.dev/materials/claude-code-sdlc.html) maps Claude Code's features to the steps of the cycle.
 
 **Will an AI SDLC replace developers?**
 

@@ -27,10 +27,10 @@
   <li><strong>Curate</strong>: decide what the agent can see and reach before it runs: its tools, its permissions, its context, its model.</li>
   <li><strong>Control</strong>: enforce the boundaries at runtime, as each action is tried.</li>
 </ul>
-<p>Hooks are the control layer. They are the last line, and they work best when the other two have already made most mistakes impossible or cheap. A hook that has to stop a session from wiping a shared database is guarding a door that containment should have walled up.</p>
+<p>Hooks are the control layer. They are the last line, and they work best when the other two have already made most mistakes impossible or cheap. A hook that has to stop a session from wiping a shared database is guarding a door that containment should have walled up. In a <a href="claude-code-sdlc.html">Claude Code SDLC</a>, a worktree per feature contains, permissions curate and hooks control.</p>
 
 <h2>How a hook refuses</h2>
-<p>Claude Code runs <a href="https://code.claude.com/docs/en/hooks">hooks</a> at fixed points of a session. The one that refuses is <code>PreToolUse</code>: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again. Hooks are the guardrails of a <a href="claude-code-sdlc.html">Claude Code SDLC</a>; its other steps use other parts of Claude Code.</p>
+<p>Claude Code runs <a href="https://code.claude.com/docs/en/hooks">hooks</a> at fixed points of a session. The one that refuses is <code>PreToolUse</code>: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again.</p>
 <pre><code>#!/usr/bin/env python3
 # PreToolUse hook for the Bash tool: refuse merging a pull request.
 import json, re, sys

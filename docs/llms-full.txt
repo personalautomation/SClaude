@@ -670,7 +670,7 @@ The environment that makes agent work repeatable: specs with testable criteria, 
 
 **Can I build an AI SDLC with Claude Code?**
 
-Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use. The [Claude Code SDLC guide](https://sclaude.dev/materials/claude-code-sdlc.html) maps its features to each step.
+Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use. The [Claude Code SDLC guide](https://sclaude.dev/materials/claude-code-sdlc.html) maps Claude Code's features to the steps of the cycle.
 
 **Will an AI SDLC replace developers?**
 
@@ -3320,11 +3320,11 @@ Docker's [3Cs framework](https://www.docker.com/blog/the-3cs-a-framework-for-ai-
 - **Curate**: decide what the agent can see and reach before it runs: its tools, its permissions, its context, its model.
 - **Control**: enforce the boundaries at runtime, as each action is tried.
 
-Hooks are the control layer. They are the last line, and they work best when the other two have already made most mistakes impossible or cheap. A hook that has to stop a session from wiping a shared database is guarding a door that containment should have walled up.
+Hooks are the control layer. They are the last line, and they work best when the other two have already made most mistakes impossible or cheap. A hook that has to stop a session from wiping a shared database is guarding a door that containment should have walled up. In a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html), a worktree per feature contains, permissions curate and hooks control.
 
 ## How a hook refuses
 
-Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again. Hooks are the guardrails of a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html); its other steps use other parts of Claude Code.
+Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again.
 
 ```
 #!/usr/bin/env python3

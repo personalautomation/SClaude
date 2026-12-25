@@ -6,7 +6,7 @@ CLAUDE.md is how a team tells Claude Code what it would otherwise explain again 
 
 ## Where Claude Code looks for instructions
 
-Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the [Claude Code memory docs](https://code.claude.com/docs/en/memory) say it plainly: CLAUDE.md is guidance, not enforced configuration.
+Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the [Claude Code memory docs](https://code.claude.com/docs/en/memory) say it plainly: CLAUDE.md is guidance, not enforced configuration. In a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) it is the part that carries context; other parts do the enforcing.
 
 Instructions can live at several levels. The docs list them from the broadest scope to the most specific, and load them in that order, so a project's lines come after a user's:
 

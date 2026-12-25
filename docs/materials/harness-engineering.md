@@ -139,7 +139,7 @@ There is a large overlap: CI, tests and permissions are shared ground. A harness
 
 **Do we need a harness if developers already use Claude Code or Cursor on their own?**
 
-Individual use gets individual results. Without shared rules and checks, the effect depends on who is at the keyboard, and each person rebuilds the same private tooling. A harness is what turns personal speed into a team's process.
+Individual use gets individual results. Without shared rules and checks, the effect depends on who is at the keyboard, and each person rebuilds the same private tooling. A harness is what turns personal speed into a team's process. For teams on Claude Code, the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows what that process looks like.
 
 **Does a harness tie us to one model or vendor?**
 

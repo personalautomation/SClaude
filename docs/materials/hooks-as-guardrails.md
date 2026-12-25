@@ -30,7 +30,7 @@ Hooks are the control layer. They are the last line, and they work best when the
 
 ## How a hook refuses
 
-Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again.
+Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again. Hooks are the guardrails of a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html); its other steps use other parts of Claude Code.
 
 ```
 #!/usr/bin/env python3

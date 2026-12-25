@@ -670,7 +670,7 @@ The environment that makes agent work repeatable: specs with testable criteria, 
 
 **Can I build an AI SDLC with Claude Code?**
 
-Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use.
+Yes. Claude Code gives the agent; the process around it is the harness: short project instructions, a spec template, checks on every change, and hooks that refuse actions such as a merge or a push to main. A small harness is enough to start, and it grows from use. The [Claude Code SDLC guide](https://sclaude.dev/materials/claude-code-sdlc.html) maps its features to each step.
 
 **Will an AI SDLC replace developers?**
 
@@ -967,7 +967,7 @@ Claude Code can plan, write, test and review. A team that wants a release cycle 
 
 ## What a Claude Code SDLC is
 
-A Claude Code SDLC is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an [AI SDLC](https://sclaude.dev/materials/ai-sdlc.html) with one agent chosen: the same ideas, built from the parts Claude Code actually has.
+A Claude Code SDLC, or Claude SDLC for short, is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an [AI SDLC](https://sclaude.dev/materials/ai-sdlc.html) with one agent chosen: the same ideas, built from the parts Claude Code actually has.
 
 The difference from "the team uses Claude Code" is who owns the path. When each developer opens Claude Code in their own way, there are as many processes as developers: one plans first, another goes straight to code, a third reviews by eye. In a Claude Code SDLC the path is shared: every feature is planned, built, reviewed and released the same way, the rules are the same for everyone, and a person approves at the same points. That is [agentic development](https://sclaude.dev/materials/agentic-development.html) made a team's habit rather than a developer's.
 
@@ -1243,7 +1243,7 @@ There is a large overlap: CI, tests and permissions are shared ground. A harness
 
 **Do we need a harness if developers already use Claude Code or Cursor on their own?**
 
-Individual use gets individual results. Without shared rules and checks, the effect depends on who is at the keyboard, and each person rebuilds the same private tooling. A harness is what turns personal speed into a team's process.
+Individual use gets individual results. Without shared rules and checks, the effect depends on who is at the keyboard, and each person rebuilds the same private tooling. A harness is what turns personal speed into a team's process. For teams on Claude Code, the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows what that process looks like.
 
 **Does a harness tie us to one model or vendor?**
 
@@ -2636,7 +2636,7 @@ CLAUDE.md is how a team tells Claude Code what it would otherwise explain again 
 
 ## Where Claude Code looks for instructions
 
-Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the [Claude Code memory docs](https://code.claude.com/docs/en/memory) say it plainly: CLAUDE.md is guidance, not enforced configuration.
+Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the [Claude Code memory docs](https://code.claude.com/docs/en/memory) say it plainly: CLAUDE.md is guidance, not enforced configuration. In a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) it is the part that carries context; other parts do the enforcing.
 
 Instructions can live at several levels. The docs list them from the broadest scope to the most specific, and load them in that order, so a project's lines come after a user's:
 
@@ -3324,7 +3324,7 @@ Hooks are the control layer. They are the last line, and they work best when the
 
 ## How a hook refuses
 
-Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again.
+Claude Code runs [hooks](https://code.claude.com/docs/en/hooks) at fixed points of a session. The one that refuses is `PreToolUse`: it runs before a tool call, receives the call as JSON on its standard input, and can block it. A hook that exits with code 2 blocks the call, and what it wrote to standard error is shown to Claude as the reason. A hook that crashes with any other code does not block: the call goes ahead. So a guardrail must fail closed on purpose, and its message must say what to do instead, because the agent reads it and tries again. Hooks are the guardrails of a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html); its other steps use other parts of Claude Code.
 
 ```
 #!/usr/bin/env python3

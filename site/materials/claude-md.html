@@ -12,7 +12,7 @@
   "related": ["agents-md", "context-engineering", "harness-engineering"]
 }-->
 <h2>Where Claude Code looks for instructions</h2>
-<p>Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a> say it plainly: CLAUDE.md is guidance, not enforced configuration.</p>
+<p>Every Claude Code session starts with an empty context window. CLAUDE.md files are what carry knowledge from one session to the next: build commands, conventions, where things live, the rules the team has agreed. Claude reads them at the start of a session and treats them as context. That last point matters, and the <a href="https://code.claude.com/docs/en/memory">Claude Code memory docs</a> say it plainly: CLAUDE.md is guidance, not enforced configuration. In a <a href="claude-code-sdlc.html">Claude Code SDLC</a> it is the part that carries context; other parts do the enforcing.</p>
 <p>Instructions can live at several levels. The docs list them from the broadest scope to the most specific, and load them in that order, so a project's lines come after a user's:</p>
 <table>
 <thead><tr><th>Level</th><th>Location</th><th>Who it is for</th></tr></thead>

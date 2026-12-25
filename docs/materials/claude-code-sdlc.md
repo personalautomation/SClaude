@@ -6,7 +6,7 @@ Claude Code can plan, write, test and review. A team that wants a release cycle 
 
 ## What a Claude Code SDLC is
 
-A Claude Code SDLC is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an [AI SDLC](https://sclaude.dev/materials/ai-sdlc.html) with one agent chosen: the same ideas, built from the parts Claude Code actually has.
+A Claude Code SDLC, or Claude SDLC for short, is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an [AI SDLC](https://sclaude.dev/materials/ai-sdlc.html) with one agent chosen: the same ideas, built from the parts Claude Code actually has.
 
 The difference from "the team uses Claude Code" is who owns the path. When each developer opens Claude Code in their own way, there are as many processes as developers: one plans first, another goes straight to code, a third reviews by eye. In a Claude Code SDLC the path is shared: every feature is planned, built, reviewed and released the same way, the rules are the same for everyone, and a person approves at the same points. That is [agentic development](https://sclaude.dev/materials/agentic-development.html) made a team's habit rather than a developer's.
 

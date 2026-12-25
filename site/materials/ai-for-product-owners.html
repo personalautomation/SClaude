@@ -18,7 +18,7 @@
   <li><strong>Tick the criteria in the issue</strong>, where the agent wrote them down, so what was asked and what was checked sit in one place.</li>
 </ol>
 <p>Between those points you are not in the way: the questions the agents cannot settle alone come to your phone, and the work goes on as soon as you answer.</p>
-<p>The rest of this piece is what SClaude, an open-source orchestrator for Claude Code, gives a product owner along that path. Every picture is from a real feature of a product built with it; only the product's name is blurred.</p>
+<p>The rest of this piece is what SClaude, an open-source orchestrator for Claude Code, gives a product owner along that path. The pictures of one scenario are from a small sample app, recorded with the same tool; the feature's page and its history are from a real product, with its name blurred.</p>
 
 <h2>See the feature without reading code</h2>
 <p>When a feature is built, the agent records a demo of it before it asks you to accept the work. It does not film whatever it touched: it writes scenarios from the acceptance criteria, signs in as the user each scenario is about, and clicks and types through the product as that user would. Each step carries a caption in the frame, and each scenario three notes beside the video: what it shows, where to look, and why this case matters. Screens that differ on a phone get their own recording at phone size.</p>
@@ -28,8 +28,8 @@
 <h2>A remark that points at a second and a place</h2>
 <p>The most useful thing on the demo page is the smallest: the 📍 button over each video. Pause where something is wrong, press 📍, click the place in the frame, and the page copies a link that holds the video, the second, the point and the product's page shown at that moment. Paste it with one line of text: "this button should be on the right".</p>
 <figure>
-  <img src="../media/notes/demo-point.jpg" alt="A demo video of a phone screen paused at 0:15, a red point placed on a button, the video's controls above it (before, next, point, copy link with the time, in the window, full screen) and the scenario's steps on the right with their times and take over links" width="1146" height="974" loading="lazy">
-  <figcaption>One scenario of a demo, paused at 0:15 with a point on the button. The address now names that second and that point; the step under way is highlighted on the right. The blue strip under the video is the scenario's steps, one segment each.</figcaption>
+  <img src="../media/notes/demo-point.jpg" alt="A demo video paused at 0:14 on an event page as a guest sees it, a red point placed on the hidden address, the video's buttons above it (point, copy link with the time, in the window, full screen), the scenario's steps on the right with their times and take over links, and a Try it yourself block under the video" width="1722" height="1225" loading="lazy">
+  <figcaption>One scenario of a demo, paused at 0:14 with a point on the address that a guest must not see. The address now names that second and that point; the step under way is highlighted on the right. The blue strip under the video is the scenario's steps, one segment each.</figcaption>
 </figure>
 <p>What this saves is the conversation that usually follows a remark. Nobody asks "which screen?" or "what did you click before that?". The agent opening the link cuts out that exact frame with your point marked on it, says in a line what it sees there, and only then changes code. If what it sees is not what you meant, you find out from that one line, not from the next demo.</p>
 <p>The same point works across devices: it is stored relative to the video's own frame, not to your screen, so a link made on a phone points at the same place on a laptop.</p>
@@ -42,7 +42,7 @@
     <tr><td>✓ on the steps that check a result</td><td>You see which moments are the proof, not the walk to them.</td></tr>
     <tr><td><em>Take over</em> on every step</td><td>Opens that page of the running feature, signed in as the scenario's user, so you try the next click yourself without setting up data or accounts.</td></tr>
     <tr><td>Desktop and phone recordings side by side</td><td>A layout broken on one of them is seen before release, not reported after.</td></tr>
-    <tr><td><em>Try it yourself</em>, where a recording cannot go</td><td>Installing an app, airplane mode, a payment in a real bank: the agent writes the steps and the expected result for you to do by hand, instead of skipping them.</td></tr>
+    <tr><td><em>Try it yourself</em>, where a recording cannot go</td><td>Installing an app, airplane mode, a file opened in another program: the agent writes the steps and the expected result for you to do by hand, instead of skipping them.</td></tr>
     <tr><td>Play in a row, full screen with the copy button, keys</td><td>The whole feature plays as one film, and a link can be copied from full screen, where people actually notice things.</td></tr>
     <tr><td>Version history: current since, replaced by, how long each lasted</td><td>You see what changed after your remarks and can open what you saw yesterday.</td></tr>
     <tr><td>Voice-over, unless the project turns it off</td><td>The demo can be watched without reading the captions, or shown to someone else as it is.</td></tr>
@@ -53,8 +53,8 @@
   <figcaption>The feature's page: the current version and its scenarios, desktop and phone, playable in a row. Three of the six are shown.</figcaption>
 </figure>
 <figure>
-  <img src="../media/notes/demo-try-yourself.jpg" alt="A Try it yourself block under a phone scenario: steps to install the app and use it without a network, each with the result to expect" width="347" height="345" loading="lazy">
-  <figcaption>What a recording cannot show, handed over as steps with the result to expect.</figcaption>
+  <img src="../media/notes/demo-try-yourself.jpg" alt="A Try it yourself block under a scenario: why it is by hand, the calendar file to download, and three numbered steps, two of them with the result to expect" width="1004" height="388" loading="lazy">
+  <figcaption>What a recording cannot show, here a file opened in a calendar app, handed over as steps with the result to expect.</figcaption>
 </figure>
 <figure>
   <img src="../media/notes/demo-history.jpg" alt="The history of the demo: version 1, outdated, current from Tuesday 21:01 to Wednesday 10:06, replaced by version 2, with its scenarios still playable" width="1190" height="200" loading="lazy">

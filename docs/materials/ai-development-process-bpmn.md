@@ -73,9 +73,9 @@ The person looks at the working feature here, before anything is spent on review
 
 **What happens.** A fresh session builds the feature from the approved plan. It starts clean, so the discussion from planning does not cost tokens or confuse it. It checks its own work in a real browser. Then it records a demo: a short video for each scenario, with captions. You watch, and you accept or say what is wrong.
 
-![A page of a recorded demo: the video of a scenario on a phone with its steps beside it, what to look at and why, and links to take over at any step](https://sclaude.dev/media/notes/demo-point.jpg)
+![A page of a recorded demo: the video of a scenario with its steps beside it, what to look at and why, and links to take over at any step](https://sclaude.dev/media/notes/demo-point.jpg)
 
-The demo of the feature from the animation, one scenario on a phone. Each step has a link that opens the product at that moment, so you can go on by hand. The product's name is hidden.
+The demo page, here of a small sample app. Each step has a link that opens the product at that moment, so you can go on by hand.
 
 **Why the acceptance comes before the review.** We had it the other way for large features. The person saw the result late, made one big remark, and a paid review of the old code went into the bin. Now the person looks first.
 

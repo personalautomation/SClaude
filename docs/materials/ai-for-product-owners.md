@@ -14,7 +14,7 @@ Code stops being the slow part. A feature that took a sprint is built in hours, 
 
 Between those points you are not in the way: the questions the agents cannot settle alone come to your phone, and the work goes on as soon as you answer.
 
-The rest of this piece is what SClaude, an open-source orchestrator for Claude Code, gives a product owner along that path. Every picture is from a real feature of a product built with it; only the product's name is blurred.
+The rest of this piece is what SClaude, an open-source orchestrator for Claude Code, gives a product owner along that path. The pictures of one scenario are from a small sample app, recorded with the same tool; the feature's page and its history are from a real product, with its name blurred.
 
 ## See the feature without reading code
 
@@ -28,9 +28,9 @@ After a remark is fixed, you do not watch the whole thing again. The next demo s
 
 The most useful thing on the demo page is the smallest: the 📍 button over each video. Pause where something is wrong, press 📍, click the place in the frame, and the page copies a link that holds the video, the second, the point and the product's page shown at that moment. Paste it with one line of text: "this button should be on the right".
 
-![A demo video of a phone screen paused at 0:15, a red point placed on a button, the video's controls above it (before, next, point, copy link with the time, in the window, full screen) and the scenario's steps on the right with their times and take over links](https://sclaude.dev/media/notes/demo-point.jpg)
+![A demo video paused at 0:14 on an event page as a guest sees it, a red point placed on the hidden address, the video's buttons above it (point, copy link with the time, in the window, full screen), the scenario's steps on the right with their times and take over links, and a Try it yourself block under the video](https://sclaude.dev/media/notes/demo-point.jpg)
 
-One scenario of a demo, paused at 0:15 with a point on the button. The address now names that second and that point; the step under way is highlighted on the right. The blue strip under the video is the scenario's steps, one segment each.
+One scenario of a demo, paused at 0:14 with a point on the address that a guest must not see. The address now names that second and that point; the step under way is highlighted on the right. The blue strip under the video is the scenario's steps, one segment each.
 
 What this saves is the conversation that usually follows a remark. Nobody asks "which screen?" or "what did you click before that?". The agent opening the link cuts out that exact frame with your point marked on it, says in a line what it sees there, and only then changes code. If what it sees is not what you meant, you find out from that one line, not from the next demo.
 
@@ -44,7 +44,7 @@ The same point works across devices: it is stored relative to the video's own fr
 | ✓ on the steps that check a result | You see which moments are the proof, not the walk to them. |
 | *Take over* on every step | Opens that page of the running feature, signed in as the scenario's user, so you try the next click yourself without setting up data or accounts. |
 | Desktop and phone recordings side by side | A layout broken on one of them is seen before release, not reported after. |
-| *Try it yourself*, where a recording cannot go | Installing an app, airplane mode, a payment in a real bank: the agent writes the steps and the expected result for you to do by hand, instead of skipping them. |
+| *Try it yourself*, where a recording cannot go | Installing an app, airplane mode, a file opened in another program: the agent writes the steps and the expected result for you to do by hand, instead of skipping them. |
 | Play in a row, full screen with the copy button, keys | The whole feature plays as one film, and a link can be copied from full screen, where people actually notice things. |
 | Version history: current since, replaced by, how long each lasted | You see what changed after your remarks and can open what you saw yesterday. |
 | Voice-over, unless the project turns it off | The demo can be watched without reading the captions, or shown to someone else as it is. |
@@ -53,9 +53,9 @@ The same point works across devices: it is stored relative to the video's own fr
 
 The feature's page: the current version and its scenarios, desktop and phone, playable in a row. Three of the six are shown.
 
-![A Try it yourself block under a phone scenario: steps to install the app and use it without a network, each with the result to expect](https://sclaude.dev/media/notes/demo-try-yourself.jpg)
+![A Try it yourself block under a scenario: why it is by hand, the calendar file to download, and three numbered steps, two of them with the result to expect](https://sclaude.dev/media/notes/demo-try-yourself.jpg)
 
-What a recording cannot show, handed over as steps with the result to expect.
+What a recording cannot show, here a file opened in a calendar app, handed over as steps with the result to expect.
 
 ![The history of the demo: version 1, outdated, current from Tuesday 21:01 to Wednesday 10:06, replaced by version 2, with its scenarios still playable](https://sclaude.dev/media/notes/demo-history.jpg)
 

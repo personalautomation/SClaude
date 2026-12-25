@@ -120,7 +120,8 @@ to a review session without asking. Nothing is to be done for it, before the
 night or after. Mention in the summary which features went through review
 rounds that way. A review thread the session would leave is resolved that night
 only when it is minor, with a reply saying so (step 4's prompt says what counts);
-any other waits for the person's yes in the morning. Name both lists in the
+any other waits for the person's yes in the morning. A bug the review found that was
+there before the change is fixed that night, not filed as an issue. Name all three lists in the
 summary.
 
 ## What changes

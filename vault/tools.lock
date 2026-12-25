@@ -13,8 +13,10 @@
 # vercel: the sha256 of tools/vercel/package-lock.json, which pins every
 #   package by its integrity hash; root installs it with the system's npm
 #   (`npm ci --ignore-scripts`, node 20 or newer, as the vercel package's
-#   engines say). The CLI runs as the native binary that install puts in
-#   node_modules/@vercel/vc-native-<platform>/ — no node at run time.
+#   engines say, and npm 9.6.7 or newer: 9.5 installs the musl binary beside
+#   the glibc one, and 9.2 cannot read the override). The CLI runs as the
+#   native binary that install puts in node_modules/@vercel/vc-native-<platform>/
+#   — no node at run time.
 #
 # Lines starting with # are comments. A signed install refuses a PLACEHOLDER
 # here; a development install (`--unsigned`) warns and goes on.

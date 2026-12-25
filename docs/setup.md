@@ -228,9 +228,9 @@ prints them.
    `install`, as printed. `init` shows the pinned key's fingerprint once more.
    `install` then fetches the Supabase and Vercel command-line tools the
    release pins, each checked against its pinned hash (the Vercel one needs
-   Node.js 20 or newer installed system-wide, not through nvm); when one could
-   not be fetched, `sclaude vault status` says so, and `sudo vault-admin
-   tools` fetches it again.
+   Node.js 20 or newer with npm 9.6.7 or newer, installed system-wide, not
+   through nvm); when one could not be fetched, `sclaude vault status` says
+   so, and `sudo vault-admin tools` fetches it again.
 2. **Register the product.** `sclaude vault add` writes a starting policy
    into your own config folder and prints the path. Fill in its targets (the
    Vercel project — one for preview and production alike, since a rollback

@@ -790,12 +790,14 @@ with open(os.path.join(VAULT_DIR, "tools", "vercel", "package-lock.json"), "rb")
 with open(os.path.join(VAULT_DIR, "tools", "vercel", "package.json")) as fh:
     package = json.load(fh)
 check("tools.lock: vercel's version is package.json's", lock["vercel"]["version"], package["dependencies"]["vercel"])
-check("package.json: cli-support's stand-in is a native package of vercel's version", package["overrides"],
+check("package.json: cli-support's stand-in is a native package of vercel's version", package.get("overrides"),
       {"@vercel/cli-support": "npm:@vercel/vc-native-win32-arm64@" + lock["vercel"]["version"]})
 with open(os.path.join(VAULT_DIR, "tools", "vercel", "package-lock.json")) as fh:
-    check("package-lock.json: vercel and its native binaries, nothing else",
-          sorted(v.get("name", k.split("node_modules/")[-1]) for k, v in json.load(fh)["packages"].items()
-                 if k and not v.get("name", k.split("node_modules/")[-1]).startswith("@vercel/vc-native-")), ["vercel"])
+    locked = {v.get("name", k.split("node_modules/")[-1]): v["version"] for k, v in json.load(fh)["packages"].items() if k}
+check("package-lock.json: vercel and its native binaries, nothing else, of one version", locked,
+      dict.fromkeys(["vercel"] + ["@vercel/vc-native-" + p for p in (
+          "darwin-arm64", "darwin-x64", "linux-arm64", "linux-arm64-musl", "linux-x64", "linux-x64-musl",
+          "win32-arm64", "win32-x64")], lock["vercel"]["version"]))
 placeholder = os.path.join(ROOT, "placeholder.lock")
 write(placeholder, "# x\ntool PLACEHOLDER PLACEHOLDER somewhere\n")
 check("tools.lock: a placeholder kept for the installer to refuse", vault.read_lock(placeholder)["tool"]["sha256"],

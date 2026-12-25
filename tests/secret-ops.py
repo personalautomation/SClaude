@@ -40,6 +40,8 @@ sys.path.insert(0, LIB)
 import _path  # noqa: E402,F401
 import key_broker  # noqa: E402
 import secret_ops  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "vault"))
+import vault  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 from tally import check, check_true, finish  # noqa: E402
 
@@ -228,7 +230,7 @@ scenario(real_version=True)
 code, out, err, res = seam(sudo_repo, "version")
 c = calls()
 check("sudo: the vault's command line", c[0]["argv"] if c else None, ["--protocol", "1", "demo", "version"])
-check("sudo: the real vault answers", (code, (res or {}).get("protocol"), (res or {}).get("version")), (0, 1, "0.1.0"))
+check("sudo: the real vault answers", (code, (res or {}).get("protocol"), (res or {}).get("version")), (0, 1, vault.VERSION))
 check("sudo: nothing on stdin for version", c[0]["stdin"] if c else None, 0)
 
 scenario(out="Uploading\nReady\n", result={"ok": True, "exit": 0, "url": "https://app-1.vercel.app"})
@@ -488,7 +490,7 @@ scenario(real_version=True)
 lines = secret_ops.doctor(sudo_repo, home=home, host=Host("alice"), environ={"USER": "alice", "SCLAUDE_OS": "linux"})
 texts = [(lvl, t) for lvl, t, _ in lines]
 check_true("doctor: the vault's version and protocol",
-           ("ok", "the vault on this machine answers: version 0.1.0, protocol 1") in texts, texts)
+           ("ok", "the vault on this machine answers: version %s, protocol 1" % vault.VERSION) in texts, texts)
 check_true("doctor: the local vault holds", any(lvl == "ok" and "cannot become root" in t for lvl, t in texts), texts)
 check_true("doctor: a login past the vault", any(lvl == "warn" and t.startswith("supabase is logged in") for lvl, t in texts),
            texts)
@@ -530,8 +532,6 @@ check_true("doctor_vault: Vercel named in the integrations, nothing said about i
 os.remove(os.path.join(sudo_repo, ".sclaude", "team", "policy.json"))
 
 # --- the coupled strings ---------------------------------------------------------------
-sys.path.insert(0, os.path.join(ROOT, "vault"))
-import vault  # noqa: E402
 import vault_admin  # noqa: E402
 import ship_actions  # noqa: E402
 check("coupled: the protocol on every side", (secret_ops.PROTOCOL, vault.PROTOCOL, ship_actions.PROTOCOL), (1, 1, 1))

@@ -51,7 +51,7 @@ import tarfile
 import threading
 import time
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 PROTOCOL = 1
 PREVIEW_NOTE = "the vault is a preview: run it beside a way back until a product has shipped on it for a while"
 DONE, REFUSED, UNKNOWN = 0, 3, 4

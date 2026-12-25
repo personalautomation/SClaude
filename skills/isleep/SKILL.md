@@ -121,7 +121,7 @@ night or after. Mention in the summary which features went through review
 rounds that way. A review thread the session would leave is resolved that night
 only when it is minor, with a reply saying so (step 4's prompt says what counts);
 any other waits for the person's yes in the morning. A bug the review found that was
-there before the change is fixed that night, not filed as an issue. Name all three lists in the
+there before the change is fixed that night, not filed as an issue, except where that prompt has it wait. Name all three lists in the
 summary.
 
 ## What changes
@@ -169,7 +169,7 @@ a question, and a stop that waits for the person waits all night. So:
    what does not depend on it.
 6. **Stay inside the task.** Time to spare is for finishing what was asked
    well — checks, tests, another review pass — not for new work nobody asked
-   for. An idea worth doing goes in the summary under **Ideas**, not into the
+   for (an old bug step 4's review found is asked for, as its prompt says). An idea worth doing goes in the summary under **Ideas**, not into the
    code.
 
 ## The log

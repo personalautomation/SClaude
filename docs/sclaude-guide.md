@@ -191,7 +191,7 @@ was found and how much of it sat on earlier fixes, and what the fix took and
 cost. The review marks each finding important, a nit, or a bug older than the
 change, and the session weighs a finding by that mark: a minor one is the
 readiest to leave with a reason, and an older bug too big for this change is
-filed as an issue of its own. Once nothing is left open, one **polish round**
+filed as an issue of its own (at night it is fixed instead). Once nothing is left open, one **polish round**
 runs before the step closes: `/simplify` over what changed since step 2's own
 `/simplify` — the review's fixes and anything else changed since — or over
 the whole pull request when that point is not known (with `simplify: on`);
@@ -253,7 +253,7 @@ weakened, nothing left to mislead whoever maintains the code, and within those
 limits grammar in a comment, a duplicate or an unlikely case with small
 consequences — the session resolves itself, with a reply saying it was resolved at
 night without you, and lists it in its report; unresolve it on GitHub to make it
-open work again (one outside the diff is a comment: delete the reply instead). A bug the review found that was there before the change is fixed that night, where by day a big one is filed as an issue,
+open work again (one outside the diff is a comment: delete the reply instead). A bug the review found that was there before the change is fixed that night, where by day a big one is filed as an issue (unless the fix would change the plan or needs a step by hand on production: then it waits),
 and the report lists it under "Old bugs fixed at night". Any other finding it would leave waits for you, and in the morning sclaude offers a
 session that asks you about each such thread and, on your yes, replies and
 resolves it on GitHub itself. The

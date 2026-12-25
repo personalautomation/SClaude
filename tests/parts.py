@@ -629,7 +629,10 @@ check("away-each-round", ("[g] is on: I am away this round" in _run_sh, "[g] is 
                           "at night or while I am away, ask me nothing at all" in render("review", DONE),
                           "at night the night rule decides" in render("review", DONE),
                           "does not keep the session open**, whatever the report rules above say"
-                          in render("review", DONE)), (True,) * 6)
+                          in render("review", DONE),
+                          "Leave it out, away or not, when something else is left for me to decide"
+                          in render("review", DONE),
+                          "at night in the night's log under **Waiting for you** too" in render("review", DONE)), (True,) * 8)
 # The polish round is read from the feature's state, so a round after it
 # is an ordinary one again (review_polish_taken).
 with open(os.path.join(LIB, "cycle", "prompt.sh")) as fh:

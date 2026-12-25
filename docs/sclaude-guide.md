@@ -447,7 +447,8 @@ once it is put up, step 2 ends without the Accept question (the regression still
 decides), the review goes on by itself, and QA, the merge and the ship go on as
 with `qa`, `merge` and `ship` set to `auto` (a project with `ship: off` still
 never ships). The sessions decide what they would have asked you, and list
-those decisions in the plan and in the report. An issue that only asks
+those decisions in the plan and in the report; a question step 4 leaves open is
+in its report too and stops nothing. An issue that only asks
 something gets an answer in a comment and is closed; its author reopens it if
 the answer is not enough. Anything auto mode does not
 answer — a red regression past its fixes, a merge GitHub refuses — waits for

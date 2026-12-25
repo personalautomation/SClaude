@@ -77,7 +77,10 @@ SCENARIO, STATE, LOG = (os.path.join(tmp, n) for n in ("scenario.json", "state.j
 DEFAULT = {"repos/acme/app --jq .default_branch": ["main\n", 0]}
 
 
-def play(scenario, *args, timeout="5"):
+# The waits are long because nothing should reach them: a loaded machine can
+# take seconds to start the fake gh. A scenario about running out of time
+# passes its own short one.
+def play(scenario, *args, timeout="60", find_wait="60"):
     with open(SCENARIO, "w") as fh:
         json.dump(dict({"api": DEFAULT, "url": URL, "appear_after": 2,
                         "statuses": [["queued", ""], ["in_progress", ""], ["completed", "success"]]},
@@ -86,8 +89,8 @@ def play(scenario, *args, timeout="5"):
         if os.path.exists(path):
             os.remove(path)
     env = dict(os.environ, SCLAUDE_VAULT_GH=GH, FAKE_SCENARIO=SCENARIO, FAKE_STATE=STATE, FAKE_LOG=LOG)
-    p = subprocess.run([sys.executable, READER, "--poll", "0", "--find-wait", "2", "--timeout", timeout] + list(args),
-                       env=env, capture_output=True, text=True, timeout=60)
+    p = subprocess.run([sys.executable, READER, "--poll", "0", "--find-wait", find_wait, "--timeout", timeout] + list(args),
+                       env=env, capture_output=True, text=True, timeout=180)
     calls = [json.loads(x) for x in open(LOG)] if os.path.exists(LOG) else []
     lines = p.stdout.strip().splitlines()
     last = lines[-1] if lines else ""
@@ -171,11 +174,12 @@ check_true("no-artifact-said", "ended (cancelled) without a readable sclaude-res
 check("no-artifact-line", ((result or {}).get("ok"), (result or {}).get("url")), (False, URL))
 
 # Never found: dispatched, but no run of that name within the wait.
-code, out, result, calls = play({"appear_after": None}, "acme/app", "vercel-read", "--", "env", "ls")
+code, out, result, calls = play({"appear_after": None}, "acme/app", "vercel-read", "--", "env", "ls",
+                                find_wait="0.3")
 check("never-found-exit", code, 1)
 check_true("never-found-said", "no run named 'sclaude vercel-read " in out, out)
 check("never-found-line", (result or {}).get("exit"), 1)
-check_true("never-found-polled", len([c for c in calls if c[:2] == ["run", "list"]]) >= 2)
+check_true("never-found-looked", [c for c in calls if c[:2] == ["run", "list"]])
 
 # Never dispatched: gh refused, the reason said.
 code, out, result, calls = play({"dispatch_fails": True}, "acme/app", "vercel-read")

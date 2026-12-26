@@ -179,15 +179,15 @@ maintainer's own `gh` (only an admin may create a tag):
   holds a `feat`, or fixes a user would notice; leave a few small fixes for
   the next push, which takes them in. Every release carries the vault's
   signed archive, so without the signing key `publish` stops before tagging;
-  the passphrase is the maintainer's to type;
+  the passphrase is the maintainer's to type. It then deploys the site and
+  waits for the release's page; a page not up leaves the release made and
+  prints the command to deploy again;
 - say the decision in the report: the version released, or what waits and
   since which tag.
 
 What sclaude pushes to `main` from a maintainer's workshop is not released
 then: it waits for the next session that pushes by hand, whose `pending`
 takes it in.
-
-The site rebuilds a release's page when it is published.
 
 ## Where things live in sclaude/lib
 

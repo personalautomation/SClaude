@@ -7,7 +7,8 @@
     release.py publish [--vault-key <key>]
                          make it: tag origin's main with that version and the
                          notes, with the maintainer's own `gh`; the
-                         vault's signed archive goes with it (below)
+                         vault's signed archive goes with it (below); then
+                         deploy the site and wait for the release's page
     release.py vault-archive [--vault-key <key>] [--out <dir>] [--ref <commit>]
                          build (and sign, given a key) the vault's archive
                          without publishing anything: a dry run
@@ -72,6 +73,10 @@ VAULT_KEY_ENV = "SCLAUDE_VAULT_SIGNING_KEY"
 VAULT_SIGNER_FILE = "sclaude-vault-signer.pub"
 VAULT_VERSION = re.compile(r'^VERSION = "(\d+\.\d+\.\d+)"$', re.M)
 SHA = re.compile(r"^[0-9a-f]{40}$")
+# **Coupled** with .github/workflows/release.yml (its name, and that it runs
+# by hand) and with `BASE` and the release pages' path in site/build.py.
+SITE_WORKFLOW = "release.yml"
+PAGE = "https://sclaude.dev/releases/%s.html"
 TAG = re.compile(r"^v(\d+)\.(\d+)(?:\.(\d+))?$")
 SUBJECT = re.compile(r"^(\w+)(?:\([^)]*\))?!?: (.*)$")
 # A trailer's key has a hyphen (Co-Authored-By, Claude-Session, Signed-off-by)
@@ -309,6 +314,29 @@ def cmd_vault_archive(argv):
     print(f"archive: {archive}" + "".join(f"\n{n}: {f}" for n, f in zip(("signature", "signer"), files[1:])))
 
 
+def deploy_page(repo, tag):
+    """The site deployed, and whether the release's page is up. Why the
+    workflow has no `release` trigger for it: release.yml says. The page is
+    asked for only once the deploy is over, or the CDN would keep its 404 for
+    ten minutes. The release stands whatever happens here."""
+    page = PAGE % tag
+    start = ["gh", "workflow", "run", SITE_WORKFLOW, "--repo", repo, "--ref", "main"]
+    print("deploying the site, about a minute", flush=True)
+    try:
+        # gh prints the address of the run it started.
+        run = subprocess.check_output(start, text=True).strip().rsplit("/", 1)[-1]
+        subprocess.run(["gh", "run", "watch", run, "--repo", repo, "--exit-status"],
+                       stdout=subprocess.DEVNULL, check=True, timeout=900)
+        # A 404 is not asked for again: the CDN would answer it from its cache.
+        subprocess.run(["curl", "-sf", "-m", "20", "--retry", "3", "-o", os.devnull, page], check=True)
+        print(f"the page is up: {page}")
+    except (OSError, subprocess.SubprocessError, KeyboardInterrupt) as e:
+        print(f"the release is made, but its page was not seen up: {page} ({str(e) or 'stopped'})\n"
+              f"  the site's deploys: https://github.com/{repo}/actions/workflows/{SITE_WORKFLOW}\n"
+              f"  one that went through, or a later one, may show the page within ten minutes; if none did,\n"
+              f"  deploy the site again: {' '.join(start)}", file=sys.stderr)
+
+
 def cmd_publish(argv=()):
     """Tag main's head as pushed: what is on GitHub is what is released."""
     if subprocess.run(["git", "fetch", "-q", "--tags", "origin", "main"]).returncode:
@@ -355,6 +383,7 @@ def cmd_publish(argv=()):
         subprocess.run(["gh", "release", "create", tag, "--repo", m.group(1), "--target", head,
                         "--title", title, "--notes-file", "-", *files], input=body + "\n", text=True, check=True)
     print(f"released {tag}: {title}, with the vault's {len(files)} files")
+    deploy_page(m.group(1), tag)
 
 
 def main(argv):

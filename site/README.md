@@ -259,8 +259,10 @@ repository lets only admins create tags, and a token in its secrets would
 reach a workflow on any branch a collaborator pushes.
 Its notes are the commits' messages without their trailers, so a commit's
 body is written to be read by a user too. The workflow
-(`.github/workflows/release.yml`) deploys the site on every push and every
-release published (Pages' source is GitHub Actions): it hands GitHub's releases to
+(`.github/workflows/release.yml`) deploys the site on every push, every
+morning, and when `publish` starts it for a new release (Pages' source is
+GitHub Actions). It has no `release` trigger: Pages reports that deploy done
+and serves the older site. It hands GitHub's releases to
 `build.py --releases <file>`, which writes a page for each under
 `docs/releases/`, a "Release notes" section at the foot of the hub, at most one
 card among its latest, and their entries in the sitemap, the feed and

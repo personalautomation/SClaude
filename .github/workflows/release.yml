@@ -1,19 +1,20 @@
-# Every push to main, every release published and every morning deploy the
-# site: a page for each release (site/build.py --releases), and the materials
-# whose date has come, with an IndexNow ping for those out today. The releases
-# themselves are made by a maintainer's session (.github/release.py publish):
-# no workflow here holds a token that may create a tag. Nothing here gates the
-# push or the machines' auto-sync from main.
+# Every push to main, every morning and release.py publish deploy the site: a page
+# for each release (site/build.py --releases), and the materials whose date has
+# come, with an IndexNow ping for those out today. The releases themselves are
+# made by a maintainer's session (.github/release.py publish): no workflow here
+# holds a token that may create a tag. Nothing here gates the push or the
+# machines' auto-sync from main.
 name: Release and site
 
 on:
   push:
     branches: [main]
-  release:
-    types: [published]
   # Every morning: a material scheduled for today (its `published` date) goes out.
   schedule:
     - cron: "0 5 * * *"
+  # Started by release.py publish, for the new release's page. Not by a
+  # `release` trigger: Pages reports that deploy done and serves the older site
+  # (github.com/actions/deploy-pages/issues/383).
   workflow_dispatch:
 
 permissions:

@@ -296,8 +296,10 @@ breaks the other silently — grep before you edit:
   `site/build.py --releases`, read by `read_releases` (`tag_name`, `name`,
   `body`, `published_at`, `html_url`, `draft`). `tests/release.py` checks the
   script, and that the workflow holds no token for tags, still builds with
-  `--releases` and runs on `release: published`; `tests/site.py` a build
-  with releases.
+  `--releases` and runs by hand, never on a `release` trigger; `tests/site.py` a build
+  with releases. `publish` starts that workflow (`SITE_WORKFLOW`, its
+  `workflow_dispatch`) and waits for the page at `PAGE`, which repeats `BASE`
+  of `site/build.py` (`tests/release.py` compares them).
 - The reference board, `sclaude/templates/board.json`, is the `board`
   section `sclaude/config.example.json` shows: its columns' `role`/`name`
   are what `board_setup.py` writes into a product's config after making or

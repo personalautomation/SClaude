@@ -10,8 +10,9 @@ archive is built from vault/ in the layout vault-admin install takes (checked
 by installing it with vault_admin's own code in a temporary root, signed by a
 temporary key), the same bytes for the same files at every commit, and goes
 with every release, which stops before gh without a key, and while vault/
-changed and its VERSION did not rise; and the workflow holds no token that
-may create a tag."""
+changed and its VERSION did not rise; `publish` then deploys the site and waits
+for the release's page, and a failure there leaves the release made; and the
+workflow has no `release` trigger and holds no token that may create a tag."""
 import io
 import os
 import re
@@ -26,6 +27,7 @@ SCRIPT = os.path.join(ROOT, ".github", "release.py")
 # A maintainer's own key would sign the bench's archives, or ask its passphrase.
 os.environ.pop("SCLAUDE_VAULT_SIGNING_KEY", None)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import benchlib  # noqa: E402
 from tally import check, check_true, fail, finish  # noqa: E402
 
 HAVE_KEYGEN = shutil.which("ssh-keygen") is not None
@@ -48,6 +50,23 @@ def commit(cwd, path, message):
 def release(cwd, *args):
     return subprocess.run([sys.executable, SCRIPT, *args], cwd=cwd, capture_output=True,
                           text=True, check=True).stdout
+
+
+def fake_tools(cwd):
+    """Stand-ins for gh and curl: the folder for PATH, and the file that keeps
+    the call that made a release. `<file>.site` keeps the calls that deploy the
+    site and ask for the page; the one that holds $SITE_FAILS fails."""
+    fake, log = os.path.join(cwd, ".fakebin"), os.path.join(cwd, ".gh-call")
+    os.makedirs(fake)
+    site = (f'echo "$@" >> {log}.site\n[ "$2" = run ] && echo https://github.com/x/y/actions/runs/77\n'
+            'case "$*" in *"${SITE_FAILS:-none}"*) exit 1;; esac\nexit 0\n')
+    for name, text in (("gh", f'if [ "$1" != release ]; then\n{site}fi\n'
+                              f'printf "%s\\n" "$@" > {log}\ncat >> {log}\n'),
+                       ("curl", site)):
+        with open(os.path.join(fake, name), "w") as f:
+            f.write("#!/bin/sh\n" + text)
+        os.chmod(os.path.join(fake, name), 0o755)
+    return fake, log
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -119,12 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git(tmp, "remote", "add", "origin", "git@github.com:x/y.git")
     git(tmp, "config", f"url.{origin}.insteadOf", "git@github.com:x/y.git")
     git(tmp, "push", "-q", "origin", "main", "--tags")
-    fake = os.path.join(tmp, ".fakebin")
-    os.makedirs(fake)
-    log = os.path.join(tmp, ".gh-call")
-    with open(os.path.join(fake, "gh"), "w") as f:
-        f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > {log}\ncat >> {log}\n')
-    os.chmod(os.path.join(fake, "gh"), 0o755)
+    fake, log = fake_tools(tmp)
     env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"])
     run = lambda: subprocess.run([sys.executable, SCRIPT, "publish"], cwd=tmp, env=env, capture_output=True, text=True)
     commit(tmp, "bin/c", "fix: not pushed yet")
@@ -147,6 +161,23 @@ with tempfile.TemporaryDirectory() as tmp:
             fail(f"release.py publish: gh release create v1.3 at origin's head with the title and notes:\n{r.stderr}{call}")
         check_true("publish: a release whose vault never changed carries its archive",
                    "sclaude-vault-0.1.0.tar.gz" in call and "sha256 " in call, call)
+        page = "https://sclaude.dev/releases/v1.3.html"
+        if benchlib.SITE_HERE:
+            with open(os.path.join(ROOT, "site", "build.py"), encoding="utf-8") as f:
+                check_true("publish: the page's address is the one site/build.py gives",
+                           re.search(r'^BASE = "https://sclaude\.dev/"$', f.read(), re.M))
+        site = open(log + ".site").read().splitlines() if os.path.exists(log + ".site") else []
+        check("publish: the site is deployed, that run waited for, then the page asked for at the site's address",
+              site[:2] + [line.split()[-1] for line in site[2:]],
+              ["workflow run release.yml --repo x/y --ref main", "run watch 77 --repo x/y --exit-status", page])
+        check_true("publish: the page is said to be up", "the page is up: " + page in r.stdout, r.stdout)
+        for fails in ("workflow run", "run watch", page):
+            env["SITE_FAILS"] = fails
+            r = run()
+            check_true(f"publish: `{fails}` fails: the release stands, and the way to deploy again is said",
+                       r.returncode == 0 and "released v1.3" in r.stdout and "is up" not in r.stdout
+                       and "x/y/actions/workflows/release.yml" in r.stderr
+                       and "gh workflow run release.yml" in r.stderr, r.stdout + r.stderr)
 
     git(tmp, "tag", "v1.3")
     git(tmp, "push", "-q", "origin", "v1.3")
@@ -253,12 +284,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
         git(tmp, "remote", "add", "origin", "git@github.com:x/y.git")
         git(tmp, "config", f"url.{origin}.insteadOf", "git@github.com:x/y.git")
-        fake = os.path.join(tmp, ".fakebin")
-        os.makedirs(fake)
-        log = os.path.join(tmp, ".gh-call")
-        with open(os.path.join(fake, "gh"), "w") as f:
-            f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > {log}\ncat >> {log}\n')
-        os.chmod(os.path.join(fake, "gh"), 0o755)
+        fake, log = fake_tools(tmp)
         env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"], SCLAUDE_VAULT_SIGNING_KEY=key)
 
         def raise_vault(version):
@@ -342,9 +368,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
     workflow = f.read()
-for needed in ("site/build.py --releases", "types: [published]"):
+for needed in ("site/build.py --releases", "workflow_dispatch:"):
     if needed not in workflow:
         fail(f".github/workflows/release.yml: lacks {needed}")
+if re.search(r"^  release:", workflow, re.M):
+    fail(".github/workflows/release.yml: a `release` trigger: Pages does not serve what it deploys")
 if "secrets." in workflow or "contents: write" in workflow:
     fail(".github/workflows/release.yml: a secret or a write to contents, which a tag needs no more")
 

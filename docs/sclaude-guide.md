@@ -275,7 +275,8 @@ to a review session without a question: `s` (⏭ on the topic) is how the rounds
 end, `n` and `r` in sclaude's tab act at once. Leaving the session yourself
 (`/exit`) stops them there, unless `[g]` is ticked: the step stays open until
 the next `sclaude <feature>`. A round goes back to the same session while
-its context is under 40% and its last request is under 55 minutes old, so its
+its context is under 250k tokens (or 65% of the auto-compact window, where that
+is less) and its last request is under 55 minutes old, so its
 prompt cache is still warm; otherwise a fresh session takes it, which costs
 less than resending a cold context. Once you end the search, one
 question with three answers settles the rest: check the fixes, close the step,

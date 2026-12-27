@@ -390,7 +390,7 @@ PY
 #     otherwise.
 review_reopen() {
   local wt="$1" slug="$2" pr="$3" repo="$4" ran_out="$5"
-  local state="$wt/.sclaude/local/feature/state.json" since split older newer session held pct why
+  local state="$wt/.sclaude/local/feature/state.json" since split older newer session held tokens why
   if [[ -n "$ran_out" ]]; then
     info "  Nothing to fix until it has finished. Come back with: $SELF $slug"
     return 0
@@ -404,7 +404,7 @@ review_reopen() {
     [[ "$session" == "null" ]] && session=""
     if [[ -n "$session" ]]; then
       held="$(review_context "$wt" "$session")"
-      pct="$(awk '{print $3}' <<<"$held")"
+      read -r tokens _ <<<"$held"
       if why="$(review_keep "$wt" "$session" "$held")"; then
         # The round it closed is counted by run_step, and only once it has
         # resumed this session (`kept`).
@@ -412,11 +412,11 @@ review_reopen() {
         # "same session, resumed" (PANE_RESUME_WHY, pane.sh): a line of its
         # own before it said the same thing twice. In place, there is no
         # such line, and this one says it.
-        # The share alone there: the rest — under the limit, the cache likely
+        # The size alone there: the rest — under the limit, the cache likely
         # alive — is the rule every resume meets, said again every round.
-        PANE_RESUME_WHY="context ${pct}%"
+        PANE_RESUME_WHY="context $((tokens / 1000))k"
         pane_available 2>/dev/null \
-          || info "  Its context is at ${pct}% (under ${REVIEW_CONTEXT_MAX_PCT}%) and $why: the same session takes the findings still open."
+          || info "  Its context is light ($((tokens / 1000))k tokens) and $why: the same session takes the findings still open."
         REVIEW_KEPT_SAID=1  # run_step leaves out its own "resuming" line
         # resolved.md written again, alone: the carry-on sends the session
         # there for a file new to it, and threads resolved since its launch —
@@ -426,7 +426,7 @@ review_reopen() {
         # be read the file stays too, and the carry-on says it is old.
         local fresh=""
         python3 "$LIB/review/pr_context.py" --resolved "$wt" "$pr" "$repo" >/dev/null 2>&1 && fresh=1
-        run_step "$wt" "$slug" review "$(review_carry_on "$pct" "$fresh")" kept
+        run_step "$wt" "$slug" review "$(review_carry_on "$tokens" "$fresh")" kept
         return 0
       fi
       info "  The new findings go to a fresh session, without this one's context: $why."
@@ -484,8 +484,8 @@ review_stuck_say() {
 # here, and what it finds goes back to a session (review_reopen). Not always
 # a fresh one: a fresh one starts from nothing on a pull request this one has
 # been settling, and pays the door again — the plan, the snapshot, the rules.
-# So while the conversation holds less than REVIEW_CONTEXT_MAX_PCT of its
-# window and its prompt cache is likely alive (review_keep), the same session
+# So while the conversation's context is light (REVIEW_CONTEXT_MAX_TOKENS,
+# REVIEW_CONTEXT_MAX_PCT) and its prompt cache is likely alive (review_keep), the same session
 # is resumed with the new findings (review_carry_on). The cache lives from the
 # last request, not with the process: a session resumed after a wait reads it
 # as one that waited inside would have.
@@ -496,8 +496,10 @@ review_stuck_say() {
 #
 # The tokens are read from the transcript (session_end.py context); the share
 # and the window from what the status line last left for the session
-# (CONTEXT_FILE in statusline.py), since only Claude Code knows the window. A
-# share it did not leave is "-": the round then rotates as it always did.
+# (CONTEXT_FILE in statusline.py), since only Claude Code knows the window. The
+# share is of the auto-compact window, the window the model's own: one is not a
+# percentage of the other. A share it did not leave is "-": the round then
+# rotates as it always did.
 review_context() {
   local wt="$1" session="$2" tokens pct="" size="" file
   # The status line names its file by the id Claude Code has now.
@@ -521,25 +523,35 @@ PY
 #
 #   review_keep <wt> <session> <held>   → exit 0 to keep it; prints why
 #
-# <held> is review_context's line. Kept only while both hold:
+# <held> is review_context's line. Kept only while all hold:
 #
-#   * its context is under REVIEW_CONTEXT_MAX_PCT — a heavy one goes on
+#   * its context is under REVIEW_CONTEXT_MAX_TOKENS — a heavy one goes on
 #     dragging every file the earlier rounds read;
+#   * and under REVIEW_CONTEXT_MAX_PCT of its auto-compact window, so that a
+#     smaller window does not compact in the middle of the round;
 #   * its prompt cache is likely alive: the last request it made is younger
 #     than REVIEW_CACHE_TTL less REVIEW_CACHE_MARGIN. Resumed after that, the
 #     whole context is sent again uncached, and a fresh session costs less.
 #
-# A share or a time that cannot be read sends the round to a fresh session,
+# A size, a share or a time that cannot be read sends the round to a fresh session,
 # as it always went.
 review_keep() {
-  local wt="$1" session="$2" held="$3" pct at idle limit
-  pct="$(awk '{print $3}' <<<"$held")"
+  local wt="$1" session="$2" held="$3" tokens pct at idle limit
+  read -r tokens _ pct _ <<<"$held"
+  if ! [[ "$tokens" =~ ^[0-9]+$ ]]; then
+    echo "the size of its context is unknown"
+    return 1
+  fi
+  if [[ "$tokens" -ge "$REVIEW_CONTEXT_MAX_TOKENS" ]]; then
+    echo "its context holds $((tokens / 1000))k tokens ($((REVIEW_CONTEXT_MAX_TOKENS / 1000))k or more)"
+    return 1
+  fi
   if ! [[ "$pct" =~ ^[0-9]+$ ]]; then
     echo "its share of the context window is unknown"
     return 1
   fi
   if [[ "$pct" -ge "$REVIEW_CONTEXT_MAX_PCT" ]]; then
-    echo "its context is at ${pct}% (${REVIEW_CONTEXT_MAX_PCT}% or more)"
+    echo "its context is at ${pct}% of the window it is compacted at (${REVIEW_CONTEXT_MAX_PCT}% or more)"
     return 1
   fi
   at="$(python3 "$LIB/cycle/session_end.py" requested "$(session_transcript "$wt" "$session")" 2>/dev/null || true)"
@@ -571,9 +583,9 @@ review_keep() {
 # rounds the session closed, comments the threads the review handed it
 # (run_comments), reversals the findings the session declined since the last
 # row because they would undo a settled fix (reversals_file). It is what
-# REVIEW_CONTEXT_MAX_PCT is to be judged by — `sclaude review-stats` reads it:
-# what a round costs, what a session costs before it starts, how tokens and
-# the share relate, and whether the sessions that carried on did worse.
+# REVIEW_CONTEXT_MAX_TOKENS is to be judged by — `sclaude review-stats` reads it:
+# what a round costs, what a session costs before it starts, how large its
+# context was at the end, and whether the sessions that carried on did worse.
 review_context_log() {
   local wt="$1" slug="$2" session="$3" outcome="$4" held="$5" rounds="$6" root comments reversals
   root="$(scratch_root "$wt")" || return 0
@@ -614,9 +626,9 @@ reversals_file() {
 # a file it has not read them for, which earlier sessions settled.
 # review_reopen writes resolved.md again first (pr_context.py --resolved).
 #
-#   review_carry_on <pct> [fresh]   fresh: resolved.md was written again for it
+#   review_carry_on <tokens> [fresh]   fresh: resolved.md was written again for it
 review_carry_on() {
   local as_of="sclaude wrote it again for this round; a file without a section has no resolved thread"
   [[ -n "${2:-}" ]] || as_of="it is as of this session's start (GitHub could not be read for this round): for a file without a section, ask GitHub whether any of its threads were resolved since — \`gh api graphql\` on the pull request's reviewThreads, with isResolved and path"
-  printf '%s' "**The review read your last push, and this conversation takes what it found.** Your context is at $1% — under the ${REVIEW_CONTEXT_MAX_PCT}% at which sclaude opens a fresh session — and still cached, so the findings still open are yours now: what this conversation settled stays in view while you fix them. Re-read the pull request (\`gh pr checks <pr>\`, \`gh pr view <pr> --json comments,reviews --jq '(.comments[] | .url, .author.login, .body), (.reviews[] | .author.login, .state, .body)'\`, \`gh api --paginate repos/{owner}/{repo}/pulls/<pr>/comments\`); its open threads are your list, and with them its open findings outside the diff, each a comment that opens with its place (step 1 says how one is answered). Work them as step 1 of the prompt says, through subagents where it pays. The plan, the request comment and what this conversation settled you have already; what you may not have is what earlier sessions settled on a file new to you: before you edit a file whose section of \`.sclaude/local/feature/pr/resolved.md\` you have not read, find it there by its heading and read it — $as_of — and a change that would undo one of those threads is put to me, not made. From here they are threads you are fixing, and the round ends by the same rules as before."
+  printf '%s' "**The review read your last push, and this conversation takes what it found.** Your context holds $(($1 / 1000))k tokens — light enough for this round, where sclaude opens a fresh session for a heavy one — and is still cached, so the findings still open are yours now: what this conversation settled stays in view while you fix them. Re-read the pull request (\`gh pr checks <pr>\`, \`gh pr view <pr> --json comments,reviews --jq '(.comments[] | .url, .author.login, .body), (.reviews[] | .author.login, .state, .body)'\`, \`gh api --paginate repos/{owner}/{repo}/pulls/<pr>/comments\`); its open threads are your list, and with them its open findings outside the diff, each a comment that opens with its place (step 1 says how one is answered). Work them as step 1 of the prompt says, through subagents where it pays. The plan, the request comment and what this conversation settled you have already; what you may not have is what earlier sessions settled on a file new to you: before you edit a file whose section of \`.sclaude/local/feature/pr/resolved.md\` you have not read, find it there by its heading and read it — $as_of — and a change that would undo one of those threads is put to me, not made. From here they are threads you are fixing, and the round ends by the same rules as before."
 }

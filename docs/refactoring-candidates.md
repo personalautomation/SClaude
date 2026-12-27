@@ -86,7 +86,7 @@ the real `gh` — which is signed in on this machine. In order:
 Numbers that are policy rather than logic, each in its own module:
 `REGRESSION_MAX_ATTEMPTS`, `REGRESSION_E2E_MAX_FAILURES`,
 `REGRESSION_TIMINGS_KEPT` (`ship/regression.sh`), `AUTO_RETURNS`
-(`cycle/run.sh`), `REVIEW_CONTEXT_MAX_PCT` (`core/steps.sh`), the bot's
+(`cycle/run.sh`), `REVIEW_CONTEXT_MAX_TOKENS`, `REVIEW_CONTEXT_MAX_PCT` (`core/steps.sh`), the bot's
 `POLL_TIMEOUT`, `BACKOFF_MAX`, `AGENTS_FRESH`, `TOPIC_*`, `PUBLISH_*`,
 `IDLE_*`. Candidates for `sclaude/config.example.json` where a project could
 want its own value, or for one module of defaults where nobody should.

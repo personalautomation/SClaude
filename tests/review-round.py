@@ -25,7 +25,8 @@
 #     finding that would undo an earlier fix can be seen as one;
 #   * the prompt names the same marker file the orchestrator watches;
 #   * a closed round stays in the same session while its context is under
-#     REVIEW_CONTEXT_MAX_PCT and its prompt cache is likely alive (its last
+#     REVIEW_CONTEXT_MAX_TOKENS, and under REVIEW_CONTEXT_MAX_PCT of its
+#     auto-compact window, and its prompt cache is likely alive (its last
 #     request younger than REVIEW_CACHE_TTL less REVIEW_CACHE_MARGIN), and
 #     goes to a fresh one otherwise — on the round marker's path and on the
 #     local review's (review_reopen) alike: the tokens come from the
@@ -796,7 +797,7 @@ echo "watcher=[$SESSION_WATCHER]"
     check("review-session-goes-to-the-review",
           'cycle_edge "$wt" review review_run "$SESSION_BY" "$SESSION_HOW"' in RUN, True)
     check("gate-keeps-a-light-session",
-          'run_step "$wt" "$slug" review "$(review_carry_on "$pct" "$fresh")" kept' in RUN, True)
+          'run_step "$wt" "$slug" review "$(review_carry_on "$tokens" "$fresh")" kept' in RUN, True)
     check("no-round-marker-left", "round_marker" in RUN or "review-round" in RUN, False)
     check("fresh-review-is-round-one", '&& run_rounds "$wt" "$session" 1' in RUN, True)
     # A round carried on in the same session resumes it through run_step, and
@@ -938,11 +939,11 @@ echo "watcher=[$SESSION_WATCHER]"
     os.makedirs(ctx_dir)
     with open(os.path.join(ctx_dir, sid + ".jsonl"), "w") as fh:
         fh.write(json.dumps(used(10, 50000)) + "\n" + json.dumps(used(3, 120000)) + "\n")
-    script = 'source "%s/core/state.sh"\nsource "%s/core/scratch.sh"\nLIB="%s"\nREVIEW_CONTEXT_MAX_PCT=40\n' % (LIB, LIB, LIB)
+    script = 'source "%s/core/state.sh"\nsource "%s/core/scratch.sh"\nLIB="%s"\n' % (LIB, LIB, LIB)
     script += functions(["review_context", "review_context_log", "review_carry_on", "reversals_file"])
     script += '\nexport HOME="%s"\nheld="$(review_context "%s" "%s")"\necho "$held"\n' % (home, ctx_wt, sid)
     script += 'review_context_log "%s" feat "%s" "carried on" "$held" 2\n' % (ctx_wt, sid)
-    script += 'review_carry_on 12 1; echo; echo "OLD: $(review_carry_on 12)"\n'
+    script += 'review_carry_on 120003 1; echo; echo "OLD: $(review_carry_on 120003)"\n'
     reversals = os.path.join(ctx_wt, ".sclaude/local/feature/review-reversals")
     with open(reversals, "w") as fh:
         fh.write("https://x/pull/1#discussion_r1\tundoes abc\nhttps://x/pull/1#discussion_r2\tundoes def\n")
@@ -953,7 +954,7 @@ echo "watcher=[$SESSION_WATCHER]"
     check("reversals-kept-and-marked", [x.split("\t")[0][-2:] for x in kept[:2]] + [kept[2][:10]],
           ["r1", "r2", "# counted "])
     check("context-joined", out.split("\n")[0], "120003 50010 13 1000000")
-    check("carry-on-names-the-share", "Your context is at 12% — under the 40%" in out, True)
+    check("carry-on-names-the-size", "Your context holds 120k tokens — light enough" in out, True)
     # A round carried on never reaches "before your first edit": what it
     # lacks is the resolved threads of a file new to it, and the message
     # sends it there — not through the whole checklist again.
@@ -982,18 +983,19 @@ echo "watcher=[$SESSION_WATCHER]"
     rot = RUN[RUN.index("review_reopen() {"):]
     rot = rot[:rot.index("\n}\n")]
     check("threshold-decides", 'if why="$(review_keep "$wt" "$session" "$held")"; then' in rot, True)
-    check("carry-on-resumes-with-a-word", 'run_step "$wt" "$slug" review "$(review_carry_on "$pct" "$fresh")" kept' in rot, True)
+    check("carry-on-resumes-with-a-word", 'run_step "$wt" "$slug" review "$(review_carry_on "$tokens" "$fresh")" kept' in rot, True)
     # resolved.md is written again before the carried-on round it is named to.
     refresh = 'pr_context.py" --resolved "$wt" "$pr" "$repo"'
     check("carry-on-refreshes-resolved",
-          refresh in rot and rot.find(refresh) < rot.find('"$(review_carry_on "$pct" "$fresh")" kept'), True)
+          refresh in rot and rot.find(refresh) < rot.find('"$(review_carry_on "$tokens" "$fresh")" kept'), True)
     carry = rot[rot.index('review_keep "$wt" "$session" "$held")"; then'):rot.index("      fi\n")]
     check("carry-on-keeps-the-session", "steps.review.session null" in carry, False)
     # One row a session end (session_ended): a round ends with its session.
     check("exit-logged", RUN.count('review_context_log "$wt" "$slug" "$session"'), 1)
     with open(os.path.join(LIB, "core", "steps.sh")) as fh:
         steps_sh = fh.read()
-    check("threshold-default", 'REVIEW_CONTEXT_MAX_PCT="${REVIEW_CONTEXT_MAX_PCT:-40}"' in steps_sh, True)
+    check("threshold-default", 'REVIEW_CONTEXT_MAX_TOKENS="${REVIEW_CONTEXT_MAX_TOKENS:-250000}"' in steps_sh
+          and 'REVIEW_CONTEXT_MAX_PCT="${REVIEW_CONTEXT_MAX_PCT:-65}"' in steps_sh, True)
     check("cache-default", 'REVIEW_CACHE_TTL="${REVIEW_CACHE_TTL:-3600}"' in steps_sh
           and 'REVIEW_CACHE_MARGIN="${REVIEW_CACHE_MARGIN:-300}"' in steps_sh, True)
 
@@ -1012,7 +1014,7 @@ echo "watcher=[$SESSION_WATCHER]"
     check("requested-none-when-empty",
           subprocess.run([sys.executable, END, "requested", transcript],
                          capture_output=True, text=True).stdout, "")
-    keep_sh = ('source "%s/core/state.sh"\nLIB="%s"\nREVIEW_CONTEXT_MAX_PCT=40\n'
+    keep_sh = ('source "%s/core/state.sh"\nLIB="%s"\nREVIEW_CONTEXT_MAX_TOKENS=250000\nREVIEW_CONTEXT_MAX_PCT=65\n'
                'REVIEW_CACHE_TTL=3600\nREVIEW_CACHE_MARGIN=300\nexport HOME="%s"\n' % (LIB, LIB, home))
     keep_sh += functions(["review_keep"])
 
@@ -1025,8 +1027,17 @@ echo "watcher=[$SESSION_WATCHER]"
         return out
     out = keep("120003 50010 13 1000000", 600)
     check("keep-light-and-cached", "RC=0" in out and "likely alive" in out, True)
-    out = keep("120003 50010 45 1000000", 60)
-    check("fresh-when-heavy", "RC=1" in out and "45% (40% or more)" in out, True)
+    # The tokens decide, whatever the share is of: of 1M, or of the 400k a
+    # 1M model is compacted at by default.
+    out = keep("249999 50010 62 1000000", 60)
+    check("keep-just-under-the-tokens", "RC=0" in out, True)
+    out = keep("250000 50010 25 1000000", 60)
+    check("fresh-when-heavy", "RC=1" in out and "250k tokens (250k or more)" in out, True)
+    # A smaller auto-compact window: the share is met before the tokens.
+    out = keep("130000 50010 65 200000", 60)
+    check("fresh-when-the-window-is-small", "RC=1" in out and "65% of the window it is compacted at (65% or more)" in out, True)
+    out = keep("- - 13 1000000", 60)
+    check("fresh-when-size-unknown", "RC=1" in out and "size of its context is unknown" in out, True)
     out = keep("120003 50010 13 1000000", 3400)
     check("fresh-when-cache-cold", "RC=1" in out and "56 min ago" in out and "kept for 55 min" in out, True)
     out = keep("120003 50010 13 1000000", 3200)
@@ -1065,7 +1076,12 @@ echo "watcher=[$SESSION_WATCHER]"
     check("stats-door", "holds 55k before" in text, True)
     check("stats-reversals-first", "first round of a session: 0 over 2" in text, True)
     check("stats-reversals-later", "later rounds: 2 over 2 stretches (1.00 each)" in text, True)
-    check("stats-window", "1% of the window is 10k" in text, True)
+    check("stats-share", "The last 4 ended at 9% of the auto-compact window (median), 14% at most" in text, True)
+    # Rows older than the latest say nothing of the share: it was of another window.
+    old = dict(data[0], pct=90)
+    check("stats-share-latest-only", "The last %d ended at 8%% of the auto-compact window (median), 8%% at most" % rs.LATEST
+          in rs.report([old] * 30 + [data[0]] * rs.LATEST), True)
+    check("stats-size", "carried on     ended at 95k median, 110k at most" in text, True)
     check("stats-empty", rs.report([]), "No review sessions logged yet.")
     check("stats-command", "review-stats)  cmd_review_stats ;;" in "".join(open(os.path.join(ROOT, _p)).read() for _p in ("bin/sclaude", "sclaude/lib/commands/start.sh", "sclaude/lib/commands/menu.sh", "sclaude/lib/commands/step_commands.sh", "sclaude/lib/commands/done.sh", "sclaude/lib/commands/feature_commands.sh")), True)
 
@@ -1295,7 +1311,7 @@ echo "watcher=[$SESSION_WATCHER]"
             fh.write("print(%r)\n" % split)
         body = 'source "%s/core/state.sh"\n' % LIB
         body += functions(["review_reopen", "review_carry_on"])
-        body += ('LIB="%s"; SELF=sclaude; REVIEW_WAIT_MAX=5; REVIEW_CONTEXT_MAX_PCT=40\n'
+        body += ('LIB="%s"; SELF=sclaude; REVIEW_WAIT_MAX=5\n'
                  'review_session_since() { echo 0; }\nreview_stuck_say() { :; }\ninfo() { echo "$*"; }\n'
                  'review_context() { echo "1 1 12 1000000"; }\n'
                  'review_keep() { echo "WHY"; return %d; }\n'
@@ -2224,7 +2240,7 @@ finally:
 # stays, there being no tab line.
 PANE = open(os.path.join(LIB, "core", "pane.sh"), encoding="utf-8").read()
 check("kept-reason-on-the-tab-line",
-      ('PANE_RESUME_WHY="context ${pct}%' in RUN, "pane_available 2>/dev/null \\\n" in RUN,
+      ('PANE_RESUME_WHY="context $((tokens / 1000))k' in RUN, "pane_available 2>/dev/null \\\n" in RUN,
        'which+=": $PANE_RESUME_WHY"' in PANE, 'PANE_RESUME_WHY=""' in PANE),
       (True, True, True, True))
 # What follows the review is said once, by remind_prod, with the issue.

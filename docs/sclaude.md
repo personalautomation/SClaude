@@ -2770,14 +2770,15 @@ reports. Step 4's gate then waits for the review of the last push in
 Actions, or runs it here, and `review_reopen` decides who takes what is
 open: threads from before the session go back to it; only new ones go to
 the same conversation while `review_keep` holds — its context is under
-`REVIEW_CONTEXT_MAX_PCT` (40%), read from the status line's file
-(`review_context`), and its last request (`requested` in `session_end.py`)
+`REVIEW_CONTEXT_MAX_TOKENS` (250k), read from the transcript, and under
+`REVIEW_CONTEXT_MAX_PCT` (65%) of the auto-compact window, read from the status
+line's file (`review_context`), and its last request (`requested` in `session_end.py`)
 is younger than `REVIEW_CACHE_TTL` less `REVIEW_CACHE_MARGIN` (an hour less
 five minutes). The prompt cache lives from the last request, not with the
 process: a conversation resumed within the hour reads its context from the
 cache as one that waited inside it would have, and one resumed after that
 sends it all again uncached, which costs more than a fresh session.
-Otherwise, or when either figure cannot be read, a fresh session opens; the
+Otherwise, or when any of these cannot be read, a fresh session opens; the
 session's end goes to `review-context.log` (`done` or `exit`, with the rounds it closed). Before, a session under
 GitHub's review waited for it inside `sclaude checks` and ended its round on
 a marker of its own: two ways for one round, which the map drew twice.

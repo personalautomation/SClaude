@@ -3,14 +3,16 @@
 # What the review sessions of a product cost, read from the log
 # review_context_log writes (review_round.sh), for `sclaude review-stats`.
 #
-# REVIEW_CONTEXT_MAX_PCT decides when a review round stays in the session that
+# REVIEW_CONTEXT_MAX_TOKENS decides when a review round stays in the session that
 # closed the last one and when it goes to a fresh session. The figure was set
 # by judgement; this is what lets it be set by data:
 #
 #   * the door — what a session holds before it has done anything;
 #   * a round — what one round of fixing adds to a session;
-#   * the share — where the sessions ended, against the threshold, and what
-#     one per cent of the window is in tokens;
+#   * the size — where the sessions ended, in tokens, against the threshold;
+#   * the share of the auto-compact window the latest ones ended at, against
+#     REVIEW_CONTEXT_MAX_PCT. The latest alone: before Claude Code 2.1.336 it
+#     was a share of the model's window;
 #   * reversals — findings a session declined because applying them would
 #     undo a fix the pull request had already settled, per round, in a
 #     session's first round against its later ones. A fresh session is the
@@ -29,6 +31,9 @@ import sys
 
 FIELDS = ("time", "feature", "session", "outcome", "now", "start", "pct",
           "window", "rounds", "comments", "reversals")
+
+# How many of the last rows the share is read from.
+LATEST = 20
 
 
 def number(text):
@@ -100,18 +105,16 @@ def report(data):
     lines.append("A round adds %s (median, over %d rows)." % (tokens(median(per_round)), len(per_round)))
 
     for outcome in sorted(outcomes):
-        pcts = [row["pct"] for row in data if row["outcome"] == outcome]
-        known = [p for p in pcts if p is not None]
+        known = [row["now"] for row in data
+                 if row["outcome"] == outcome and row["now"] is not None]
         if known:
-            lines.append("  %-14s ended at %d%% median, %d%% at most" % (
-                outcome, median(known), max(known)))
+            lines.append("  %-14s ended at %s median, %s at most" % (
+                outcome, tokens(median(known)), tokens(max(known))))
 
-    ratio = [row["now"] / row["pct"] for row in data
-             if row["now"] is not None and row["pct"]]
-    windows = sorted({row["window"] for row in data if row["window"]})
-    if ratio:
-        lines.append("1%% of the window is %s (window: %s)." % (
-            tokens(median(ratio)), ", ".join(tokens(w) for w in windows) or "unknown"))
+    shares = [row["pct"] for row in data if row["pct"] is not None][-LATEST:]
+    if shares:
+        lines.append("The last %d ended at %d%% of the auto-compact window (median), %d%% at most." % (
+            len(shares), median(shares), max(shares)))
 
     first = [row for row in data if row["reversals"] is not None and segment(row) <= 1]
     later = [row for row in data if row["reversals"] is not None and segment(row) > 1]

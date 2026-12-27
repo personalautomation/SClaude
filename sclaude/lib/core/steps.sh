@@ -56,13 +56,20 @@ QA_POLL="${QA_POLL:-60}"
 REVIEW_WAIT_MAX="${REVIEW_WAIT_MAX:-1800}"
 [[ "$REVIEW_WAIT_MAX" =~ ^[0-9]+$ ]] || REVIEW_WAIT_MAX=1800
 
-# The share of its context window, in percent, under which a review session
-# takes the next round itself rather than handing it to a fresh one (see
-# review_keep and review_reopen in review_round.sh). A share, as the status line shows it: with a
-# window of 1M tokens 40% is 400k. .sclaude/local/review-context.log keeps
-# what every review session ended on, to judge the figure by.
-REVIEW_CONTEXT_MAX_PCT="${REVIEW_CONTEXT_MAX_PCT:-40}"
-[[ "$REVIEW_CONTEXT_MAX_PCT" =~ ^[0-9]+$ ]] || REVIEW_CONTEXT_MAX_PCT=40
+# How many tokens a review session's context may hold and still take the next
+# round itself rather than hand it to a fresh one (review_keep in
+# review_round.sh). In tokens, since the status line's share is of the
+# auto-compact window, and was of the model's before Claude Code 2.1.336. A 1M
+# model is compacted at about 367k by default; 250k leaves the round room to
+# finish before that. `sclaude review-stats` is what to judge the figure by.
+REVIEW_CONTEXT_MAX_TOKENS="${REVIEW_CONTEXT_MAX_TOKENS:-250000}"
+[[ "$REVIEW_CONTEXT_MAX_TOKENS" =~ ^[0-9]+$ ]] || REVIEW_CONTEXT_MAX_TOKENS=250000
+
+# The same as a share of the auto-compact window, in percent: the limit met
+# first where that window is under about 385k (another model, or /autocompact);
+# the default is 400k.
+REVIEW_CONTEXT_MAX_PCT="${REVIEW_CONTEXT_MAX_PCT:-65}"
+[[ "$REVIEW_CONTEXT_MAX_PCT" =~ ^[0-9]+$ ]] || REVIEW_CONTEXT_MAX_PCT=65
 
 # A light context is not enough on its own: a session resumed after its
 # prompt cache expired pays for its whole context again, uncached, and then

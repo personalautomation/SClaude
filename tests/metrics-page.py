@@ -249,13 +249,13 @@ def quality_checks(root):
         fh.write("a\tb\n\nc\td\n")
     check("deferred entries, blank lines aside", dev_quality.deferred(repo), 2)
     with open(os.path.join(repo, dev_quality.REVIEW_LOG), "w") as fh:
-        fh.write("t\tf\ts1\tcarried on\t1\t1\t1\t1\t1\t18\t0\n"
-                 "t\tf\ts1\tdone\t1\t1\t1\t1\t0\t5\t2\n"
+        fh.write("t\tf\ts1\tcarried on\t70\t50\t1\t1\t1\t18\t0\n"
+                 "t\tf\ts1\tdone\t90\t50\t1\t1\t0\t5\t2\n"
                  "t\tg\ts2\texit\t-\t-\t-\t-\t-\t-\t1\n"
                  "short line\n")
     check("the review log: a row a round, counts added up", dev_quality.review_log(repo),
           {"sessions": 2, "rounds": 3, "comments": 23, "reversals": 3,
-           "door": 1, "end_pct": 0.01})
+           "door": 50, "end": 90})
 
     # The criteria, from a stand-in for gh.
     bin_dir = os.path.join(root, "bin")

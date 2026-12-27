@@ -100,9 +100,10 @@ def deferred(repo):
 
 
 def review_log(repo):
-    """{sessions, rounds, comments, reversals, door, end_pct} from the review
+    """{sessions, rounds, comments, reversals, door, end} from the review
     log. `door` is the median context a session held before its first round,
-    `end_pct` the median share of the window it had used when it handed back.
+    `end` the median it held when it handed a round back. In tokens: what the
+    log's share is of depends on Claude Code's version.
 
     review_context_log writes a row each time a review session hands its
     round back — done, or left (older logs: carried on into the next) — with the threads
@@ -119,8 +120,8 @@ def review_log(repo):
                 sessions.add(cols[2])
                 if cols[5].isdigit():
                     doors[cols[2]] = int(cols[5])
-                if cols[6].isdigit():
-                    ends.append(int(cols[6]))
+                if cols[4].isdigit():
+                    ends.append(int(cols[4]))
                 rounds += 1
                 comments += int(cols[9]) if cols[9].isdigit() else 0
                 reversals += int(cols[10]) if len(cols) > 10 and cols[10].isdigit() else 0
@@ -131,7 +132,7 @@ def review_log(repo):
     return {"sessions": len(sessions), "rounds": rounds, "comments": comments,
             "reversals": reversals,
             "door": door[len(door) // 2] if door else None,
-            "end_pct": ends[len(ends) // 2] / 100 if ends else None}
+            "end": ends[len(ends) // 2] if ends else None}
 
 
 def acceptance(repo, name, issues, cache_path):

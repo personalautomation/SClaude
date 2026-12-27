@@ -498,8 +498,9 @@ def render(repo, data, m):
             card("Spend by model", dora_charts.hbars(sorted(x["models"].items(), key=lambda kv: -kv[1]),
                                          dora_charts.money, "Spend by model")),
             card("Review sessions' context",
-                 dora_charts.hbars([("Held before round one", x["review_door"])], dora_charts.compact, "Context"),
-                 "median tokens · %s of the window used when handed back" % dora_charts.share(x["review_end_pct"]))))
+                 dora_charts.hbars([("Held before round one", x["review_door"]), ("Held when handed back", x["review_end"])],
+                                   dora_charts.compact, "Context"),
+                 "median tokens")))
 
     process = section(
         "process", "Process learning", "Where the rules got in the way, and whether they have learnt from it.",

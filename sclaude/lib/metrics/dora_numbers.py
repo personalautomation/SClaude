@@ -440,7 +440,7 @@ def more(repo, data, deploys, now, shipped=(), failed=()):
         "criteria_ticked": sum(x for x, _ in criteria.values()),
         "criteria_issues": sum(1 for _, t in criteria.values() if t),
         "history": hist, "history_all": hist_all,
-        "review_door": reviews.get("door"), "review_end_pct": reviews.get("end_pct"),
+        "review_door": reviews.get("door"), "review_end": reviews.get("end"),
         "norm": normalised(done, feature_sizes, sessions, by_feature, reviewed, mondays, since, ai_figures),
         "requirements": requirement_figures(done, data.get("requirements") or {}, sessions, feature_sizes),
         "human": metrics_extra.human_ai(sessions, records, feature_sizes, mondays, dora_sources.when),

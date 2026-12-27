@@ -276,6 +276,20 @@ def version(name):
         return short_hash(f.read())
 
 
+def sheet_row(i):
+    """One metric's row, empty: in the page itself, so that nothing moves when
+    the script takes the row over (draw() in pilot-baseline.js)."""
+    _, metric, source, how, _, better = ROWS[i]
+    e = html.escape
+    way = {"lower": "↓ lower", "higher": "↑ higher"}.get(better, "")
+    kind = 'inputmode="decimal"' if better else 'inputmode="text" placeholder="notes"'
+    cells = "".join(f'<td class="sp-in"><input type="text" disabled autocomplete="off" {kind} aria-label="{e(metric)} — {when}"></td>'
+                    for when in ("start", "week 6", "final"))
+    return (f'<tr data-row="{i}"><th class="sp-metric" scope="row"><b>{e(metric)}</b><small>{e(source)} · {e(how)}</small></th>'
+            f'<td class="sp-way">{way}</td>{cells}<td class="sp-delta"></td><td class="sp-delta"></td>'
+            f'<td class="sp-in sp-note"><textarea rows="1" disabled autocomplete="off" aria-label="{e(metric)} — comment"></textarea></td></tr>')
+
+
 def page_body():
     """The page's main part; build.py adds the head, the nav and the foot."""
     data = [{"group": g, "metric": m, "source": s, "how": h, "better": b, "share": is_share(m)}
@@ -294,14 +308,14 @@ def page_body():
   <button class="btn btn-ghost" type="button" data-act="print">Print</button>
   <button class="btn btn-ghost" type="button" data-act="example" aria-pressed="false">Show an example</button>
   <button class="btn btn-ghost sp-clear" type="button" data-act="clear">Clear</button>
-  <p class="sp-score" aria-live="polite"></p>
+  <p class="sp-score" aria-live="polite">Final against start: <span>nothing to compare yet</span></p>
 </div>
-<p class="sp-saved" aria-live="polite"></p>
+<p class="sp-saved" aria-live="polite">What you type is kept in this browser only.</p>
 <p class="sp-banner" hidden><b>Example — invented numbers.</b> An imaginary team at the end of its pilot, to show what a finished sheet looks like. Not a real team's result. Your own numbers are kept and come back with <i>Back to my sheet</i>.</p>
 <p class="sp-msg" aria-live="polite" hidden></p>
 <div class="sp-scroll"><table class="sp-table">
 <thead><tr><th scope="col">Metric</th><th scope="col">Better</th><th scope="col">Start</th><th scope="col">Week 6</th><th scope="col">Final</th><th scope="col">Week 6 vs start</th><th scope="col">Final vs start</th><th scope="col">Comment</th></tr></thead>
-{"".join(f'<tbody data-group="{html.escape(g)}"><tr class="sp-group"><th colspan="8" scope="rowgroup">{html.escape(g)}</th></tr></tbody>' for g in groups)}
+{"".join(f'<tbody><tr class="sp-group"><th colspan="8" scope="rowgroup">{html.escape(g)}</th></tr>{"".join(sheet_row(i) for i, r in enumerate(ROWS) if r[0] == g)}</tbody>' for g in groups)}
 </table></div>
 <section class="sp-how prose">
 <h2>How to fill it</h2>

@@ -103,7 +103,7 @@
     document.addEventListener('fullscreenchange',function(){ full.textContent=document.fullscreenElement===box?'✕ Close':'⛶ Full screen'; });
     bar.appendChild(full);
   }
-  var stage=el('div','emu-map'), root=stage.attachShadow({mode:'open'}), tip=el('div','emu-tip'); tip.hidden=true;
+  var stage=el('div','emu-map waits'), root=stage.attachShadow({mode:'open'}), tip=el('div','emu-tip'); tip.hidden=true;
   var style=el('style'), maps=el('div','maps'); root.appendChild(style); root.appendChild(maps);
   box.textContent='';
   [presets,grid,says,conf,bar,changed,stage,tip].forEach(function(e){ box.appendChild(e); });
@@ -182,7 +182,8 @@
         +'svg.map-detail{min-width:1100px!important}h4{font-size:15px;margin:14px 12px 8px}small{font-weight:400;color:var(--muted)}'
         +'.node[data-d]{cursor:help}.node.new .shape{stroke-width:4.5;filter:drop-shadow(0 0 7px var(--here))}';
       draw();
-    }).catch(function(){ maps.textContent='The map did not load. The full map is linked below.'; });
+    }).catch(function(){ maps.textContent='The map did not load. The full map is linked below.'; })
+      .then(function(){ stage.classList.remove('waits'); });
   }
   draw();
   if(window.IntersectionObserver){

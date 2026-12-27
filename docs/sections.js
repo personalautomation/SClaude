@@ -29,8 +29,32 @@
     var r=el.getBoundingClientRect();
     return r.bottom>0 && r.top<window.innerHeight;
   }
+  // A link to a section lands on it and stays: what loads above (a picture,
+  // the emulator) moves the section, and the page goes back to it, until the
+  // reader moves or a few seconds pass. Not on a reload or on Back, where the
+  // browser returns the reader to the line they were on.
+  var held=null, timer=0;
+  function letGo(){ held=null; clearTimeout(timer); }
+  function hold(){
+    letGo();
+    var el=location.hash.length>1 && document.getElementById(location.hash.slice(1));
+    if(!el || !el.closest('main.prose')) return;
+    held=el; shown=el.id; timer=setTimeout(letGo,5000);
+  }
+  if(window.ResizeObserver){
+    var opened=performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if(!opened || opened.type==='navigate') hold();
+    // A new address from a click is a link followed; from Back, it is not.
+    var clicked=false;
+    window.addEventListener('click',function(e){ var a=e.target.closest && e.target.closest('a[href*="#"]'); clicked=!!a && a.hash!==location.hash; });
+    window.addEventListener('hashchange',function(){ if(clicked) hold(); else letGo(); clicked=false; });
+    ['wheel','touchstart','keydown','mousedown'].forEach(function(e){ window.addEventListener(e,letGo,{passive:true}); });
+    new ResizeObserver(function(){ if(held) held.scrollIntoView({behavior:'instant'}); }).observe(document.body);
+  }
+
   function follow(){
     waiting=false;
+    if(held) return;
     // An open dialog (a team profile, #<person>) owns the address until it closes.
     if(inner() || document.querySelector('dialog[open]')) return;
     var id=current();

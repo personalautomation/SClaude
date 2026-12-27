@@ -1,6 +1,6 @@
 /* The pilot's baseline sheet in the browser (pilot-baseline.html, built by
-   site/build.py from site/pilot_sheet.py). The rows come from the page's
-   data-rows; what is typed is kept in this browser's localStorage and goes
+   site/build.py from site/pilot_sheet.py). The rows are in the
+   page, their data in data-rows; what is typed is kept in this browser's localStorage and goes
    nowhere else. "Save as CSV" writes the columns of pilot-baseline.csv, so
    git-baseline.py --into and any spreadsheet take the file; "Load a CSV"
    reads that file, or what git-baseline.py --format sheet printed. */
@@ -57,30 +57,20 @@
   function grow(t){ t.style.height='auto'; t.style.height=t.scrollHeight+2+'px'; }
   function cell(tag,cls,text){ var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
 
+  // The rows are in the page (sheet_row in site/pilot_sheet.py).
+  // Disabled there, so that nothing is typed before it can be kept, and
+  // autocomplete="off", or Back would fill in what was shown last, the
+  // example's numbers too.
   function draw(){
     ROWS.forEach(function(r,i){
-      var body=root.querySelector('tbody[data-group="'+r.group+'"]');
-      var tr=document.createElement('tr');
-      var th=cell('th','sp-metric'); th.scope='row';
-      th.appendChild(cell('b',null,r.metric));
-      th.appendChild(cell('small',null,r.source+' · '+r.how));
-      tr.appendChild(th);
-      tr.appendChild(cell('td','sp-way', r.better==='lower'?'↓ lower':r.better==='higher'?'↑ higher':''));
-      var row=[];
-      [0,1,2].forEach(function(k){
-        var td=cell('td','sp-in'), inp=document.createElement('input');
-        inp.type='text'; inp.inputMode=r.better?'decimal':'text';
-        inp.setAttribute('aria-label',r.metric+' — '+['start','week 6','final'][k]);
-        if(!r.better) inp.placeholder='notes';
+      var tr=root.querySelector('tr[data-row="'+i+'"]');
+      var row=[].slice.call(tr.querySelectorAll('.sp-in input, .sp-in textarea')), note=row[3];
+      row.forEach(function(x){ x.disabled=false; });
+      row.slice(0,3).forEach(function(inp,k){
         inp.addEventListener('input',function(){ mine[i][k]=inp.value; keep(); refresh(); });
-        td.appendChild(inp); tr.appendChild(td); row.push(inp);
       });
-      tr.appendChild(cell('td','sp-delta')); tr.appendChild(cell('td','sp-delta'));
-      var td=cell('td','sp-in sp-note'), note=document.createElement('textarea');
-      note.rows=1; note.setAttribute('aria-label',r.metric+' — comment');
       note.addEventListener('input',function(){ mine[i][3]=note.value; keep(); grow(note); });
-      td.appendChild(note); tr.appendChild(td); row.push(note);
-      body.appendChild(tr); inputs.push({row:row, deltas:tr.querySelectorAll('.sp-delta')});
+      inputs.push({row:row, deltas:tr.querySelectorAll('.sp-delta')});
     });
   }
 

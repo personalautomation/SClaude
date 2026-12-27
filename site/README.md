@@ -51,7 +51,8 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   fragment's header. The header then keeps to one screen, and the picture
   goes under the text on a narrow one (`.phero.has-art` in `pages.css`).
 - `<div class="emu" data-maps="…/presentations/process_configs.json">` with
-  `<script src="../process-emulator.js" defer>` after it — the config emulator:
+  `<script src="../process-emulator.js">` right after it (no `defer`: its controls are
+  there before the page is drawn) — the config emulator:
   a project's settings, and the process map they draw. The maps are built with
   the process map, by `docs/presentations/build.py` (`process_configs.py`);
   the paragraph inside the block is what shows without JavaScript.
@@ -62,13 +63,20 @@ It opens with one HTML comment holding a JSON object, then the article's body:
   SClaude already does what the section describes.
 - `<aside class="note"><p>…</p></aside>` — a warning or a side remark.
 - `<figure><img …> or <video controls …>…</video><figcaption>…</figcaption></figure>`
-  — a picture or a video; SClaude's screens are in `docs/presentations/src/img/`,
+  — a picture or a video, with its `width` and `height` (a video's are its
+  poster's), or the page moves as it loads; SClaude's screens are in `docs/presentations/src/img/`,
   `docs/media/` and `docs/media/notes/`. Nothing in a picture may name a
   product's details (a pull-request number, a file path): cut it out first.
   Nor may it show Cyrillic or a screen in Russian (CLAUDE.md, "Nothing in
   Russian where a reader looks"): choose another moment.
 - `<iframe class="deck-frame" src="../presentations/<deck>.html" …>` and
-  `<a class="btn btn-primary deck-open" …>` — a deck's page.
+  `<a class="btn btn-primary deck-open" …>` — a deck's page, where the page is
+  about that deck. A search engine reads the whole deck as the page's own
+  text, `loading="lazy"` or not. Where the page has a text of its own, the
+  frame takes `data-deck` in place of `src` and `loading="lazy"`, inside `<div class="deck-live">`
+  with a `.deck-poster` picture (`sclaude-in-depth.html`): the deck loads once
+  the reader moves (`docs/deck-frame.js`). `node site/deck_posters.mjs` takes
+  the pictures; run it again when the slide in one changes.
 - `<ol class="steps"><li><b>Title</b><span>text</span></li>…</ol>` —
   numbered steps drawn as cards.
 - The questions at the end: `<h2>Questions</h2>` followed by
@@ -298,7 +306,7 @@ Besides the tests, a review of a change to the site — `/sreview` or any
 other — reads it against these. Each comes from a problem that reached the
 live site, or nearly did.
 
-- **Phones.** Every page the change touches, at 320, 360, 412 and 430 px:
+- **Phones.** Every page the change touches, at 320, 360, 412 and 430 px (the test opens 768, 1024 and 1440 too):
   nothing is wider than the screen (the page's `scrollWidth` equals the
   viewport) and no text is cut. What did it before: the nav at 340–430 px;
   a `white-space:nowrap` pill; a `fieldset`, which is as wide as its content

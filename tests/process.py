@@ -489,9 +489,9 @@ doc = process.doc()
 if benchlib.SITE_HERE:
     committed = read("docs", "presentations", "bpmn_diagrams.html")
     sys.path.insert(0, os.path.join(ROOT, "docs", "presentations"))
-    from build import published  # noqa: E402 — the site's visit counter, added as it is published
+    from build import PROCESS, published  # noqa: E402 — the site's visit counter, added as it is published
     check_true("bpmn_diagrams.html is current (python3 docs/presentations/build.py)",
-               committed == published(doc))
+               committed == published(doc, PROCESS))
     import process_configs  # noqa: E402 — the maps the site's emulator shows
     maps = process_configs.text()
     check_true("process_configs.json is current (python3 docs/presentations/build.py)",

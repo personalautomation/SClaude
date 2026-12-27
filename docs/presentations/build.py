@@ -41,8 +41,17 @@ BEACON = ("<!-- Cloudflare Web Analytics: no cookies, no personal data -->"
           "data-cf-beacon='{\"token\": \"1551c540e6a543ad8bde221e63195df3\"}'></script>\n")
 
 
-def published(page):
-    """The page with the counter before </body>, or at its end without one."""
+# Where the site serves this folder: a deck's canonical address.
+HOME = "https://sclaude.dev/presentations/"
+
+
+def published(page, name=None):
+    """The page with the counter before </body>, or at its end without one,
+    and, given its file name, its canonical address after the description."""
+    if name:
+        page, n = re.subn(r'<meta name="description" content="[^"]*">\n',
+                          lambda m: m.group(0) + f'<link rel="canonical" href="{HOME}{name}">\n', page, count=1)
+        assert n, f"{name}: no meta description to put the canonical address after"
     i = page.rfind("</body>")
     return page + BEACON if i < 0 else page[:i] + BEACON + page[i:]
 
@@ -99,12 +108,12 @@ def main():
         for key, url in links.items():
             page = page.replace(key, url)
         page = inline_assets(page)
-        (args.out / name).write_text(published(page))
+        (args.out / name).write_text(published(page, name))
         print(args.out / name)
     import full_story  # picks its slides from the decks above
     full_story.write(args.out / full_story.NAME)
     print(args.out / full_story.NAME)
-    (args.out / PROCESS).write_text(published(process.doc()))
+    (args.out / PROCESS).write_text(published(process.doc(), PROCESS))
     print(args.out / PROCESS)
     (args.out / process_configs.NAME).write_text(process_configs.text())
     print(args.out / process_configs.NAME)

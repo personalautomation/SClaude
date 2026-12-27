@@ -143,6 +143,11 @@ def title_fault(text):
     return f"the title is {len(title)} characters, over {TITLE_MAX}" if len(title) > TITLE_MAX else None
 
 
+# The materials that are about the deck they show.
+DECK_PAGES = {"laptop-to-phone.html", "vibe-coding-story.html"}
+# The slide each deck's picture is taken of (docs/couplings.md).
+with open(os.path.join(ROOT, "site", "deck_posters.mjs"), encoding="utf-8") as f:
+    SHOTS = dict(re.findall(r'name: "([^"]+)", deck: "([^"]+)"', f.read()))
 PAGES = sorted(p for p in glob.glob(os.path.join(DOCS, "**", "*.html"), recursive=True)
                if os.sep + os.path.join("presentations", "src") + os.sep not in p)
 for path in PAGES:
@@ -157,6 +162,33 @@ for path in PAGES:
         fail(f"{rel}: no meta description")
     elif len(html.unescape(m.group(1))) > 160:
         fail(f"{rel}: the meta description is {len(html.unescape(m.group(1)))} characters, over 160")
+    # A frame's text is read as the page's own (docs/deck-frame.js), so only
+    # a page about its deck loads it at once.
+    if re.search(r"<iframe[^>]*\ssrc=", text) and os.path.basename(path) not in DECK_PAGES:
+        fail(f"{rel}: an <iframe src> — a deck here takes data-deck and a picture (site/README.md)")
+    if "data-deck=" in text and "deck-frame.js" not in text:
+        fail(f"{rel}: a data-deck frame without deck-frame.js")
+    for tag in re.findall(r"<iframe[^>]* data-deck=[^>]*>", text):
+        if ' loading="lazy"' not in tag:
+            fail(f"{rel}: a data-deck frame without loading=\"lazy\" loads at the reader's first move, however far it is")
+    pictured = re.findall(r'data-deck="[^"]*presentations/([^"]+)".*?class="deck-poster" src="[^"]*decks/([^"]+)\.jpg"', text, re.S)
+    if len(pictured) != text.count(" data-deck="):
+        fail(f"{rel}: a data-deck frame whose picture this test cannot read")
+    for deck, picture in pictured:
+        if SHOTS.get(picture) != deck:
+            fail(f"{rel}: shows {deck}, but its picture {picture} is of {SHOTS.get(picture)} (SHOTS in site/deck_posters.mjs)")
+        if 'class="dk on"' in text and f'class="dk on" data-src="presentations/{deck}"' not in text:
+            fail(f"{rel}: opens on {deck}, not the first button's slide")
+    for poster in re.findall(r'(?:src|srcset)="([^"]*media/decks/[^"]*)"', text):
+        if not os.path.isfile(os.path.join(os.path.dirname(path), poster)):
+            fail(f"{rel}: no {poster} — run node site/deck_posters.mjs")
+    for tag in re.findall(r"<(?:video|img)\b[^>]*>", re.sub(r"<script\b.*?</script>", "", text, flags=re.S)):
+        if path not in DECKS and not (" width=" in tag and " height=" in tag):
+            fail(f"{rel}: no width and height, so the page moves as it loads: {tag[:90]}")
+    if path in DECKS and "noindex" not in text:
+        address = f'<link rel="canonical" href="https://sclaude.dev/presentations/{os.path.basename(path)}">'
+        if address not in text:
+            fail(f"{rel}: no canonical address")
     fault = title_fault(text)
     if fault:
         fail(f"{rel}: {fault}")
@@ -238,6 +270,19 @@ with open(os.path.join(DOCS, "tools", "pilot-baseline.html"), encoding="utf-8") 
 for needed in ('src="pilot-baseline.js?v=', "Example — invented numbers", "data-rows="):
     if needed not in page:
         fail(f"docs/tools/pilot-baseline.html: lacks {needed}")
+# Its rows are in the page, one per metric, for the script to take over:
+# three inputs and a comment each, in that order.
+sheet = re.findall(r'<tr data-row="(\d+)">(.*?)</tr>', page, re.S)
+if sorted(int(i) for i, _ in sheet) != list(range(len(json.loads(html.unescape(re.search(r"data-rows='([^']*)'", page)[1]))))):
+    fail("docs/tools/pilot-baseline.html: not a row in the page for every metric")
+if any(re.findall(r'class="sp-in[^"]*"><(\w+)', row) != ["input"] * 3 + ["textarea"] for _, row in sheet):
+    fail("docs/tools/pilot-baseline.html: a row's fields are not what draw() in pilot-baseline.js takes")
+
+# The emulator's map holds its height by one class (docs/couplings.md).
+for name, needed in (("process-emulator.js", "'emu-map waits'"), ("pages.css", ".emu-map.waits{")):
+    with open(os.path.join(DOCS, name), encoding="utf-8") as f:
+        if needed not in f.read():
+            fail(f"docs/{name}: no {needed}, which holds the emulator's height until its map is in")
 
 # The glossary: every link in it leads to a file of the site, and every
 # term's expression compiles.

@@ -15,7 +15,9 @@ on GitHub Pages, served from `docs/` on `main` (https://sclaude.dev/presentation
 next to the landing page `docs/index.html`; GitHub's own file view shows only
 the source. The decks are built from
 `docs/presentations/src/` by `python3 docs/presentations/build.py`; edit the
-sources and rebuild rather than editing the built pages.
+sources and rebuild rather than editing the built pages. The site shows a
+picture of two slides until the deck loads (slide 5 of the story, the cover of
+"in details"): after changing one, run `node site/deck_posters.mjs`.
 
 Beside them, [`bpmn_diagrams.html`](bpmn_diagrams.html)
 is the process map: the cycle at a glance, the whole

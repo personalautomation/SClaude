@@ -273,8 +273,8 @@ change to `site/` or to the pages in `docs/` runs the site's benches and the
 benches that name the changed file by its path, and a change to sclaude runs
 the site's own benches only where the site is built from it
 (`SITE_SOURCES`). The sets whole: `tests/run --site`, `tests/run --sclaude`.
-`tests/site-mobile.py` opens every page at phone widths in a headless
-Chromium, and passes saying so where Playwright is not installed.
+`tests/site-mobile.py` opens every page at phone, tablet and laptop widths in
+a headless Chromium, and passes saying so where Playwright is not installed.
 
 The benches build their own temporary worlds and share nothing, which is what
 lets them run together; a new one keeps to that — no fixed port it listens on,

@@ -101,6 +101,19 @@ breaks the other silently — grep before you edit:
   `docs/glossary.js` — built from `site/glossary.html` and
   `site/glossary.js` — opens on every page that loads it.
 
+- What a page of the site shows before its script runs. A deck's picture,
+  `docs/media/decks/`, is taken by `SHOTS` in `site/deck_posters.mjs` of the
+  slide `docs/index.html` opens on (`data-deck` and the first button's
+  `data-src`) and of the one in `site/materials/sclaude-in-depth.html`, the
+  former without the deck's controls, hidden there and by `chrome()` in
+  the page alike; `docs/deck-frame.js` puts the deck in its place. The baseline
+  sheet's rows are written by `sheet_row` in `site/pilot_sheet.py` and taken
+  over by `draw()` in `docs/tools/pilot-baseline.js`: `data-row`, and three
+  inputs and a textarea in `.sp-in`, in the order of the columns. The class
+  `waits`, put on the emulator's map by `docs/process-emulator.js` until it is
+  in, holds its height in `docs/pages.css`. `tests/site.py` compares the
+  slides, the fields and the class.
+
 - The site's config emulator, `docs/process-emulator.js`, picks a map from
   `docs/presentations/process_configs.json` by the settings' values: they are
   `FIELDS` there and `settings()` in `docs/presentations/process_configs.py`,

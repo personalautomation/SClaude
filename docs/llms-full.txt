@@ -5124,6 +5124,8 @@ https://sclaude.dev/materials/sclaude-in-depth.html · updated 2026-12-16
 
 How the harness works, in 21 slides. Then a step-by-step tutorial: install the tools, set up a product, and take one real feature from an issue through plan, code, AI code review, QA and production, with what to check after every command.
 
+![The deck's cover: Scalable AI coding, from AI experiments to a controlled, repeatable engineering workflow](https://sclaude.dev/media/decks/sclaude-in-depth.jpg)
+
 [Open the deck full screen →](https://sclaude.dev/presentations/sclaude_in_details.html)
 
 Page through with the arrow keys; on a phone the slides stack into one column.

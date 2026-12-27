@@ -37,7 +37,7 @@
   --bg:#F7F5F0; --surface:#FFFFFF; --surface-2:#F0EDE6; --ink:#121826; --ink-2:#3A4356; --muted:#5F6779;
   --line:#E2DED5; --accent:#0F766E; --accent-2:#0B5C56; --accent-soft:#DDF0EC; --warm:#A44A1B; --warm-soft:#F8E6DA;
   --hero:#081321; --hero-ink:#EEF1F6; --hero-muted:#9AA4B8; --hero-line:#1F2A40; --glow:#00F0C8;
-  --serif:"Instrument Serif",Georgia,serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Instrument Serif","Instrument Serif Fallback","Instrument Serif Android",Georgia,serif; --sans:"Inter","Inter Fallback","Inter Android",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,monospace;
   --radius:14px; --shadow:0 1px 2px rgba(18,24,38,.04),0 8px 28px rgba(18,24,38,.06);
 }
@@ -57,6 +57,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-w
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 img,video{max-width:100%;display:block}
+video{height:auto}
 code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:.1em .35em;border-radius:5px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
 @media (max-width:600px){.wrap{padding:0 16px}}
@@ -134,9 +135,9 @@ section#start{padding:14px 0}
 .pilot::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(700px 320px at 90% 0,rgba(61,184,255,.22),transparent 60%),radial-gradient(600px 300px at 0 100%,rgba(0,240,200,.10),transparent 60%)}
 .pilot > *{position:relative}
 .pilot .pb-k{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#7FE3FF;margin:0 0 10px}
-.pilot h2{color:var(--hero-ink);max-width:36ch;font-size:clamp(28px,3vw,40px)}
+.pilot h2{color:var(--hero-ink);max-width:16.56em;font-size:clamp(28px,3vw,40px)}
 .pilot h2 em{color:#5FD8F5}
-.pilot p{color:var(--hero-muted);font-size:17px;max-width:70ch;margin:0}
+.pilot p{color:var(--hero-muted);font-size:17px;max-width:44.16em;margin:0}
 .pb-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hero-line);border:1px solid var(--hero-line);border-radius:var(--radius);overflow:hidden;margin:24px 0}
 .pb-steps div{background:var(--hero);padding:16px 18px;color:var(--hero-muted);font-size:14.5px}
 .pb-steps b{display:block;font:400 28px/1.1 var(--serif);color:var(--hero-ink);margin-bottom:6px}
@@ -183,7 +184,7 @@ section#start{padding:14px 0}
 .hero .wrap{position:relative;z-index:1}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--glow);padding:8px 14px;border:1px solid rgba(0,240,200,.3);border-radius:999px;background:rgba(0,240,200,.06)}
 .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow)}
-.hero .hero-title{font-family:var(--serif);font-weight:400;font-size:clamp(44px,6.4vw,82px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.hero .hero-title{font-family:var(--serif);font-weight:400;font-size:clamp(44px,6.4vw,82px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:6.9em}
 /* The label above the slogan; the H1 is the first sentence of the lede, set inline (.lede h1). */
 .hero .hero-title .eyebrow{display:flex;width:fit-content;max-width:none;margin-bottom:22px}
 .hero .hero-title em{font-style:italic;color:var(--glow)}
@@ -203,7 +204,7 @@ section.alt{background:var(--surface-2)}
 .kicker{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
 /* A section's label inside its H2 (for search) keeps its own line and look. */
 h2 .kicker{display:block;max-width:none}
-h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.5vw,48px);line-height:1.05;letter-spacing:-.015em;margin:0 0 16px;max-width:24ch}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,3.5vw,48px);line-height:1.05;letter-spacing:-.015em;margin:0 0 16px;max-width:11.04em}
 h2 em{font-style:italic;color:var(--accent)}
 .sub{font-size:17px;color:var(--ink-2);max-width:760px;margin:0 0 26px}
 h3{font-size:19px;line-height:1.3;margin:0 0 10px;font-weight:600;letter-spacing:-.005em}
@@ -219,7 +220,7 @@ p{margin:0 0 14px}
 .facts{display:grid;gap:12px}
 .facts .answer{font-size:15px;padding:16px 20px}
 .fact{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 20px;box-shadow:var(--shadow);display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
-.fact b{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;color:var(--warm);min-width:2.6ch}
+.fact b{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;color:var(--warm);min-width:1.2em}
 .fact span{color:var(--ink-2);font-size:15px}
 .dora{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .dora div{border-top:2px solid var(--warm);padding-top:14px}
@@ -498,6 +499,9 @@ section.dark h2 em{color:var(--glow)}
 .dk .d{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .pv{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(18,24,38,.14);background:#EEF1F5}
 .pv iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none;background:#EEF1F5}
+/* The picture until the deck is there (deck-frame.js). */
+.pv .deck-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pv.live .deck-poster{display:none}
 /* Opened large: over the page, in the browser's own window — not the
    Fullscreen API, which some windows letterbox and whose margins then
    take no clicks. */
@@ -592,21 +596,21 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
     <div class="reel">
       <div class="reel-track">
         <div class="slide on" id="reel-1" role="tabpanel" aria-labelledby="reel-tab-1">
-          <video controls preload="none" playsinline poster="media/overview.jpg">
+          <video controls preload="none" playsinline width="1280" height="720" poster="media/overview.jpg">
             <source src="https://github.com/user-attachments/assets/0f322031-5667-4bc7-a581-47819db40531" type="video/mp4">
             <a href="https://github.com/personalautomation/SClaude/releases">Watch it in the releases</a>
           </video>
           <button class="slide-cover" type="button" tabindex="-1" aria-label="Back to video 1: What it is and why"><span aria-hidden="true">‹</span></button>
         </div>
         <div class="slide" id="reel-2" role="tabpanel" aria-labelledby="reel-tab-2">
-          <video controls preload="none" playsinline poster="presentations/src/img/flow.webp">
+          <video controls preload="none" playsinline width="1440" height="900" poster="presentations/src/img/flow.webp">
             <source src="https://github.com/user-attachments/assets/74c2ccd0-c63f-4860-b814-7b8d606e01f9" type="video/mp4">
             <a href="https://github.com/personalautomation/SClaude/releases/tag/v1.0">Watch the walkthrough in the v1.0 release</a>
           </video>
           <button class="slide-cover" type="button" tabindex="-1" aria-label="Next, video 2: A real feature, start to finish"><span aria-hidden="true">›</span></button>
         </div>
         <div class="slide" id="reel-3" role="tabpanel" aria-labelledby="reel-tab-3">
-          <video controls preload="none" playsinline poster="media/guide/00-overview.jpg">
+          <video controls preload="none" playsinline width="1280" height="720" poster="media/guide/00-overview.jpg">
             <source src="https://github.com/user-attachments/assets/3ac68828-8abc-4557-8e88-075faa0403bc" type="video/mp4">
             <a href="materials/sclaude-in-depth.html">Watch it in the guide</a>
           </video>
@@ -620,7 +624,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
 <section id="problem">
   <div class="wrap">
     <p class="kicker">The problem</p>
-    <h2 style="max-width:30ch">Give a team an AI agent, and in a few months it is <em>no longer one team</em>.</h2>
+    <h2 style="max-width:13.8em">Give a team an AI agent, and in a few months it is <em>no longer one team</em>.</h2>
     <div class="story">
       <div class="reveal">
         <p>A few people are ahead of the whole planet; others barely keep up. The leaders have no time to teach — <strong>a developer's job is to develop, not to mentor</strong> — and each of them spends about half their time, and their tokens, building the same private tooling, falling into holes a neighbour climbed out of long ago. A zoo of bicycles.</p>
@@ -812,7 +816,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
         </ul>
         <p class="small muted">The rule: every point quotes a line from the recording or names a file. An empty section is a fine answer.</p>
       </div>
-      <div class="shot reveal"><video class="autoplay" muted loop playsinline preload="none" poster="media/cycle-played.jpg" aria-label="A real feature played back on the cycle at a glance: each step lit in turn, its clock, the way it took, and what it cost"><source src="media/cycle-played.mp4" type="video/mp4"></video></div>
+      <div class="shot reveal"><video class="autoplay" muted loop playsinline preload="none" width="1010" height="568" poster="media/cycle-played.jpg" aria-label="A real feature played back on the cycle at a glance: each step lit in turn, its clock, the way it took, and what it cost"><source src="media/cycle-played.mp4" type="video/mp4"></video></div>
     </div>
   </div>
 </section>
@@ -966,8 +970,9 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
         <button type="button" class="dk" data-src="presentations/bpmn_diagrams.html" data-href="presentations/bpmn_diagrams.html" data-why="The whole cycle as BPMN, built from the same model the tests check against the code. Printable."><span class="k">BPMN</span><b>The process map</b><span class="d">Every lane, every way back, every command.</span></button>
       </div>
       <div class="pvwrap">
-        <div class="pv" id="pv">
-          <iframe id="pvframe" width="1280" height="720" title="Deck preview" src="presentations/vibe_coding_story.html#s5" loading="lazy" tabindex="-1"></iframe>
+        <div class="pv deck-live" id="pv">
+          <iframe id="pvframe" width="1280" height="720" title="Deck preview" loading="lazy" data-deck="presentations/vibe_coding_story.html#s5" tabindex="-1"></iframe>
+          <picture><source srcset="media/decks/vibe-coding-story-dark.jpg" media="(prefers-color-scheme: dark)"><img class="deck-poster" src="media/decks/vibe-coding-story.jpg" width="1280" height="720" loading="lazy" alt="A slide of the deck, Everyone built their own tools: five developers, each on a vehicle of their own, from a skateboard to a patched car, and the same hole in every lane"></picture>
           <div class="pvbar">
             <button type="button" class="pvbtn" id="pvfull">⤢&nbsp; Full screen</button>
             <button type="button" class="pvbtn pvclose" id="pvclose" title="Close (Esc)" aria-label="Close">✕</button>
@@ -1047,6 +1052,7 @@ td a.src{font-size:12px;color:var(--muted);white-space:nowrap}
   </div>
 </footer>
 
+<script src="deck-frame.js"></script>
 <script>
 (function(){
   var pv=document.getElementById('pv'); if(!pv)return;

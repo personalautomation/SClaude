@@ -90,7 +90,7 @@
 .tm-ribbon span{position:absolute;top:53px;right:53px;transform:translate(50%,-50%) rotate(45deg);white-space:nowrap;color:#1A1206;font:700 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .tm-deal h3{font:400 clamp(30px,3.6vw,46px)/1.06 var(--serif);letter-spacing:-.015em;margin:0 0 14px}
 .tm-deal h3 em{color:#00F0C8}
-.tm-deal > p:not(.kicker){max-width:66ch;color:#B4BDCE;margin:0 0 26px}
+.tm-deal > p:not(.kicker){max-width:41.6em;color:#B4BDCE;margin:0 0 26px}
 .tm-deal ol{list-style:none;counter-reset:d;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .tm-deal li{counter-increment:d;border-top:1px solid #33405C;padding-top:16px}
 .tm-deal li::before{content:"0" counter(d);font:500 13px/1 var(--mono);color:#00F0C8}
@@ -112,7 +112,7 @@
 .tm-quote p{margin:0 0 8px;font:400 clamp(19px,2vw,23px)/1.4 var(--serif);color:var(--ink)}
 .tm-quote .tm-by{margin:0;font:600 14px/1.4 var(--sans);color:var(--muted)}
 .tm-soon{margin-top:24px;padding:26px 28px;border:1px dashed var(--accent);border-radius:var(--radius);color:var(--ink-2)}
-.tm-soon p{margin:0;max-width:72ch}
+.tm-soon p{margin:0;max-width:45.4em}
 .tm-soon b{color:var(--ink)}
 
 /* certificates: the wall and its folded table */

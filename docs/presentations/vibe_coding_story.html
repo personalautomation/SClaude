@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Why a team needs a harness for AI coding: the deck — SClaude</title>
 <meta name="description" content="Why a team needs a harness for AI coding: from a zoo of homemade tools to one shared tool in the company's git.">
+<link rel="canonical" href="https://sclaude.dev/presentations/vibe_coding_story.html">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors. IBM Plex: Copyright 2017 IBM Corp., with Reserved Font Name "Plex". Licensed under the SIL Open Font License 1.1, https://openfontlicense.org */
@@ -878,12 +879,14 @@ window.vaRender=(box,s,t,D)=>{S=box;s==='A'?sceneA(t,D):sceneB(t,D)};
     stage.style.transform = 'translate(-50%, -50%) scale(' + Math.max(s, 0.2) + ')';
   }
 
-  function show(n) {
+  function show(n, quiet) {
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach(function (s, k) { s.classList.toggle('on', k === i); });
     count.textContent = (i + 1) + ' / ' + slides.length;
     bar.style.width = ((i + 1) / slides.length * 100) + '%';
-    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+    // Not on opening: the browser scrolls to a new #sN once the page has loaded,
+    // and a page that shows the deck in a frame is scrolled along with it.
+    if (!quiet) try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
   }
 
   document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
@@ -898,7 +901,7 @@ window.vaRender=(box,s,t,D)=>{S=box;s==='A'?sceneA(t,D):sceneB(t,D)};
   window.addEventListener('resize', fit);
 
   var m = /^#s(\d+)$/.exec(location.hash || '');
-  show(m ? parseInt(m[1], 10) - 1 : 0);
+  show(m ? parseInt(m[1], 10) - 1 : 0, true);
   fit();
   if (m && narrow()) { var t = document.getElementById('s' + m[1]); if (t) t.scrollIntoView(); }
 })();

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The site on a phone: nothing wider than the screen, nothing cut at its edge.
+"""The site on a phone, a tablet and a laptop: nothing wider than the screen, nothing cut at its edge.
 
 Every page of docs/ (the decks and the process map too, not the decks'
-sources) is opened in a headless Chromium at 320, 360, 412 and 430 px, and
+sources) is opened in a headless Chromium at each of WIDTHS, and
 fails when the page is wider than the screen — it then slides sideways — or
 when an element reaches past the screen's edge outside anything that
 scrolls, which is text cut by an `overflow:hidden` around it. The CSS causes
@@ -30,7 +30,7 @@ if not benchlib.SITE_HERE:
     print("site-mobile: skipped — the site is not checked out here")
     sys.exit(0)
 DOCS = os.path.join(ROOT, "docs")
-WIDTHS = [320, 360, 412, 430]
+WIDTHS = [320, 360, 412, 430, 768, 1024, 1440]
 
 SCAN = r"""
 import { createRequire } from "module";
@@ -39,7 +39,7 @@ const { chromium } = createRequire(root + "/x.js")("playwright");
 const browser = await chromium.launch();
 const out = [];
 await Promise.all(widths.map(async w => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: w < 1024, hasTouch: w < 1024, deviceScaleFactor: 1, reducedMotion: "reduce" });
   // Nothing leaves the machine: no visit counted by the site's analytics,
   // and every page, the decks too, carries its own fonts.
   await ctx.route("**/*", r => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());

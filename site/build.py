@@ -367,6 +367,8 @@ def article(slug, meta, body, materials, folder="materials"):
             + rel + "\n</div>\n</main>\n</div>\n"
             # The address follows the section in view (docs/sections.js).
             + '<script src="../sections.js" defer></script>\n'
+            # A deck that loads once the reader moves (docs/deck-frame.js).
+            + ('<script src="../deck-frame.js" defer></script>\n' if "data-deck=" in body else "")
             + FOOT.format(up="../", gl=GLOSSARY_VERSION))
 
 
@@ -782,7 +784,7 @@ def read_releases(path):
                          % md_inline(" ".join(re.sub(r"(?m)^\s*>\s?", "", p).split())) for p in quoted)
         _, lede, body, _ = md_blocks(notes) if notes else ("", "", "", set())
         body = asides + body
-        body = VIDEO.sub(r'<figure><video controls preload="none" playsinline src="\1"></video></figure>', body)
+        body = VIDEO.sub(r'<figure><video controls preload="none" playsinline width="1280" height="720" src="\1"></video></figure>', body)
         lede = lede or html.escape(name)
         words = len(text_of(lede + body).split())
         # The tab, under the page's " — SClaude", is the version and the name cut to

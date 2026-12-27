@@ -28,7 +28,7 @@
 <link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/InstrumentSerif-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="../pages.css?v=876df849">
+<link rel="stylesheet" href="../pages.css?v=c6176f58">
 </head>
 <body class="mat">
 <nav class="nav">
@@ -62,7 +62,7 @@
 <h2 id="the-whole-process-in-half-a-minute">The whole process in half a minute</h2>
 <p>A process you can see is a process you can manage. This is our whole AI SDLC on one process map, from the issue to production. Below, a real feature goes through it. It was an app that installs on a phone, works in five languages and opens with no network. It started at 20:25. At 10:05 the next morning it was in production, with its tests green.</p>
 <figure class="map">
-  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/glance.jpg" aria-label="The cycle at a glance with a real feature played over it: plan, code, pull request, review, a preview that fails and goes back to review, then merge, production and the epilogue">
+  <video controls autoplay muted loop playsinline preload="metadata" width="1280" height="802" poster="../media/process/glance.jpg" aria-label="The cycle at a glance with a real feature played over it: plan, code, pull request, review, a preview that fails and goes back to review, then merge, production and the epilogue">
     <source src="../media/process/glance.mp4" type="video/mp4">
   </video>
   <figcaption>SClaude plays this from the feature's own record. The clock shows how long the feature stood on each step, the night included. The dollars are what Claude Code counted for it. Look at the red line: the preview failed, and the feature went back.</figcaption>
@@ -101,7 +101,7 @@
 <h2 id="try-the-ai-workflow-with-your-settings">Try the AI workflow with your settings</h2>
 <p>Teams work in different ways, so the AI development workflow is not the same for everyone. Choose a case or change any setting, and see what your process would look like. It is the same map SClaude would draw for your project.</p>
 <div class="emu" data-maps="../presentations/process_configs.json"><p>The emulator needs JavaScript. <a href="../presentations/bpmn_diagrams.html">The full map</a> shows the process with every step on.</p></div>
-<script src="../process-emulator.js" defer></script>
+<script src="../process-emulator.js"></script>
 <p>Some things do not change, whatever you choose. The plan comes before the code, and the checks come before the merge. Auto mode removes the questions, not the tests.</p>
 
 <h2 id="1-plan-agree-before-the-code-exists">1. Plan: agree before the code exists</h2>
@@ -137,7 +137,7 @@
 <p><strong>Why the review is a step.</strong> Code is now written faster than people can read it. A review by a separate session finds what the author missed, and it never gets tired.</p>
 <p><strong>What happens.</strong> The review reads the change and posts findings. A session fixes them or explains why not. The review reads the fixes. Round after round, until nothing is left open. The next animation shows the same feature on the full map, with 19 such rounds. You can leave the rounds to go on by themselves and step away.</p>
 <figure class="map">
-  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/whole.jpg" aria-label="The same feature played over the whole process map: the review and the fixing session take turns nineteen times, then the preview fails once, and the feature goes on to the merge and production">
+  <video controls autoplay muted loop playsinline preload="metadata" width="1280" height="800" poster="../media/process/whole.jpg" aria-label="The same feature played over the whole process map: the review and the fixing session take turns nineteen times, then the preview fails once, and the feature goes on to the merge and production">
     <source src="../media/process/whole.mp4" type="video/mp4">
   </video>
   <figcaption>The same feature on the whole map. The review rounds are played faster than the rest. Count the visits in the corner of each block: ×19.</figcaption>
@@ -160,7 +160,7 @@
 </figure>
 <p><strong>Why it is there.</strong> A product that works on the developer's machine can still fail on a server. The feature in the animation is a good example. It had passed 19 rounds of review, and all its local tests were green. Then the script put it on a preview server and ran the tests there. They failed in under a minute.</p>
 <figure class="map">
-  <video controls autoplay muted loop playsinline preload="metadata" poster="../media/process/red-preview.jpg" aria-label="The regression map played: the preview tests fail, a fixing session works for ten minutes, and step 4 is opened again">
+  <video controls autoplay muted loop playsinline preload="metadata" width="1280" height="802" poster="../media/process/red-preview.jpg" aria-label="The regression map played: the preview tests fail, a fixing session works for ten minutes, and step 4 is opened again">
     <source src="../media/process/red-preview.mp4" type="video/mp4">
   </video>
   <figcaption>The map behind the letter R, at that moment. The tests run twice, because a red test is often just an unstable one. Red again, so a session gets the failing log and fixes the cause.</figcaption>

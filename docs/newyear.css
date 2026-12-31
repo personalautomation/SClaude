@@ -33,5 +33,16 @@ body.newyear .prose h2{padding-bottom:12px;background:radial-gradient(circle,#FF
   radial-gradient(circle,#E0A800 3px,transparent 3.6px) 16px 100%/64px 9px repeat-x,
   radial-gradient(circle,#00A98B 3px,transparent 3.6px) 32px 100%/64px 9px repeat-x,
   radial-gradient(circle,#4A90E2 3px,transparent 3.6px) 48px 100%/64px 9px repeat-x}
-@media (prefers-color-scheme:dark){body.mat.newyear{--accent:#FF8A80;--accent-2:#FFB4AB;--accent-soft:#3D1B1B}}
+.ny-scenes{margin:0 0 28px;padding:0 20px;border:1px solid var(--line);border-left:4px solid #D9A93A;border-radius:14px;background:var(--surface)}
+.ny-scenes summary{cursor:pointer;padding:16px 0;font-weight:600;color:var(--ink)}
+.ny-scenes summary::marker{color:var(--accent)}
+.ny-scene{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--line)}
+.ny-scene img{display:block;width:100%;height:auto;border-radius:10px}
+.prose .ny-scene h3{margin:0 0 8px}
+.ny-scene h3 span{font:500 13px/1 var(--mono);color:var(--muted);margin-right:6px}
+.prose .ny-scene p{font-size:16px;margin:0 0 8px}
+.prose .ny-scene .ny-fix{margin:0;padding:8px 12px;border-radius:10px;background:#DDF0EC}
+@media (max-width:700px){.ny-scenes{padding:0 14px}.ny-scene{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media (prefers-color-scheme:dark){body.mat.newyear{--accent:#FF8A80;--accent-2:#FFB4AB;--accent-soft:#3D1B1B}
+  .prose .ny-scene .ny-fix{background:#12302D}}
 @media print{.ny-lights,.ny-snow,.ny-drift{display:none}}

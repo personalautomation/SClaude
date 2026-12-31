@@ -316,7 +316,7 @@ def toc_box(toc):
 
 # A release whose page is dressed for an occasion: what is laid over its
 # material's header, its video's poster, and the stylesheet of its own
-# (docs/<css>). Its share card is a picture made by hand, docs/media/og/<tag>.jpg.
+# (docs/<css>). site/releases/<tag>.html, where there is one, goes under the video. Its share card is a picture made by hand, docs/media/og/<tag>.jpg.
 DRESSED = {
     "v1.13.1": {
         "css": "newyear.css", "theme": "newyear", "poster": "media/newyear-2027-poster.jpg",
@@ -827,6 +827,10 @@ def read_releases(path):
             body = body.replace("<video controls", '<video controls poster="../%s"' % dress["poster"], 1)
         lede = html.escape(dress.get("lede", "")) or lede or html.escape(name)
         words = len(text_of(lede + body).split())
+        under = os.path.join(SRC, "releases", tag + ".html")
+        if dress and os.path.exists(under):  # folded, so not in the reading time
+            with open(under, encoding="utf-8") as f:
+                body = body.replace("</figure>", "</figure>\n" + re.sub(r"<!--.*?-->\s*", "", f.read(), flags=re.S), 1)
         # The tab, under the page's " — SClaude", is the version and the name cut to
         # TAB_MAX: a release is named after its first commit, often a long line.
         out[tag] = ({"title": f"SClaude {tag}: {name}", "short": f"{tag}: {name}",

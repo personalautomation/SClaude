@@ -337,7 +337,7 @@ for needed in ("SClaude v9.2: Newest thing", '<p class="lede">First paragraph of
 # A release dressed for an occasion (DRESSED), and no other, carries its look.
 dressed = out.get(os.path.join(DOCS, "releases", "v1.13.1.html"), "")
 for needed in ("../newyear.css?v=", 'class="mat newyear"', 'class="ny-snow"', 'src="../media/newyear-2027.jpg"',
-               'poster="../media/newyear-2027-poster.jpg"'):
+               'poster="../media/newyear-2027-poster.jpg"', '<details class="ny-scenes">'):
     if needed not in dressed:
         fail(f"docs/releases/v1.13.1.html (dressed for the New Year): lacks {needed!r}")
     if needed in page:
@@ -345,6 +345,9 @@ for needed in ("../newyear.css?v=", 'class="mat newyear"', 'class="ny-snow"', 's
 for name in ("newyear.css", "media/newyear-2027.jpg", "media/newyear-2027-poster.jpg", "media/og/v1.13.1.jpg"):
     if not os.path.exists(os.path.join(DOCS, name)):
         fail(f"docs/{name}: missing, and the dressed release's page names it")
+for name in re.findall(r'src="\.\./(media/newyear/[^"]+)"', dressed):
+    if not os.path.exists(os.path.join(DOCS, name)):
+        fail(f"docs/{name}: missing, and the dressed release's page shows it")
 short = out.get(os.path.join(DOCS, "releases", "v9.10.html"), "")
 if 'class="wrap article no-toc"' not in short or 'class="toc"' in short:
     fail("docs/releases/v9.10.html: a page without sections must drop the contents column")

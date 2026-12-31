@@ -314,46 +314,50 @@ def toc_box(toc):
     return '<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc if toc else ""
 
 
+def newyear_decor():
+    """The string lights, the snow and the snowdrift of a New Year header."""
+    lights = "".join('<path class="wire" d="M%d 4q80 44 160 0"/>' % x for x in range(0, 3840, 160))
+    for colour in range(4):  # the bulbs of a colour blink as one
+        t = (colour + .5) / 4
+        lights += '<g class="bulb c%d">%s</g>' % (colour, "".join(
+            '<ellipse cx="%d" cy="%.1f" rx="5" ry="7.5"/>' % (x, 12 + 88 * t * (1 - t))
+            for x in range(colour * 40 + 20, 3840, 160)))
+    # Spread by fixed steps, not at random: the same page from every build.
+    flakes = ""
+    for n in range(42):
+        seconds = 11 + n * 7 % 10
+        flakes += '<i style="--x:%d%%;--y:%d;--s:%dpx;--o:.%d;--t:%ds;--d:-%ds"></i>' % (
+            n * 37 % 100, n * 53 % 100, 3 + n % 4, 4 + n % 5, seconds, n * 5 % seconds)
+    return ('<div class="ny-snow" aria-hidden="true">%s</div>\n'
+            '<div class="ny-lights" aria-hidden="true"><svg viewBox="0 0 3840 46">%s</svg></div>\n'
+            '<svg class="ny-drift" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">'
+            '<path class="back" d="M0 26Q150 2 330 20T680 14T980 18T1200 8V44H0Z"/>'
+            '<path class="front" d="M0 34Q200 12 420 30T820 26T1200 30V44H0Z"/></svg>\n' % (flakes, lights))
+
+
 # A release whose page is dressed for an occasion: what is laid over its
 # material's header, its video's poster, and the stylesheet of its own
-# (docs/<css>). site/releases/<tag>.html, where there is one, goes under the video. Its share card is a picture made by hand, docs/media/og/<tag>.jpg.
+# (docs/<theme>.css). site/releases/<tag>.html, where there is one, goes under the video. Its share card is a picture made by hand, docs/media/og/<tag>.jpg.
 DRESSED = {
     "v1.13.1": {
-        "css": "newyear.css", "theme": "newyear", "poster": "media/newyear-2027-poster.jpg",
+        "theme": "newyear", "decor": newyear_decor(), "poster": "media/newyear-2027-poster.webp",
         "lede": "2027 is a prime number. Nothing divides it, and nothing divides a team that loves to argue.",
-        "art": "media/newyear-2027.jpg", "artSize": [1280, 720],
+        "description": "A New Year cartoon about Mister Skip, who steals what a team knows, retold in simple words. "
+                       "And two fixes in the code review.",
+        "art": "media/newyear-2027.webp", "artSize": [1000, 562],
         "artAlt": "Midnight, 1 January 2027: four developers in Santa hats and a robot cheer beside a conveyor, "
                   "with fireworks in the window.",
     },
 }
 
 
-def newyear_decor():
-    """The string lights, the snow and the snowdrift of a New Year header."""
-    lights = "".join('<path class="wire" d="M%d 4q80 44 160 0"/>' % x for x in range(0, 1920, 160))
-    for n in range(48):
-        t = (n % 4 + .5) / 4
-        lights += '<ellipse class="bulb c%d" cx="%d" cy="%.1f" rx="5" ry="7.5"/>' % (
-            n % 4, n * 40 + 20, 4 + 88 * t * (1 - t) + 8)
-    # Spread by fixed steps, not at random: the same page from every build.
-    flakes = ""
-    for n in range(42):
-        y, seconds = n * 53 % 100, 11 + n * 7 % 10
-        flakes += '<i style="--x:%d%%;--y:%d%%;--up:%d;--s:%dpx;--o:.%d;--t:%ds;--d:-%ds"></i>' % (
-            n * 37 % 100, y, y * 6 + 20, 3 + n % 4, 4 + n % 5, seconds, n * 5 % seconds)
-    return ('<div class="ny-snow" aria-hidden="true">%s</div>\n'
-            '<div class="ny-lights" aria-hidden="true"><svg viewBox="0 0 1920 46">%s</svg></div>\n'
-            '<svg class="ny-drift" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">'
-            '<path class="back" d="M0 26Q150 2 330 20T680 14T980 18T1200 8V44H0Z"/>'
-            '<path class="front" d="M0 34Q200 12 420 30T820 26T1200 30V44H0Z"/></svg>\n' % (flakes, lights))
-
-
 def article(slug, meta, body, materials, folder="materials"):
     body, toc = sections(body)
     url = f"{BASE}{folder}/{slug}.html"
     alt = ('<link rel="alternate" type="text/markdown" href="%s.md">\n' % slug) if folder == "materials" else ""
-    if meta.get("css"):
-        alt += '<link rel="stylesheet" href="../%s?v=%s">\n' % (meta["css"], pilot_sheet.version(meta["css"]))
+    if meta.get("theme"):
+        css = meta["theme"] + ".css"
+        alt += '<link rel="stylesheet" href="../%s?v=%s">\n' % (css, pilot_sheet.version(css))
     objects = [{"@context": "https://schema.org", "@type": "TechArticle",
                 "headline": meta["title"], "description": meta["description"],
                 "url": url, "author": AUTHOR, "inLanguage": "en", "image": og_image(url),
@@ -379,7 +383,7 @@ def article(slug, meta, body, materials, folder="materials"):
             # under docs/, with "artAlt" and "artSize": [width, height]);
             # it stands beside the title, and under it on a narrow screen.
             + '<header class="phero mat%s">%s<div class="wrap">\n' % (
-                " has-art" if meta.get("art") else "", newyear_decor() if meta.get("theme") == "newyear" else "")
+                " has-art" if meta.get("art") else "", meta.get("decor", ""))
             + ('<div class="phero-text">\n' if meta.get("art") else "")
             + '<p class="crumbs"><a href="../materials.html">Materials</a> / %s</p>\n' % html.escape(meta["group"])
             + "<h1>%s</h1>\n" % html.escape(meta["title"])
@@ -820,25 +824,27 @@ def read_releases(path):
         asides = "".join('<aside class="note"><p>%s</p></aside>\n'
                          % md_inline(" ".join(re.sub(r"(?m)^\s*>\s?", "", p).split())) for p in quoted)
         _, lede, body, _ = md_blocks(notes) if notes else ("", "", "", set())
+        dress = DRESSED.get(tag, {})
+        if dress and lede:  # the dress has its own, so the notes' opening paragraph stays in the text
+            body = f"<p>{lede}</p>\n{body}"
         body = asides + body
         body = VIDEO.sub(r'<figure><video controls preload="none" playsinline width="1280" height="720" src="\1"></video></figure>', body)
-        dress = DRESSED.get(tag, {})
         if dress:
+            lede = html.escape(dress["lede"])
             body = body.replace("<video controls", '<video controls poster="../%s"' % dress["poster"], 1)
-        lede = html.escape(dress.get("lede", "")) or lede or html.escape(name)
+        lede = lede or html.escape(name)
         words = len(text_of(lede + body).split())
         under = os.path.join(SRC, "releases", tag + ".html")
-        if dress and os.path.exists(under):  # folded, so not in the reading time
+        if os.path.exists(under):  # folded, so not in the reading time
             with open(under, encoding="utf-8") as f:
                 body = body.replace("</figure>", "</figure>\n" + re.sub(r"<!--.*?-->\s*", "", f.read(), flags=re.S), 1)
         # The tab, under the page's " — SClaude", is the version and the name cut to
         # TAB_MAX: a release is named after its first commit, often a long line.
-        out[tag] = ({"title": f"SClaude {tag}: {name}", "short": f"{tag}: {name}",
+        out[tag] = ({**dress, "title": f"SClaude {tag}: {name}", "short": f"{tag}: {name}",
                      "tab": cut(f"{tag}: {name}", TAB_MAX),
-                     "description": cut(text_of(lede)), "group": RELEASES, "order": 0,
+                     "description": cut(dress.get("description") or text_of(lede)), "group": RELEASES, "order": 0,
                      "minutes": max(1, round(words / 200)), "lede": lede,
-                     "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"],
-                     **{k: dress[k] for k in ("css", "theme", "art", "artAlt", "artSize") if k in dress}}, body)
+                     "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"]}, body)
     return out
 
 

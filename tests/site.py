@@ -318,7 +318,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     "body": "Its title is cut in the tab."},
                    {"tag_name": "v1.13.1", "name": "Dressed", "published_at": "2026-12-31T07:45:18Z",
                     "html_url": "https://github.com/x/y/releases/tag/v1.13.1",
-                    "body": "## Hello\n\nhttps://github.com/user-attachments/assets/ab-1\n\nMore."},
+                    "body": "> A note.\n\nhttps://github.com/user-attachments/assets/ab-1\n\n## Hello\n\nMore."},
                    {"tag_name": "v9.3", "name": "Draft", "published_at": "2099-03-01T10:00:00Z", "draft": True,
                     "html_url": "", "body": ""}], f)
     releases = build.read_releases(fixture)
@@ -336,16 +336,14 @@ for needed in ("SClaude v9.2: Newest thing", '<p class="lede">First paragraph of
         fail(f"docs/releases/v9.2.html (built from a release): lacks {needed!r}")
 # A release dressed for an occasion (DRESSED), and no other, carries its look.
 dressed = out.get(os.path.join(DOCS, "releases", "v1.13.1.html"), "")
-for needed in ("../newyear.css?v=", 'class="mat newyear"', 'class="ny-snow"', 'src="../media/newyear-2027.jpg"',
-               'poster="../media/newyear-2027-poster.jpg"', '<details class="ny-scenes">'):
+for needed in ("../newyear.css?v=", 'class="mat newyear"', 'class="ny-snow"', 'src="../media/newyear-2027.webp"',
+               'poster="../media/newyear-2027-poster.webp"', '<details class="ny-scenes">',
+               '<p>A note.</p></aside>\n<figure>'):
     if needed not in dressed:
         fail(f"docs/releases/v1.13.1.html (dressed for the New Year): lacks {needed!r}")
     if needed in page:
         fail(f"docs/releases/v9.2.html: has {needed!r}, which is a dressed release's alone")
-for name in ("newyear.css", "media/newyear-2027.jpg", "media/newyear-2027-poster.jpg", "media/og/v1.13.1.jpg"):
-    if not os.path.exists(os.path.join(DOCS, name)):
-        fail(f"docs/{name}: missing, and the dressed release's page names it")
-for name in re.findall(r'src="\.\./(media/newyear/[^"]+)"', dressed):
+for name in ["media/og/v1.13.1.jpg"] + re.findall(r'(?:src|poster|href)="\.\./(media/newyear[^"]+|newyear\.css)', dressed):
     if not os.path.exists(os.path.join(DOCS, name)):
         fail(f"docs/{name}: missing, and the dressed release's page shows it")
 short = out.get(os.path.join(DOCS, "releases", "v9.10.html"), "")

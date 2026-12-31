@@ -2,30 +2,29 @@
    snow and a snowdrift over the header, frost and lights in the text. Loaded
    before pages.css, so every rule here is the more specific one. */
 body.mat.newyear{--accent:#B3261E;--accent-2:#8C1D18;--accent-soft:#FBE6E3}
-body.newyear .phero{--hero:#0A1B33;padding-top:72px;padding-bottom:84px;background:linear-gradient(#081226,#0E2A47 70%,#173E5F)}
+body.newyear .phero{padding-top:72px;padding-bottom:84px;background:linear-gradient(#081226,#0E2A47 70%,#173E5F)}
 body.newyear .phero.mat::before{background:radial-gradient(620px 360px at 82% 30%,rgba(255,196,84,.22),transparent 65%),radial-gradient(560px 340px at 0% 100%,rgba(0,240,200,.14),transparent 60%)}
 body.newyear .phero::after{display:none}
-body.newyear .phero .wrap{z-index:2}
 body.newyear .phero h1{text-shadow:0 0 34px rgba(255,214,120,.28)}
 body.newyear .phero .lede{color:#D5E0EE}
 body.newyear .phero-art{border-radius:18px;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(255,214,120,.5),0 0 60px rgba(255,196,84,.35),0 18px 50px rgba(0,0,0,.45)}
 @media (min-width:901px){body.newyear .phero-art{transform:rotate(1.5deg)}}
 
-.ny-lights{position:absolute;z-index:1;top:0;left:0;right:0;height:46px;pointer-events:none;overflow:hidden;
+.ny-lights{position:absolute;top:0;left:0;right:0;height:46px;pointer-events:none;
   display:flex;justify-content:center}
-.ny-lights svg{flex:none;width:1920px;height:46px}
+.ny-lights svg{flex:none;width:3840px;height:46px}
 .ny-lights .wire{fill:none;stroke:#2F6B52;stroke-width:2.5}
 .ny-lights .bulb{animation:ny-blink 2.8s ease-in-out infinite}
 .ny-lights .c0{fill:#FF5A4F}.ny-lights .c1{fill:#FFD21F;animation-delay:-.7s}
 .ny-lights .c2{fill:#00E0B8;animation-delay:-1.4s}.ny-lights .c3{fill:#6FB4FF;animation-delay:-2.1s}
 @keyframes ny-blink{0%,100%{opacity:1}50%{opacity:.35}}
 
-.ny-snow{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-.ny-snow i{position:absolute;top:var(--y);left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;
+.ny-snow{position:absolute;inset:0;pointer-events:none}
+.ny-snow i{position:absolute;top:calc(var(--y)*1%);left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;
   opacity:var(--o);animation:ny-fall var(--t) linear var(--d) infinite}
-@keyframes ny-fall{from{transform:translate(0,calc(-1px * var(--up)))}50%{transform:translate(18px,calc(450px - 1px * var(--up)))}
-  to{transform:translate(-6px,calc(900px - 1px * var(--up)))}}
-.ny-drift{position:absolute;z-index:1;left:0;bottom:-1px;width:100%;height:44px;pointer-events:none;display:block}
+@keyframes ny-fall{from{transform:translate(0,calc(-20px - 7px*var(--y)))}50%{transform:translate(18px,calc(430px - 7px*var(--y)))}
+  to{transform:translate(-6px,calc(880px - 7px*var(--y)))}}
+.ny-drift{position:absolute;left:0;bottom:-1px;width:100%;height:44px;pointer-events:none}
 .ny-drift .back{fill:#9FC0DA;opacity:.55}.ny-drift .front{fill:var(--bg)}
 
 body.newyear .prose figure video{border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 5px #D9A93A,0 16px 44px rgba(18,24,38,.24)}
@@ -45,4 +44,4 @@ body.newyear .prose h2{padding-bottom:12px;background:radial-gradient(circle,#FF
 @media (max-width:700px){.ny-scenes{padding:0 14px}.ny-scene{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media (prefers-color-scheme:dark){body.mat.newyear{--accent:#FF8A80;--accent-2:#FFB4AB;--accent-soft:#3D1B1B}
   .prose .ny-scene .ny-fix{background:#12302D}}
-@media print{.ny-lights,.ny-snow,.ny-drift{display:none}}
+@media print{.ny-lights,.ny-snow,.ny-drift,body.newyear .phero.mat::before{display:none}body.newyear .phero .lede{color:#333}}

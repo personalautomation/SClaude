@@ -277,7 +277,10 @@ card among its latest, and their entries in the sitemap, the feed and
 `llms.txt`, and points the landing footer at the newest. The release pages
 exist only in the deployed site; a local build has none. To correct a
 release's page, edit the release's notes on GitHub; the next deploy rebuilds
-it. `tests/release.py` runs the script, `tests/site.py` a build with releases.
+it. A release's page dressed for an occasion (v1.13.1, the New Year) is an entry
+of `DRESSED` in `build.py`: a stylesheet of its own, a picture in the header,
+the poster of its video and the lede; its share card is made by hand,
+`docs/media/og/<tag>.jpg`. `tests/release.py` runs the script, `tests/site.py` a build with releases.
 
 ## What sclaude itself reads from the site
 

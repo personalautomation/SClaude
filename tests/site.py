@@ -316,12 +316,15 @@ with tempfile.TemporaryDirectory() as tmp:
                    {"tag_name": "v9.4", "name": "A release named after a commit subject far longer than a search result shows",
                     "published_at": "2099-01-15T10:00:00Z", "html_url": "https://github.com/x/y/releases/tag/v9.4",
                     "body": "Its title is cut in the tab."},
+                   {"tag_name": "v1.13.1", "name": "Dressed", "published_at": "2026-12-31T07:45:18Z",
+                    "html_url": "https://github.com/x/y/releases/tag/v1.13.1",
+                    "body": "## Hello\n\nhttps://github.com/user-attachments/assets/ab-1\n\nMore."},
                    {"tag_name": "v9.3", "name": "Draft", "published_at": "2099-03-01T10:00:00Z", "draft": True,
                     "html_url": "", "body": ""}], f)
     releases = build.read_releases(fixture)
     out = build.outputs(releases)
-if set(releases) != {"v9.1", "v9.2", "v9.4", "v9.10"}:
-    fail(f"site/build.py --releases: read {sorted(releases)}, not the four published releases")
+if set(releases) != {"v1.13.1", "v9.1", "v9.2", "v9.4", "v9.10"}:
+    fail(f"site/build.py --releases: read {sorted(releases)}, not the five published releases")
 for tag in releases:  # built only in the deploy, so the title check above never sees them
     fault = title_fault(out.get(os.path.join(DOCS, "releases", tag + ".html"), ""))
     if fault:
@@ -331,6 +334,17 @@ for needed in ("SClaude v9.2: Newest thing", '<p class="lede">First paragraph of
                '<aside class="note"><p><strong>Updated:</strong>', "<h2", "on GitHub"):
     if needed not in page:
         fail(f"docs/releases/v9.2.html (built from a release): lacks {needed!r}")
+# A release dressed for an occasion (DRESSED), and no other, carries its look.
+dressed = out.get(os.path.join(DOCS, "releases", "v1.13.1.html"), "")
+for needed in ("../newyear.css?v=", 'class="mat newyear"', 'class="ny-snow"', 'src="../media/newyear-2027.jpg"',
+               'poster="../media/newyear-2027-poster.jpg"'):
+    if needed not in dressed:
+        fail(f"docs/releases/v1.13.1.html (dressed for the New Year): lacks {needed!r}")
+    if needed in page:
+        fail(f"docs/releases/v9.2.html: has {needed!r}, which is a dressed release's alone")
+for name in ("newyear.css", "media/newyear-2027.jpg", "media/newyear-2027-poster.jpg", "media/og/v1.13.1.jpg"):
+    if not os.path.exists(os.path.join(DOCS, name)):
+        fail(f"docs/{name}: missing, and the dressed release's page names it")
 short = out.get(os.path.join(DOCS, "releases", "v9.10.html"), "")
 if 'class="wrap article no-toc"' not in short or 'class="toc"' in short:
     fail("docs/releases/v9.10.html: a page without sections must drop the contents column")

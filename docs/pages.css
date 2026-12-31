@@ -148,6 +148,7 @@ a.mcard small{color:var(--muted);font-size:13px}
 .prose strong{color:var(--ink)}
 .prose ul,.prose ol{padding-left:22px;margin:0 0 16px}
 .prose li{margin:0 0 6px}
+.prose p,.prose li{overflow-wrap:break-word}  /* a hash in a release's notes */
 .prose table{width:100%;border-collapse:collapse;margin:8px 0 22px;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:block;overflow-x:auto}
 .prose th,.prose td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
 .prose th{background:var(--surface-2);color:var(--ink);font-weight:600;font-size:14px}

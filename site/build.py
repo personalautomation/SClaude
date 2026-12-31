@@ -314,10 +314,46 @@ def toc_box(toc):
     return '<nav class="toc" aria-label="Contents"><b>Contents</b><ol>%s</ol></nav>\n' % toc if toc else ""
 
 
+# A release whose page is dressed for an occasion: what is laid over its
+# material's header, its video's poster, and the stylesheet of its own
+# (docs/<css>). Its share card is a picture made by hand, docs/media/og/<tag>.jpg.
+DRESSED = {
+    "v1.13.1": {
+        "css": "newyear.css", "theme": "newyear", "poster": "media/newyear-2027-poster.jpg",
+        "lede": "2027 is a prime number. Nothing divides it, and nothing divides a team that loves to argue.",
+        "art": "media/newyear-2027.jpg", "artSize": [1280, 720],
+        "artAlt": "Midnight, 1 January 2027: four developers in Santa hats and a robot cheer beside a conveyor, "
+                  "with fireworks in the window.",
+    },
+}
+
+
+def newyear_decor():
+    """The string lights, the snow and the snowdrift of a New Year header."""
+    lights = "".join('<path class="wire" d="M%d 4q80 44 160 0"/>' % x for x in range(0, 1920, 160))
+    for n in range(48):
+        t = (n % 4 + .5) / 4
+        lights += '<ellipse class="bulb c%d" cx="%d" cy="%.1f" rx="5" ry="7.5"/>' % (
+            n % 4, n * 40 + 20, 4 + 88 * t * (1 - t) + 8)
+    # Spread by fixed steps, not at random: the same page from every build.
+    flakes = ""
+    for n in range(42):
+        y, seconds = n * 53 % 100, 11 + n * 7 % 10
+        flakes += '<i style="--x:%d%%;--y:%d%%;--up:%d;--s:%dpx;--o:.%d;--t:%ds;--d:-%ds"></i>' % (
+            n * 37 % 100, y, y * 6 + 20, 3 + n % 4, 4 + n % 5, seconds, n * 5 % seconds)
+    return ('<div class="ny-snow" aria-hidden="true">%s</div>\n'
+            '<div class="ny-lights" aria-hidden="true"><svg viewBox="0 0 1920 46">%s</svg></div>\n'
+            '<svg class="ny-drift" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">'
+            '<path class="back" d="M0 26Q150 2 330 20T680 14T980 18T1200 8V44H0Z"/>'
+            '<path class="front" d="M0 34Q200 12 420 30T820 26T1200 30V44H0Z"/></svg>\n' % (flakes, lights))
+
+
 def article(slug, meta, body, materials, folder="materials"):
     body, toc = sections(body)
     url = f"{BASE}{folder}/{slug}.html"
     alt = ('<link rel="alternate" type="text/markdown" href="%s.md">\n' % slug) if folder == "materials" else ""
+    if meta.get("css"):
+        alt += '<link rel="stylesheet" href="../%s?v=%s">\n' % (meta["css"], pilot_sheet.version(meta["css"]))
     objects = [{"@context": "https://schema.org", "@type": "TechArticle",
                 "headline": meta["title"], "description": meta["description"],
                 "url": url, "author": AUTHOR, "inLanguage": "en", "image": og_image(url),
@@ -337,12 +373,13 @@ def article(slug, meta, body, materials, folder="materials"):
         rel = ('<div class="related"><h3>Read next</h3><div class="cards">%s</div></div>'
                % "".join(card(s, materials[s][0], "") for s in related))
     return (head(meta["title"], meta["description"], url, "../", ld_script(*objects), extra=alt,
-                 tab=meta.get("tab", ""))
+                 tab=meta.get("tab", ""), theme="mat " + meta["theme"] if meta.get("theme") else "mat")
             + nav("../", "mat")
             # A material may name a picture for its header ("art": a path
             # under docs/, with "artAlt" and "artSize": [width, height]);
             # it stands beside the title, and under it on a narrow screen.
-            + '<header class="phero mat%s"><div class="wrap">\n' % (" has-art" if meta.get("art") else "")
+            + '<header class="phero mat%s">%s<div class="wrap">\n' % (
+                " has-art" if meta.get("art") else "", newyear_decor() if meta.get("theme") == "newyear" else "")
             + ('<div class="phero-text">\n' if meta.get("art") else "")
             + '<p class="crumbs"><a href="../materials.html">Materials</a> / %s</p>\n' % html.escape(meta["group"])
             + "<h1>%s</h1>\n" % html.escape(meta["title"])
@@ -785,7 +822,10 @@ def read_releases(path):
         _, lede, body, _ = md_blocks(notes) if notes else ("", "", "", set())
         body = asides + body
         body = VIDEO.sub(r'<figure><video controls preload="none" playsinline width="1280" height="720" src="\1"></video></figure>', body)
-        lede = lede or html.escape(name)
+        dress = DRESSED.get(tag, {})
+        if dress:
+            body = body.replace("<video controls", '<video controls poster="../%s"' % dress["poster"], 1)
+        lede = html.escape(dress.get("lede", "")) or lede or html.escape(name)
         words = len(text_of(lede + body).split())
         # The tab, under the page's " — SClaude", is the version and the name cut to
         # TAB_MAX: a release is named after its first commit, often a long line.
@@ -793,7 +833,8 @@ def read_releases(path):
                      "tab": cut(f"{tag}: {name}", TAB_MAX),
                      "description": cut(text_of(lede)), "group": RELEASES, "order": 0,
                      "minutes": max(1, round(words / 200)), "lede": lede,
-                     "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"]}, body)
+                     "updated": day, "published": day, "time": r["published_at"], "github": r["html_url"],
+                     **{k: dress[k] for k in ("css", "theme", "art", "artAlt", "artSize") if k in dress}}, body)
     return out
 
 

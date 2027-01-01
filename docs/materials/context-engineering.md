@@ -93,7 +93,7 @@ Missing context rarely announces itself. It shows up as patterns in the work:
 | It loops: fixes one test, breaks another | A clean session with a short summary of the failures, rather than a long history of attempts |
 | Reviewers repeat the same remark across pull requests | A rule, a lint check or a test that turns the remark into something the agent sees before review |
 
-Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it.
+Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it. A [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) builds on this: what a step learned is written down, and the next step starts a new session from that text, not from a long history.
 
 ## Questions
 

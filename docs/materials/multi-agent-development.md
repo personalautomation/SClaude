@@ -13,7 +13,7 @@ A multi-agent setup gives separate agents separate jobs. In software development
 - **Reviewer**: reads the change against the spec, the team's rules and the tests, and reports findings.
 - **Researcher**: searches the codebase, the docs or the web and returns a short digest, changing nothing.
 
-Something has to decide who runs next, with what input, and where the chain stops for a person. That is orchestration. It can be another model, a script, or the pipeline your team already has: branches, pull requests, labels and CI.
+Something has to decide who runs next, with what input, and where the chain stops for a person. That is orchestration. It can be another model, a script, or the pipeline your team already has: branches, pull requests, labels and CI. [An orchestrator or a swarm of agents](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) compares the choices, and the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows the scripted one on a real feature.
 
 The open question is not whether these roles exist. Every serious workflow has them. It is whether they should be separate agents running at once, or one agent, or a sequence of agents passing work along.
 

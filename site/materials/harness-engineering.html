@@ -33,7 +33,7 @@
 <h2>The four layers of a harness</h2>
 <p>A working harness does four things: it constrains, informs, verifies and corrects. Each maps to files you can version and review like code.</p>
 <h3>1. Rules and boundaries (constrain)</h3>
-<p>What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as <code>AGENTS.md</code> or <code>CLAUDE.md</code> (see <a href="agents-md.html">AGENTS.md</a> and <a href="claude-md.html">CLAUDE.md</a>). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run.</p>
+<p>What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as <code>AGENTS.md</code> or <code>CLAUDE.md</code> (see <a href="agents-md.html">AGENTS.md</a> and <a href="claude-md.html">CLAUDE.md</a>). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run. Keys need more than a rule: <a href="protect-secrets-from-ai-agents.html">protecting secrets from AI agents</a> explains why.</p>
 <h3>2. Knowledge base (inform)</h3>
 <p>What a new senior engineer would ask in their first week: the architecture, the contracts between services, the decisions already taken and why. The OpenAI team kept its top-level instructions file short, about a hundred lines, and used it as a table of contents into a <code>docs/</code> folder treated as the system of record, with architecture notes and a quality score per domain. One long instructions file crowds out the task and goes stale.</p>
 <h3>3. Specifications (inform)</h3>
@@ -88,7 +88,7 @@
 <tr><td>Other teams or shared infrastructure</td><td>A change to a shared library, a network rule</td><td>The owners of that system, through their usual review</td></tr>
 </tbody>
 </table>
-<p>The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges.</p>
+<p>The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges. Who moves the work between them is a choice of its own: <a href="orchestrator-vs-agent-swarm.html">an orchestrator or a swarm of agents</a>.</p>
 <aside class="in-sclaude"><h4>In SClaude</h4><p>Review is an agent's, the merge is a person's. Before asking whether to merge, SClaude shows the acceptance criteria as QA left them, the checks, and every review finding with what was done about it; the question has no default. Every feature gets its own worktree, its own dev server and, where the product supports it, its own database, so a migration written for one feature cannot reach another. If production tests fail, SClaude rolls back first, unless someone else shipped since.</p></aside>
 
 <h2>Starting a harness in your team</h2>

@@ -51,7 +51,7 @@ The parts are the same whatever tools a team picks. Together they are often call
 
 ### Specifications with testable criteria
 
-The specification is the main document of a task. It says what must be true when the work is done, in criteria that a test or a person can check, and what is out of scope. Agents write code to it; reviewers check against it; acceptance ticks it off. [Spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) covers how to write one.
+The specification is the main document of a task. It says what must be true when the work is done, in criteria that a test or a person can check, and what is out of scope. Agents write code to it; reviewers check against it; acceptance ticks it off. [Spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) covers how to write one, and [what changes for a product owner](https://sclaude.dev/materials/ai-for-product-owners.html) covers who sets the goal and accepts the result.
 
 ### Rules for agents
 
@@ -59,7 +59,7 @@ Project instructions ([AGENTS.md](https://sclaude.dev/materials/agents-md.html),
 
 ### Specialized steps
 
-Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and [comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) weighs a scripted path against a swarm of agents.
+Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. The [Claude Code SDLC, step by step](https://sclaude.dev/materials/claude-code-sdlc.html), shows what each step hands the next. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and [comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) weighs a scripted path against a swarm of agents.
 
 ### Quality gates
 
@@ -67,7 +67,7 @@ A step closes on evidence, never on an agent saying "done": tests green, a pull 
 
 ### Boundaries and enforcement
 
-What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: [hooks as guardrails](https://sclaude.dev/materials/hooks-as-guardrails.html) shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
+What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: [hooks as guardrails](https://sclaude.dev/materials/hooks-as-guardrails.html) shows how. Where data may go is decided once, for the whole team; keys are kept [where the agent cannot read them](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html); some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
 
 ### A feedback loop
 

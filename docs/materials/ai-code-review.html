@@ -72,7 +72,7 @@
 <li>a review takes about 20 minutes and costs $15–25 on average, more for a larger change.</li>
 </ul>
 <p>And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call".</p>
-<p>The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.</p>
+<p>The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability. The <a href="claude-code-sdlc.html">Claude Code SDLC</a> guide shows where review sits in the whole cycle.</p>
 
 <h2 id="who-checks-what">Who checks what</h2>
 <p>Split review into three layers. Each one catches a different class of error, and each is cheap where the others are expensive.</p>
@@ -84,7 +84,7 @@
 <tr><td>People</td><td>Architecture and impact on other teams; security-sensitive code; data and migrations; public APIs; whether the feature is what the product needed</td><td>These need context outside the repository and someone accountable for the decision. The agent can be the first reader here, but not the last.</td></tr>
 </tbody>
 </table>
-<p>Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said.</p>
+<p>Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said. Whether the feature is what the product needed is for its owner to accept: see <a href="ai-for-product-owners.html">the product owner's role when agents write the code</a>.</p>
 <aside class="in-sclaude"><h4>In SClaude</h4><p>Review is an agent's, the merge is a person's. Every pull request is read by an automatic Claude review, round by round, and a session fixes what it found. The merge command is refused to every session at the moment it is tried; the person decides, and before asking SClaude shows the acceptance criteria as QA left them, the checks, and each finding with what was done about it. This follows Anthropic's own split for <a href="https://claude.com/blog/code-review">Claude Code Review</a>, which "won't approve PRs" because that is "still a human call"; Anthropic reports that substantive review comments went from 16% of its pull requests to 54% after introducing it.</p></aside>
 
 <h2 id="a-reviewer-that-did-not-write-the-code">A reviewer that did not write the code</h2>
@@ -192,7 +192,7 @@
 <footer>
   <div class="wrap">
     <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../glossary.html">Glossary</a> · <a href="../contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>

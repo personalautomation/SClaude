@@ -33,7 +33,7 @@ A working harness does four things: it constrains, informs, verifies and correct
 
 ### 1. Rules and boundaries (constrain)
 
-What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as `AGENTS.md` or `CLAUDE.md` (see [AGENTS.md](https://sclaude.dev/materials/agents-md.html) and [CLAUDE.md](https://sclaude.dev/materials/claude-md.html)). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run.
+What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as `AGENTS.md` or `CLAUDE.md` (see [AGENTS.md](https://sclaude.dev/materials/agents-md.html) and [CLAUDE.md](https://sclaude.dev/materials/claude-md.html)). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run. Keys need more than a rule: [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html) explains why.
 
 ### 2. Knowledge base (inform)
 
@@ -104,7 +104,7 @@ A harness does not remove people. It moves them to where a wrong decision is exp
 | Public API or stored data | A new field in a public endpoint, a migration | A person at a checkpoint, before the change goes on |
 | Other teams or shared infrastructure | A change to a shared library, a network rule | The owners of that system, through their usual review |
 
-The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges.
+The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges. Who moves the work between them is a choice of its own: [an orchestrator or a swarm of agents](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html).
 
 > #### In SClaude
 >

@@ -98,7 +98,7 @@ The usual reasons a team stalls at Level 2:
 - **Hand edits after the agent go unexamined.** The same corrections are made again every week.
 - **The wrong numbers.** Pull request counts and lines of code go up and are read as success, while lead time and rework are not measured. See [measuring AI's impact](https://sclaude.dev/materials/ai-impact-metrics.html).
 
-Moving from Level 2 to Level 3 means replacing private habits with a shared process: specs, rules, gates and measurement that hold for everyone.
+Moving from Level 2 to Level 3 means replacing private habits with a shared process: specs, rules, gates and measurement that hold for everyone. For a team on Claude Code, the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows that process step by step.
 
 ## The developer's new job
 

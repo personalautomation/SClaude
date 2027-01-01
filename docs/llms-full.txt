@@ -587,7 +587,7 @@ The parts are the same whatever tools a team picks. Together they are often call
 
 ### Specifications with testable criteria
 
-The specification is the main document of a task. It says what must be true when the work is done, in criteria that a test or a person can check, and what is out of scope. Agents write code to it; reviewers check against it; acceptance ticks it off. [Spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) covers how to write one.
+The specification is the main document of a task. It says what must be true when the work is done, in criteria that a test or a person can check, and what is out of scope. Agents write code to it; reviewers check against it; acceptance ticks it off. [Spec-driven development](https://sclaude.dev/materials/spec-driven-development.html) covers how to write one, and [what changes for a product owner](https://sclaude.dev/materials/ai-for-product-owners.html) covers who sets the goal and accepts the result.
 
 ### Rules for agents
 
@@ -595,7 +595,7 @@ Project instructions ([AGENTS.md](https://sclaude.dev/materials/agents-md.html),
 
 ### Specialized steps
 
-Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and [comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) weighs a scripted path against a swarm of agents.
+Planning, coding, review and release are separate steps, each with its own instructions, permissions and exit condition. A planning step that cannot write code, and a review step that cannot merge, keep the roles honest. The [Claude Code SDLC, step by step](https://sclaude.dev/materials/claude-code-sdlc.html), shows what each step hands the next. [Multi-agent development](https://sclaude.dev/materials/multi-agent-development.html) discusses when separate agents pay off, and [comparing AI SDLC approaches](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) weighs a scripted path against a swarm of agents.
 
 ### Quality gates
 
@@ -603,7 +603,7 @@ A step closes on evidence, never on an agent saying "done": tests green, a pull 
 
 ### Boundaries and enforcement
 
-What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: [hooks as guardrails](https://sclaude.dev/materials/hooks-as-guardrails.html) shows how. Where data may go is decided once, for the whole team; some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
+What an agent must never do (merge, push to main, touch production data) is enforced by the environment, not requested in a prompt: [hooks as guardrails](https://sclaude.dev/materials/hooks-as-guardrails.html) shows how. Where data may go is decided once, for the whole team; keys are kept [where the agent cannot read them](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html); some organizations route every model call through an [LLM gateway](https://sclaude.dev/materials/llm-gateway.html) for this.
 
 ### A feedback loop
 
@@ -961,7 +961,7 @@ Yes. SClaude is open source under the MIT licence. Once it runs in your reposito
 
 # Claude Code SDLC: a team's development cycle built on Claude Code
 
-https://sclaude.dev/materials/claude-code-sdlc.html · updated 2026-12-08
+https://sclaude.dev/materials/claude-code-sdlc.html · updated 2027-01-01
 
 Claude Code can plan, write, test and review. A team that wants a release cycle out of it still has to decide who starts each step, what a step hands the next, and where a person says yes. This guide maps Claude Code's features to the steps of a development cycle, shows what has to be built between them, and walks one open-source cycle through a real feature — with the videos, the review maps and the numbers.
 
@@ -976,6 +976,39 @@ What a Claude Code SDLC is for and why, in seven minutes: the problems of AI cod
 ## Why a team needs one
 
 Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/ai-code-review.html#why-review-becomes-the-bottleneck), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/adoption-plan.html#when-business-teams-build-too) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
+
+## The Claude SDLC, step by step
+
+A step is useful to the team only when the next one can start from its result. So each step needs three things: the work Claude does, a result it leaves behind, and a clear rule for when it is done.
+
+| Step | What Claude does | What it leaves for the next step | When it is done |
+|---|---|---|---|
+| 1. Plan | Reads the issue and the code, asks what is unclear, writes the plan. | A plan with acceptance criteria | A person approves it |
+| 2. Code | Builds from the plan and writes the tests. | A branch with passing tests | The tests are green and a person has tried the result |
+| 3. Review | Reads the change in a fresh session and reports problems. Another session fixes them. | A pull request with every finding answered | Nothing important is open |
+| 4. Accept | Shows the final version, with the fixes from the review. | Each criterion ticked in the issue | A person ticks the last one |
+| 5. Release | Little: merge, deploy and rollback are work for a script. | A release, checked by tests | A person says yes to the merge and to the release, and production tests are green |
+| 6. Learn | Reads what happened and proposes a better rule. | A new rule, skill or check | The team accepts the change |
+
+You can try the first three steps by hand today. Use a new session for each one, so that a step starts from the written result and not from a long conversation:
+
+```
+# 1. Plan: Claude changes nothing until you approve, then saves the plan
+claude --permission-mode plan "Plan issue 42, with acceptance criteria.
+  When I approve the plan, only save it as specs/42.md and stop."
+
+# 2. Code: a new session builds from the saved plan
+claude "Build specs/42.md on a new branch. Every criterion needs
+  a passing test. Commit when the tests pass."
+
+# 3. Review: try the result yourself, then a new session reads the change
+claude "Run /code-review on this branch and save what it finds
+  as specs/42-review.md. Fix nothing."
+```
+
+One more session fixes what is in `specs/42-review.md`, deletes that file and opens the pull request.
+
+This works for one person and one feature. In a team, somebody has to start each step, check its result and keep the rules the same for everyone. The rest of this guide is about that.
 
 ## What Claude Code gives each step
 
@@ -1012,7 +1045,7 @@ Claude Code is the engine. A cycle is the road: the order of the steps, the gate
 
 1. **Conventions**A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.
 2. **Homemade scripts**Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.
-3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) sets it next to agent swarms and a single agent.
+3. **A shared orchestrator**One script owns the path: it starts a fresh Claude Code session for each step that needs one, with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) sets it next to agent swarms and a single agent.
 
 ## A real feature through the cycle
 
@@ -1020,12 +1053,12 @@ SClaude is an open-source orchestrator for exactly this: a Claude Code SDLC for 
 
 A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.
 
-A feature goes through the same steps every time, each one a Claude Code session started by the script:
+A feature goes through the same steps every time. The script starts a Claude Code session for each step that needs one, and does the merge and the deploy itself:
 
 1. **Plan** — in plan mode, from a line typed in the terminal or on a phone, or from an issue the team already has. A person approves the plan and its acceptance criteria.
 2. **Code** — in the feature's own worktree, with its own dev server and, where the project has them, its own database and preview. The step ends on green tests and on the person's acceptance of the behaviour, not on Claude saying it is finished. A feature too big for one go is [built in parts](https://sclaude.dev/materials/big-features-in-parts.html), shown part by part and accepted once.
 3. **Pull request and review** — a review on every change, on GitHub or on the developer's machine, round after round until it finds nothing substantive; the findings are fixed by fresh sessions.
-4. **Merge and deploy** — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.
+4. **Merge and deploy** — done by the script, once a person has ticked the acceptance criteria on the final version and said yes, by the project's rules, with a rollback that refuses to undo somebody else's release.
 5. **Retrospective** — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.
 
 The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command) has every lane and every way back.
@@ -1079,6 +1112,14 @@ SClaude's metrics page for one product: counted from the features themselves, wi
 To see the whole system before deciding, [SClaude in depth](https://sclaude.dev/materials/sclaude-in-depth.html) is the deck on how it works, and [your roadmap](https://sclaude.dev/roadmap.html) turns all of this into a plan for your team.
 
 ## Questions
+
+**Which SDLC steps can Claude's agents do?**
+
+Planning, coding, writing tests, reviewing and fixing what the review found. They can also record a demo and propose better rules after a feature. People approve the plan, accept the behaviour and decide on the merge and the release. Deploy and rollback are safer as a script, which does the same thing every time.
+
+**What is an agentic SDLC with Claude?**
+
+Another name for a Claude Code SDLC: a development cycle where Claude's agents do the work at each step, and people decide at fixed points. What matters is the process between the steps, not how many agents run at once. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) shows why more agents do not replace it.
 
 **Is a Claude Code SDLC different from an AI SDLC?**
 
@@ -1137,7 +1178,7 @@ A working harness does four things: it constrains, informs, verifies and correct
 
 ### 1. Rules and boundaries (constrain)
 
-What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as `AGENTS.md` or `CLAUDE.md` (see [AGENTS.md](https://sclaude.dev/materials/agents-md.html) and [CLAUDE.md](https://sclaude.dev/materials/claude-md.html)). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run.
+What the agent may change, which commands it may run without asking, which services it may reach, and what is off limits. Prose rules belong in an instructions file such as `AGENTS.md` or `CLAUDE.md` (see [AGENTS.md](https://sclaude.dev/materials/agents-md.html) and [CLAUDE.md](https://sclaude.dev/materials/claude-md.html)). Rules that matter must also be enforced by the tool: permission settings, a list of forbidden commands, a hook that refuses them at the moment they run. Keys need more than a rule: [protecting secrets from AI agents](https://sclaude.dev/materials/protect-secrets-from-ai-agents.html) explains why.
 
 ### 2. Knowledge base (inform)
 
@@ -1208,7 +1249,7 @@ A harness does not remove people. It moves them to where a wrong decision is exp
 | Public API or stored data | A new field in a public endpoint, a migration | A person at a checkpoint, before the change goes on |
 | Other teams or shared infrastructure | A change to a shared library, a network rule | The owners of that system, through their usual review |
 
-The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges.
+The old rule still holds: an author does not approve their own change. An agent that wrote the code is not the one that signs it off, and the agent that reviews it is not the one that merges. Who moves the work between them is a choice of its own: [an orchestrator or a swarm of agents](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html).
 
 > #### In SClaude
 >
@@ -1282,7 +1323,7 @@ Margaret-Anne Storey gives the last point a name. In [her model of software heal
 
 ## How the process runs
 
-Most SDD tools and teams converge on the same five stages. A person decides at the transitions; the agent does the work inside each one.
+Most SDD tools and teams converge on the same five stages. A person decides at the transitions; the agent does the work inside each one. In a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) these stages are the first steps of a longer path, from plan to release.
 
 1. **Specify**Scenarios, numbered requirements, acceptance criteria. No technology choices yet: what, not how.
 2. **Clarify**The agent reads the spec against the code and lists what is missing or ambiguous. A person answers; the answers go into the spec, not into chat.
@@ -1516,7 +1557,7 @@ The usual reasons a team stalls at Level 2:
 - **Hand edits after the agent go unexamined.** The same corrections are made again every week.
 - **The wrong numbers.** Pull request counts and lines of code go up and are read as success, while lead time and rework are not measured. See [measuring AI's impact](https://sclaude.dev/materials/ai-impact-metrics.html).
 
-Moving from Level 2 to Level 3 means replacing private habits with a shared process: specs, rules, gates and measurement that hold for everyone.
+Moving from Level 2 to Level 3 means replacing private habits with a shared process: specs, rules, gates and measurement that hold for everyone. For a team on Claude Code, the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows that process step by step.
 
 ## The developer's new job
 
@@ -1644,7 +1685,7 @@ Missing context rarely announces itself. It shows up as patterns in the work:
 | It loops: fixes one test, breaks another | A clean session with a short summary of the failures, rather than a long history of attempts |
 | Reviewers repeat the same remark across pull requests | A rule, a lint check or a test that turns the remark into something the agent sees before review |
 
-Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it.
+Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it. A [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) builds on this: what a step learned is written down, and the next step starts a new session from that text, not from a long history.
 
 ## Questions
 
@@ -1681,7 +1722,7 @@ A multi-agent setup gives separate agents separate jobs. In software development
 - **Reviewer**: reads the change against the spec, the team's rules and the tests, and reports findings.
 - **Researcher**: searches the codebase, the docs or the web and returns a short digest, changing nothing.
 
-Something has to decide who runs next, with what input, and where the chain stops for a person. That is orchestration. It can be another model, a script, or the pipeline your team already has: branches, pull requests, labels and CI.
+Something has to decide who runs next, with what input, and where the chain stops for a person. That is orchestration. It can be another model, a script, or the pipeline your team already has: branches, pull requests, labels and CI. [An orchestrator or a swarm of agents](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) compares the choices, and the [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows the scripted one on a real feature.
 
 The open question is not whether these roles exist. Every serious workflow has them. It is whether they should be separate agents running at once, or one agent, or a sequence of agents passing work along.
 
@@ -2802,7 +2843,7 @@ Anthropic describes the problem from inside. Announcing [Code Review for Claude 
 
 And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call".
 
-The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.
+The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability. The [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows where review sits in the whole cycle.
 
 ## Who checks what
 
@@ -2814,7 +2855,7 @@ Split review into three layers. Each one catches a different class of error, and
 | Reviewing agent | Does the change do what the spec and its acceptance criteria say; is each criterion backed by a test; were existing tests weakened; project rules; the usual suspects (boundaries, error handling, time zones, money, concurrency) | Needs reading and reasoning, but follows written rules. It runs on every push, never gets tired and does not mind a 40-file diff. |
 | People | Architecture and impact on other teams; security-sensitive code; data and migrations; public APIs; whether the feature is what the product needed | These need context outside the repository and someone accountable for the decision. The agent can be the first reader here, but not the last. |
 
-Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said.
+Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said. Whether the feature is what the product needed is for its owner to accept: see [the product owner's role when agents write the code](https://sclaude.dev/materials/ai-for-product-owners.html).
 
 > #### In SClaude
 >

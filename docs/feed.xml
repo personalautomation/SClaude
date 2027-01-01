@@ -4,8 +4,16 @@
   <link href="https://sclaude.dev/materials.html"/>
   <link rel="self" href="https://sclaude.dev/feed.xml"/>
   <id>https://sclaude.dev/</id>
-  <updated>2026-12-24T00:00:00Z</updated>
+  <updated>2027-01-01T00:00:00Z</updated>
   <author><name>Ilia Poliakov</name></author>
+  <entry>
+    <title>Claude Code SDLC: a team's development cycle built on Claude Code</title>
+    <link href="https://sclaude.dev/materials/claude-code-sdlc.html"/>
+    <id>https://sclaude.dev/materials/claude-code-sdlc.html</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <summary>The Claude Code SDLC (Claude SDLC) step by step: what Claude does from plan to release, what each step hands the next, and what the team still has to build.</summary>
+    <category term="Approach"/>
+  </entry>
   <entry>
     <title>What changes for an owner when agents write the code</title>
     <link href="https://sclaude.dev/materials/ai-for-product-owners.html"/>
@@ -133,14 +141,6 @@
     <updated>2026-12-09T00:00:00Z</updated>
     <summary>The five DORA software delivery metrics, how to count each from git, CI and incidents, what to add beside them, and how to read them while agents arrive.</summary>
     <category term="Metrics"/>
-  </entry>
-  <entry>
-    <title>Claude Code SDLC: a team's development cycle built on Claude Code</title>
-    <link href="https://sclaude.dev/materials/claude-code-sdlc.html"/>
-    <id>https://sclaude.dev/materials/claude-code-sdlc.html</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary>What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.</summary>
-    <category term="Approach"/>
   </entry>
   <entry>
     <title>Big features, built in parts</title>

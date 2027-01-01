@@ -135,7 +135,7 @@
 <tr><td>Reviewers repeat the same remark across pull requests</td><td>A rule, a lint check or a test that turns the remark into something the agent sees before review</td></tr>
 </tbody>
 </table>
-<p>Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it.</p>
+<p>Each of these is cheaper to fix in the environment than in the next prompt. A correction typed into one session is gone when the session ends; a line in the rules or a check in CI is there for every session after it. A <a href="claude-code-sdlc.html">Claude Code SDLC</a> builds on this: what a step learned is written down, and the next step starts a new session from that text, not from a long history.</p>
 
 <h2 id="questions">Questions</h2>
 <details class="faq"><summary>How is context engineering different from prompt engineering?</summary><p>Prompt engineering tunes the wording of one request. Context engineering decides everything the model sees over a long run: rules, files, tool output, history. For agents that work for many turns, the second matters more.</p></details>
@@ -152,7 +152,7 @@
 <footer>
   <div class="wrap">
     <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../glossary.html">Glossary</a> · <a href="../contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>

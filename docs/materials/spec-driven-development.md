@@ -25,7 +25,7 @@ Margaret-Anne Storey gives the last point a name. In [her model of software heal
 
 ## How the process runs
 
-Most SDD tools and teams converge on the same five stages. A person decides at the transitions; the agent does the work inside each one.
+Most SDD tools and teams converge on the same five stages. A person decides at the transitions; the agent does the work inside each one. In a [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) these stages are the first steps of a longer path, from plan to release.
 
 1. **Specify**Scenarios, numbered requirements, acceptance criteria. No technology choices yet: what, not how.
 2. **Clarify**The agent reads the spec against the code and lists what is missing or ambiguous. A person answers; the answers go into the spec, not into chat.

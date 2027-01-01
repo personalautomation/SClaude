@@ -1,6 +1,6 @@
 # Claude Code SDLC: a team's development cycle built on Claude Code
 
-https://sclaude.dev/materials/claude-code-sdlc.html · updated 2026-12-08
+https://sclaude.dev/materials/claude-code-sdlc.html · updated 2027-01-01
 
 Claude Code can plan, write, test and review. A team that wants a release cycle out of it still has to decide who starts each step, what a step hands the next, and where a person says yes. This guide maps Claude Code's features to the steps of a development cycle, shows what has to be built between them, and walks one open-source cycle through a real feature — with the videos, the review maps and the numbers.
 
@@ -15,6 +15,39 @@ What a Claude Code SDLC is for and why, in seven minutes: the problems of AI cod
 ## Why a team needs one
 
 Agents made writing code fast; they did not make releases fast. When coding speeds up, [review becomes the bottleneck](https://sclaude.dev/materials/ai-code-review.html#why-review-becomes-the-bottleneck), changes grow, and [a huge delta vibe-coded in one go](https://sclaude.dev/materials/adoption-plan.html#when-business-teams-build-too) lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has [a zoo of homemade tools](https://sclaude.dev/materials/adoption-plan.html#two-stories-from-real-teams) and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. [How SClaude began](https://sclaude.dev/materials/vibe-coding-story.html) tells that story from the inside, and [a transformation, before and after](https://sclaude.dev/materials/transformation-without-a-program.html) shows what changes in a team once the cycle runs.
+
+## The Claude SDLC, step by step
+
+A step is useful to the team only when the next one can start from its result. So each step needs three things: the work Claude does, a result it leaves behind, and a clear rule for when it is done.
+
+| Step | What Claude does | What it leaves for the next step | When it is done |
+|---|---|---|---|
+| 1. Plan | Reads the issue and the code, asks what is unclear, writes the plan. | A plan with acceptance criteria | A person approves it |
+| 2. Code | Builds from the plan and writes the tests. | A branch with passing tests | The tests are green and a person has tried the result |
+| 3. Review | Reads the change in a fresh session and reports problems. Another session fixes them. | A pull request with every finding answered | Nothing important is open |
+| 4. Accept | Shows the final version, with the fixes from the review. | Each criterion ticked in the issue | A person ticks the last one |
+| 5. Release | Little: merge, deploy and rollback are work for a script. | A release, checked by tests | A person says yes to the merge and to the release, and production tests are green |
+| 6. Learn | Reads what happened and proposes a better rule. | A new rule, skill or check | The team accepts the change |
+
+You can try the first three steps by hand today. Use a new session for each one, so that a step starts from the written result and not from a long conversation:
+
+```
+# 1. Plan: Claude changes nothing until you approve, then saves the plan
+claude --permission-mode plan "Plan issue 42, with acceptance criteria.
+  When I approve the plan, only save it as specs/42.md and stop."
+
+# 2. Code: a new session builds from the saved plan
+claude "Build specs/42.md on a new branch. Every criterion needs
+  a passing test. Commit when the tests pass."
+
+# 3. Review: try the result yourself, then a new session reads the change
+claude "Run /code-review on this branch and save what it finds
+  as specs/42-review.md. Fix nothing."
+```
+
+One more session fixes what is in `specs/42-review.md`, deletes that file and opens the pull request.
+
+This works for one person and one feature. In a team, somebody has to start each step, check its result and keep the rules the same for everyone. The rest of this guide is about that.
 
 ## What Claude Code gives each step
 
@@ -51,7 +84,7 @@ Claude Code is the engine. A cycle is the road: the order of the steps, the gate
 
 1. **Conventions**A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.
 2. **Homemade scripts**Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.
-3. **A shared orchestrator**One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) sets it next to agent swarms and a single agent.
+3. **A shared orchestrator**One script owns the path: it starts a fresh Claude Code session for each step that needs one, with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) sets it next to agent swarms and a single agent.
 
 ## A real feature through the cycle
 
@@ -59,12 +92,12 @@ SClaude is an open-source orchestrator for exactly this: a Claude Code SDLC for 
 
 A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.
 
-A feature goes through the same steps every time, each one a Claude Code session started by the script:
+A feature goes through the same steps every time. The script starts a Claude Code session for each step that needs one, and does the merge and the deploy itself:
 
 1. **Plan** — in plan mode, from a line typed in the terminal or on a phone, or from an issue the team already has. A person approves the plan and its acceptance criteria.
 2. **Code** — in the feature's own worktree, with its own dev server and, where the project has them, its own database and preview. The step ends on green tests and on the person's acceptance of the behaviour, not on Claude saying it is finished. A feature too big for one go is [built in parts](https://sclaude.dev/materials/big-features-in-parts.html), shown part by part and accepted once.
 3. **Pull request and review** — a review on every change, on GitHub or on the developer's machine, round after round until it finds nothing substantive; the findings are fixed by fresh sessions.
-4. **Merge and deploy** — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.
+4. **Merge and deploy** — done by the script, once a person has ticked the acceptance criteria on the final version and said yes, by the project's rules, with a rollback that refuses to undo somebody else's release.
 5. **Retrospective** — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.
 
 The same cycle at a glance, with a real feature played over it: each step lit in turn, its clock, the way it took, and what it cost. [The full process map](https://sclaude.dev/materials/ai-development-process-bpmn.html#the-full-map-every-lane-and-every-command) has every lane and every way back.
@@ -118,6 +151,14 @@ SClaude's metrics page for one product: counted from the features themselves, wi
 To see the whole system before deciding, [SClaude in depth](https://sclaude.dev/materials/sclaude-in-depth.html) is the deck on how it works, and [your roadmap](https://sclaude.dev/roadmap.html) turns all of this into a plan for your team.
 
 ## Questions
+
+**Which SDLC steps can Claude's agents do?**
+
+Planning, coding, writing tests, reviewing and fixing what the review found. They can also record a demo and propose better rules after a feature. People approve the plan, accept the behaviour and decide on the merge and the release. Deploy and rollback are safer as a script, which does the same thing every time.
+
+**What is an agentic SDLC with Claude?**
+
+Another name for a Claude Code SDLC: a development cycle where Claude's agents do the work at each step, and people decide at fixed points. What matters is the process between the steps, not how many agents run at once. [The approaches compared](https://sclaude.dev/materials/orchestrator-vs-agent-swarm.html) shows why more agents do not replace it.
 
 **Is a Claude Code SDLC different from an AI SDLC?**
 

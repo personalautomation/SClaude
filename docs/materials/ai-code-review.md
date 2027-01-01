@@ -23,7 +23,7 @@ Anthropic describes the problem from inside. Announcing [Code Review for Claude 
 
 And one line that sets the split of roles: the agent "won't approve PRs — that's still a human call".
 
-The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability.
+The answer is not to remove review but to change who does which part of it. Routine checks move to tools and a reviewing agent; people keep the decisions that need judgement and accountability. The [Claude Code SDLC](https://sclaude.dev/materials/claude-code-sdlc.html) guide shows where review sits in the whole cycle.
 
 ## Who checks what
 
@@ -35,7 +35,7 @@ Split review into three layers. Each one catches a different class of error, and
 | Reviewing agent | Does the change do what the spec and its acceptance criteria say; is each criterion backed by a test; were existing tests weakened; project rules; the usual suspects (boundaries, error handling, time zones, money, concurrency) | Needs reading and reasoning, but follows written rules. It runs on every push, never gets tired and does not mind a 40-file diff. |
 | People | Architecture and impact on other teams; security-sensitive code; data and migrations; public APIs; whether the feature is what the product needed | These need context outside the repository and someone accountable for the decision. The agent can be the first reader here, but not the last. |
 
-Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said.
+Where the line between the second and third layer falls depends on what a mistake costs. A change confined to one module, covered by tests, with good review rules, can go through on the agent's review and a person's quick look at the summary. A migration that rewrites a table customers depend on gets a person's full read whatever the agent said. Whether the feature is what the product needed is for its owner to accept: see [the product owner's role when agents write the code](https://sclaude.dev/materials/ai-for-product-owners.html).
 
 > #### In SClaude
 >

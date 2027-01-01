@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Code SDLC: a team&#x27;s development cycle — SClaude</title>
-<meta name="description" content="What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.">
+<title>Claude Code SDLC, step by step, for a team — SClaude</title>
+<meta name="description" content="The Claude Code SDLC (Claude SDLC) step by step: what Claude does from plan to release, what each step hands the next, and what the team still has to build.">
 <meta property="og:title" content="Claude Code SDLC: a team&#x27;s development cycle built on Claude Code">
-<meta property="og:description" content="What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.">
+<meta property="og:description" content="The Claude Code SDLC (Claude SDLC) step by step: what Claude does from plan to release, what each step hands the next, and what the team still has to build.">
 <meta property="og:image" content="https://sclaude.dev/media/og/claude-code-sdlc.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,9 +20,9 @@
 <link rel="alternate" type="text/markdown" href="claude-code-sdlc.md">
 <meta name="theme-color" content="#081321">
 <script>document.documentElement.classList.add("js")</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Claude Code SDLC: a team's development cycle built on Claude Code", "description": "What a Claude Code SDLC is, which Claude Code features carry each step, what Claude Code leaves to the team, and how to run the whole cycle on it.", "url": "https://sclaude.dev/materials/claude-code-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/claude-code-sdlc.jpg", "dateModified": "2026-12-08", "datePublished": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Claude Code SDLC: a team's development cycle built on Claude Code", "description": "The Claude Code SDLC (Claude SDLC) step by step: what Claude does from plan to release, what each step hands the next, and what the team still has to build.", "url": "https://sclaude.dev/materials/claude-code-sdlc.html", "author": {"@type": "Person", "name": "Ilia Poliakov", "url": "https://www.linkedin.com/in/poliakovilia/", "worksFor": {"@type": "Organization", "name": "SClaude", "url": "https://sclaude.dev/"}}, "inLanguage": "en", "image": "https://sclaude.dev/media/og/claude-code-sdlc.jpg", "dateModified": "2027-01-01", "datePublished": "2026-12-08", "isPartOf": {"@type": "WebSite", "name": "SClaude", "url": "https://sclaude.dev/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SClaude", "item": "https://sclaude.dev/"}, {"@type": "ListItem", "position": 2, "name": "Materials", "item": "https://sclaude.dev/materials.html"}, {"@type": "ListItem", "position": 3, "name": "Claude Code SDLC", "item": "https://sclaude.dev/materials/claude-code-sdlc.html"}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is a Claude Code SDLC different from an AI SDLC?", "acceptedAnswer": {"@type": "Answer", "text": "An AI SDLC is the idea: agents at every step, joined into one process. A Claude Code SDLC is that idea built with one agent, so its parts are concrete — CLAUDE.md for context, plan mode for planning, hooks for rules, headless runs for automation. The same cycle could be built around another agent, with other parts."}}, {"@type": "Question", "name": "Do I need an orchestrator, or is Claude Code enough?", "acceptedAnswer": {"@type": "Answer", "text": "For one developer on one feature at a time, Claude Code with a good CLAUDE.md, a few skills and hooks goes a long way. An orchestrator starts to pay when several people or several features run in parallel, when the steps should follow each other without someone starting each one, and when the team wants the same rules and the same numbers for everyone."}}, {"@type": "Question", "name": "Does Anthropic describe a Claude Code SDLC?", "acceptedAnswer": {"@type": "Answer", "text": "Anthropic's AI-native SDLC playbook describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; the playbook, play by play above shows one way to build it."}}, {"@type": "Question", "name": "How long does it take to bring a team onto it?", "acceptedAnswer": {"@type": "Answer", "text": "A pilot that proves it on real backlog tasks takes about thirteen weeks: two of diagnosis and a baseline, two to build the first harness, then real features through the whole cycle and the numbers before and after. The adoption plan lays it out week by week."}}, {"@type": "Question", "name": "Is SClaude free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is open source under the MIT licence: use it for your company, your clients or a commercial product, and change it however you like. It needs Claude Code and a GitHub repository."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which SDLC steps can Claude's agents do?", "acceptedAnswer": {"@type": "Answer", "text": "Planning, coding, writing tests, reviewing and fixing what the review found. They can also record a demo and propose better rules after a feature. People approve the plan, accept the behaviour and decide on the merge and the release. Deploy and rollback are safer as a script, which does the same thing every time."}}, {"@type": "Question", "name": "What is an agentic SDLC with Claude?", "acceptedAnswer": {"@type": "Answer", "text": "Another name for a Claude Code SDLC: a development cycle where Claude's agents do the work at each step, and people decide at fixed points. What matters is the process between the steps, not how many agents run at once. The approaches compared shows why more agents do not replace it."}}, {"@type": "Question", "name": "Is a Claude Code SDLC different from an AI SDLC?", "acceptedAnswer": {"@type": "Answer", "text": "An AI SDLC is the idea: agents at every step, joined into one process. A Claude Code SDLC is that idea built with one agent, so its parts are concrete — CLAUDE.md for context, plan mode for planning, hooks for rules, headless runs for automation. The same cycle could be built around another agent, with other parts."}}, {"@type": "Question", "name": "Do I need an orchestrator, or is Claude Code enough?", "acceptedAnswer": {"@type": "Answer", "text": "For one developer on one feature at a time, Claude Code with a good CLAUDE.md, a few skills and hooks goes a long way. An orchestrator starts to pay when several people or several features run in parallel, when the steps should follow each other without someone starting each one, and when the team wants the same rules and the same numbers for everyone."}}, {"@type": "Question", "name": "Does Anthropic describe a Claude Code SDLC?", "acceptedAnswer": {"@type": "Answer", "text": "Anthropic's AI-native SDLC playbook describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; the playbook, play by play above shows one way to build it."}}, {"@type": "Question", "name": "How long does it take to bring a team onto it?", "acceptedAnswer": {"@type": "Answer", "text": "A pilot that proves it on real backlog tasks takes about thirteen weeks: two of diagnosis and a baseline, two to build the first harness, then real features through the whole cycle and the numbers before and after. The adoption plan lays it out week by week."}}, {"@type": "Question", "name": "Is SClaude free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is open source under the MIT licence: use it for your company, your clients or a commercial product, and change it however you like. It needs Claude Code and a GitHub repository."}}]}</script>
 <link rel="icon" href="../media/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../media/brand/apple-touch-icon.png">
 <link rel="preload" href="../fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -54,10 +54,10 @@
 <p class="crumbs"><a href="../materials.html">Materials</a> / Approach</p>
 <h1>Claude Code SDLC: a team&#x27;s development cycle built on Claude Code</h1>
 <p class="lede">Claude Code can plan, write, test and review. A team that wants a release cycle out of it still has to decide who starts each step, what a step hands the next, and where a person says yes. This guide maps Claude Code's features to the steps of a development cycle, shows what has to be built between them, and walks one open-source cycle through a real feature — with the videos, the review maps and the numbers.</p>
-<p class="meta"><span>14 min read · 2 videos, 14 min</span><span>8 Dec 2026</span><span>Ilia Poliakov</span></p>
+<p class="meta"><span>16 min read · 2 videos, 14 min</span><span>1 Jan 2027</span><span>Ilia Poliakov</span></p>
 </div></header>
 <div class="wrap article">
-<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-a-claude-code-sdlc-is">What a Claude Code SDLC is</a></li><li><a href="#why-a-team-needs-one">Why a team needs one</a></li><li><a href="#what-claude-code-gives-each-step">What Claude Code gives each step</a></li><li><a href="#what-claude-code-leaves-to-the-team">What Claude Code leaves to the team</a></li><li><a href="#three-ways-teams-build-it">Three ways teams build it</a></li><li><a href="#a-real-feature-through-the-cycle">A real feature through the cycle</a></li><li><a href="#anthropic-s-playbook-play-by-play">Anthropic&#x27;s playbook, play by play</a></li><li><a href="#review-you-can-see">Review you can see</a></li><li><a href="#measure-it">Measure it</a></li><li><a href="#where-to-start">Where to start</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#what-a-claude-code-sdlc-is">What a Claude Code SDLC is</a></li><li><a href="#why-a-team-needs-one">Why a team needs one</a></li><li><a href="#the-claude-sdlc-step-by-step">The Claude SDLC, step by step</a></li><li><a href="#what-claude-code-gives-each-step">What Claude Code gives each step</a></li><li><a href="#what-claude-code-leaves-to-the-team">What Claude Code leaves to the team</a></li><li><a href="#three-ways-teams-build-it">Three ways teams build it</a></li><li><a href="#a-real-feature-through-the-cycle">A real feature through the cycle</a></li><li><a href="#anthropic-s-playbook-play-by-play">Anthropic&#x27;s playbook, play by play</a></li><li><a href="#review-you-can-see">Review you can see</a></li><li><a href="#measure-it">Measure it</a></li><li><a href="#where-to-start">Where to start</a></li><li><a href="#questions">Questions</a></li></ol></nav>
 <main class="prose">
 <h2 id="what-a-claude-code-sdlc-is">What a Claude Code SDLC is</h2>
 <p>A Claude Code SDLC, or Claude SDLC for short, is a software development life cycle in which Claude Code does the work at every step, from the requirement to production, and the steps are joined into one process the whole team follows. It is an <a href="ai-sdlc.html">AI SDLC</a> with one agent chosen: the same ideas, built from the parts Claude Code actually has.</p>
@@ -72,6 +72,36 @@
 
 <h2 id="why-a-team-needs-one">Why a team needs one</h2>
 <p>Agents made writing code fast; they did not make releases fast. When coding speeds up, <a href="ai-code-review.html#why-review-becomes-the-bottleneck">review becomes the bottleneck</a>, changes grow, and <a href="adoption-plan.html#when-business-teams-build-too">a huge delta vibe-coded in one go</a> lands on a reviewer who cannot hold it in their head. Left alone, every developer builds their own tooling around the agent, and in a few months the team has <a href="adoption-plan.html#two-stories-from-real-teams">a zoo of homemade tools</a> and is no longer one team. The question underneath is old: autonomy or standards. A shared cycle answers it the way good engineering always has — a common road, and freedom on it. <a href="vibe-coding-story.html">How SClaude began</a> tells that story from the inside, and <a href="transformation-without-a-program.html">a transformation, before and after</a> shows what changes in a team once the cycle runs.</p>
+
+<h2 id="the-claude-sdlc-step-by-step">The Claude SDLC, step by step</h2>
+<p>A step is useful to the team only when the next one can start from its result. So each step needs three things: the work Claude does, a result it leaves behind, and a clear rule for when it is done.</p>
+<table>
+  <thead>
+    <tr><th>Step</th><th>What Claude does</th><th>What it leaves for the next step</th><th>When it is done</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1. Plan</td><td>Reads the issue and the code, asks what is unclear, writes the plan.</td><td>A plan with acceptance criteria</td><td>A person approves it</td></tr>
+    <tr><td>2. Code</td><td>Builds from the plan and writes the tests.</td><td>A branch with passing tests</td><td>The tests are green and a person has tried the result</td></tr>
+    <tr><td>3. Review</td><td>Reads the change in a fresh session and reports problems. Another session fixes them.</td><td>A pull request with every finding answered</td><td>Nothing important is open</td></tr>
+    <tr><td>4. Accept</td><td>Shows the final version, with the fixes from the review.</td><td>Each criterion ticked in the issue</td><td>A person ticks the last one</td></tr>
+    <tr><td>5. Release</td><td>Little: merge, deploy and rollback are work for a script.</td><td>A release, checked by tests</td><td>A person says yes to the merge and to the release, and production tests are green</td></tr>
+    <tr><td>6. Learn</td><td>Reads what happened and proposes a better rule.</td><td>A new rule, skill or check</td><td>The team accepts the change</td></tr>
+  </tbody>
+</table>
+<p>You can try the first three steps by hand today. Use a new session for each one, so that a step starts from the written result and not from a long conversation:</p>
+<pre><code># 1. Plan: Claude changes nothing until you approve, then saves the plan
+claude --permission-mode plan "Plan issue 42, with acceptance criteria.
+  When I approve the plan, only save it as specs/42.md and stop."
+
+# 2. Code: a new session builds from the saved plan
+claude "Build specs/42.md on a new branch. Every criterion needs
+  a passing test. Commit when the tests pass."
+
+# 3. Review: try the result yourself, then a new session reads the change
+claude "Run /code-review on this branch and save what it finds
+  as specs/42-review.md. Fix nothing."</code></pre>
+<p>One more session fixes what is in <code>specs/42-review.md</code>, deletes that file and opens the pull request.</p>
+<p>This works for one person and one feature. In a team, somebody has to start each step, check its result and keep the rules the same for everyone. The rest of this guide is about that.</p>
 
 <h2 id="what-claude-code-gives-each-step">What Claude Code gives each step</h2>
 <p>Claude Code already has a part for almost every step of the cycle. Most teams use a few of them; a cycle uses them together.</p>
@@ -109,7 +139,7 @@
 <ol class="steps">
   <li><b>Conventions</b><span>A shared CLAUDE.md, a few skills and a written process everyone agrees to follow. Cheap to start, and it lasts until the first deadline: nothing makes a session follow it.</span></li>
   <li><b>Homemade scripts</b><span>Each developer wraps Claude Code in scripts of their own. Fast for that developer, and after a few months the team has as many processes as people, and no shared numbers.</span></li>
-  <li><b>A shared orchestrator</b><span>One script owns the path: it starts each step as a fresh Claude Code session with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. <a href="orchestrator-vs-agent-swarm.html">The approaches compared</a> sets it next to agent swarms and a single agent.</span></li>
+  <li><b>A shared orchestrator</b><span>One script owns the path: it starts a fresh Claude Code session for each step that needs one, with its own instructions and rules, checks the result, and hands over to the next. A script, because a model running the flow will sooner or later invent a new status, switch languages or ignore the options it was given, however many warnings the prompt carries in capitals. <a href="orchestrator-vs-agent-swarm.html">The approaches compared</a> sets it next to agent swarms and a single agent.</span></li>
 </ol>
 
 <h2 id="a-real-feature-through-the-cycle">A real feature through the cycle</h2>
@@ -121,12 +151,12 @@
   </video>
   <figcaption>A real feature, start to finish: planning and coding with the friction log, then the pull request, AI review, production, the checks after the release and the clean-up. Built on a separate demo project, since a client's code is not for showing.</figcaption>
 </figure>
-<p>A feature goes through the same steps every time, each one a Claude Code session started by the script:</p>
+<p>A feature goes through the same steps every time. The script starts a Claude Code session for each step that needs one, and does the merge and the deploy itself:</p>
 <ol>
   <li><strong>Plan</strong> — in plan mode, from a line typed in the terminal or on a phone, or from an issue the team already has. A person approves the plan and its acceptance criteria.</li>
   <li><strong>Code</strong> — in the feature's own worktree, with its own dev server and, where the project has them, its own database and preview. The step ends on green tests and on the person's acceptance of the behaviour, not on Claude saying it is finished. A feature too big for one go is <a href="big-features-in-parts.html">built in parts</a>, shown part by part and accepted once.</li>
   <li><strong>Pull request and review</strong> — a review on every change, on GitHub or on the developer's machine, round after round until it finds nothing substantive; the findings are fixed by fresh sessions.</li>
-  <li><strong>Merge and deploy</strong> — done by the script, by the project's rules, with a rollback that refuses to undo somebody else's release.</li>
+  <li><strong>Merge and deploy</strong> — done by the script, once a person has ticked the acceptance criteria on the final version and said yes, by the project's rules, with a rollback that refuses to undo somebody else's release.</li>
   <li><strong>Retrospective</strong> — after each feature, and a friction review after each step: what got in the way becomes a fix to the rules the next feature starts with.</li>
 </ol>
 <figure>
@@ -180,6 +210,8 @@
 <p>To see the whole system before deciding, <a href="sclaude-in-depth.html">SClaude in depth</a> is the deck on how it works, and <a href="../roadmap.html">your roadmap</a> turns all of this into a plan for your team.</p>
 
 <h2 id="questions">Questions</h2>
+<details class="faq"><summary>Which SDLC steps can Claude's agents do?</summary><p>Planning, coding, writing tests, reviewing and fixing what the review found. They can also record a demo and propose better rules after a feature. People approve the plan, accept the behaviour and decide on the merge and the release. Deploy and rollback are safer as a script, which does the same thing every time.</p></details>
+<details class="faq"><summary>What is an agentic SDLC with Claude?</summary><p>Another name for a Claude Code SDLC: a development cycle where Claude's agents do the work at each step, and people decide at fixed points. What matters is the process between the steps, not how many agents run at once. <a href="orchestrator-vs-agent-swarm.html">The approaches compared</a> shows why more agents do not replace it.</p></details>
 <details class="faq"><summary>Is a Claude Code SDLC different from an AI SDLC?</summary><p>An AI SDLC is the idea: agents at every step, joined into one process. A Claude Code SDLC is that idea built with one agent, so its parts are concrete — CLAUDE.md for context, plan mode for planning, hooks for rules, headless runs for automation. The same cycle could be built around another agent, with other parts.</p></details>
 <details class="faq"><summary>Do I need an orchestrator, or is Claude Code enough?</summary><p>For one developer on one feature at a time, Claude Code with a good CLAUDE.md, a few skills and hooks goes a long way. An orchestrator starts to pay when several people or several features run in parallel, when the steps should follow each other without someone starting each one, and when the team wants the same rules and the same numbers for everyone.</p></details>
 <details class="faq"><summary>Does Anthropic describe a Claude Code SDLC?</summary><p>Anthropic's <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">AI-native SDLC playbook</a> describes how a team should work with coding agents, step by step, with Claude Code's features in each. It describes where to go, not the tooling that joins the steps; <a href="#anthropic-s-playbook-play-by-play">the playbook, play by play</a> above shows one way to build it.</p></details>
@@ -195,7 +227,7 @@
 <footer>
   <div class="wrap">
     <span class="foot-brand"><a class="foot-home" href=".././" aria-label="SClaude, the main page"><picture><source srcset="../media/brand/mark.svg" media="(prefers-color-scheme: dark)"><img src="../media/brand/mark-ink.svg" alt="SClaude" width="26" height="24"></picture></a><span><a class="foot-home" href=".././">SClaude</a> · open source under the <a href="https://github.com/personalautomation/SClaude/blob/main/LICENSE">MIT licence</a></span></span>
-    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../contact.html">Contact</a></span>
+    <span><a href=".././">Main</a> · <a href="../roadmap.html">Your roadmap</a> · <a href="../materials.html">Materials</a> · <a href="../glossary.html">Glossary</a> · <a href="../contact.html">Contact</a></span>
     <span class="foot-social"><a href="https://github.com/personalautomation/SClaude">GitHub</a><a href="https://www.linkedin.com/company/sclaude">LinkedIn</a></span>
   </div>
 </footer>

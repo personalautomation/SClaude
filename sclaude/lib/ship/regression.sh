@@ -833,14 +833,23 @@ regression_run() {
   local wt="$1" slug="$2" stage="$3" only="${4:-}" rc lock_pid=""
   local lock_file="${DEV_REGISTRY:-}/.regression.lock"
 
-  if [[ -n "${DEV_REGISTRY:-}" ]] && { [[ -z "$only" ]] || regression_has_browser "$only"; } \
-     && declare -F lock_take >/dev/null \
-     && [[ "$stage" == "local" || "$stage" == "preview" ]] \
-     && [[ -n "$(regression_parts "$stage" "$wt" 2>/dev/null)" ]]; then
+  local parts="" queue=""
+  [[ "$stage" == local || "$stage" == preview ]] && parts="$(regression_parts "$stage" "$wt" 2>/dev/null)"
+  [[ -n "$parts" && -n "${DEV_REGISTRY:-}" ]] && { [[ -z "$only" ]] || regression_has_browser "$only"; } \
+    && declare -F lock_take >/dev/null && queue=1
+  while :; do
+    # Before the machine's queue: a feature waiting for the preview database
+    # must not hold up every other suite. A product with no migrations has
+    # nobody to wait for there.
+    [[ "$stage" == preview && -n "$parts" && -n "$(project_migrations_dir "$wt")" ]] && preview_turn_take "$wt" shared
+    [[ -n "$queue" ]] || break
     # The holder note's words are read by the bot (HOLDER_NOTE in
     # keepawake/sessions.py): a live pid there is this run alive.
     lock_take lock_pid "$lock_file" "$slug, the $stage regression" "a regression"
-  fi
+    # A laptop that slept in this queue may have lost the database: both again.
+    [[ "$stage" == preview ]] && turn_lost "$PREVIEW_TURN" preview-database || break
+    lock_release "$lock_pid" "$lock_file"
+  done
 
   # The local stage checks this feature's own server and database, and either
   # may have been stopped for idling while the session worked (sclaude-proxy).
@@ -874,6 +883,7 @@ regression_run() {
   regression_run_body "$wt" "$slug" "$stage" "$only"
   rc=$?
   declare -F lock_release >/dev/null && lock_release "$lock_pid" "$lock_file"
+  [[ "$stage" == preview ]] && preview_turn_end
   return "$rc"
 }
 

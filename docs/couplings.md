@@ -3,6 +3,15 @@
 Some text is compared, grepped for or quoted elsewhere. Changing one side alone
 breaks the other silently — grep before you edit:
 
+- The line for production and for the preview database: `turn_ref.py keep`
+  writes `wait`, `held`, `off` and `lost` with tab-separated fields into
+  `status`, read by `turn_take` in `turns.sh` and by
+  `turn_ref.py here` (the third field of `held`; `lost` must have none); `turn_end`
+  writes `green` or nothing into `end` and `prod_turn_used` makes `used`,
+  both read by `ended`; `see` prints
+  the three fields `prod_turn_see` cuts. `SCLAUDE_BLOCK_RECORD` in `deploy.sh`
+  names the promote's lines exactly as `run_block` gets them.
+  `tests/turns.py` runs both sides.
 - A feature built in parts (`sclaude/lib/tree/parts.sh`): the plan's
   `## Parts` section, its `### Part <n> — <title>` headings and a criterion's
   `[part <n>]` are spelled out for step 1 in `sclaude/prompts/plan.md` ("If I

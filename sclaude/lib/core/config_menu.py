@@ -85,7 +85,8 @@ for _stage, _when in (("preview", "against the preview, before QA"),
 CHOICES["ship"] = [
     ("ask", "after the merge sclaude asks: Ship to production? [y/n]"),
     ("auto", "shipped without the question; still asked when QA or a check "
-             "was passed over, or other features' code rides along"),
+             "was passed over, other features' code rides along, the release "
+             "it waited for went red, or the line cannot be reached"),
     ("off", "sclaude never deploys to production; the issue closes as merged"),
 ]
 

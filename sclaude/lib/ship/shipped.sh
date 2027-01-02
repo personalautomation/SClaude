@@ -377,23 +377,24 @@ promote_why() {
 # What a production ship of this feature carries besides it: other features
 # merged since the commit production serves, and commits pushed straight to
 # main — the lines of prod_riders.py, or nothing when nothing rides along or
-# it cannot be told; non-zero when what production serves cannot be told
-# (vercel_prod_current), which remind_prod does not ship past unasked.
+# it cannot be told. 1 when what production serves cannot be told
+# (vercel_prod_current), which remind_prod does not ship past unasked; 2 where
+# there is nothing to ask about it.
 #
 #   prod_riders <wt> <slug>
 #
 # main is fetched first: the merge that is about to ship happened on GitHub.
 prod_riders() {
   local wt="$1" slug="$2" line sha main dir
-  [[ -d "$REPO/.vercel" ]] || secrets_via || return 0
+  [[ -d "$REPO/.vercel" ]] || secrets_via || return 2
   # Production elsewhere than Vercel: nothing to tell, which is not "cannot tell".
-  product_uses vercel || return 0
+  product_uses vercel || return 2
   line="$(vercel_prod_current 2>/dev/null)" || return 1
   sha="$(cut -f2 <<< "$line")"
-  [[ -n "$sha" ]] || return 0
+  [[ -n "$sha" ]] || return 2
   GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$REPO" fetch -q origin main 2>/dev/null || true
-  main="$(git -C "$REPO" rev-parse --verify --quiet origin/main 2>/dev/null)" || return 0
-  git -C "$REPO" merge-base --is-ancestor "$sha" "$main" 2>/dev/null || return 0
+  main="$(git -C "$REPO" rev-parse --verify --quiet origin/main 2>/dev/null)" || return 2
+  git -C "$REPO" merge-base --is-ancestor "$sha" "$main" 2>/dev/null || return 2
   dir="$(project_migrations_dir "$wt" || true)"
   # Commits that only add deferred entries ship nothing, as prod_drift_report
   # leaves them out; and the feature's own pull request, by its number, which

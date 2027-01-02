@@ -150,6 +150,37 @@ request; a last pass reads the seams between the blocks. While blocks are
 read the review runs on the developer's machine; under a GitHub setting the
 project's CI still counts.
 
+## One release to production at a time
+
+Features run in parallel, on one computer or on several developers', but they
+reach production one by one. Once you have said yes to a ship, sclaude holds
+production until its tests are green or the release is rolled back. Another
+feature's ship, or a `sclaude rollback`, waits meanwhile and says for whom. It
+goes on by itself — leave its terminal open; nobody has to come back to it.
+
+If somebody shipped after you were asked, or merged into main, sclaude reads
+production again before it ships. Your yes still counts when that release went
+green and nothing new would ship along. After a red one or a failed one, or with a change on board you
+were not shown, it asks you again. The question whether to ship never holds the
+others up; a rollback does, until its own questions are answered.
+
+Previews of one product share a database, so a feature that adds migrations has
+it to itself while they are applied and its preview tests run. Other features'
+preview tests wait for that and go on by themselves, in the order they came. The
+database is free again while QA looks, and while a session fixes a red run.
+
+The line of who waits is kept in the product's own repository, so there is
+nothing to install and no key to hand out: whoever can push takes part. A closed
+terminal leaves the line at once. A computer that went to sleep or off the
+network loses its place after ten minutes. When it wakes up it stops before the
+next command of its ship, and does not roll production or its database back. Only the commit
+that records migrations already applied still goes to main. If the repository
+cannot be reached, sclaude asks whether to ship without the line; a preview goes
+on without it.
+
+A release made past sclaude stands in no line. It is noticed when production's
+tests go red (below).
+
 ## Production rollback that refuses to trample somebody else
 
 If the tests fail on production, sclaude rolls production back to the release
@@ -289,7 +320,8 @@ Production and the suites against the deployments are set the same way.
 `ship` takes `ask` (the default: "Ship to production? [y/n]" after the merge),
 `auto` (shipped without that question; it is still asked where QA or a check
 was passed over on the way, or where other features' code not yet in
-production would go out with it) and `off` (sclaude never deploys production; the
+production would go out with it, where the release it waited for did not end
+green, or where the line for production cannot be reached) and `off` (sclaude never deploys production; the
 issue closes as merged and accepted, and you ship it by hand). Nobody
 answering the question — the terminal closed, the phone silent — is not a
 no: nothing is closed or cleaned up, and the next `sclaude <name>` asks again.

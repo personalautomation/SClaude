@@ -44,7 +44,8 @@ signs you out of the next. So every feature gets:
 
 A feature idle for half an hour is stopped, database included, and starts
 again on the next visit. Production is never a feature's target, and a failed
-release rolls back without touching anybody else's.
+release rolls back without touching anybody else's. Releases go one at a time,
+across the whole team: the next waits until the tests on the one before are green or it is rolled back.
 
 ### Curate — the agent's world is built before it runs
 

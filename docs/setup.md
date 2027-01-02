@@ -577,7 +577,9 @@ What sclaude left in a product's repository:
   `local/` never is;
 - `.vercelignore`, when sclaude wrote it;
 - a few lines in `.git/info/exclude` marked "Written by sclaude";
-- the refs `refs/sclaude/demo/*` and `refs/sclaude/dropped/*`;
+- the refs `refs/sclaude/demo/*`, `refs/sclaude/dropped/*` and, on origin,
+  `refs/sclaude/turns/*` and `refs/sclaude/preview/*`;
+- `.git/sclaude-machine` in each clone;
 - on GitHub, the labels it added (`no-review`, `deployed-preview`,
   `deployed-prod`) and the review workflow, if you added it from sclaude's
   template.

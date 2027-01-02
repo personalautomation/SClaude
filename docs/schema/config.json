@@ -668,11 +668,11 @@
       ],
       "enumDescriptions": [
         "after the merge sclaude asks: Ship to production? [y/n]",
-        "shipped without the question; still asked when QA or a check was passed over, or other features' code rides along",
+        "shipped without the question; still asked when QA or a check was passed over, other features' code rides along, the release it waited for went red, or the line cannot be reached",
         "sclaude never deploys to production; the issue closes as merged"
       ],
       "default": "ask",
-      "description": "whether the merge goes on to production: \"ask\" (sclaude asks Ship to production? after the merge; the default), \"auto\" (shipped without that question — still asked when QA or a check was passed over, or other features' code rides along) or \"off\" (sclaude never deploys production; the issue closes as merged and accepted, to be shipped by hand)."
+      "description": "whether the merge goes on to production: \"ask\" (sclaude asks Ship to production? after the merge; the default), \"auto\" (shipped without that question — still asked when QA or a check was passed over, other features' code rides along, the release it waited for went red, or the line for production cannot be reached) or \"off\" (sclaude never deploys production; the issue closes as merged and accepted, to be shipped by hand)."
     },
     "envLink": {
       "type": "string",

@@ -54,6 +54,8 @@ ship_failed() {
       *) warn "  Production's suite could not run — see above." ;;
     esac
   fi
+  # A session may take an hour, and production keeps its release meanwhile.
+  prod_turn_end
   state_set "$state" regression.prod.deploy_failed "${failed:-the ship}" 2>/dev/null || true
   before="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
   info "  It failed at: ${failed:-the ship}. A session looks into it now."
@@ -130,8 +132,41 @@ after_deploy_tell() {
   return 0
 }
 
+# What the production block does between the yes and its first command: the
+# turn, then a copy of the main tree's environment, which another release's
+# promote may have switched until now. 4 when a release was made or main moved
+# since prod_turn_see, before the yes or during the wait: what the ship rests on
+# is read again. 3 when it does not ship, with why in SHIP_STOPPED. Reads and
+# sets remind_prod's own.
+prod_block_ready() {
+  local answer="" main
+  if prod_turn_take "$slug"; then
+    main="$(prod_main_tip)"
+    [[ "$TURN_N" == "$PROD_SEEN" && -n "$main" && "$main" == "$PROD_SEEN_MAIN" ]] || { prod_turn_end; return 4; }
+  else
+    ask "${BOLD}  Ship without it? [y/n] ${OFF}" answer yn || true
+    if ! is_yes "$answer"; then
+      is_no "$answer" && SHIP_STOPPED="Not shipped without production's turn" SHIP_STOPPED_BY=person
+      return 3
+    fi
+  fi
+  # A promote may leave the main tree on production, with nothing to go back to.
+  if [[ -n "$promote_cmd" ]] && ! snapshot="$(environment_snapshot "$REPO")"; then
+    snapshot="" SHIP_STOPPED_BY=sclaude
+    SHIP_STOPPED="Not shipped: the main tree's environment (.env.local, supabase/.temp) could not be copied first (is the disk full?)"
+    prod_turn_end
+    return 3
+  fi
+  prod_turn_used
+  return 0
+}
+
+#   remind_prod <wt> <slug> [<how> <question> <riders> <releases seen>]
+#
+# The last four from a pass whose yes is carried over (code 4, below).
 remind_prod() {
   local wt="$1" slug="$2" state="$1/.sclaude/local/feature/state.json" pr branch merged migrations=""
+  local yes="${3+1}" yes_how="${3:-}" yes_base="${4:-}" yes_riders="${5:-}" yes_seen="${6:-}"
   # [N] in sclaude's tab during step 4: production is the next step.
   stop_asked "the preview, QA and production" "$slug" && return 0
   # A ship marked by a pass that was cut off is not going on: this pass asks
@@ -334,7 +369,11 @@ remind_prod() {
     seen_url="$(regression_base_url "$wt" preview)"
     [[ -n "$seen_url" ]] && info "  It is at $seen_url"
     info "  To send it again anyway: $SELF preview $slug"
-    preview_apply_migrations "$wt" || true
+    # Not once merged: QA is over, and it would wait for others' previews.
+    if [[ "${merged:-}" != MERGED ]]; then
+      preview_apply_migrations "$wt" || true
+      preview_turn_end
+    fi
     # A red status a green rewrite did not get written over is tried again.
     status_green_again "$slug" "$issue" "$pr" "${merged:-}" "$wt"
     # A demo for QA that failed, or that the head moved past, is recorded
@@ -407,6 +446,8 @@ remind_prod() {
   if [[ "$preview_done" -eq 1 ]]; then
     if regression_gate "$wt" "$slug" preview; then
       preview_live=1
+      # Held still when the gate ran no suite; so below.
+      preview_turn_end
       ASK_FEED_QUIET="$qa_quiet"
       status_green_again "$slug" "$issue" "$pr" "${merged:-}" "$wt"
       # Green, and before QA is sent to it: what changed and the whole feature,
@@ -425,6 +466,7 @@ remind_prod() {
       qa_missed "$issue" "${merged:-}" "$wt" && qa_skipped=1
       watch_start "$wt" "$slug" "$issue" "$pr"
     else
+      preview_turn_end
       # Zero for preview, although the deploy did happen: the label says the
       # code is on preview, and a reader takes that as "it is there and it
       # works" — the epilogue's own prompt words it as "preview passed means
@@ -822,16 +864,16 @@ remind_prod() {
   # Both are best-effort and silent: a note that could not be filed costs a
   # rollback its certainty, never the deploy.
   #
-  # Then main in the main tree is checked (prod_main_unready): a stop there
+  # The migrations first: every later fetch of main empties the range they are
+  # read from. Then main in the main tree (prod_main_unready): a stop there
   # leaves the issue open and the tree in place, so the same command picks
-  # production up once main is level, and is not a decline. Then what rides
-  # along, whose fetch of main empties the range rollback_remember_migrations
-  # reads — so in this order. See prod_riders.py: on 2026-10-09 one feature
-  # shipped another's migration without a word about it.
+  # production up once main is level, and is not a decline. Then the release,
+  # and what rides along: on 2026-10-09 one feature shipped another's migration
+  # without a word about it (prod_riders.py).
   # Asked once: main on origin may move between two askings, and a second
   # answer of "changed" would ship past what only the first one's branch
   # records and checks.
-  local riders="" rider_issues="" prod_same=0 ship_rc=0
+  local riders="" riders_rc=0 rider_issues="" prod_same=0 ship_rc=0 prod_base="$prod_ask" waited=""
   # The production question's context starts here, with what rides along and
   # the Production block: what the phone showed above them — the regression's
   # every part, the merge said again, the dev server up twice — buried the one
@@ -839,23 +881,39 @@ remind_prod() {
   ask_forget
   deploy_unchanged "$wt" prod && prod_same=1
   if [[ "$prod_same" -eq 0 && "$ship_mode" != off ]]; then
-    rollback_remember_previous "$wt"
     [[ -n "$migrations" ]] && rollback_remember_migrations "$wt" "$pr"
-
-    if prod_main_unready "$REPO"; then
+    # Everything from here to the question is stale once somebody ships.
+    prod_turn_see
+    # A release from this machine commits its promote in the main tree and
+    # pushes it a moment later: waited for, not taken for somebody's leftovers.
+    # Main is looked at with the turn still held, so nobody writes there.
+    if [[ -n "$PROD_SEEN_HERE" && -n "$(main_unpushed "$REPO")$(worktree_dirt "$REPO" .sclaude/config.json)" ]]; then
+      waited=1
+      [[ -n "$yes" ]] || yes_seen="$PROD_SEEN"
+      prod_turn_take "$slug"
+    fi
+    local unready=0
+    prod_main_unready "$REPO" && unready=1
+    if [[ -n "$waited" ]]; then
+      prod_turn_end
+      prod_turn_see
+    fi
+    if [[ "$unready" -eq 1 ]]; then
       cycle_edge "$wt" ship epilogue sclaude "main in the main tree" note="not ready to ship from"
       info "  Then run: $SELF $slug"
       run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" 0 "$wt"
       return 0
     fi
+    rollback_remember_previous "$wt"
 
-    riders="$(prod_riders "$wt" "$slug")" || {
+    riders="$(prod_riders "$wt" "$slug")" || riders_rc=$?
+    if [[ "$riders_rc" -eq 1 ]]; then
       # Nor then what rides along: said, and not shipped past unasked.
       echo ""
       warn "What production serves now cannot be told, so neither can what else this ship takes along."
       info "  sclaude asks the hosting about the production environment's siteUrl (environments in .sclaude/config.json on main)."
       [[ -z "$prod_ask" ]] && prod_ask="Ship to production? What rides along cannot be told."
-    }
+    fi
     prod_riders_say "$riders"
     # ship: auto spares the question about this feature alone: what rides
     # along with it is other features' code, which nobody said yes to.
@@ -868,6 +926,31 @@ remind_prod() {
        && awk -F'\t' '$1 == "feature" && $5 != "-" { found = 1 } END { exit !found }' <<< "$riders"; then
       migrations=1
       promote_note="The branch adds no migrations, but what ships with it does: promote first, then ship."
+    fi
+  fi
+
+  # A yes was given in the pass before this one, and a release or a commit on
+  # main came first (code 4, below); or this pass waited for a release (above).
+  # On one that did not end green nobody ships unasked. Else the yes stands when
+  # this ship takes along no more than was agreed to: a feature just rolled back
+  # is on main, and would go out again.
+  local ship_agreed=""
+  if [[ -n "$yes$waited" && "$prod_same" -eq 0 && "$ship_mode" != off ]]; then
+    local again="${prod_ask:-Ship to production?}"
+    if [[ -z "$PROD_SEEN" ]]; then
+      warn "Whether the release before this one ended green cannot be told: the line for production did not answer."
+      prod_ask="$again"
+    elif [[ "$PROD_SEEN" != "$yes_seen" && "$PROD_SEEN" != 0 && -z "$PROD_SEEN_GREEN" ]]; then
+      warn "The release before this one did not end green: look at production before shipping on top of it."
+      prod_ask="$again"
+    elif [[ -n "$yes" ]]; then
+      prod_ask="$again"
+      if [[ "$riders_rc" -eq 0 && "$prod_base" == "$yes_base" && -n "$PROD_SEEN_MAIN" \
+            && "$(git -C "$REPO" rev-parse origin/main 2>/dev/null)" == "$PROD_SEEN_MAIN" \
+            && -z "$(grep -vxF -e "$yes_riders" <<< "$riders" | grep .)" ]]; then
+        ship_agreed="$yes_how" prod_ask=""
+        info "Nothing new rides along: shipping, as agreed before."
+      fi
     fi
   fi
 
@@ -904,7 +987,7 @@ remind_prod() {
     # loud rather than papering over with a guess: the block is assembled from
     # what is declared, and a missing promote leaves the migrations unshipped
     # where a guessed one would run something nobody named.
-    local -a prod_cmds=("cd $REPO" "git pull --ff-only --autostash")
+    local -a record=() prod_cmds=("cd $REPO" "git pull --ff-only --autostash")
     local promote_cmd="" schema_path snapshot="" note="The branch adds no migrations."
     # Keys in a vault or the product's workflow (secrets.via): the typed
     # db-push applies the migrations of main's head, as data, with the
@@ -927,12 +1010,13 @@ remind_prod() {
       schema_path="$(project_get database.schemaFile "$wt" || true)"
       if [[ -n "$promote_cmd" ]]; then
         prod_cmds+=("$promote_cmd")
-        prod_cmds+=("git add $migrations_dir${schema_path:+ $schema_path}")
+        record=("git add $migrations_dir${schema_path:+ $schema_path}")
         # Only with something to commit: a promote of what production has
         # already (an earlier run's record, a rider's) changes no file, and a
         # bare `git commit` then failed the block before the deploy.
-        prod_cmds+=("git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'")
-        prod_cmds+=("git push")
+        record+=("git diff --cached --quiet || git commit -m 'chore(db): promote migrations for $slug'")
+        record+=("git push")
+        prod_cmds+=("${record[@]}")
       else
         warn "  There are migrations to ship and the project names no promote command."
         info "  They will not be applied to production by this block; .sclaude/config.json"
@@ -954,10 +1038,13 @@ remind_prod() {
     # exactly as it was (environment_snapshot), by name it could not when
     # .env.local is no declared environment, and outside the block: the block
     # stops at its first failure, and a promote that failed halfway is when
-    # the tree is most likely left on production.
-    [[ -n "$promote_cmd" ]] && snapshot="$(environment_snapshot "$REPO")"
+    # the tree is most likely left on production. Taken in prod_block_ready.
 
-    if SCLAUDE_BLOCK_AT="$wt/.sclaude/local/feature/deploy.at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
+    SHIP_STOPPED="" SHIP_STOPPED_BY=""
+    local at="$wt/.sclaude/local/feature/deploy.at" failed="" began=""
+    rm -f "$at"
+    if SCLAUDE_BLOCK_READY=prod_block_ready SCLAUDE_BLOCK_RECORD="$(printf '%s\n' "${record[@]}")" \
+       SCLAUDE_BLOCK_AT="$at" SCLAUDE_DEPLOY_LOG="$ship_log" SCLAUDE_BLOCK_LOG="$ship_log" run_block \
       "Production" \
       "$prod_red${prod_note:-$note}" \
       "$prod_ask" \
@@ -976,10 +1063,34 @@ remind_prod() {
     else
       ship_rc=$?
       case $ship_rc in 2) prod_tried=1 ;; 3) prod_unanswered=1 ;; esac
+      failed="$(cat "$at" 2>/dev/null)"
+      rm -f "$at"
+      # Whether the promote began; under secrets.via the typed db-push is it.
+      local typed_push=""
+      [[ "$via" -eq 1 && " ${prod_cmds[*]} " == *"secret_op db-push"* ]] && typed_push=1
+      [[ -n "$promote_cmd$typed_push" && -n "$failed" && "$failed" != "cd $REPO" && "$failed" != git\ pull* ]] && began=1
     fi
     if [[ -n "$snapshot" ]]; then
       environment_restore "$REPO" "$snapshot" \
         || warn "  could not put the main tree's environment back — check: readlink $(environment_link "$REPO")"
+    fi
+    local ship_by=person ship_how="${ship_agreed:-$ASKED_HOW}"
+    [[ -z "$prod_ask$ship_agreed" ]] && ship_how="ship=auto"
+    [[ "$ship_how" == "ship=auto" ]] && ship_by=setting
+    # A release was made since this pass read production, or main moved, or the
+    # turn was lost on the way: the pass again, on production as it is now,
+    # holding nothing meanwhile.
+    if [[ "$ship_rc" -eq 4 ]]; then
+      prod_turn_end
+      echo ""
+      if [[ -n "$began" ]]; then
+        warn "This feature's migrations may be in production already, without its code."
+        [[ -z "$(main_unpushed "$REPO")" ]] \
+          || info "  The commit that records them did not reach origin: keep it, and put it on top in $REPO with git pull --rebase && git push."
+      fi
+      info "Production or main changed meanwhile, or could not be read: reading them again."
+      remind_prod "$wt" "$slug" "$ship_how" "$prod_base" "$riders" "$PROD_SEEN"
+      return $?
     fi
   fi
 
@@ -988,12 +1099,10 @@ remind_prod() {
   if [[ "$prod_same" -eq 0 && "$ship_mode" == off ]]; then
     cycle_edge "$wt" ship epilogue setting "$([[ -n "$prod_cmd" ]] && echo "ship=off" || echo "no deploy.prod")"
   elif [[ "$prod_same" -eq 0 ]]; then
-    local ship_by=person ship_how="$ASKED_HOW"
-    [[ -z "$prod_ask" ]] && ship_by=setting ship_how="ship=auto"
     case "$ship_rc" in
       0|2) cycle_edge "$wt" ship prod "$ship_by" "$ship_how" ;;
       1)   cycle_edge "$wt" ship epilogue person "$ASKED_HOW" ;;
-      3)   cycle_edge "$wt" ship epilogue none "" ;;
+      3)   cycle_edge "$wt" ship epilogue "${SHIP_STOPPED_BY:-none}" "" ;;
     esac
   fi
 
@@ -1026,14 +1135,6 @@ remind_prod() {
     db_main_up
     echo ""
     warn "The ship to production failed — see above. Nothing is closed or cleaned up."
-    local failed; failed="$(cat "$wt/.sclaude/local/feature/deploy.at" 2>/dev/null)"
-    rm -f "$wt/.sclaude/local/feature/deploy.at"
-    local began=""
-    # Under secrets.via the typed db-push is the promote.
-    local typed_push=""
-    [[ "${via:-0}" -eq 1 && " ${prod_cmds[*]:-} " == *"secret_op db-push"* ]] && typed_push=1
-    [[ ( -n "${promote_cmd:-}" || -n "$typed_push" ) && -n "$failed" && "$failed" != "cd $REPO" \
-       && "$failed" != git\ pull* ]] && began=1
     cycle_edge "$wt" prod review sclaude "the ship failed" note="at: ${failed:-?}"
     # The block's whole output, for the session that looks into it.
     state_set "$state" regression.prod.deploy_log \
@@ -1047,6 +1148,7 @@ remind_prod() {
   # record of a ship: the next `sclaude <feature>` offers it again, and once
   # promoted the hosting moves the domain by itself.
   if [[ -n "$prod_stale" ]]; then
+    prod_turn_end
     echo ""
     warn "Production still serves ${prod_stale%%$'\t'*} (as after a rollback), not the deployment just made."
     info "  Make it live: vercel promote ${prod_stale#*$'\t'}"
@@ -1063,9 +1165,9 @@ remind_prod() {
   # every step).
   if [[ "$prod_unanswered" -eq 1 ]]; then
     echo ""
-    warn "Nobody answered whether to ship to production. Nothing is closed or cleaned up."
+    warn "${SHIP_STOPPED:-Nobody answered whether to ship to production}. Nothing is closed or cleaned up."
     info "  Asked again with: $SELF $slug"
-    ask_feed say "$(phase_line ended deploy production) · nobody answered: asked again at the next $SELF $slug"
+    ask_feed say "$(phase_line ended deploy production) · ${SHIP_STOPPED:-nobody answered}: asked again at the next $SELF $slug"
     # The issue hears of the merge this pass made, as at the other stop
     # before production (prod_main_unready).
     run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" 0 "$wt"
@@ -1121,6 +1223,11 @@ remind_prod() {
         "$(state_get "$state" regression.prod.started 2>/dev/null || true)" \
         "$(state_get "$state" regression.prod.finished 2>/dev/null || true)")" \
         && intruded=1
+      # Asleep or off the network for too long, this machine lost its turn:
+      # somebody else may have shipped, before this run began as well.
+      if [[ "$intruded" -eq 0 ]] && prod_turn_lost; then
+        intruded=1 intruders="perhaps: this machine was away, and another sclaude took production's turn"$'\t'
+      fi
     fi
     if [[ "$intruded" -eq 1 ]]; then
       state_set "$state" regression.prod.intruded \
@@ -1135,6 +1242,7 @@ remind_prod() {
       regression_run "$wt" "$slug" prod
       prod_rc=$?
       if [[ "$prod_rc" -eq 1 ]]; then
+        prod_turn_end
         run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_done" "$wt" 0 1
         echo ""
         warn "Production is still red, and another release now sits on top of this one."
@@ -1155,6 +1263,7 @@ remind_prod() {
       state_set "$state" regression.prod.intruded null 2>/dev/null || true
       state_set "$state" regression.prod.attempts 0 2>/dev/null || true
       regression_clear_mark "$wt" prod
+      prod_turn_end green
     elif [[ "$prod_rc" -eq 2 ]] && project_prod_suite_declined "$wt"; then
       # No suite for production by the project's word — `prodRegression:
       # none`, no list declared, or production with no siteUrl — said by
@@ -1164,10 +1273,12 @@ remind_prod() {
       # retrospective and the clean-up; a red mark left by an earlier run
       # comes off, since nothing will ever run to take it off.
       regression_clear_mark "$wt" prod
+      prod_turn_end green
     elif [[ "$prod_rc" -eq 2 ]]; then
       # The stage could not run at all — no address to aim at, nothing served.
       # A rollback is not the answer to a suite that never ran: the deployment
       # we would go back to may be the one that is not answering.
+      prod_turn_end
       run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_done" "$wt" 0 1
       echo ""
       cycle_edge "$wt" prod epilogue sclaude "production regression" note="the suite could not run"
@@ -1195,6 +1306,7 @@ remind_prod() {
       run_status "$slug" "$issue" "$pr" "${merged:-}" "$preview_live" "$prod_done" "$wt" 0 1
 
       if [[ "$rb_rc" -ne 0 ]]; then
+        prod_turn_end
         cycle_edge "$wt" prod epilogue sclaude "production regression" note="red, not rolled back"
         echo ""
         warn "Production is broken and could not be rolled back."
@@ -1206,6 +1318,7 @@ remind_prod() {
       fi
 
       rollback_confirm "$wt" "$slug"
+      prod_turn_end
       rollback_incident "$wt" "$slug" "$issue"
 
       echo ""

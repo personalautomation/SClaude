@@ -510,6 +510,17 @@ def main():
         out = run('s="$(environment_snapshot "%s")"; environment_switch "%s" dev >/dev/null 2>&1; '
                   'environment_restore "%s" "$s"; environment_current "%s"' % (sw, sw, sw, sw))
         check("snapshot: a link is back", out, "localdb")
+        out = run('cp() { return 1; }; TMPDIR="%s"; rm "%s"; echo MINE=1 > "%s"; '
+                  'environment_snapshot "%s" && echo kept || echo failed; ls -d "$TMPDIR"/sclaude-env.* 2>/dev/null'
+                  % (tmp, local, local, sw))
+        check("snapshot: half a copy is none", out, "failed")
+        out = run('warn() { echo "$*"; }; s="$(environment_snapshot "%s")"; cp() { return 1; }; '
+                  'environment_restore "%s" "$s" >/dev/null || echo failed; cat "$s/file"; rm -rf "$s"' % (sw, sw))
+        check("snapshot: kept when it does not get back", out, "failed\nMINE=1")
+        with open(local, "w") as fh:
+            fh.write("MINE=1\n")
+        os.unlink(local)
+        on_env(sw, "localdb")
 
         # The orchestrator reads protection from main as well: a tree that
         # drops "protected" from prod does not make it runnable. And

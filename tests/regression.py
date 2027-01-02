@@ -678,7 +678,7 @@ rollback_vercel() { return 0; }
 rollback_collateral() { :; }
 rollback_forward_hazard() { return 1; }
 rollback_migrations() { :; }
-rollback_keep_log() { :; }
+rollback_keep_log() { :; }; prod_turn_lost() { return 1; }; prod_turn_used() { :; }
 rollback_prod "$wt" demo --auto >/dev/null 2>&1 && echo DONE || echo REFUSED
 printf 'TARGET %%s\n' "$(rollback_target "$wt")"
 printf 'CODE %%s\n' "$(state_get "$wt/.sclaude/local/feature/state.json" rollback.prod.code)"
@@ -687,6 +687,86 @@ printf 'CODE %%s\n' "$(state_get "$wt/.sclaude/local/feature/state.json" rollbac
                               text=True, timeout=60).stdout.split("\n")
 check("rollback-without-record-refuses", rollback_from_list()[:3],
       ["REFUSED", "TARGET ", "CODE refused"])
+
+
+def rollback_under_a_later_release(mode, known=True, lost=False):
+    """Production serves a commit made on top of ours, known here or not."""
+    with tempfile.TemporaryDirectory() as wt:
+        def g(*args):
+            return subprocess.run(["git", "-C", wt, "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args],
+                                  capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "main")
+        shas = []
+        for what in ("before", "a rider", "ours", "later work"):
+            g("commit", "-q", "--allow-empty", "-m", what)
+            shas.append(g("rev-parse", "HEAD"))
+        os.makedirs(os.path.join(wt, ".sclaude/local/feature"))
+        with open(os.path.join(wt, ".sclaude/local/feature/state.json"), "w") as fh:
+            json.dump({"deploy": {"prod": {"sha": shas[2]}},
+                       "rollback": {"prod": {"sha": shas[0], "url": "https://before"}}}, fh)
+        body = 'set -uo pipefail\nBOLD=""; DIM=""; RED=""; GREEN=""; YELLOW=""; BLUE=""; OFF=""; SELF=sclaude\n'
+        for name in ("core/io", "core/ui", "core/steps", "core/state", "ship/rollback"):
+            body += 'source "%s/sclaude/lib/%s.sh"\n' % (ROOT, name)
+        body += r"""
+wt="%s" REPO="%s"
+warn() { echo "$*"; }; info() { echo "$*"; }; history_add() { :; }
+vercel_prod_current() { printf 'https://top\t%s\tREADY\n'; }
+rollback_vercel() { echo ROLLED; }
+rollback_forward_hazard() { return 1; }; rollback_migrations() { :; }; rollback_migrations_others() { :; }
+rollback_keep_log() { :; }; prod_turn_used() { :; }; prod_turn_lost() { %s; }
+ask() { printf -v "$2" y; }
+rollback_prod "$wt" demo %s 2>&1; echo "RC $?"
+""" % (wt, wt, shas[3] if known else "f" * 40, "true" if lost else "false", mode)
+        return subprocess.run(["bash", "-c", body], capture_output=True, text=True, timeout=60).stdout
+
+
+for known in (True, False):
+    out = rollback_under_a_later_release("--auto", known)
+    check_true("auto-rollback-leaves-a-later-release-known-%s" % known, "RC 1" in out and "ROLLED" not in out)
+    out = rollback_under_a_later_release("", known)
+    check_true("rollback-by-hand-names-it-known-%s" % known, "a later release" in out and "ROLLED" in out)
+check_true("rollback-by-hand-lists-its-work", "later work" in rollback_under_a_later_release(""))
+check_true("rollback-by-hand-lists-what-it-can", "a rider" in rollback_under_a_later_release("", known=False))
+out = rollback_under_a_later_release("", lost=True)
+check_true("no-rollback-once-the-turn-is-lost", "RC 1" in out and "ROLLED" not in out)
+
+
+# A later release goes out as well: its migrations count next to the feature's
+# own, also where it no longer has the feature's file.
+with tempfile.TemporaryDirectory() as wt:
+    def commit(**files):
+        for name in os.listdir(os.path.join(wt, "m")):
+            os.unlink(os.path.join(wt, "m", name))
+        for name, text in files.items():
+            with open(os.path.join(wt, "m", name + ".sql"), "w") as fh:
+                fh.write(text)
+        for args in (("add", "-A"), ("commit", "-q", "--allow-empty", "-m", "c")):
+            subprocess.run(["git", "-C", wt, "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args], check=True)
+        return subprocess.run(["git", "-C", wt, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    subprocess.run(["git", "init", "-q", wt], check=True)
+    os.makedirs(os.path.join(wt, "m"))
+    before, ours_, top_ = commit(), commit(one="ours"), commit(two="theirs")
+    body = 'source "%s/sclaude/lib/ship/rollback.sh"\n' % ROOT + """
+REPO="%s"; project_migrations_dir() { echo m; }
+state_get() { case "$2" in deploy.prod.sha) echo %s ;; rollback.prod.sha) echo %s ;; esac; }
+echo "alone: $(rollback_migrations_ahead "$REPO" | paste -sd' ')"
+ROLLBACK_TOP=%s
+echo "both: $(rollback_migrations_ahead "$REPO" | paste -sd' ')"
+echo "text: $(rollback_migrations_ahead "$REPO" | rollback_migration_paths "$REPO" | xargs cat)"
+""" % (wt, ours_, before, top_)
+    out = subprocess.run(["bash", "-c", body], capture_output=True, text=True, timeout=60).stdout
+    out2 = subprocess.run(["bash", "-c", body.split("ROLLBACK_TOP=")[0] + "ROLLBACK_TOP=" + "f" * 40
+                           + "\nrollback_migrations_ahead .; echo rc=$?"], capture_output=True, text=True, timeout=60).stdout
+    check("an-unknown-release-keeps-the-features-own", out2.split("\n")[1:3], ["m/one.sql", "rc=0"])
+    check("rollback-counts-both-releases-migrations", out.split("\n")[:3],
+          ["alone: m/one.sql", "both: m/two.sql m/one.sql", "text: theirsours"])
+
+
+# The question about the down SQL may stand for a night as well.
+sql_half = re.search(r"^rollback_migrations\(\) \{\n.*?^\}\n", rollback_sh, re.S | re.M).group(0)
+check_true("no-down-sql-once-the-turn-is-lost",
+           sql_half.index("Run it against production?") < sql_half.index("if prod_turn_lost; then")
+           < sql_half.index('  rollback_apply_sql "$wt"'))
 
 
 # What production serves, and a rollback's status, against a fake CLI: the
@@ -2175,7 +2255,7 @@ hold_at = remind_src.find("prod_red_hold \"$wt\" \"$slug\"")
 # What production serves cannot be told, so neither can what rides along:
 # ship: auto asks rather than ship it unseen (prod_riders exits non-zero).
 check_true("riders-unknown-asks",
-           re.search(r'riders="\$\(prod_riders "\$wt" "\$slug"\)" \|\| \{\n(?:.*\n){1,4}?'
+           re.search(r'riders="\$\(prod_riders "\$wt" "\$slug"\)" \|\| riders_rc=\$\?\n\s*if \[\[ "\$riders_rc" -eq 1 \]\]; then\n(?:.*\n){1,4}?'
                      r'\s*\[\[ -z "\$prod_ask" \]\] && prod_ask=', remind_src) is not None
            and 'line="$(vercel_prod_current 2>/dev/null)" || return 1' in deploy_src)
 check_true("hold-before-everything",
@@ -2211,7 +2291,7 @@ check_true("regression-takes-the-stage",
            'regression)    shift; cmd_regression "$(slugify "${1:-}")" "${2:-}" || true ;;' in sclaude_src)
 crb = re.search(r"^cmd_rollback\(\) \{\n.*?^\}\n", sclaude_src, re.S | re.M).group(0)
 check_true("rollback-by-hand-rewinds",
-           -1 < crb.find('rollback_prod "$wt" "$slug" || return 1') < crb.find('regression_rewind "$wt" "$slug" prod'))
+           -1 < crb.find('rollback_prod "$wt" "$slug" || { prod_turn_end; return 1; }') < crb.find('regression_rewind "$wt" "$slug" prod'))
 # ...from `done` only: a feature already in its fix's round keeps it.
 check_true("rollback-by-hand-rewinds-from-done-only",
            re.search(r'elif \[\[ "\$step" == "done" \]\]; then\n\s*regression_rewind', crb) is not None
@@ -2222,7 +2302,7 @@ check_true("green-repeat-clears-intruded",
 # By hand, production's suite runs only of a production that carries the
 # feature, and keeps the mark of another release on top unless it is green.
 check_true("regression-by-hand-wants-it-carried",
-           -1 < creg.find('if ! prod_carries_feature "$wt"; then') < creg.find('regression_run "$wt" "$slug" prod'))
+           -1 < creg.find('prod_turn_take "$slug"') < creg.find('if ! prod_carries_feature "$wt"; then') < creg.find('regression_run "$wt" "$slug" prod'))
 check_true("regression-by-hand-keeps-intruded-on-red",
            creg.find("regression.prod.intruded null") > creg.find('if [[ "$rc" -eq 0 ]]; then'))
 # A rollback that cannot happen leaves a way forward: the fix from the review.

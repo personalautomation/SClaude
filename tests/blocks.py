@@ -323,9 +323,10 @@ try:
     # any production block; and main_unpushed fetches nothing.
     prod = deploy_src[deploy_src.index("remind_prod() {"):]
     notes = prod.index('rollback_remember_migrations "$wt"')
-    stop_at = prod.index('if prod_main_unready "$REPO"; then')
+    stop_at = prod.index('prod_main_unready "$REPO" && unready=1')
     check_true("stop-after-notes-before-riders",
                notes < stop_at < prod.index('riders="$(prod_riders'))
+    stop_at = prod.index('if [[ "$unready" -eq 1 ]]; then')
     check_true("stop-returns-before-the-blocks",
                "return 0" in prod[stop_at:prod.index("\n    fi", stop_at)]
                and prod.index("\n    fi", stop_at) < prod.index("run_block", stop_at))
@@ -484,7 +485,7 @@ try:
         said = "printf '%s\\n' " + " ".join(pr_lists) if pr_lists else ("return 1" if pr_lists is None else ":")
         out, err, _ = run_bash(
             'REPO=%s; LIB=%s; SELF=sclaude; pr_files() { %s; }; rollback_vercel() { :; }; rollback_keep_log() { :; }\n'
-            'history_add() { :; }; ask() { printf -v "$2" n; }; is_yes() { [[ "$1" == y ]]; }; is_no() { [[ "$1" == n ]]; }\n%s'
+            'prod_turn_lost() { return 1; }; prod_turn_used() { :; }; history_add() { :; }; ask() { printf -v "$2" n; }; is_yes() { [[ "$1" == y ]]; }; is_no() { [[ "$1" == n ]]; }\n%s'
             % (hist, LIB, said, call), tmp,
             modules=("core/ui", "core/state", "core/project", "tree/worktree", "ship/shipped", "ship/rollback"))
         return out + err

@@ -325,6 +325,8 @@ alone, and none takes a standard module's name; `tests/paths.py` checks both.
 | `sclaude/lib/ship/after_deploy.py` | the plan's `## After the deploy` section, which `remind_prod` says as its pass ends — after production went live, or for a ship made by hand |
 | `sclaude/lib/ship/shipped.sh` | what has already been shipped: deploys per head, production's marks, what rides along |
 | `sclaude/lib/ship/vercel.sh` | running a deploy: vercel or the project's command, a preview with its migrations |
+| `sclaude/lib/ship/turns.sh` | one release to production at a time, and the preview database to one feature while it applies migrations |
+| `sclaude/lib/ship/turn_ref.py` | the line both wait in, a git ref in the product's repository, and the process that keeps a feature's place in it |
 | `sclaude/lib/ship/qa.sh` | QA on the preview: accepted, missed, a retest, the wait for its verdict |
 | `sclaude/lib/ship/merge.sh` | the merge: what stands in its way, how it is made, the offer and the wait |
 | `sclaude/lib/ship/demo.sh` | the demo recorded again once the preview is green, and a part's demo between two parts |
@@ -2117,7 +2119,9 @@ preview still deployed is not passed over, even where the preview runs no
 suite: `qa_accepted_now` in `qa.sh`), and so is "Ship to production, with
 what rides along?" where `prod_riders` finds other features' code between
 production and main, and "Ship to production? What rides along cannot be
-told." where what production serves cannot be told; `off` reaches no block, records no
+told." where what production serves cannot be told, the plain question after
+waiting for a release that did not end green, and "Ship without it?" where the
+line for production cannot be reached; `off` reaches no block, records no
 rollback, and closes the issue with `issue_close_done … shipoff` before the
 epilogue and the clean-up, as after a "no". No answer at all is not a "no":
 nothing is closed or cleaned up, the issue hears of the merge, the feature
@@ -2272,6 +2276,65 @@ cleanly over a clean tree, left as it is otherwise. Main moving during step 2
 once made the suite fail on the branch's older copy of a file main had changed,
 and a fixing session was opened only to rebase. A pushed branch is not
 rewritten; its merge with main stays the question above.
+
+**Production is taken in turns** (`turns.sh`, `turn_ref.py`), by every
+developer's sclaude. The line is one ref of the product's repository,
+`refs/sclaude/turns/production`: a commit with no parent and no files whose
+message is the line as JSON. Every change is a push that names the commit it
+replaces (`--force-with-lease`), so of two at once one is refused and reads
+again. It is no branch: no workflow of GitHub Actions ran for such a ref when
+tried on 2027-01-02, and a clone does not fetch it. A lock in the database would
+have needed production's keys on every machine.
+
+A process of its own keeps the entry (`turn_ref.py keep`) and is the only one
+that pushes for it. It raises a count every minute; an entry that stood still
+for ten, by the clock of whoever watches, is taken out, so no two clocks are
+compared. When its sclaude is gone it takes the entry out itself; were it killed
+too, another sclaude of the same clone does so after about a minute.
+
+`prod_turn_see` notes how many releases the line has counted and where main
+stands, before anything a ship rests on is read. `run_block` takes the turn
+right after the yes (`SCLAUDE_BLOCK_READY`, `prod_block_ready`), so a question
+never holds it. Either of them moved since — during the wait, or overnight while
+the question stood — gives the turn back and ends the block with 4 before its
+first command, and `remind_prod` runs again, holding nothing. So a turn held
+means the facts are fresh. The yes goes along (as arguments, for the next pass
+alone, with the riders it was given for) and stands when the release before
+ended green and no new rider is found; a feature just rolled back is on main and
+would ride along. Where riders are not looked at (production not on Vercel) it is
+asked again. The turn is given up at each way out: a green suite, or a product
+that declares none, is the only end counted as green; then a rollback confirmed,
+a failed ship before its fixing session. `sclaude rollback` and `sclaude
+regression <name> prod` take the turn too, before they read anything. Only a turn put to use
+(`prod_turn_used`: a ship's, and a rollback's once it begins) counts as a
+release; a suite by hand or a rollback cancelled, with Ctrl-C too, does not. A machine that lost its turn (`prod_turn_lost`)
+stops before the block's next command, does not roll back, and runs no down SQL;
+a deploy already
+under way when it fell asleep is not stopped. Before all that, a main
+tree that holds something while another feature of this clone is in the line may
+be its promote: the turn is waited for and main looked at while it is held, so
+what is there then is somebody's leftovers. An automatic rollback refuses
+when production serves a later release, and one by hand names it.
+
+Whether the turn is still held is asked of the repository. With no answer it
+counts as held while the last sign of life is younger than eight minutes, since
+nobody is taken out before ten, and as lost after that. The promote's record
+(`SCLAUDE_BLOCK_RECORD`) goes to main all the same, whoever ships next; no other
+command of the block runs. A machine is known by an id kept in its clone's
+`.git/sclaude-machine`.
+
+Only time spent looking counts towards the ten minutes: after an outage of the
+repository everybody starts to look again, and nobody alive is taken out.
+
+The preview database has a line of its own, `preview-database`:
+`preview_apply_migrations` takes it alone, `regression_run` shared for a preview
+suite that applies none, in a product that has migrations, and gives it up after
+the suite. It is served in the
+order of coming, so suites that overlap cannot keep a migration waiting. It is
+taken before the machine's regression queue, never after, so the two cannot wait
+for each other; a turn lost to a long sleep is taken again before the suite.
+`regression_restart` gives it up before its `exec`, since the
+new process has the same pid and knows nothing of it.
 
 ## Production rollback
 

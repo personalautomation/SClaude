@@ -156,7 +156,9 @@ Whether the merge goes on to production.
   last ship would go out with it — or might: on Vercel, what production serves
   is asked at production's `siteUrl` (below), and without one, or with no
   answer, sclaude cannot tell and asks. A product with no preview has no QA to pass
-  over: its features ship after the merge unasked.
+  over: its features ship after the merge unasked. And it is asked when the
+  release it waited for did not end green, and when the line for production
+  cannot be reached ([One release at a time](cycle.md#one-release-to-production-at-a-time)).
 - `off` — sclaude never deploys production; the issue closes as merged and
   accepted, and shipping is done by hand.
 

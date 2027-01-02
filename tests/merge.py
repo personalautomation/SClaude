@@ -433,7 +433,9 @@ if remind:
     first_block = remind.find('run_block \\\n      "Production"')
     check_true("ship-off-before-any-block", -1 < off_at < first_block)
     check_true("ship-off-remembers-no-rollback",
-               'if [[ "$prod_same" -eq 0 && "$ship_mode" != off ]]; then\n    rollback_remember_previous' in remind)
+               re.search(r'if \[\[ "\$prod_same" -eq 0 && "\$ship_mode" != off \]\]; then\n'
+                         # Anything deeper or as deep, so still inside the block.
+                         r'(?:    .*\n)*?    rollback_remember_previous', remind) is not None)
     check_true("ship-off-closes-as-such",
                re.search(r'elif \[\[ "\$ship_mode" == off \]\]; then\n\s*issue_close_done "\$issue" shipoff', remind)
                is not None)

@@ -41,7 +41,10 @@ when the tree is next opened.
   and you are told which key to take out. A key in what sclaude itself opens
   a step with, gathered from the issue or a log, is warned about instead.
 - Your product's GitHub: issues, comments, pull requests, and demo videos
-  attached to issues (`demo` in the product's config).
+  attached to issues (`demo` in the product's config). While a feature ships, or
+  runs its preview's tests, a ref in the repository (`refs/sclaude/turns/`) holds
+  its name, your developer name, the time, a process number and a hash that
+  stands for your machine, so that other developers' sclaude waits for it.
 - Your deploy target: preview and production deploys (`ship`,
   `previewRegression` and `prodRegression`).
 - Your team's metrics repository, if the product's config names one under

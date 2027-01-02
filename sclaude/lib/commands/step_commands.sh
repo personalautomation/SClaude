@@ -196,13 +196,22 @@ cmd_regression() {
     # Only of a production that carries the feature: one rolled back, or not
     # yet holding its fix, would answer green about another release, and
     # take the feature's red off with it.
+    #
+    # Under production's turn, both: one release under the whole run, and the
+    # one that was asked about.
+    # A feature never shipped, or rolled back, has nothing to wait for.
+    local shipped; shipped="$(state_get "$state" deploy.prod.sha 2>/dev/null || true)"
+    [[ -z "$shipped" || "$shipped" == null || "$(state_get "$state" rollback.prod.code 2>/dev/null)" == done ]] \
+      || prod_turn_take "$slug"
     if ! prod_carries_feature "$wt"; then
+      prod_turn_end
       warn "Production does not carry '$slug' as far as can be told (not shipped from"
       warn "here, rolled back, its fix not shipped yet — or GitHub could not be asked):"
       warn "its suite would say nothing about the feature."
       return 1
     fi
     regression_run "$wt" "$slug" prod || rc=$?
+    prod_turn_end
     echo ""
     if [[ "$rc" -eq 0 ]]; then
       # Another release on top no longer matters once production is green; on

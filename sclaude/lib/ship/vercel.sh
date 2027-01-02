@@ -158,9 +158,17 @@ PY
 # is the deployment QA looks at, so a feature cannot reach QA or the merge
 # without one, and a question whose only sensible answer is yes only teaches
 # people to answer without reading. The commands are still printed first.
+#
+# SCLAUDE_BLOCK_READY names a function run after the yes and before the first
+# command. What it fails with is returned, and nothing has run. Before each
+# command that does something production's turn, where one is held, must still be this sclaude's:
+# a laptop that slept in the middle would put its older main over what another
+# one shipped meanwhile. 4 then, with the rest not run, but for the commands
+# named in SCLAUDE_BLOCK_RECORD, one a line: a promote's record belongs on main
+# whoever ships next.
 run_block() {
   local title="$1" note="$2" prompt="$3"; shift 3
-  local cmd answer
+  local cmd answer failed
 
   # Kept for the question (ask_note) rather than said to the feature's topic:
   # a deploy tells the topic itself when it starts and ends (phase_line), and
@@ -187,6 +195,7 @@ run_block() {
     ask "${BOLD}$prompt [y/n] ${OFF}" answer yn || { info "→ $title: nobody answered."; return 3; }
     is_yes "$answer" || { info "→ $title: skipped."; return 1; }
   fi
+  if [[ -n "${SCLAUDE_BLOCK_READY:-}" ]]; then "$SCLAUDE_BLOCK_READY" || return $?; fi
 
   # One subshell for the whole block: otherwise the `cd` from the first line
   # does not survive to the second. We stop at the first error — after a failed
@@ -199,6 +208,12 @@ run_block() {
     # The product's own tokens, for this block's commands alone.
     secrets_export
     for cmd in "$@"; do
+      failed=1
+      if [[ -n "${SCLAUDE_BLOCK_READY:-}" && "$cmd" != "cd $REPO" ]] && prod_turn_lost; then
+        failed=4
+        # Never what reads like the last one, the deploy: a product may ship by `git push`.
+        [[ "$cmd" != "${!#}" ]] && grep -qxF -- "$cmd" <<< "${SCLAUDE_BLOCK_RECORD:-}" || exit 4
+      fi
       echo ""
       echo "${BLUE}\$ $cmd${OFF}"
       # Which command is at work, for a caller that names what failed to the
@@ -206,10 +221,10 @@ run_block() {
       # stays in the terminal.
       [[ -n "${SCLAUDE_BLOCK_AT:-}" ]] && printf '%s\n' "$cmd" > "$SCLAUDE_BLOCK_AT"
       if [[ "$cmd" == vercel\ * ]]; then
-        run_vercel "$cmd" || exit 1
+        run_vercel "$cmd" || exit "$failed"
       elif [[ "$cmd" == secret_op* ]]; then
         # An operation of the product's vault or workflow (secrets.via).
-        secret_op_block "$cmd" || exit 1
+        secret_op_block "$cmd" || exit "$failed"
       elif [[ -n "${SCLAUDE_VERCEL_URL_FILE:-}" && "$cmd" == "${!#}" ]]; then
         # A product's own deploy, the block's last line: its address is the
         # last URL it prints, kept for the caller as run_vercel keeps
@@ -220,7 +235,7 @@ run_block() {
         local cmd_rc=0
         ( set -o pipefail; eval "$cmd" 2>&1 | tee "$seen" ) || cmd_rc=$?
         deploy_log_add "$cmd" "$cmd_rc" "$seen"
-        [[ "$cmd_rc" -eq 0 ]] || { rm -f "$seen"; exit 1; }
+        [[ "$cmd_rc" -eq 0 ]] || { rm -f "$seen"; exit "$failed"; }
         sed -E 's/\x1b\][^\x1b]*\x1b\\//g; s/\x1b\[[0-9;?]*[a-zA-Z]//g' "$seen" \
           | grep -oE $'https?://[^][:space:]"<>()\x1b]+' \
           | sed -E 's/[.,;:!?]+$//' | tail -1 > "$SCLAUDE_VERCEL_URL_FILE.tmp" \
@@ -233,15 +248,20 @@ run_block() {
         # the commands after it run.
         mkdir -p "$(dirname "$SCLAUDE_BLOCK_LOG")" 2>/dev/null || true
         echo "== $cmd" >> "$SCLAUDE_BLOCK_LOG" 2>/dev/null || true
-        python3 "$LIB/ship/block_quiet.py" "$SCLAUDE_BLOCK_LOG" "$cmd" || exit 1
+        python3 "$LIB/ship/block_quiet.py" "$SCLAUDE_BLOCK_LOG" "$cmd" || exit "$failed"
       else
-        eval "$cmd" || exit 1
+        eval "$cmd" || exit "$failed"
       fi
     done
   )
+  local block_rc=$?
+  if [[ "$block_rc" -eq 4 ]]; then
+    warn "  ✗ $title — this machine was away too long and lost production's turn, stopping here."
+    return 4
+  fi
   # 2, not the 1 of a "no": a caller tells the topic a deploy failed by it
   # (phase_line), so these lines stay in the terminal.
-  if [[ $? -ne 0 ]]; then
+  if [[ "$block_rc" -ne 0 ]]; then
     warn_here ""
     warn_here "  ✗ $title — a command failed, stopping here."
     warn_here "    The rest of this block did not run."
@@ -404,6 +424,7 @@ preview_apply_migrations() {
     warn "The branch adds migrations and the project names no applyPreview command: the preview runs without the branch's schema (database.applyPreview in .sclaude/config.json)."
     return 0
   fi
+  preview_turn_take "$wt"
   echo ""
   # The heading for the terminal and a question alone: the topic hears how it
   # ended, below, and the heading by itself told it nothing.
@@ -443,6 +464,7 @@ preview_vault_migrations() {
     warn "The branch adds migrations, and this product's keys are in a vault (secrets.via): its applyPreview would need them, and the vault applies only the typed db-push, from $VAULT_MIGRATIONS (database.migrations is ${dir:-not set}). The preview runs without the branch's schema; apply it by hand."
     return 0
   fi
+  preview_turn_take "$wt"
   say_here "${BOLD}Preview database — the branch's migrations, through the product's vault${OFF}"
   echo "${BLUE}\$ secret_op_tree $(printf '%q' "$wt") db-push --scope preview${OFF}"
   if secret_op_tree "$wt" db-push --scope preview; then

@@ -215,6 +215,7 @@ cmd_preview() {
   else
     ask_feed alarm "$(phase_line failed deploy preview) · the log is in the terminal"
   fi
+  preview_turn_end
 }
 
 # Puts production back to the release before this feature, by hand.
@@ -255,8 +256,11 @@ cmd_rollback() {
 
   [[ "$(regression_status "$wt" prod)" == failed ]] \
     && cycle_edge "$wt" hold_ways rollback person "$SELF rollback" stage=prod
-  rollback_prod "$wt" "$slug" || return 1
+  # Not under another feature's release: its suite would judge a moving target.
+  prod_turn_take "$slug"
+  rollback_prod "$wt" "$slug" || { prod_turn_end; return 1; }
   rollback_confirm "$wt" "$slug" || true
+  prod_turn_end
   rollback_incident "$wt" "$slug" \
     "$(state_get "$wt/.sclaude/local/feature/state.json" issue 2>/dev/null || true)"
   # Production no longer carries the feature, so the fix goes on from the

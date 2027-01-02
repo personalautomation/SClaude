@@ -273,7 +273,9 @@ code exists is what shift-left asks for.
 Every feature gets its own copy of the repository (a git worktree), its own dev
 server at its own address, and, where the product supports it, **a database of
 its own**. A migration written for one feature cannot reach another, and a
-database reset wipes nobody else's data.
+database reset wipes nobody else's data. Releases reach production one at a
+time, across the whole team: the next one waits for the tests on the one before,
+and goes on by itself.
 
 ### Curate — what the agent can see and reach
 

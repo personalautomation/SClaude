@@ -155,6 +155,22 @@ a session.
 
 ## Preview, QA and production
 
+**`Waiting for production: <feature> (<developer>) in front.`** — that feature is
+being shipped or rolled back. Yours goes on by itself when it is done; Ctrl-C
+leaves the line. The other terminal may stand on a question of its rollback, and
+then its developer has to answer. A computer that is off or asleep drops out
+after ten minutes. *Waiting for the preview database* is the same for migrations.
+
+**`Not shipped: the main tree's environment (.env.local, supabase/.temp) could not be copied first`** — a
+promote may point the main tree at production, and sclaude keeps a copy of its
+`.env.local` and the Supabase CLI's link to put back. Either the disk is full or
+one of these files cannot be read; put that right and run `sclaude <name>` again.
+
+**`Production's turn could not be taken`** — the product's repository did not
+answer, or refused the write; the reason follows. Without the right to push
+there you cannot take part in the line. Before you answer yes, make sure that
+nobody else is shipping.
+
 **The QA wait never ends** (*Waiting for QA on issue #N*) — nobody has moved the
 issue to Done, or the column names in `board.columns` are not the board's.
 Move the issue, or fix the names (case and spaces do not matter). Without

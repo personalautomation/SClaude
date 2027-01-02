@@ -343,14 +343,18 @@ rollback_commit() {
 # The migrations a rollback leaves ahead of the code, newest first: added
 # between the commit production goes back to and the one that shipped, whoever
 # brought them. Git alone says it, so a table the release going back into
-# service stands on is never among them. Non-zero when a commit is not known.
+# service stands on is never among them. A later release that goes out with this
+# one (ROLLBACK_TOP, rollback_prod) leaves its own ahead too. Non-zero when a
+# commit is not known.
 rollback_migrations_ahead() {
-  local dir ours target
+  local dir ours target at
   dir="$(project_migrations_dir "$1" || true)"
   [[ -n "$dir" ]] || return 0
   ours="$(rollback_shipped "$1")" target="$(rollback_back_to "$1")"
   [[ -n "$ours" && -n "$target" ]] || return 1
-  git -C "$REPO" -c core.quotePath=false diff --no-renames --name-only --diff-filter=A "$target" "$ours" -- "$dir" | sort -r
+  for at in "$ours" $(rollback_commit "${ROLLBACK_TOP:-}"); do
+    git -C "$REPO" -c core.quotePath=false diff --no-renames --name-only --diff-filter=A "$target" "$at" -- "$dir"
+  done | sort -ru
 }
 
 # Of those, the feature's own, by the record its ships keep
@@ -373,7 +377,8 @@ rollback_migration_paths() {
   ours="$(rollback_shipped "$1")"
   while IFS= read -r file; do
     mkdir -p "$dir/${file%/*}"
-    git -C "$REPO" show "$ours:$file" > "$dir/$file" 2>/dev/null
+    git -C "$REPO" show "$ours:$file" > "$dir/$file" 2>/dev/null \
+      || git -C "$REPO" show "${ROLLBACK_TOP:-$ours}:$file" > "$dir/$file" 2>/dev/null
     printf '%s\n' "$dir/$file"
   done
 }
@@ -613,6 +618,13 @@ rollback_migrations() {
     return 0
   fi
 
+  # As before the code half: the question may have stood for a night.
+  if prod_turn_lost; then
+    warn "  This machine was away too long and lost production's turn: somebody may have shipped since, on this schema."
+    info "  Nothing was run. The SQL is kept: $sql"
+    state_set "$state" rollback.db.status ahead 2>/dev/null || true
+    return 0
+  fi
   rollback_apply_sql "$wt" "$sql"
 }
 
@@ -793,7 +805,27 @@ rollback_prod() {
   [[ -n "$ours" ]] && info "  from: ${ours:0:8} — this feature"
 
   # What else leaves production with us. Said before, never discovered after.
-  collateral="$(rollback_collateral "$sha" "$ours")"
+  # Up to what production serves now: releases made on top go out as well.
+  local ROLLBACK_TOP="$ours" top; top="$(vercel_prod_current 2>/dev/null | cut -f2)" || top=""
+  # Made on another machine, it may not be here yet.
+  [[ -z "$top" ]] || git -C "$REPO" cat-file -e "$top^{commit}" 2>/dev/null \
+    || GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$REPO" fetch -q origin main 2>/dev/null || true
+  [[ -n "$top" || "$auto" == "--auto" ]] \
+    || warn "  What production serves now cannot be told: a later release, if there is one, goes out with this feature."
+  if [[ -n "$ours" && -n "$top" && "$top" != "$ours" ]] \
+     && ! git -C "$REPO" merge-base --is-ancestor "$top" "$ours" 2>/dev/null; then
+    if [[ "$auto" == "--auto" ]]; then
+      warn "  Production serves a later release, ${top:0:8}, which is not this feature's to remove: nothing is rolled back."
+      # What the hold, and a rollback offered later, tell the person by.
+      state_set "$state" regression.prod.intruded "a later release, ${top:0:8}" 2>/dev/null || true
+      state_set "$state" rollback.prod.code refused 2>/dev/null || true
+      return 1
+    fi
+    warn "  Production serves a later release, ${top:0:8}: it goes out with this feature."
+    if [[ -n "$(rollback_commit "$top")" ]]; then ROLLBACK_TOP="$top"
+    else warn "  Its commit is not known here, so neither is what it brought, nor whether its migrations took something away."; fi
+  fi
+  collateral="$(rollback_collateral "$sha" "$ROLLBACK_TOP")"
   if [[ -n "$collateral" ]]; then
     echo ""
     warn "  This also takes out work that is not this feature's:"
@@ -837,6 +869,13 @@ rollback_prod() {
     fi
   fi
 
+  if prod_turn_lost; then
+    warn "  This machine was away too long and lost production's turn: somebody may have shipped since."
+    info "  Nothing was rolled back. Look again: $SELF rollback $slug"
+    [[ "$auto" != "--auto" ]] || state_set "$state" regression.prod.intruded "maybe a later release, made while this machine was away" 2>/dev/null || true
+    return 1
+  fi
+  prod_turn_used
   if ! rollback_vercel "$wt" "$url"; then
     state_set "$state" rollback.prod.code failed 2>/dev/null || true
     return 1

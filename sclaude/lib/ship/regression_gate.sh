@@ -197,6 +197,8 @@ regression_restart() {
   SCLAUDE_GATE_attempts="$(state_get "$state" "regression.$stage.attempts" 2>/dev/null || true)"
   SCLAUDE_GATE_ofixes="$(state_get "$state" "regression.$stage.orchestrator_fixes" 2>/dev/null || true)"
   export SCLAUDE_GATE_CARRY="$slug/$stage"
+  # A turn is held by this pid, which the new sclaude keeps, knowing nothing of it.
+  preview_turn_end
   exec "$INSTRUMENTS/bin/sclaude" _gate-reload "$slug"
 }
 
@@ -319,6 +321,7 @@ regression_gate() {
     echo ""
     # Not "has it been dealt with": the commonest note is a flaky test, with
     # nothing to deal with, and a yes to that question was a yes to a rerun.
+    preview_turn_end
     local fixed=""
     ask "${BOLD}  Run the $stage regression again? [y/n] ${OFF}" fixed yn || true
     if is_yes "$fixed"; then
@@ -360,7 +363,7 @@ regression_gate() {
       echo ""
       info "  The branch moved since its preview was deployed — deploying it again."
       preview_apply_migrations "$wt" || true
-      preview_ship "$wt" || deploy_failed=1
+      preview_ship "$wt" || { deploy_failed=1; preview_turn_end; }
     fi
     if [[ -n "$deploy_failed" ]]; then
       rc=1

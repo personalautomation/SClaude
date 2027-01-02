@@ -174,42 +174,48 @@ environment_switch() {
 # switch by name cannot restore a .env.local that is a plain file or points at
 # a file the config does not name: environment_current has no name for it, and
 # the tree used to stay on whatever it was switched to — production, after a
-# rollback. Prints the directory the copy is in, private to this user.
+# rollback. Prints the directory the copy is in, private to this user; fails when
+# it is not whole.
 #
 #   environment_snapshot <tree>
 environment_snapshot() {
   local wt="$1" dir link
   link="$(environment_link "$wt")"
   dir="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/sclaude-env.XXXXXX")" || return 1
-  if [[ -L "$link" ]]; then
-    readlink "$link" > "$dir/link"
-  elif [[ -e "$link" ]]; then
-    cp -p "$link" "$dir/file"
+  # Half a copy put back is worse than none: the person's own file would go.
+  if {
+    if [[ -L "$link" ]]; then readlink "$link" > "$dir/link"
+    elif [[ -e "$link" ]]; then cp -p "$link" "$dir/file"; fi
+  } && { [[ ! -d "$wt/supabase/.temp" ]] || cp -rp "$wt/supabase/.temp" "$dir/temp"; }; then
+    echo "$dir"
+  else
+    rm -rf "$dir"
+    return 1
   fi
-  [[ -d "$wt/supabase/.temp" ]] && cp -rp "$wt/supabase/.temp" "$dir/temp"
-  echo "$dir"
 }
 
 # Puts back what environment_snapshot kept, and removes the copy.
 #
 #   environment_restore <tree> <dir>
 environment_restore() {
-  local wt="$1" dir="$2" before link
+  local wt="$1" dir="$2" before link rc=0
   [[ -n "$dir" && -d "$dir" ]] || return 1
   link="$(environment_link "$wt")"
   before="$(readlink -f "$link" 2>/dev/null || true)"
   rm -f "$link"
   if [[ -f "$dir/link" ]]; then
-    ln -sfn "$(cat "$dir/link")" "$link"
+    ln -sfn "$(cat "$dir/link")" "$link" || rc=1
   elif [[ -f "$dir/file" ]]; then
-    cp -p "$dir/file" "$link"
+    cp -p "$dir/file" "$link" || rc=1
   fi
   if [[ -d "$wt/supabase" ]]; then
     rm -rf "$wt/supabase/.temp"
-    [[ -d "$dir/temp" ]] && cp -rp "$dir/temp" "$wt/supabase/.temp"
+    [[ ! -d "$dir/temp" ]] || cp -rp "$dir/temp" "$wt/supabase/.temp" || rc=1
   fi
   # A build made on the file in between serves its keys: as environment_switch.
   [[ "$before" != "$(readlink -f "$link" 2>/dev/null || true)" ]] && environment_clear_build "$wt"
+  # The only copy there is, when it did not get back.
+  [[ "$rc" -eq 0 ]] || { warn "  the copy of the environment is kept in $dir"; return 1; }
   rm -rf "$dir"
 }
 

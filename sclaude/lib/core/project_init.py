@@ -59,8 +59,9 @@ DEPLOYED_PARTS = ("e2e",)
 
 # What runs when nothing but the manuals changed since the last green local
 # run: the checks that read the code. A manual is code too — a typo in it breaks
-# the build — but no browser suite visits it, and none of these needs the dev
-# server or the database, which that shorter run does not bring up.
+# the build. The browser suite is left out (docs/config.md, `regression`, says
+# what that misses), and none of these needs the dev server or the database,
+# which that shorter run does not bring up.
 MANUAL_PARTS = ("typecheck", "lint", "build")
 
 # Where a project might keep the two manuals. The pair is what step 1 reads

@@ -86,6 +86,18 @@ with tempfile.TemporaryDirectory() as wt:
     check("statuses", statuses[3:], ["interrupted", "done"])
     check("closed-review-has-end", rows[4].split("|")[5].strip() != "—", True)
 
+    # A clock set back between two sessions does not turn their rows round.
+    with open(path) as fh:
+        turned = json.load(fh)
+    turned["steps"]["review"]["runs"][0]["started"] = "2026-09-30T12:00:00+00:00"
+    turned["steps"]["review"]["runs"][1]["started"] = "2026-09-30T11:59:58+00:00"
+    back = os.path.join(wt, "turned.json")
+    with open(back, "w") as fh:
+        json.dump(turned, fh)
+    check("a-clock-set-back-keeps-the-order",
+          [t for t in (r.split("|")[1].strip() for r in render(back)) if t.startswith("review")],
+          ["review (1)", "review (2)"])
+
     # What the automatic review handed each review session: those open when
     # it began, plus every thread opened while it ran — a session can carry on
     # through several rounds. The fake answers "<open> <opened since>".
@@ -251,6 +263,19 @@ with tempfile.TemporaryDirectory() as wt:
     check("session-of-key", sh_out(wt, 'step_run_session "%s" review-1' % f), "r1111111")
     check("session-of-fix-key", sh_out(wt, 'step_run_session "%s" fix-preview-1' % f), "")
     check("last-run-key", sh_out(wt, 'last_run_key "%s"' % f), "review-3")
+    # The clock went back between two rounds: the order within a step stands.
+    with open(path) as fh:
+        data = json.load(fh)
+    data["steps"]["review"]["runs"][0]["started"] = "2999-01-01T00:00:00+00:00"
+    back = os.path.join(wt, "clock-back.json")
+    with open(back, "w") as fh:
+        json.dump(data, fh)
+    check("last-run-key: the clock went back", sh_out(wt, 'last_run_key "%s"' % back), "review-3")
+    # Step 2's conversation taken up again after the review's.
+    data["steps"]["code"]["runs"][0]["resumed"] = "2999-01-01T00:00:00+00:00"
+    with open(back, "w") as fh:
+        json.dump(data, fh)
+    check("last-run-key: a resumed session is the latest", sh_out(wt, 'last_run_key "%s"' % back), "code-1")
 
     # Legacy only: the step-wide `nothing` must not reach the running round.
     cells = {r.split("|")[1].strip(): r.split("|")[6].strip() for r in render(path)}

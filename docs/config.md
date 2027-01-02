@@ -301,7 +301,10 @@ Which parts each stage runs, in order:
 - `local` closes step 2 and step 4 against this machine's dev server.
 - `manual` is what the end of the review runs instead of `local` when nothing
   but the manuals changed since the last green local run — checks that read the
-  code, without the dev server and the database. Absent or empty, the full
+  code, without the dev server and the database. A browser test that opens the
+  manuals is left out too, so a manual that builds and then fails to render
+  passes: keep such a test in what the preview really runs, the smoke suite
+  where `previewRegression` is `smoke`. Absent or empty, the full
   `local` list runs. The check that main still builds with a pull request
   merged into it runs `manual` too — absent, the `local` list without `e2e`
   and `smoke`.

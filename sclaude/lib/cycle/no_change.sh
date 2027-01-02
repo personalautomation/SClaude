@@ -19,13 +19,16 @@
 # is in `friction.<key>.ranges` in the state), and the deferred
 # entries, the policy and the rest of the orchestrator's files live under
 # `.sclaude/`. Neither is the feature's work. A commit of any other kind is, and
-# so is anything uncommitted — the feature then goes the ordinary way.
+# so is anything uncommitted — the feature then goes the ordinary way. So is a
+# commit to `.sclaude/config.json` outside a friction range: it names the
+# checks and the deploy, and the ordinary way is what runs them.
 #
 # What sclaude left on such a branch still has to reach main, or it goes with
 # the branch at the clean-up:
 #
 #   * `.sclaude/` goes to main directly, as deferred entries do
-#     (deferred_to_main): it changes nothing that runs;
+#     (deferred_to_main): these are its own files, a friction review's edit of
+#     the config among them;
 #   * anything else is product a friction review changed, and the person says
 #     whether it goes to main or is dropped. Sent, it is pushed with the
 #     project's own hooks.
@@ -34,7 +37,8 @@
 NO_CHANGE_PRODUCT=(. ':(exclude).sclaude')
 
 # The commits on HEAD past <base> that are the feature's own, one a line:
-# neither in a friction review's recorded range nor touching `.sclaude/` alone.
+# neither in a friction review's recorded range nor touching `.sclaude/` alone,
+# its config.json apart.
 # Merges are left out: one of main into the branch brings main's work, and
 # base is past it.
 #
@@ -61,7 +65,8 @@ PY
   while IFS= read -r c; do
     [[ -n "$c" ]] || continue
     [[ -n "${sclaude[$c]:-}" ]] && continue
-    [[ -z "$(git -C "$wt" diff-tree --no-commit-id --name-only -r "$c" -- "${NO_CHANGE_PRODUCT[@]}" 2>/dev/null)" ]] \
+    [[ -z "$(git -C "$wt" diff-tree --no-commit-id --name-only -r "$c" -- "${NO_CHANGE_PRODUCT[@]}" 2>/dev/null)" \
+       && -z "$(git -C "$wt" diff-tree --no-commit-id --name-only -r "$c" -- .sclaude/config.json 2>/dev/null)" ]] \
       && continue
     echo "$c"
   done < <(git -C "$wt" rev-list --no-merges "$base..HEAD" 2>/dev/null)
@@ -92,7 +97,11 @@ no_change_send() {
   local branch tmp attempt sent=1 sha="" log line
   branch="$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "the branch")"
   tmp="$(mktemp -d)"
-  git -C "$wt" diff --full-index --binary "$base" HEAD -- "$@" > "$tmp/patch" 2>/dev/null
+  # Plumbing, with its format spelled out, and an apply that judges no
+  # whitespace, as in friction.sh's replay: a person's diff and apply settings
+  # would make a patch that is refused.
+  git -C "$wt" diff-tree -p --full-index --binary --no-ext-diff --no-textconv --no-color \
+      --src-prefix=a/ --dst-prefix=b/ "$base" HEAD -- "$@" > "$tmp/patch" 2>/dev/null
   if [[ ! -s "$tmp/patch" ]]; then
     rm -rf "$tmp"
     return 0
@@ -104,7 +113,7 @@ no_change_send() {
     git -C "$wt" worktree remove --force "$tmp/tree" >/dev/null 2>&1 || true
     git -C "$wt" fetch -q origin main 2>/dev/null || true
     git -C "$wt" worktree add -q --detach "$tmp/tree" origin/main >/dev/null 2>&1 || break
-    git -C "$tmp/tree" apply --3way --index "$tmp/patch" >/dev/null 2>&1 || break
+    git -C "$tmp/tree" apply --3way --index --whitespace=nowarn "$tmp/patch" >/dev/null 2>&1 || break
     # The project's hooks run in this tree, and a bare checkout of main has
     # neither its dependencies nor its .env files: the hooks then refused the
     # push for want of a package and of an environment's name. They get the
@@ -271,9 +280,12 @@ no_change_branch_delete() {
 # local git hooks, prose. `*.md` is the root's own Markdown only; one deeper
 # may be content the product renders. Fixed here rather than per project: a
 # product whose docs/ is built into the site is the exception to say so for.
+# Not .sclaude/config.json, which names the checks and the deploy: a change to
+# it goes the ordinary way (no_deploy_path).
 NO_DEPLOY=(.github .sclaude .githooks docs '*.md')
 
-# The pathspec for what does deploy or what the suite reads, one item a line.
+# The pathspec for everything outside NO_DEPLOY, one item a line: what QA's yes
+# is compared on (qa_product_same).
 no_deploy_pathspec() {
   local p
   echo .
@@ -283,22 +295,34 @@ no_deploy_pathspec() {
 # Whether everything the branch changed is in files nothing deploys. A git that
 # cannot answer is a no: the ordinary way is the safe one.
 #
+# Once the pull request is merged, a tree that shows nothing is not enough: a
+# merge commit, or main merged into the branch after a squash, leaves nothing
+# to compare. The pull request's files are asked as well then, and when GitHub
+# does not say what state it is in.
+#
 #   no_deploy_feature <wt>
 no_deploy_feature() {
-  local wt="$1" base changed untracked
-  local -a spec
-  mapfile -t spec < <(no_deploy_pathspec)
+  local wt="$1" state="$1/.sclaude/local/feature/state.json" pr base changed untracked f
   git -C "$wt" fetch -q origin main 2>/dev/null || true
   base="$(git -C "$wt" merge-base HEAD origin/main 2>/dev/null)" || return 1
-  changed="$(git -C "$wt" diff --name-only "$base" -- "${spec[@]}" 2>/dev/null)" || return 1
-  untracked="$(git -C "$wt" ls-files --others --exclude-standard -- "${spec[@]}" 2>/dev/null)" || return 1
-  [[ -z "$changed" && -z "$untracked" ]]
+  changed="$(git -C "$wt" -c core.quotePath=false diff --no-renames --name-only "$base" 2>/dev/null)" || return 1
+  untracked="$(git -C "$wt" -c core.quotePath=false ls-files --others --exclude-standard 2>/dev/null)" || return 1
+  while IFS= read -r f; do
+    [[ -z "$f" ]] || no_deploy_path "$f" || return 1
+  done <<< "$changed"$'\n'"$untracked"
+  pr="$(state_get "$state" pr 2>/dev/null || true)"
+  [[ "$pr" =~ ^[0-9]+$ ]] || return 0
+  case "$(branch_pr_state "$(state_get "$state" branch 2>/dev/null || true)")" in
+    OPEN|CLOSED) return 0 ;;
+  esac
+  no_deploy_merged "$pr"
 }
 
-# Whether one path, as GitHub lists a pull request's files, is in NO_DEPLOY:
-# the same globs as no_deploy_pathspec, read by bash.
+# Whether one path from the top of the tree, as git or GitHub lists it, is one
+# nothing deploys: in NO_DEPLOY, and not the config.
 no_deploy_path() {
   local f="$1" p
+  [[ "$f" == .sclaude/config.json ]] && return 1
   for p in "${NO_DEPLOY[@]}"; do
     if [[ "$p" == *'*'* ]]; then
       # shellcheck disable=SC2053  # the glob is the point
@@ -310,16 +334,28 @@ no_deploy_path() {
   return 1
 }
 
+# What a pull request changed, as <jq filter> picks it from GitHub's list of its
+# files; non-zero when GitHub does not answer, in time too: a rollback waits on
+# it. Not `gh pr view --json files`: it stops at 100 files and leaves out the
+# name a file was renamed from.
+#
+#   pr_files <pr> <jq filter>
+pr_files() {
+  local repo
+  [[ "$1" =~ ^[0-9]+$ ]] || return 1
+  repo="$(gh_repo)" || return 1
+  timeout 30 gh api --paginate "repos/$repo/pulls/$1/files?per_page=100" --jq "$2" 2>/dev/null
+}
+
 # Whether what the merged pull request carried is in NO_DEPLOY too. The tree
 # answered before the merge, but a review round may still have pushed code to
-# the branch from somewhere else, and the merge took it. GitHub silent is a no.
+# the branch from somewhere else, and the merge took it. A renamed file counts
+# by both its names. GitHub silent is a no.
 #
 #   no_deploy_merged <pr>
 no_deploy_merged() {
-  local pr="$1" repo files f
-  [[ "$pr" =~ ^[0-9]+$ ]] || return 1
-  repo="$(gh_repo)" || return 1
-  files="$(gh pr view "$pr" --repo "$repo" --json files --jq '.files[].path' 2>/dev/null)" || return 1
+  local files f
+  files="$(pr_files "$1" '.[] | .filename, (.previous_filename // empty)')" || return 1
   [[ -n "$files" ]] || return 1
   while IFS= read -r f; do
     no_deploy_path "$f" || return 1

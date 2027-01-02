@@ -331,17 +331,9 @@ try:
                and prod.index("\n    fi", stop_at) < prod.index("run_block", stop_at))
     unpushed_src = deploy_src[deploy_src.index("main_unpushed() {"):]
     check("unpushed-no-fetch", "fetch" in unpushed_src[:unpushed_src.index("\n}")], False)
-    # A run stopped there and run again after main was brought level finds
-    # the branch's range empty: the migrations noted before still count.
-    check_true("migrations-kept-across-a-stop",
-               "deploy.prod.migrations" in prod[:notes])
-    # The note outlives the pull request that went out: the next one of the
-    # same feature, adding none, promotes again — said as the earlier run's
-    # record, never as this branch adding them; and the block's own line is
-    # the note of where they came from.
-    record = prod[prod.index("deploy.prod.migrations"):prod.index("\n  fi\n", prod.index("deploy.prod.migrations"))]
-    check_true("record-not-said-as-the-branch",
-               'promote_note="An earlier run' in record and "branch adds migrations" not in record)
+    # Asked once it is merged, and before the riders; the block says the answer.
+    check_true("promote-asked-after-the-merge",
+               prod.index('once_edge "$wt" merged ship') < prod.index('promote_note="$(promote_why "$wt")"') < notes)
     check_true("block-says-the-note",
                'note="$promote_note"' in prod and '"$prod_red${prod_note:-$note}"' in prod)
     # Nor does the promote's last line claim what it applied: the product's
@@ -407,6 +399,164 @@ try:
     _, _, rc = run_bash('REPO=%s; branch_has_migrations %s' % (REPO, REPO), tmp,
                         modules=("core/ui", "core/state", "core/project", "tree/worktree", "ship/deploy", "ship/shipped", "ship/vercel", "ship/qa", "ship/merge", "ship/demo", "core/scratch"))
     check("migrations-true-when-the-branch-adds-one", rc, 0)
+
+    # Merged with a merge commit, the branch is on main and the range is empty:
+    # the pull request's files answer, and silence is told apart from none.
+    if shutil.which("jq"):
+        listed = os.path.join(tmp, "files.json")
+        state_path = os.path.join(REPO, ".sclaude/local/feature/state.json")
+
+        def after_merge(call, files, pr_state="MERGED"):
+            with open(_cfg(state_path), "w") as fh:
+                json.dump({"pr": 7, "branch": "feat/plain"}, fh)
+            with open(listed, "w") as fh:
+                json.dump(files, fh)
+            gh = 'jq -r "${@: -1}" "%s"' % listed if files is not None else "return 1"
+            out, err, rc = run_bash(
+                'REPO=%s; timeout() { shift; "$@"; }; gh_repo() { echo o/r; }; branch_pr_state() { echo %s; }; gh() { %s; }; %s'
+                % (REPO, pr_state, gh, call), tmp,
+                modules=("core/ui", "core/state", "core/project", "tree/worktree", "cycle/no_change",
+                         "ship/shipped", "ship/rollback"))
+            return (out + err).strip(), rc
+
+        brought = [{"filename": "supabase/migrations/0002_b.sql", "status": "added"},
+                   {"filename": "supabase/migrations/0001_a.sql", "status": "modified"},
+                   {"filename": "supabase/migrations-old/1.sql", "status": "added"},
+                   {"filename": "code.ts", "status": "added"}]
+        has = "branch_has_migrations %s" % REPO
+        kept_state = open(state_path).read()
+        main_was = git("rev-parse", "origin/main", cwd=REPO).stdout.strip()
+        git("update-ref", "refs/remotes/origin/main", "HEAD", cwd=REPO)
+        check("migrations-true-after-a-merge-commit", after_merge(has, brought)[1], 0)
+        check("migrations-false-after-a-merge-without-any", after_merge(has, brought[2:])[1] != 0, True)
+        check("migrations-unknown-when-the-files-are-silent", after_merge(has, None)[1], 2)
+        check("migrations-unknown-when-github-is-silent", after_merge(has, None, "")[1], 2)
+        check("migrations-true-when-the-state-alone-is-silent", after_merge(has, brought, "")[1], 0)
+        check("migrations-false-while-the-pr-is-open", after_merge(has, brought, "OPEN")[1] != 0, True)
+        check("rollback-note-after-a-merge-commit",
+              after_merge("rollback_remember_migrations %s 7; state_get %s deploy.prod.migrations" % (REPO, state_path),
+                          brought)[0], "supabase/migrations/0002_b.sql")
+        git("update-ref", "refs/remotes/origin/main", main_was, cwd=REPO)
+        with open(state_path, "w") as fh:
+            fh.write(kept_state)
+        # After a squash the range still lists what this tree holds; what was
+        # pushed from elsewhere is in the pull request alone.
+        elsewhere = brought[:1] + [{"filename": "supabase/migrations/0003_c.sql", "status": "added"}]
+        check("migrations-of-the-pull-request-once-merged",
+              after_merge("branch_migrations %s added" % REPO, elsewhere)[0].split(),
+              ["supabase/migrations/0002_b.sql", "supabase/migrations/0003_c.sql"])
+        with open(state_path, "w") as fh:
+            fh.write(kept_state)
+    else:
+        print("skipped: no jq, so the migrations of a merged pull request are not tested")
+
+    # --- what a rollback offers to reverse ----------------------------------
+    #
+    # By the two commits: the feature's migrations in the release that shipped
+    # and not in the one production goes back to.
+    hist = os.path.join(tmp, "hist")
+    os.makedirs(os.path.join(hist, "supabase/migrations"))
+    git("init", "-q", "-b", "main", cwd=hist)
+    git("config", "user.email", "t@t", cwd=hist)
+    git("config", "user.name", "T", cwd=hist)
+    with open(_cfg(os.path.join(hist, ".sclaude/config.json")), "w") as fh:
+        json.dump({"database": {"migrations": "supabase/migrations"}}, fh)
+
+    def release(*names):
+        for name in names:
+            with open(os.path.join(hist, "supabase/migrations", name), "w") as fh:
+                fh.write("create table t%s (id int);\n-- down:\n-- drop table t%s;\n" % (name[:4], name[:4]))
+        git("add", "-A", ".sclaude/config.json", "supabase", cwd=hist)
+        git("commit", "-q", "--allow-empty", "-m", "release", cwd=hist)
+        return git("rev-parse", "HEAD", cwd=hist).stdout.strip()
+
+    before, first, second, third = release("0001_a.sql"), release("0002_b.sql"), release(), release("0003_c.sql")
+    tree = os.path.join(tmp, "hist-tree")
+    git("worktree", "add", "-q", "--detach", tree, before, cwd=hist)
+    hist_state = _cfg(os.path.join(tree, ".sclaude/local/feature/state.json"))
+    m2, m3 = "supabase/migrations/0002_b.sql", "supabase/migrations/0003_c.sql"
+
+    def rolled(call, recorded, shipped, target, pr_lists=None):
+        with open(hist_state, "w") as fh:
+            json.dump({"pr": 9, "branch": "feat/x", "issue": 1,
+                       "deploy": {"prod": {"migrations": recorded, "sha": shipped, "pr": 9}},
+                       "rollback": {"prod": {"url": "https://old", "sha": target}}}, fh)
+        said = "printf '%s\\n' " + " ".join(pr_lists) if pr_lists else ("return 1" if pr_lists is None else ":")
+        out, err, _ = run_bash(
+            'REPO=%s; LIB=%s; SELF=sclaude; pr_files() { %s; }; rollback_vercel() { :; }; rollback_keep_log() { :; }\n'
+            'history_add() { :; }; ask() { printf -v "$2" n; }; is_yes() { [[ "$1" == y ]]; }; is_no() { [[ "$1" == n ]]; }\n%s'
+            % (hist, LIB, said, call), tmp,
+            modules=("core/ui", "core/state", "core/project", "tree/worktree", "ship/shipped", "ship/rollback"))
+        return out + err
+
+    offers = "rollback_migrations_list %s" % tree
+    check("rollback-leaves-what-the-earlier-release-stands-on", rolled(offers, m2, second, first).split(), [])
+    check("rollback-takes-what-an-unshipped-release-left", rolled(offers, m2, second, before).split(), [m2])
+    check("rollback-takes-both-releases-back-to-before-them",
+          rolled(offers, m2 + " " + m3, third, before).split(), [m3, m2])
+    check("rollback-leaves-out-what-never-shipped", rolled(offers, m2 + " " + m3, second, before).split(), [m2])
+    check("rollback-note-adds-to-the-record",
+          rolled("rollback_remember_migrations %s 9; state_get %s deploy.prod.migrations" % (tree, hist_state),
+                 m2, third, before, [m3]).split(), [m2, m3])
+    # The tree stands before 0002 and never held it: the block is read as shipped.
+    check_true("rollback-reads-the-file-as-shipped", '"destructive"' in rolled("echo %s | rollback_classified %s" % (m2, tree), m2, second, before))
+
+    # The whole rollback, and its answer on the schema.
+    whole = 'rollback_prod "%s" x --auto; echo "RC $? DB $(state_get "%s" rollback.db.status)"' % (tree, hist_state)
+    check_true("rollback-of-a-second-release-offers-nothing", "RC 0 DB none" in rolled(whole, m2, second, first))
+    check_true("rollback-of-the-first-release-asks", "RC 0 DB declined" in rolled(whole, m2, first, before))
+    said = rolled(whole, m3, third, before)
+    check_true("rollback-names-what-rode-along", m2 in said and "drop table t0003" in said and "drop table t0002" not in said)
+    said = rolled(whole, None, second, before)
+    check_true("rollback-of-nothing-noted-says-what-stays", "RC 0 DB ahead" in said and m2 in said)
+    check_true("rollback-to-an-unknown-commit-offers-nothing", "RC 0 DB unknown" in rolled(whole, m2, second, None))
+    check_true("rollback-to-the-live-release-refuses", "RC 1" in rolled(whole, m2, first, first))
+
+    # Another feature's release on top, recorded by a ship that was not made.
+    check_true("rollback-to-a-later-release-refuses", "RC 1" in rolled(whole, m2, first, third))
+    # GitHub silent at the ship, and answering now.
+    check_true("rollback-asks-github-of-what-nobody-noted", "DB declined" in rolled(whole, None, second, before, [m2]))
+    # What took something away and stays applied is a hazard, its block
+    # runnable or not; the feature's own is one only when it cannot be run.
+    with open(os.path.join(hist, "supabase/migrations/0006_f.sql"), "w") as fh:
+        fh.write("alter table t0001 drop column id;\n-- down:\n-- alter table t0001 add column id int;\n")
+    dropped = release()
+    hazard = 'rollback_forward_hazard %s; echo "HAZARD $?"' % tree
+    m6 = "supabase/migrations/0006_f.sql"
+    check_true("hazard-of-a-rider-that-stays", "HAZARD 0" in rolled(hazard, None, dropped, third))
+    check_true("no-hazard-of-ones-own-that-can-go-back", "HAZARD 1" in rolled(hazard, m6, dropped, third))
+
+    drops_on = ""
+    for name, sql in (("0007_g.sql", "alter table t0002 drop column id;\n"), ("0008_h.sql", "create table h (id int);\n")):
+        with open(os.path.join(hist, "supabase/migrations", name), "w") as fh:
+            fh.write(sql)
+        adds_on = release()
+        drops_on = drops_on or adds_on
+    m7, m8 = "supabase/migrations/0007_g.sql", "supabase/migrations/0008_h.sql"
+    check_true("hazard-of-ones-own-with-no-way-back", "HAZARD 0" in rolled(hazard, m7, drops_on, dropped))
+    check_true("hazard-of-a-set-not-all-reversible", "HAZARD 0" in rolled(hazard, " ".join((m6, m7, m8)), adds_on, third))
+    check_true("no-hazard-of-what-only-adds", "HAZARD 1" in rolled(hazard, m8, adds_on, drops_on))
+
+    # More SQL than an environment variable holds, and a line separator in it.
+    with open(os.path.join(hist, "supabase/migrations/0009_i.sql"), "w", encoding="utf-8") as fh:
+        fh.write("create table i (id int);\n-- down:\n-- drop table i;\u2028\n" + "-- delete from i where id = 1;\n" * 8000)
+    m9 = "supabase/migrations/0009_i.sql"
+    check_true("hazard-through-a-long-down-block", "HAZARD 0" in rolled(hazard, m7 + " " + m9, release(), dropped))
+    # Nobody noted the feature's own, which can go back: GitHub is asked before
+    # a question is made of it.
+    check_true("no-question-over-ones-own-unnoted",
+               "Roll the code back anyway" not in rolled(
+                   'ask() { echo "$1"; printf -v "$2" n; }; ' + whole, None, dropped, third, [m6]))
+
+    # A folder for each migration, every file by the same name.
+    nested = release()
+    for name in ("0004_d", "0005_e"):
+        os.makedirs(os.path.join(hist, "supabase/migrations", name))
+        nested = release(name + "/migration.sql")
+    m45 = ["supabase/migrations/0005_e/migration.sql", "supabase/migrations/0004_d/migration.sql"]
+    said = rolled("rollback_migrations_list %s | rollback_classified %s" % (tree, tree), " ".join(m45), nested, third)
+    check_true("rollback-reads-each-folder-of-its-own", "t0004" in said and "t0005" in said
+               and '"file": "0004_d", "version": "0004"' in said)
 
     # --- preview_apply_migrations -------------------------------------------
     #

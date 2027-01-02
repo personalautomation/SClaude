@@ -327,42 +327,67 @@ rollback_vercel() {
 
 # --- the database half -------------------------------------------------------
 
-# The migrations this branch put into production, newest first.
-#
-# Read from the record rather than from git, and that is the whole of it. The
-# obvious range, `origin/main...HEAD -- supabase/migrations`, is what
-# branch_has_migrations asks — and by the time a production rollback runs, the
-# branch is merged, so origin/main contains those migrations and the range is
-# empty. The DB half would then report "nothing to reverse" about a feature that
-# added four tables, confidently and every single time.
-#
-# So the list is written down before the promote, while the range still answers,
-# and this reads it back. The git fallback is for a rollback that happens before
-# the merge, where the range is still the truth.
-rollback_migrations_list() {
-  local wt="$1" recorded
-  recorded="$(state_get "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations 2>/dev/null || true)"
-  if [[ -n "$recorded" && "$recorded" != "null" ]]; then
-    printf '%s\n' $recorded | sort -r
-    return 0
-  fi
-  branch_migrations_added "$wt" | sort -r
+# The commit that shipped and the one production goes back to, as the ship
+# recorded them; nothing when it did not, or this repository lacks it.
+rollback_shipped() {
+  rollback_commit "$(state_get "$1/.sclaude/local/feature/state.json" deploy.prod.sha 2>/dev/null || true)"
+}
+rollback_back_to() {
+  rollback_commit "$(state_get "$1/.sclaude/local/feature/state.json" rollback.prod.sha 2>/dev/null || true)"
+}
+rollback_commit() {
+  [[ -n "$1" && "$1" != null ]] || return 0
+  git -C "$REPO" rev-parse --quiet --verify "$1^{commit}" 2>/dev/null || true
 }
 
-# The migration files the branch adds over origin's main, one a line.
-# --diff-filter=A: a migration this branch *modified* is not one to reverse,
-# and the down block of somebody else's migration is not ours to run.
-branch_migrations_added() {
-  local dir; dir="$(project_migrations_dir "$1" || true)"
+# The migrations a rollback leaves ahead of the code, newest first: added
+# between the commit production goes back to and the one that shipped, whoever
+# brought them. Git alone says it, so a table the release going back into
+# service stands on is never among them. Non-zero when a commit is not known.
+rollback_migrations_ahead() {
+  local dir ours target
+  dir="$(project_migrations_dir "$1" || true)"
   [[ -n "$dir" ]] || return 0
-  git -C "$1" diff --name-only --diff-filter=A origin/main...HEAD -- "$dir" 2>/dev/null
+  ours="$(rollback_shipped "$1")" target="$(rollback_back_to "$1")"
+  [[ -n "$ours" && -n "$target" ]] || return 1
+  git -C "$REPO" -c core.quotePath=false diff --no-renames --name-only --diff-filter=A "$target" "$ours" -- "$dir" | sort -r
 }
 
-# Records that list, at the one moment it can still be computed. Called from
-# remind_prod's migrations arm, before the promote runs.
+# Of those, the feature's own, by the record its ships keep
+# (rollback_remember_migrations); and the rest: another feature's that rode
+# along, whose down block is not ours to run, or one nobody noted.
+rollback_migrations_list() {
+  rollback_migrations_ahead "$1" | grep -Fx -f <(rollback_migrations_noted "$1")
+}
+rollback_migrations_others() {
+  rollback_migrations_ahead "$1" | grep -vFx -f <(rollback_migrations_noted "$1")
+}
+rollback_migrations_noted() {
+  state_get "$1/.sclaude/local/feature/state.json" deploy.prod.migrations 2>/dev/null | tr ' ' '\n' | grep -vx 'null\|'
+}
+
+# The files named on stdin as they shipped, a path to read for each: the tree
+# lacks what was pushed to the pull request from elsewhere.
+rollback_migration_paths() {
+  local ours file dir="$1/.sclaude/local/feature/rollback/shipped"
+  ours="$(rollback_shipped "$1")"
+  while IFS= read -r file; do
+    mkdir -p "$dir/${file%/*}"
+    git -C "$REPO" show "$ours:$file" > "$dir/$file" 2>/dev/null
+    printf '%s\n' "$dir/$file"
+  done
+}
+
+# Adds to the record what the merged pull request added, or the tree when GitHub
+# does not say. Added alone: a migration it *modified* is not one to reverse.
+# Kept across the feature's releases: one may stop before production, and its
+# migration goes out with the next.
+#
+#   rollback_remember_migrations <wt> <pr>
 rollback_remember_migrations() {
   local wt="$1" files
-  files="$(branch_migrations_added "$wt" | paste -sd' ')"
+  files="$(pr_migrations "$wt" "$2" added || tree_migrations "$wt" added)"
+  files="$( { rollback_migrations_noted "$wt"; echo "$files"; } | sed '/^$/d' | sort -u | paste -sd' ')"
   [[ -n "$files" ]] || return 0
   state_set "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations "$files" 2>/dev/null || true
 }
@@ -379,13 +404,9 @@ rollback_remember_migrations() {
 # state nobody can describe, and "no down block" is the loudest row here rather
 # than an absent one.
 rollback_migrations_report() {
-  local wt="$1" file worst=0 any=0
+  local wt="$1" worst=0 any=0
   local -a paths=()
-
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
-    paths+=("$wt/$file")
-  done < <(rollback_migrations_list "$wt")
+  mapfile -t paths < <(rollback_migrations_list "$wt" | rollback_migration_paths "$wt")
 
   [[ "${#paths[@]}" -gt 0 ]] || return 0
 
@@ -461,14 +482,10 @@ for line in sys.stdin:
 # guessing a table name and deleting from it is worse than leaving a row.
 rollback_migrations_sql() {
   # `out` on its own line, for the reason rollback_target records.
-  local wt="$1" file
+  local wt="$1"
   local out="$wt/.sclaude/local/feature/rollback/down.sql"
   local -a paths=()
-
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
-    paths+=("$wt/$file")
-  done < <(rollback_migrations_list "$wt")
+  mapfile -t paths < <(rollback_migrations_list "$wt" | rollback_migration_paths "$wt")
   [[ "${#paths[@]}" -gt 0 ]] || return 1
 
   mkdir -p "$(dirname "$out")" 2>/dev/null || return 1
@@ -538,17 +555,29 @@ PY
 # alike — a code rollback is undone by deploying again, and a `delete from` is
 # undone by nothing.
 rollback_migrations() {
-  local wt="$1" slug="$2" answer sql rc
+  local wt="$1" slug="$2" answer sql rc line
   local state="$wt/.sclaude/local/feature/state.json"
+
+  # Not known is not none: the schema is left alone, and that is said.
+  if ! rollback_migrations_ahead "$wt" >/dev/null; then
+    warn "  A commit of the two releases is not known here, so neither are the migrations between them: the schema is left as it is."
+    state_set "$state" rollback.db.status unknown 2>/dev/null || true
+    return 0
+  fi
+  local others; others="$(rollback_migrations_others "$wt")"
+  if [[ -n "$others" ]]; then
+    echo ""
+    warn "  Migrations not noted as this feature's went out with it, and stay applied:"
+    while IFS= read -r line; do info "    $line"; done <<< "$others"
+  fi
+  # None of the feature's: the commonest case, and it deserves no paragraph.
+  if [[ -z "$(rollback_migrations_list "$wt")" ]]; then
+    state_set "$state" rollback.db.status "$([[ -n "$others" ]] && echo ahead || echo none)" 2>/dev/null || true
+    return 0
+  fi
 
   rollback_migrations_report "$wt"
   rc=$?
-
-  # No migrations at all: the commonest case, and it deserves no paragraph.
-  if [[ "$rc" -eq 0 ]] && ! rollback_migrations_list "$wt" | grep -q .; then
-    state_set "$state" rollback.db.status none 2>/dev/null || true
-    return 0
-  fi
 
   if [[ "$rc" -eq 2 ]]; then
     echo ""
@@ -704,7 +733,7 @@ rollback_apply_sql() {
 # human is present, so they are asked, with the default yes.
 #
 # The one place --auto still stops to ask: a migration that took something away
-# whose down block cannot be run. Then the previous build would meet a schema it
+# and will stay applied (rollback_forward_hazard). Then the previous build would meet a schema it
 # was never written for, and rolling the code back can be the worse of the two
 # failures. That case is rare and specific, and it is the only exception.
 rollback_prod() {
@@ -745,6 +774,19 @@ rollback_prod() {
   ours="$(state_get "$state" deploy.prod.sha 2>/dev/null || true)"
   [[ "$ours" == "null" ]] && ours=""
 
+  # A ship asked about or tried after this release, and not made, recorded the
+  # release that is live as the one to go back to: this one, or a later one of
+  # another feature's that holds it.
+  if [[ -n "$ours" && -n "$sha" ]] \
+     && { [[ "$ours" == "$sha" ]] || git -C "$REPO" merge-base --is-ancestor "$ours" "$sha" 2>/dev/null; }; then
+    echo ""
+    warn "The release recorded to go back to, ${sha:0:8}, holds this feature already: a later ship of it was not made."
+    info "  The one before the feature is no longer recorded. Rolling back by hand: $(hosting_by_hand rollback "vercel ls --environment production, then vercel rollback <url>")"
+    info "  A promote that ran before a failed ship is not undone: its migrations are still applied."
+    state_set "$state" rollback.prod.code refused 2>/dev/null || true
+    return 1
+  fi
+
   echo ""
   echo "${BOLD}Rolling production back.${OFF}"
   info "  to:   $url${sha:+  (${sha:0:8})}"
@@ -763,10 +805,20 @@ rollback_prod() {
   # The narrow exception to --auto: the old build against a schema it does not
   # know. rollback_migrations_report has the classification; here we only need
   # to know whether any migration took something away and cannot be undone.
-  if rollback_forward_hazard "$wt"; then
+  #
+  # GitHub may not have answered the ship, and then the feature's own count as
+  # somebody else's: it is asked again before a question is made of them. Its
+  # answer only adds to the record.
+  local hazard=0
+  rollback_forward_hazard "$wt" && hazard=1
+  if [[ "$hazard" -eq 1 && -n "$(rollback_migrations_others "$wt")" ]]; then
+    rollback_remember_migrations "$wt" "$(state_get "$state" deploy.prod.pr 2>/dev/null || true)"
+    rollback_forward_hazard "$wt" || hazard=0
+  fi
+  if [[ "$hazard" -eq 1 ]]; then
     echo ""
-    warn "  This feature's migrations took something away, and their down blocks"
-    warn "  cannot be run. The previous build would meet a schema it was never"
+    warn "  This release's migrations took something away, and it cannot be put"
+    warn "  back from here. The previous build would meet a schema it was never"
     warn "  written for, which can break it in ways a red regression does not."
     ask "${BOLD}  Roll the code back anyway? [y/n] ${OFF}" answer yn
     if ! is_yes "$answer"; then
@@ -800,41 +852,41 @@ rollback_prod() {
   state_set "$state" rollback.prod.to_sha "$sha" 2>/dev/null || true
   echo "${GREEN}✓ Production is back at ${sha:0:8}${sha:+ — }$url${OFF}"
 
+  # And for the offer below, now that production is back, should GitHub be slow.
+  [[ -z "$(rollback_migrations_others "$wt")" ]] \
+    || rollback_remember_migrations "$wt" "$(state_get "$state" deploy.prod.pr 2>/dev/null || true)"
   rollback_migrations "$wt" "$slug"
   return 0
 }
 
-# True when a migration of this branch took something away and its down block
-# cannot be run — the one case where rolling the code back may be worse than
-# leaving it.
+# True when a migration of this release took something away and will stay
+# applied — the one case where rolling the code back may be worse than leaving
+# it. Another feature's always stays; the feature's own are reversed all or
+# none (rollback_migrations), so they stay when one of their blocks cannot be
+# run.
 #
 # False on everything unknown: no migrations, no classifier, nothing readable.
 # The question is "do we know this is hazardous", and not knowing is not a yes.
 rollback_forward_hazard() {
-  rollback_classified "$1" | python3 -c '
+  local own others
+  own="$(rollback_migrations_list "$1" | rollback_classified "$1")"
+  others="$(rollback_migrations_others "$1" | rollback_classified "$1")"
+  # On stdin: the records carry the SQL, more than the environment may hold.
+  python3 -c '
 import json, sys
-for line in sys.stdin:
-    line = line.strip()
-    if not line:
-        continue
-    try:
-        record = json.loads(line)
-    except ValueError:
-        continue
-    if record["forward_destructive"] and record["verdict"] in ("prose", "absent"):
-        sys.exit(0)
-sys.exit(1)
-'
+own, others = ([json.loads(line) for line in part.split("\n") if line]
+               for part in sys.stdin.read().split("\n--\n"))
+if any(r["verdict"] in ("prose", "absent") for r in own):
+    others += own
+sys.exit(0 if any(r["forward_destructive"] for r in others) else 1)
+' <<< "$own"$'\n--\n'"$others"
 }
 
-# down_blocks.py's verdict on each migration this branch added, one JSON
-# line each; nothing when it added none or the classifier fails.
+# down_blocks.py's verdict on each migration named on stdin, one JSON line
+# each; nothing when none is or the classifier fails.
 rollback_classified() {
-  local wt="$1" file
   local -a paths=()
-  while IFS= read -r file; do
-    [[ -n "$file" ]] && paths+=("$wt/$file")
-  done < <(rollback_migrations_list "$wt")
+  mapfile -t paths < <(rollback_migration_paths "$1")
   [[ "${#paths[@]}" -gt 0 ]] || return 0
   python3 "$LIB/ship/down_blocks.py" --classify "${paths[@]}" 2>/dev/null || true
 }
@@ -994,11 +1046,15 @@ rollback_incident() {
       reverted) printf 'rolled back with it.\n\n' ;;
       declined) printf 'left ahead of the code, by choice: the down blocks were not run.\n\n' ;;
       partial)  printf '**partly reverted** — psql stopped on an error partway. Read the run above before anything else.\n\n' ;;
-      none)     printf 'untouched: this branch added no migrations.\n\n' ;;
+      none)     printf 'untouched: this release brought no migrations.\n\n' ;;
+      unknown)  printf 'left as it is: a commit of the two releases is not known here, so neither are the migrations between them.\n\n' ;;
       *)        printf 'NOT rolled back. Production runs the previous code against the new schema.\n\n' ;;
     esac
 
     rollback_incident_migrations "$wt"
+
+    local others; others="$(rollback_migrations_others "$wt" 2>/dev/null)"
+    [[ -n "$others" ]] && printf 'Still applied, and not noted as this feature\x27s: %s.\n\n' "$(paste -sd' ' <<< "$others")"
 
     printf '**What failed:** `%s`' "$failed"
     [[ -n "$log" ]] && printf ' — the run'"'"'s log is kept at `%s` in the worktree' "${log#$wt/}"
@@ -1020,7 +1076,7 @@ rollback_incident() {
 # The migrations table for the incident comment, or nothing.
 rollback_incident_migrations() {
   local wt="$1" classified
-  classified="$(rollback_classified "$wt")"
+  classified="$(rollback_migrations_list "$wt" | rollback_classified "$wt")"
   [[ -n "$classified" ]] || return 0
 
   printf '| migration | down block | what happened |\n|---|---|---|\n'
@@ -1030,11 +1086,11 @@ rollback_incident_migrations() {
 import json, os
 
 status = os.environ.get("ROLLBACK_DB_STATUS") or ""
-ran = status == "reverted"
+did = {"reverted": "reversed", "partial": "may have run: psql stopped partway"}.get(status, "not run")
 
 WHAT = {
-    "runnable": "reversed" if ran else "not run",
-    "destructive": "reversed" if ran else "not run",
+    "runnable": did,
+    "destructive": did,
     "prose": "**cannot be run**",
     "absent": "**nothing was written down**",
 }

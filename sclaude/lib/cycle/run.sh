@@ -1005,7 +1005,12 @@ after_step() {
       # for QA, and the suite would test main's product.
       if no_deploy_feature "$wt"; then
         no_deploy_say "No local regression before the merge."
+        # For after the merge, should it have carried more (remind_prod); and an
+        # earlier run's red is no longer about this tree.
+        state_set "$state" no_deploy_pr "${pr:-null}"
+        state_set "$state" regression.local.status null
       else
+        state_set "$state" no_deploy_pr null
         # Marked as step 2's is, and for the same hang (run_step).
         state_set "$state" "steps.$step.gate" true
         if ! regression_gate "$wt" "$slug" local; then
@@ -1247,6 +1252,8 @@ after_step() {
         else
           no_deploy_say "No local regression: the pull request and its review come next."
         fi
+        # An earlier run's red is no longer about this tree.
+        state_set "$state" regression.local.status null
       else
         # The session is finished and the person has confirmed it: from here
         # the step waits on the regression alone. Marked before the run, so

@@ -213,8 +213,9 @@ regression_parts() {
 # of the review — four and a half minutes, nearly all of it e2e, for a page of
 # prose. Skipping it outright would not do: a manual is TSX, and a typo in it
 # breaks the build on its way to the preview deploy. So the checks that read
-# the code run, and the suite that clicks through the product does not — no
-# spec visits the manuals.
+# the code run, and the suite that clicks through the product does not. A spec
+# that opens the manuals is left out with it: docs/config.md, `regression`,
+# says what that misses.
 #
 # The subset is the project's `regression.manual`, and there is no default: the
 # names of a project's checks are its own, and a guess here would be one

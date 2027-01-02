@@ -223,8 +223,8 @@ def record(state, outcome):
         out["rollback"] = {
             "at": prod_rb.get("at"),
             "to_sha": prod_rb.get("to_sha"),
-            # What became of the schema: reverted, declined, partial, ahead or
-            # none. The interesting number over twenty features is how often it
+            # What became of the schema: reverted, declined, partial, ahead, none
+            # or unknown. The interesting number over twenty features is how often it
             # is anything but `reverted` — that is the cost of forward-only
             # migrations, measured rather than argued about.
             "schema": (rollback.get("db") or {}).get("status"),

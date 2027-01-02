@@ -299,16 +299,79 @@ prod_drift_report() {
   info "  $(hosting_by_hand ship "To ship them: cd $REPO && git pull --ff-only && ${promote:+$promote && }vercel --prod")"
 }
 
-# Whether the branch holds migrations that main does not: whether a db:promote
-# is needed before shipping to prod depends on it.
+# Whether the branch brings migrations: whether a db:promote is needed before
+# shipping to prod depends on it. 0 yes, 1 no, 2 GitHub did not say.
 branch_has_migrations() {
-  local wt="$1" dir
-  # The directory is the project's answer, from `.sclaude/config.json`. A project that
-  # names none has no migrations to promote, and everything about promoting and
-  # reverting them drops out of the cycle rather than being asked about.
-  dir="$(project_migrations_dir "$wt")" || return 1
-  [[ -n "$dir" ]] || return 1
-  [[ -n "$(git -C "$wt" diff --name-only origin/main...HEAD -- "$dir" 2>/dev/null)" ]]
+  local files
+  files="$(branch_migrations "$1")" || return 2
+  [[ -n "$files" ]]
+}
+
+# The migration files the branch changed, one a line; with `added`, those it
+# added alone. Once the pull request is merged they are its own files: a merge
+# commit puts the branch on main and leaves the tree nothing to compare, and a
+# push from elsewhere may have gone in with the merge. Non-zero when the tree
+# shows none and GitHub did not answer.
+#
+#   branch_migrations <wt> [added]
+branch_migrations() {
+  local wt="$1" only="${2:-}" state="$1/.sclaude/local/feature/state.json" pr files
+  pr="$(state_get "$state" pr 2>/dev/null || true)"
+  if [[ "$pr" =~ ^[0-9]+$ ]]; then
+    case "$(branch_pr_state "$(state_get "$state" branch 2>/dev/null || true)")" in
+      OPEN|CLOSED) ;;
+      *)
+        pr_migrations "$wt" "$pr" "$only" && return 0
+        files="$(tree_migrations "$wt" "$only")"
+        [[ -n "$files" ]] || return 1
+        printf '%s\n' "$files"
+        return 0 ;;
+    esac
+  fi
+  tree_migrations "$wt" "$only"
+}
+
+# The same by the tree alone, over origin's main; and by a pull request's files,
+# non-zero when GitHub did not list them. The directory is the project's answer,
+# from `.sclaude/config.json`. A project that names none has no migrations to
+# promote, and everything about promoting and reverting them drops out of the
+# cycle rather than being asked about.
+#
+#   tree_migrations <wt> [added]
+#   pr_migrations <wt> <pr> [added]
+tree_migrations() {
+  local dir; dir="$(project_migrations_dir "$1" || true)"
+  [[ -n "$dir" ]] || return 0
+  git -C "$1" -c core.quotePath=false diff --name-only ${2:+--diff-filter=A} origin/main...HEAD -- "$dir" 2>/dev/null
+}
+pr_migrations() {
+  local dir files filter='.[]'
+  dir="$(project_migrations_dir "$1" || true)"
+  dir="${dir#./}" dir="${dir%/}"
+  [[ -n "$dir" ]] || return 0
+  [[ -z "${3:-}" ]] || filter='.[] | select(.status == "added")'
+  files="$(pr_files "$2" "$filter | .filename")" || return 1
+  awk -v dir="$dir/" 'index($0, dir) == 1' <<< "$files"
+}
+
+# Why a promote comes before the ship, in the production block's words; non-zero
+# when none does. Noted by an earlier run (rollback_remember_migrations) counts:
+# an earlier pull request of the feature may have stopped before production.
+# Promoting what is applied already changes nothing.
+#
+#   promote_why <wt>
+promote_why() {
+  local wt="$1" brings=0
+  branch_has_migrations "$wt" || brings=$?
+  if [[ "$brings" -eq 0 ]]; then
+    echo "The branch adds migrations: promote first, then ship."
+  elif state_get "$wt/.sclaude/local/feature/state.json" deploy.prod.migrations 2>/dev/null | grep -qvx 'null\|'; then
+    echo "An earlier run of this feature recorded migrations: promote first, then ship (what production has already is not applied again)."
+  elif [[ "$brings" -eq 2 ]]; then
+    echo "GitHub did not say whether the branch adds migrations: promote first, then ship (what production has already is not applied again)."
+  else
+    return 1
+  fi
 }
 
 # What a production ship of this feature carries besides it: other features

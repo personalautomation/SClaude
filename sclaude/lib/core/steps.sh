@@ -1285,10 +1285,12 @@ step_session_number() {
   return 0
 }
 
-# The key of the latest step session of the feature, by start: what a review
-# asked for by hand (`sclaude friction`) is about. The current step is the
-# wrong answer once a step has closed — its successor has no session yet —
-# and falls out only when no step has runs.
+# The key of the latest step session of the feature, which is what a review
+# asked for by hand (`sclaude friction`) is about: the one started or resumed
+# last, out of each step's last session and every resumed one. An earlier
+# session never resumed is not compared: the clock can go back a second between
+# two rounds. The current step is the wrong answer once a step has closed: its
+# successor has no session yet. Nothing when no step has runs.
 last_run_key() {
   python3 - "$1" <<'PY' 2>/dev/null || true
 import json, sys
@@ -1298,9 +1300,11 @@ best = None
 for name, node in steps.items():
     runs = [r for r in ((node or {}).get("runs") or []) if isinstance(r, dict)]
     for number, run in enumerate(runs, start=1):
-        started = run.get("started") or ""
-        if best is None or started >= best[0]:
-            best = (started, "%s-%d" % (name, number))
+        if number < len(runs) and not run.get("resumed"):
+            continue
+        began = run.get("resumed") or run.get("started") or ""
+        if best is None or began >= best[0]:
+            best = (began, "%s-%d" % (name, number))
 if best:
     print(best[1])
 PY

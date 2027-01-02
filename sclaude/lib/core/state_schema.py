@@ -39,6 +39,7 @@ FIELDS = [
     ("step", (FEATURE,), "the step it stands at: plan, code, pr, review, done"),
     ("cleaned", (FEATURE,), "true once the clean-up began; the summary is written before the tree goes"),
     ("no_change", (FEATURE,), "step 2 ended with nothing to change in the code"),
+    ("no_deploy_pr", (FEATURE,), "the pull request whose checks were left out as of a change nothing deploys: by step 4's gate, and while it is open"),
     ("no_change_product", (FEATURE,), "send or drop: sclaude's own commits that changed the product, at such an end"),
     ("acceptance.kept", (FEATURE,), "the warning about criteria the plan words otherwise, as last shown (a hash): not shown twice"),
 
@@ -133,7 +134,7 @@ FIELDS = [
     ("deploy.<stage>.sha", (FEATURE,), "the commit deployed there"),
     ("deploy.prod.pr", (FEATURE,), "the pull request production shipped"),
     ("deploy.prod.url", (FEATURE,), "production's address"),
-    ("deploy.prod.migrations", (FEATURE,), "the migrations production applied"),
+    ("deploy.prod.migrations", (FEATURE,), "the migrations the feature's pull requests added, noted at each ship; a rollback offers those its own release brought"),
     ("prod_pass.shipping", (FEATURE,), "the ship question is pending (marked by the pass that asked it)"),
     ("prod_pass.epilogue", (FEATURE,), "the pass is on its way into the epilogue: the issue's demo recorded again, then its status"),
     ("prod_pass.after_told", (FEATURE,), "what the plan's After the deploy section said and whether production was live (<live>:<checksum>): a later pass with neither changed does not say it again"),
@@ -146,7 +147,7 @@ FIELDS = [
     ("rollback.prod.to_sha", (FEATURE,), "the commit a rollback that was done went to, for the incident"),
     ("rollback.prod.url", (FEATURE,), "the deployment rolled back to"),
     ("rollback.prod.log", (FEATURE,), "where the rollback's log was kept"),
-    ("rollback.db.status", (FEATURE,), "the database rollback's outcome"),
+    ("rollback.db.status", (FEATURE,), "the database rollback's outcome: reverted, partial, declined, ahead, none, or unknown when a commit of the two releases is not known"),
     ("status.preview_red", (FEATURE,), "the issue's status was written about a red preview: rewrite it when green"),
     ("status.fingerprint", (FEATURE,), "what the issue's status was last written from, to skip an unchanged one"),
 

@@ -194,22 +194,6 @@ remind_prod() {
       return 0
     fi
   fi
-  # What the production block says of them, by where they were found.
-  local promote_note="The branch adds migrations: promote first, then ship."
-  branch_has_migrations "$wt" && migrations=1
-  # Or noted by an earlier run (rollback_remember_migrations): one stopped
-  # before production and run again once main was brought level finds the
-  # range empty, the merge pulled down by then, and would ship without the
-  # promote the branch needs. Promoting what is applied already changes
-  # nothing. The note is a feature's, kept past a pull request that went
-  # out: the next one of the same feature, adding none, reads it too — so
-  # it is not said as this branch adding them.
-  if [[ -z "$migrations" ]] \
-    && [[ -n "$(state_get "$state" deploy.prod.migrations 2>/dev/null \
-                | grep -v '^null$')" ]]; then
-    migrations=1
-    promote_note="An earlier run of this feature recorded migrations: promote first, then ship (what production has already is not applied again)."
-  fi
   # Named once here: the prod block adds it to a commit, and the rollback reads
   # the same answer from the same place.
   local migrations_dir; migrations_dir="$(project_migrations_dir "$wt" || true)"
@@ -217,6 +201,10 @@ remind_prod() {
   # and nothing for production to ship: of all below, only the merge is left.
   local no_deploy=0
   no_deploy_feature "$wt" && no_deploy=1
+  # Kept for a pass after the merge, should it have carried more (below): the
+  # pull request by number, since the next one of the feature is another matter.
+  [[ "${merged:-}" == "OPEN" ]] \
+    && state_set "$state" no_deploy_pr "$([[ "$no_deploy" -eq 1 ]] && echo "$pr" || echo null)"
   # A product with nowhere to put a preview (preview_deploy_named): no
   # preview and no QA on one, as for a change nothing deploys, but the merge
   # is followed by production as usual — or by its end, where none is named.
@@ -713,6 +701,7 @@ remind_prod() {
       info "  It removes the worktree and the branches. Production comes after"
       local promote_cmd; promote_cmd="$(project_get database.promote "$wt" 2>/dev/null || true)"
       local ship_cmd; ship_cmd="$(prod_deploy_command)"
+      promote_why "$wt" >/dev/null && migrations=1
       info "  that, from $REPO: git pull --ff-only, ${migrations:+${promote_cmd:-the promote command}, }then ${ship_cmd:-its deploy}."
     fi
     # No status session for waiting on the merge — a session per wait spent
@@ -733,14 +722,22 @@ remind_prod() {
   # Merged, and nothing to ship: the cycle ends with the issue and the clean-up.
   # Unless the merge took more than this tree held: then production is asked
   # about as usual, the preview and QA it skipped named in the question.
+  #
+  # A pass after the merge reads that feature as one that deploys, and knows it
+  # by the mark left while the pull request was open. Not once production
+  # carries it: that was asked and answered.
   local merged_unchecked=0
-  if [[ "$no_deploy" -eq 1 ]] && ! no_deploy_merged "$pr"; then
-    no_deploy=0
-    qa_skipped=1
-    merged_unchecked=1
-    echo ""
-    alarm "PR #$pr merged files outside $(printf '%s ' "${NO_DEPLOY[@]}")— or GitHub did not say which."
-    alarm "  It went in without a regression, a preview or QA; production is asked about below."
+  if [[ "$no_deploy" -eq 1 ]] \
+     || [[ "$carried" -eq 0 && "$(state_get "$state" no_deploy_pr 2>/dev/null || true)" == "$pr" ]]; then
+    no_deploy=1
+    if ! no_deploy_merged "$pr"; then
+      no_deploy=0
+      qa_skipped=1
+      merged_unchecked=1
+      echo ""
+      alarm "PR #$pr merged files the tests or a deployment read — or GitHub did not say which."
+      alarm "  It went in without a regression, a preview or QA; production is asked about below."
+    fi
   fi
   if [[ "$no_deploy" -eq 1 ]]; then
     # Closed before the epilogue reads it, as at the cycle's end below.
@@ -754,6 +751,10 @@ remind_prod() {
   fi
 
   once_edge "$wt" merged ship sclaude "PR #$pr merged"
+
+  # Whether a promote comes first, asked now that it is merged: the pull request
+  # may have taken a migration this tree never held.
+  local promote_note; promote_note="$(promote_why "$wt")" && migrations=1
 
   # The production question, sharpened when nobody passed the branch through QA.
   #
@@ -814,9 +815,9 @@ remind_prod() {
   # serving production is exactly the one this ship is about to displace —
   # afterwards, telling it from ours means picking a row by position, which is
   # how a rollback goes to the wrong release. And the branch's migrations are
-  # `origin/main...HEAD`, a range that empties the instant `git pull` brings the
-  # merge down: a rollback asking it later is told there is nothing to reverse,
-  # confidently and every time.
+  # `origin/main...HEAD`, a range that a merge commit empties the instant it is
+  # fetched; the merged pull request's files answer first
+  # (rollback_remember_migrations).
   #
   # Both are best-effort and silent: a note that could not be filed costs a
   # rollback its certainty, never the deploy.
@@ -839,7 +840,7 @@ remind_prod() {
   deploy_unchanged "$wt" prod && prod_same=1
   if [[ "$prod_same" -eq 0 && "$ship_mode" != off ]]; then
     rollback_remember_previous "$wt"
-    [[ -n "$migrations" ]] && rollback_remember_migrations "$wt"
+    [[ -n "$migrations" ]] && rollback_remember_migrations "$wt" "$pr"
 
     if prod_main_unready "$REPO"; then
       cycle_edge "$wt" ship epilogue sclaude "main in the main tree" note="not ready to ship from"
@@ -890,7 +891,8 @@ remind_prod() {
   elif [[ "$ship_mode" == off ]]; then
     echo ""
     info "Production: not deployed — ship is off in the project config ($SELF config)."
-    info "  $(hosting_by_hand ship "Ship it by hand when you choose: cd $REPO && git pull --ff-only && $prod_cmd")"
+    local by_hand; by_hand="$(project_get database.promote "$wt" 2>/dev/null || true)"
+    info "  $(hosting_by_hand ship "Ship it by hand when you choose: cd $REPO && git pull --ff-only && ${migrations:+${by_hand:-<the promote command>} && }$prod_cmd")"
   else
     # The promote's own commands come from the project: which script applies
     # migrations to production, which paths hold them and the schema snapshot,

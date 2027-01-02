@@ -119,7 +119,7 @@ review, then the merge. These paths count as such in every product:
 | path | why |
 |---|---|
 | `.github/` | CI workflows and bot settings; they first run on the pull request |
-| `.sclaude/` | the orchestrator's own files |
+| `.sclaude/`, except `config.json` | the orchestrator's own files; the config names the tests and the deploy, so a change to it goes the whole way |
 | `.githooks/` | local git hooks |
 | `docs/` | prose nothing builds |
 | `*.md` in the root | `README.md`, `CLAUDE.md` and the like; Markdown deeper in the tree may be content, so it counts |
@@ -154,10 +154,13 @@ project's CI still counts.
 
 If the tests fail on production, sclaude rolls production back to the release
 before the feature and runs the tests again to confirm the old release works —
-before anybody starts fixing. If somebody else deployed in the meantime, nothing
+before anybody starts fixing. It stops to ask first only when a migration of the
+release took something away, a column say, and will not be undone — it cannot be,
+or it is another feature's: the old code may not work without it. If somebody else deployed in the meantime, nothing
 is rolled back: that release is not ours to remove. Migrations are undone only
-where their undo instructions can actually be run, and sclaude shows the SQL and
-asks first. The code is rolled back on Vercel, the hosting sclaude knows how to
+where their undo instructions can actually be run and the release production goes
+back to does not need them, and sclaude shows the SQL and asks first. Another
+feature's migrations that went out with it stay, and are named. The code is rolled back on Vercel, the hosting sclaude knows how to
 ask for the previous release; on any other, production is rolled back by hand.
 
 While production carries a feature whose last production tests were red — the

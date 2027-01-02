@@ -308,11 +308,15 @@ def moment(value):
     return at if at.tzinfo else at.astimezone()
 
 
-def add(started, text, later=False):
+# `follows`: the row above is the same step's earlier session, and this one
+# stays below it though the clock was set back between them.
+def add(started, text, later=False, follows=False):
     at = LATER if later else moment(started)
     if at is None:
         before = [r[0] for r in rows if r[0] != LATER]
         at = before[-1] if before else datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    if follows:
+        at = max(at, rows[-1][0])
     rows.append((at, len(rows), text))
 
 
@@ -394,7 +398,7 @@ for name in ORDER:
             when(run.get("started")),
             when(finished),
             run_friction_cell(name, number, last, run_status, per_run),
-        ))
+        ), follows=number > 1)
 
 # The local review's passes, beneath the review's own sessions: each one is
 # a conversation of its own (`claude -p`, local_review.sh), and a reader
@@ -441,7 +445,7 @@ def review_pass_rows():
             "`%s`" % sid[:8] if sid else "—",
             when(began),
             when(ended),
-        ))
+        ), follows=number > 1)
 
 
 review_pass_rows()
@@ -485,7 +489,7 @@ for stage in STAGES:
             when(node.get("started")),
             when(node.get("finished")),
             friction_cell(key),
-        ))
+        ), follows=number > 1)
 
 # The sessions after the steps, a row for each conversation like every other
 # session the orchestrator starts, numbered when a kind ran more than once.
@@ -527,7 +531,7 @@ def run_rows(node, name, friction=False):
             when(run.get("started")),
             when(run.get("finished")),
             friction_cell("%s-%d" % (node, number)) if friction else "—",
-        ))
+        ), follows=number > 1)
     return runs
 
 
@@ -574,11 +578,9 @@ def friction_subject(key):
 for key, node in reviews.items():
     if not isinstance(node, dict):
         continue
-    runs = [r for r in (node.get("runs") or []) if isinstance(r, dict)]
+    runs = [r for r in (node.get("runs") or []) if isinstance(r, dict) and r.get("session")]
     for number, run in enumerate(runs, start=1):
-        sid = run.get("session") or ""
-        if not sid:
-            continue
+        sid = run["session"]
         if sid.startswith("deferred-"):
             add(run.get("started"), "| friction put off - %s%s%s | %s | — | %s | %s | — |" % (
                 friction_subject(key),
@@ -587,7 +589,7 @@ for key, node in reviews.items():
                 "put off" if run.get("done") else "interrupted",
                 when(run.get("started")),
                 when(run.get("finished")),
-            ))
+            ), follows=number > 1)
             continue
         last = number == len(runs)
         if run.get("stalled"):
@@ -608,7 +610,7 @@ for key, node in reviews.items():
             sid[:8],
             when(run.get("started")),
             when(run.get("finished")),
-        ))
+        ), follows=number > 1)
 
 # The cycle counts seven steps, as the menu does (step_label and
 # cycle_number in steps.sh): the four of ORDER, then the sync with main, the

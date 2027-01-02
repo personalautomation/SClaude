@@ -2128,7 +2128,9 @@ On a
 never offered, as with `off`) from the main repository, and if
 the branch added migrations, the project's promote command first — whether one
 is needed sclaude determines by whether the branch touches the migrations
-directory. The chain breaks off at the first error, so that a promote that did
+directory, asked after the merge of the branch and of the merged pull request's
+files on GitHub: a merge commit leaves the branch nothing to compare with main.
+GitHub silent, it promotes: what is applied already is not applied again. The chain breaks off at the first error, so that a promote that did
 not go through does not drag a deploy along with it. Each command but a `cd`
 is shown short — its first lines, every line that says something failed, and
 its last — and written whole to `.sclaude/local/feature/logs/ship/`, whose path
@@ -2334,10 +2336,17 @@ environment goes back to wherever the tree was whatever happens, including
 halfway through a failure: a tree left pointing at production is a machine
 whose next `npm run dev` talks to it.
 
-Where the blocks cannot be run the schema stays ahead of the code, and that is
-said in those words. One case overrides the "no question asked" rule: a migration
-that *took something away* whose block is prose or absent. Then the previous
-build would meet a schema it was never written for, and the rollback asks first.
+Which migrations are ahead of the code is told by the two commits: those in the
+release that shipped and not in the one production goes back to, so that a
+rollback of a feature's second release leaves the first one its tables. Of them
+only the feature's own are offered, by the record its ships keep; another
+feature's that rode along stays applied and is named, in the incident too. With
+a commit not known, the schema is left alone and that is said. Where the blocks cannot be run
+the schema stays ahead of the code, and that is said in those words. One case overrides the "no question asked" rule: a migration
+that *took something away* and will stay applied — another feature's, or the
+feature's own when one of its blocks is prose or absent, since they are reversed
+all or none. Then the previous build would meet a schema it was never written
+for, and the rollback asks first.
 
 **The check afterwards is a stage of its own, and deliberately not a green
 light.** It runs the same suite against the same host, asking whether the release

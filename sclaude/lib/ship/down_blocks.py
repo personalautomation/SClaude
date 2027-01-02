@@ -180,6 +180,13 @@ def split(lines):
     return statements, prose
 
 
+def migration_name(path):
+    """The migration's own name: its folder's, where each has one and every file
+    in them is called the same."""
+    folder, name = os.path.split(path)
+    return os.path.basename(folder) if name == "migration.sql" and folder else name
+
+
 def classify(text, path=None):
     """One migration's down block, as a record.
 
@@ -187,7 +194,7 @@ def classify(text, path=None):
     and `destructive` verdicts. For `prose` it is still returned, because the
     report shows the human what it found rather than hiding it.
     """
-    name = os.path.basename(path) if path else ""
+    name = migration_name(path) if path else ""
     version = name.split("_", 1)[0] if name else ""
     record = {
         "file": name,
@@ -275,7 +282,7 @@ def classify_file(path):
         with open(path, encoding="utf-8") as fh:
             return classify(fh.read(), path)
     except OSError:
-        return {"file": os.path.basename(path), "version": "", "verdict": "absent",
+        return {"file": migration_name(path), "version": "", "verdict": "absent",
                 "sql": [], "prose": [], "reason": "the file could not be read",
                 "forward_destructive": False}
 
@@ -290,7 +297,7 @@ def main():
     if not paths:
         return 0
     for path in paths:
-        sys.stdout.write(json.dumps(classify_file(path), ensure_ascii=False) + "\n")
+        sys.stdout.write(json.dumps(classify_file(path)) + "\n")
     return 0
 
 

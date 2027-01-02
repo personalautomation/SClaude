@@ -69,7 +69,7 @@ FILES = [
     ("merge-check.log", "git merge-tree's output from the last merge check"),
     ("merge-ready.md", "the merge-ready comment posted for the merger"),
     ("handoff.lock", "one hand-over of the pull request at a time"),
-    ("rollback", "a production rollback's files (down.sql)"),
+    ("rollback", "a production rollback's files: down.sql, and the migrations as they shipped"),
 
     # --- the dev server, the browser, the database -----------------------------
     ("dev.log", "the dev server's log; the keepawake detector reads it as a sign of work"),
